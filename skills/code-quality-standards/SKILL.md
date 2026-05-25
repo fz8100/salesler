@@ -480,6 +480,109 @@ export type DealStage = typeof DEAL_STAGES[keyof typeof DEAL_STAGES];
 // → 'discovery' | 'proposal' | 'negotiation' | 'won' | 'lost'
 ```
 
+## Translation Keys (i18n)
+
+**All user-facing strings MUST use translation keys. No hardcoded text in components.**
+
+Library: `next-intl` — see `building-frontend` skill for full setup.
+
+This rule covers every string a user can see:
+- Button labels, link text
+- Form labels, placeholders, validation and error messages
+- Page titles, headings, descriptions
+- Empty state titles and descriptions
+- Toast and notification messages
+- Tooltip and ARIA label text
+
+```tsx
+// ❌ Hardcoded — NEVER
+<button>Sign in</button>
+<Typography variant="h1">Pipeline</Typography>
+<Typography variant="bodySm">No deals yet. Connect Gmail to get started.</Typography>
+<input placeholder="Search deals..." />
+
+// ✅ Translation key — ALWAYS
+<button>{t('submit')}</button>
+<Typography variant="h1">{t('title')}</Typography>
+<Typography variant="bodySm">{t('emptyState.description')}</Typography>
+<input placeholder={t('searchPlaceholder')} />
+```
+
+### Key naming convention
+
+Keys are **namespaced by feature, then element**. Use camelCase segments.
+
+```
+// Feature-scoped — passed as namespace to useTranslations / getTranslations
+auth.login        → title, subtitle, submit, googleButton, forgotPassword, noAccount
+auth.signup       → title, submit, fields.name, fields.email, fields.password, hasAccount
+pipeline          → title, newDeal, emptyState.title, emptyState.description
+pipeline.kanban   → columnValueLabel, daysInStage, lastActivity
+deals.detail      → notes.placeholder, timeline.addNote, ai.suggest, markWon, markLost
+
+// Shared across features — always prefer common over duplicating
+common.actions    → save, cancel, delete, edit, confirm, back, close, retry, done
+common.errors     → generic, network, unauthorized, notFound, validationFailed
+common.states     → loading, saving, saved, empty, error
+```
+
+### File structure
+
+```
+frontend/
+└── messages/
+    └── en.json   # English only in v1 — other languages added via new file (never code change)
+```
+
+```json
+{
+  "auth": {
+    "login": {
+      "title": "Welcome back",
+      "subtitle": "Sign in to your Salesler account",
+      "submit": "Sign in",
+      "googleButton": "Continue with Google",
+      "forgotPassword": "Forgot password?",
+      "noAccount": "Don't have an account?"
+    }
+  },
+  "common": {
+    "actions": {
+      "save": "Save",
+      "cancel": "Cancel",
+      "delete": "Delete",
+      "edit": "Edit",
+      "confirm": "Confirm",
+      "back": "Back",
+      "close": "Close",
+      "retry": "Try again"
+    },
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "network": "Connection error. Check your internet.",
+      "unauthorized": "You don't have permission to do this."
+    }
+  }
+}
+```
+
+### Dynamic strings
+
+```tsx
+// ❌ Never build strings from parts
+const msg = 'Deal ' + status;
+<Typography>{`${count} deals found`}</Typography>
+
+// ✅ ICU message format in next-intl
+<Typography>{t('dealsFound', { count })}</Typography>
+// en.json: "dealsFound": "{count, plural, =0 {No deals} one {# deal} other {# deals}} found"
+
+// ✅ Typed key lookup for dynamic states
+const msg = t(`dealStatus.${status}` as const); // status is a typed union
+```
+
+---
+
 ## Comments
 
 **Comments explain "why," not "what."** Code shows what.

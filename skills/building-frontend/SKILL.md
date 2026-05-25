@@ -607,12 +607,141 @@ export default function PipelineFilters() {
 - Don't `useEffect` for derived state — compute in render
 - Memoize selectively, not everywhere
 
+## i18n — Translation Keys
+
+**All user-facing strings use `next-intl`. No hardcoded text in any component.**
+See `code-quality-standards` for the rule and key naming convention.
+
+### Install
+
+```bash
+npm install next-intl
+```
+
+### Configuration
+
+```typescript
+// frontend/next.config.js — wrap with createNextIntlPlugin
+import withPWAInit from 'next-pwa';
+import createNextIntlPlugin from 'next-intl/plugin';
+
+const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
+const withPWA = withPWAInit({ /* ... existing PWA config ... */ });
+
+export default withNextIntl(withPWA({
+  reactStrictMode: true,
+  experimental: { typedRoutes: true },
+}));
+```
+
+```typescript
+// frontend/src/i18n/request.ts
+import { getRequestConfig } from 'next-intl/server';
+
+export default getRequestConfig(async () => {
+  // v1: English only. Add locale detection here when adding more languages.
+  return {
+    locale: 'en',
+    messages: (await import('../../messages/en.json')).default,
+  };
+});
+```
+
+### Usage in Server Components
+
+```tsx
+// frontend/src/app/(app)/pipeline/page.tsx
+import { getTranslations } from 'next-intl/server';
+
+export default async function PipelinePage() {
+  const t = await getTranslations('pipeline');
+  return (
+    <main>
+      <header>
+        <Typography variant="h1">{t('title')}</Typography>
+      </header>
+      <PipelineView />
+    </main>
+  );
+}
+```
+
+### Usage in Client Components
+
+```tsx
+// frontend/src/features/pipeline/PipelineView.tsx
+'use client';
+import { useTranslations } from 'next-intl';
+
+export default function PipelineView() {
+  const t = useTranslations('pipeline');
+  const tCommon = useTranslations('common');
+
+  if (deals.length === 0) {
+    return (
+      <EmptyState
+        title={t('emptyState.title')}
+        description={t('emptyState.description')}
+        action={{ label: tCommon('actions.connectGmail'), href: '/settings/integrations' }}
+      />
+    );
+  }
+  // ...
+}
+```
+
+### Type safety
+
+Generate types so misspelled keys are caught at compile time:
+
+```typescript
+// frontend/src/types/next-intl.d.ts
+import en from '../../messages/en.json';
+
+type Messages = typeof en;
+
+declare global {
+  interface IntlMessages extends Messages {}
+}
+```
+
+### Messages file location
+
+```
+frontend/
+└── messages/
+    └── en.json    # Single source of truth for all UI strings
+```
+
+Organise keys to match the feature/screen structure:
+
+```json
+{
+  "auth": { "login": { ... }, "signup": { ... }, "forgotPassword": { ... } },
+  "onboarding": { "steps": { ... }, "sync": { ... } },
+  "pipeline": { "title": "Pipeline", "newDeal": "New deal", "emptyState": { ... } },
+  "deals": { "detail": { ... }, "timeline": { ... } },
+  "inbox": { ... },
+  "contacts": { ... },
+  "proposals": { ... },
+  "settings": { "profile": { ... }, "workspace": { ... }, "billing": { ... } },
+  "common": {
+    "actions": { "save": "Save", "cancel": "Cancel", "delete": "Delete", "back": "Back" },
+    "errors": { "generic": "Something went wrong. Please try again.", "network": "Connection error." },
+    "states": { "loading": "Loading...", "saving": "Saving...", "saved": "Saved" }
+  }
+}
+```
+
+---
+
 ## Approved Libraries
 
 | Use case | Library |
 |----------|---------|
 | Forms | `react-hook-form` + `@hookform/resolvers` + `zod` |
 | Data fetching | `swr` |
+| i18n / translation keys | `next-intl` |
 | Accessible primitives | `@radix-ui/react-*` |
 | Icons | `lucide-react` |
 | Date | `date-fns` + `date-fns-tz` |
@@ -653,6 +782,7 @@ Env vars set in Amplify console per branch (dev/staging/prod).
 ## Common Drift Points
 
 - **Raw `<div>` containing text** → use Typography
+- **Hardcoded user-facing string** → use `t('key')` from next-intl (see i18n section)
 - **Files >300 lines** → split (ESLint blocks)
 - **PascalCase for `.ts`** → only for `.tsx` components
 - **localStorage for auth tokens** → in-memory + httpOnly refresh cookie
