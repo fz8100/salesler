@@ -1,0 +1,39 @@
+import { z } from 'zod';
+
+const schema = z.object({
+  STAGE: z.enum(['dev', 'staging', 'prod']),
+  AWS_REGION: z.string().default('us-east-1'),
+  MAIN_TABLE: z.string().min(1),
+  EVENT_BUS_NAME: z.string().min(1),
+
+  // Set by WS stack after Sprint 1 — optional until websocket Lambda is deployed
+  WS_API_ENDPOINT: z.string().url().optional(),
+
+  JWT_PRIVATE_KEY: z.string().min(1),
+  JWT_PUBLIC_KEY: z.string().min(1),
+
+  MASTER_ENCRYPTION_KEY: z.string().length(44), // base64(32 bytes) = 44 chars
+
+  ANTHROPIC_API_KEY: z.string().startsWith('sk-ant-'),
+  DODO_API_KEY: z.string().min(1),
+  DODO_WEBHOOK_SECRET: z.string().min(1),
+  DEEPGRAM_API_KEY: z.string().min(1),
+  SLACK_SIGNING_SECRET: z.string().min(1).optional(),
+  GOOGLE_OAUTH_CLIENT_ID: z.string().min(1).optional(),
+  GOOGLE_OAUTH_CLIENT_SECRET: z.string().min(1).optional(),
+
+  VAPID_PRIVATE_KEY: z.string().min(1),
+  VAPID_SUBJECT: z.string().email().or(z.string().url()),
+
+  SUPERADMIN_USER_IDS: z
+    .string()
+    .transform(s => s.split(',').filter(Boolean))
+    .pipe(z.array(z.string())),
+
+  APP_URL: z.string().url(),
+  API_URL: z.string().url(),
+  ADMIN_URL: z.string().url().optional(),
+});
+
+export const env = schema.parse(process.env);
+export type Env = z.infer<typeof schema>;

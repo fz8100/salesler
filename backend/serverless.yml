@@ -1,0 +1,146 @@
+service: salesler-backend
+frameworkVersion: '3'
+
+plugins:
+  - serverless-esbuild
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  architecture: arm64
+  region: ${env:AWS_REGION, 'us-east-1'}
+  stage: ${opt:stage, 'dev'}
+  logRetentionInDays: 30
+
+  environment:
+    STAGE: ${self:provider.stage}
+    MAIN_TABLE: ${self:custom.tableName}
+    EVENT_BUS_NAME: ${self:custom.busName}
+    JWT_PRIVATE_KEY: ${env:JWT_PRIVATE_KEY}
+    JWT_PUBLIC_KEY: ${env:JWT_PUBLIC_KEY}
+    MASTER_ENCRYPTION_KEY: ${env:MASTER_ENCRYPTION_KEY}
+    ANTHROPIC_API_KEY: ${env:ANTHROPIC_API_KEY}
+    DODO_API_KEY: ${env:DODO_API_KEY}
+    DODO_WEBHOOK_SECRET: ${env:DODO_WEBHOOK_SECRET}
+    DEEPGRAM_API_KEY: ${env:DEEPGRAM_API_KEY}
+    VAPID_PRIVATE_KEY: ${env:VAPID_PRIVATE_KEY}
+    VAPID_SUBJECT: ${env:VAPID_SUBJECT}
+    SUPERADMIN_USER_IDS: ${env:SUPERADMIN_USER_IDS}
+    APP_URL: ${env:APP_URL}
+    API_URL: ${env:API_URL}
+
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - dynamodb:GetItem
+            - dynamodb:PutItem
+            - dynamodb:UpdateItem
+            - dynamodb:DeleteItem
+            - dynamodb:Query
+            - dynamodb:BatchWriteItem
+            - dynamodb:BatchGetItem
+            - dynamodb:TransactWriteItems
+            - dynamodb:TransactGetItems
+          Resource:
+            - arn:aws:dynamodb:${self:provider.region}:*:table/${self:custom.tableName}
+            - arn:aws:dynamodb:${self:provider.region}:*:table/${self:custom.tableName}/index/*
+        - Effect: Allow
+          Action:
+            - events:PutEvents
+          Resource:
+            - arn:aws:events:${self:provider.region}:*:event-bus/${self:custom.busName}
+        - Effect: Allow
+          Action:
+            - ses:SendEmail
+            - ses:SendRawEmail
+          Resource: '*'
+        - Effect: Allow
+          Action:
+            - s3:GetObject
+            - s3:PutObject
+            - s3:DeleteObject
+          Resource:
+            - arn:aws:s3:::salesler-*/*
+
+custom:
+  tableName: salesler-main-${self:provider.stage}
+  busName: salesler-events-${self:provider.stage}
+  esbuild:
+    bundle: true
+    minify: false
+    sourcemap: true
+    exclude:
+      - '@aws-sdk/*'
+    target: node20
+    platform: node
+    concurrency: 10
+
+functions:
+  api:
+    handler: src/lambdas/api/index.handler
+    memorySize: 512
+    timeout: 10
+    events:
+      - httpApi: '*'
+
+  # Added in Sprint 2+:
+  # aiWorker:
+  #   handler: src/lambdas/ai-worker/index.handler
+  #   memorySize: 1024
+  #   timeout: 120
+  #   events:
+  #     - eventBridge:
+  #         pattern: { source: ['app.proposal', 'app.email', 'app.brief', 'app.voice'] }
+
+  # emailWorker:
+  #   handler: src/lambdas/email-worker/index.handler
+  #   memorySize: 1024
+  #   timeout: 300
+  #   events:
+  #     - schedule: rate(2 minutes)
+  #     - eventBridge:
+  #         pattern: { source: ['app.email'], detail-type: ['email.send'] }
+
+  # webhooks:
+  #   handler: src/lambdas/webhooks/index.handler
+  #   memorySize: 512
+  #   timeout: 10
+  #   events:
+  #     - httpApi:
+  #         path: /webhooks/{proxy+}
+  #         method: '*'
+
+  # wsConnect:
+  #   handler: src/lambdas/websocket/connect.handler
+  #   memorySize: 512
+  #   timeout: 30
+  #   events: [{ websocket: { route: $connect } }]
+
+  # wsDisconnect:
+  #   handler: src/lambdas/websocket/disconnect.handler
+  #   memorySize: 512
+  #   timeout: 30
+  #   events: [{ websocket: { route: $disconnect } }]
+
+  # wsDefault:
+  #   handler: src/lambdas/websocket/default.handler
+  #   memorySize: 512
+  #   timeout: 30
+  #   events: [{ websocket: { route: $default } }]
+
+  # wsBroadcaster:
+  #   handler: src/lambdas/websocket/broadcaster.handler
+  #   memorySize: 512
+  #   timeout: 30
+  #   events:
+  #     - eventBridge:
+  #         pattern: { source: ['app.deal', 'app.email', 'app.proposal', 'app.notification'] }
+
+  # scheduled:
+  #   handler: src/lambdas/scheduled/index.handler
+  #   memorySize: 512
+  #   timeout: 60
+  #   events:
+  #     - schedule: rate(1 hour)

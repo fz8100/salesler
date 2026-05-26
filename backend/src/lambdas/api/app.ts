@@ -1,0 +1,37 @@
+import express, { type Express } from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import { healthRouter } from './routes/health.routes';
+import { errorHandler } from './middleware/errorHandler';
+import { requestLogger } from './middleware/requestLogger';
+import { env } from '@/lib/env';
+
+export function createApp(): Express {
+  const app = express();
+
+  app.use(helmet());
+  app.use(
+    cors({
+      origin: ([env.APP_URL, env.ADMIN_URL].filter(Boolean) as string[]),
+      credentials: true,
+    }),
+  );
+  app.use(express.json({ limit: '1mb' }));
+  app.use(cookieParser());
+  app.use(requestLogger);
+
+  app.use('/health', healthRouter);
+
+  // Routes added in subsequent sprints:
+  // app.use('/auth', authRouter);
+  // app.use('/deals', dealsRouter);
+  // app.use('/proposals', proposalsRouter);
+  // app.use('/contacts', contactsRouter);
+  // app.use('/inbox', inboxRouter);
+  // app.use('/settings', settingsRouter);
+  // app.use('/admin', adminRouter);
+
+  app.use(errorHandler);
+  return app;
+}
