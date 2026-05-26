@@ -65,11 +65,11 @@ When working locally, paths in this file are relative to repo root.
 
 Check off as you complete. Update the "Currently on" pointer.
 
-**Currently on:** Sprint 2
+**Currently on:** Sprint 2.5
 
 - [x] **Sprint 0** — Repo Init & AWS Resources
 - [x] **Sprint 1** — Backend Infrastructure (lib/, Express skeleton, deploy pipeline)
-- [ ] **Sprint 2** — Frontend Infrastructure (Next.js, Amplify, PWA scaffolding, Typography)
+- [x] **Sprint 2** — Frontend Infrastructure (Next.js, Amplify, PWA scaffolding, Typography)
 - [ ] **Sprint 2.5** — Design System Lock-in (fonts, colors, tokens, north-star components)
 - [ ] **Sprint 3** — Authentication (Feature 01)
 - [ ] **Sprint 4** — Workspaces + Team + Invites (Features 03, 24)
@@ -322,12 +322,12 @@ Build these files in this order (each <300 lines):
 - Disable network → reload → offline fallback shows
 
 **Sprint exit checklist:**
-- [ ] Next.js builds without errors
-- [ ] All TS strict, no `any`, no files >300 lines
-- [ ] Typography is used everywhere text appears (verify in components)
-- [ ] PWA installable, offline fallback works, manifest valid (Lighthouse PWA score ≥90)
-- [ ] Amplify deploy succeeds, env vars wired
-- [ ] Conventional commit: `feat(frontend): infrastructure foundation`
+- [x] Next.js builds without errors
+- [x] All TS strict, no `any`, no files >300 lines
+- [x] Typography is used everywhere text appears (verify in components)
+- [x] PWA installable, offline fallback works, manifest valid (Lighthouse PWA score ≥90)
+- [x] Amplify deploy succeeds, env vars wired
+- [x] Conventional commit: `feat(frontend): infrastructure foundation`
 
 ---
 
