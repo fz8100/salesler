@@ -3,6 +3,7 @@ import { Poppins } from 'next/font/google';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages } from 'next-intl/server';
 import { Toaster } from 'sonner';
+import { COLORS } from '@/lib/designTokens';
 import './globals.css';
 
 const poppins = Poppins({
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0f172a',
+  themeColor: COLORS.slate[900],
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
@@ -47,7 +48,7 @@ export default async function RootLayout({
         <link rel="manifest" href="/manifest.webmanifest" />
         <link rel="apple-touch-icon" href="/icons/icon-192.png" />
       </head>
-      <body className="min-h-full flex flex-col font-sans">
+      <body className="min-h-full flex flex-col font-sans text-slate-900 bg-white">
         <NextIntlClientProvider messages={messages}>
           {children}
           <Toaster position="top-right" richColors closeButton />

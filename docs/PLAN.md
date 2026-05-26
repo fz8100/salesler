@@ -65,12 +65,12 @@ When working locally, paths in this file are relative to repo root.
 
 Check off as you complete. Update the "Currently on" pointer.
 
-**Currently on:** Sprint 2.5
+**Currently on:** Sprint 3
 
 - [x] **Sprint 0** — Repo Init & AWS Resources
 - [x] **Sprint 1** — Backend Infrastructure (lib/, Express skeleton, deploy pipeline)
 - [x] **Sprint 2** — Frontend Infrastructure (Next.js, Amplify, PWA scaffolding, Typography)
-- [ ] **Sprint 2.5** — Design System Lock-in (fonts, colors, tokens, north-star components)
+- [x] **Sprint 2.5** — Design System Lock-in (fonts, colors, tokens, north-star components)
 - [ ] **Sprint 3** — Authentication (Feature 01)
 - [ ] **Sprint 4** — Workspaces + Team + Invites (Features 03, 24)
 - [ ] **Sprint 5** — Onboarding (Feature 02)
@@ -724,14 +724,14 @@ ESLint rule to fail any inline color hex codes in `.tsx` files outside `designTo
 Override only in `designTokens.ts` itself.
 
 **Sprint exit checklist:**
-- [ ] Tailwind config has emerald accent + custom radius/shadow/font-size scale
-- [ ] Poppins loaded via `next/font/google` with `--font-poppins` variable
-- [ ] Typography, Button, Card, Input components all exist, all <300 lines, all using design tokens
-- [ ] `/\_design` page renders every primitive variant
-- [ ] ESLint rule blocks inline hex colors
-- [ ] `frontend/src/lib/designTokens.ts` exists with locked values
-- [ ] Screenshot the `/\_design` page and commit to `docs/design-system-v1.png` as a baseline
-- [ ] Conventional commit: `feat(design): design system v1 — Poppins, emerald, tokens`
+- [x] Tailwind config has emerald accent + custom radius/shadow/font-size scale
+- [x] Poppins loaded via `next/font/google` with `--font-poppins` variable
+- [x] Typography, Button, Card, Input components all exist, all <300 lines, all using design tokens
+- [x] `/design` page renders every primitive variant (note: `_design` is private in App Router, used `/design` with prod gate)
+- [x] ESLint rule blocks inline hex colors
+- [x] `frontend/src/lib/designTokens.ts` exists with locked values
+- [ ] Screenshot the `/design` page and commit to `docs/design-system-v1.png` as a baseline (requires browser)
+- [x] Conventional commit: `feat(design): design system v1 — Poppins, emerald, tokens`
 
 **Visual reference — what "modern, attractive, professional" means for Sales OS:**
 
