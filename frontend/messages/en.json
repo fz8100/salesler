@@ -1,0 +1,160 @@
+{
+  "auth": {
+    "login": {
+      "title": "Welcome back",
+      "subtitle": "Sign in to your Salesler account",
+      "submit": "Sign in",
+      "googleButton": "Continue with Google",
+      "forgotPassword": "Forgot password?",
+      "noAccount": "Don't have an account?",
+      "signUp": "Sign up"
+    },
+    "signup": {
+      "title": "Create your account",
+      "subtitle": "Start closing more deals with Salesler",
+      "submit": "Create account",
+      "fields": {
+        "name": "Full name",
+        "email": "Email address",
+        "password": "Password"
+      },
+      "hasAccount": "Already have an account?",
+      "signIn": "Sign in"
+    },
+    "forgotPassword": {
+      "title": "Reset your password",
+      "subtitle": "Enter your email and we'll send a reset link",
+      "submit": "Send reset link",
+      "backToLogin": "Back to sign in"
+    },
+    "verifyEmail": {
+      "title": "Check your email",
+      "subtitle": "We've sent a verification link to your email address"
+    }
+  },
+  "pipeline": {
+    "title": "Pipeline",
+    "newDeal": "New deal",
+    "searchPlaceholder": "Search deals...",
+    "emptyState": {
+      "title": "No deals yet",
+      "description": "Connect Gmail or create a deal to get started."
+    },
+    "views": {
+      "kanban": "Kanban",
+      "list": "List"
+    }
+  },
+  "deals": {
+    "detail": {
+      "title": "Deal details",
+      "notes": {
+        "placeholder": "Add a note..."
+      },
+      "timeline": {
+        "addNote": "Add note"
+      },
+      "markWon": "Mark as won",
+      "markLost": "Mark as lost"
+    }
+  },
+  "inbox": {
+    "title": "Inbox",
+    "emptyState": {
+      "title": "All caught up",
+      "description": "Connect your email to see messages here."
+    }
+  },
+  "contacts": {
+    "title": "Contacts",
+    "newContact": "New contact",
+    "emptyState": {
+      "title": "No contacts yet",
+      "description": "Import contacts or add them manually."
+    }
+  },
+  "proposals": {
+    "title": "Proposals",
+    "newProposal": "New proposal",
+    "emptyState": {
+      "title": "No proposals yet",
+      "description": "Create your first proposal to get started."
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "profile": {
+      "title": "Profile"
+    },
+    "workspace": {
+      "title": "Workspace"
+    },
+    "team": {
+      "title": "Team"
+    },
+    "integrations": {
+      "title": "Integrations"
+    },
+    "billing": {
+      "title": "Billing"
+    }
+  },
+  "onboarding": {
+    "title": "Welcome to Salesler",
+    "subtitle": "Let's get you set up"
+  },
+  "offline": {
+    "title": "You're offline",
+    "description": "We couldn't reach the network. Some recently-viewed pages may still work.",
+    "retry": "Try again"
+  },
+  "install": {
+    "title": "Install Salesler",
+    "description": "Add to your home screen for quick access.",
+    "action": "Install",
+    "dismiss": "Not now"
+  },
+  "common": {
+    "actions": {
+      "save": "Save",
+      "cancel": "Cancel",
+      "delete": "Delete",
+      "edit": "Edit",
+      "confirm": "Confirm",
+      "back": "Back",
+      "close": "Close",
+      "retry": "Try again",
+      "done": "Done",
+      "next": "Next",
+      "previous": "Previous",
+      "search": "Search",
+      "filter": "Filter",
+      "export": "Export",
+      "import": "Import",
+      "connectGmail": "Connect Gmail"
+    },
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "network": "Connection error. Check your internet.",
+      "unauthorized": "You don't have permission to do this.",
+      "notFound": "Not found.",
+      "validationFailed": "Please check your input and try again."
+    },
+    "states": {
+      "loading": "Loading...",
+      "saving": "Saving...",
+      "saved": "Saved",
+      "empty": "Nothing here yet",
+      "error": "Something went wrong"
+    },
+    "nav": {
+      "dashboard": "Dashboard",
+      "pipeline": "Pipeline",
+      "inbox": "Inbox",
+      "contacts": "Contacts",
+      "proposals": "Proposals",
+      "settings": "Settings",
+      "admin": "Admin"
+    }
+  }
+}

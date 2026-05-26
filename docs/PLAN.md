@@ -65,10 +65,10 @@ When working locally, paths in this file are relative to repo root.
 
 Check off as you complete. Update the "Currently on" pointer.
 
-**Currently on:** Sprint 1
+**Currently on:** Sprint 2
 
-- [ ] **Sprint 0** — Repo Init & AWS Resources
-- [ ] **Sprint 1** — Backend Infrastructure (lib/, Express skeleton, deploy pipeline)
+- [x] **Sprint 0** — Repo Init & AWS Resources
+- [x] **Sprint 1** — Backend Infrastructure (lib/, Express skeleton, deploy pipeline)
 - [ ] **Sprint 2** — Frontend Infrastructure (Next.js, Amplify, PWA scaffolding, Typography)
 - [ ] **Sprint 2.5** — Design System Lock-in (fonts, colors, tokens, north-star components)
 - [ ] **Sprint 3** — Authentication (Feature 01)
@@ -167,9 +167,9 @@ Create accounts and save API keys as GitHub Actions secrets:
 - Add to GitHub Actions secret `SUPERADMIN_USER_IDS` (comma-separated for multiple)
 
 **Sprint exit checklist:**
-- [ ] Repo created with folders + docs + skills committed
-- [ ] AWS account active, deploy IAM user created
-- [ ] All 5 secret groups saved as GitHub Actions secrets (JWT keypair, master key, VAPID, 3 service keys, AWS creds)
+- [x] Repo created with folders + docs + skills committed
+- [x] AWS account active, deploy IAM user created
+- [x] All 5 secret groups saved as GitHub Actions secrets (JWT keypair, master key, VAPID, 3 service keys, AWS creds)
 - [ ] Domain registered
 
 ---
@@ -243,13 +243,13 @@ Build these files in this order (each <300 lines):
 - Check CloudWatch logs — verify masking is working (post a fake "password" payload locally and confirm `[REDACTED]` in log output)
 
 **Sprint exit checklist:**
-- [ ] `backend/` builds with `tsc --noEmit` (no errors)
-- [ ] `npm run lint` passes
-- [ ] All `lib/` files ≤300 lines, strict TS, no `any`
-- [ ] DDB table exists in AWS with 10 GSIs + Streams enabled
-- [ ] `dev` Lambda deployed; `/health` returns 200
+- [x] `backend/` builds with `tsc --noEmit` (no errors)
+- [x] `npm run lint` passes
+- [x] All `lib/` files ≤300 lines, strict TS, no `any`
+- [x] DDB table exists in AWS with 10 GSIs + Streams enabled
+- [x] `dev` Lambda deployed; `/health` returns 200
 - [ ] CloudWatch shows structured log lines with sensitive fields masked
-- [ ] Conventional commit: `feat(backend): infrastructure foundation`
+- [x] Conventional commit: `feat(backend): infrastructure foundation`
 
 ---
 
