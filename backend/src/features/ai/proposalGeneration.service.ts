@@ -336,16 +336,20 @@ export const proposalGenerationService = {
       instruction,
     ].join('\n');
 
+    const refineSystemBlocks: { type: 'text'; text: string; cache_control?: { type: 'ephemeral' } }[] = [
+      {
+        type: 'text',
+        text: SECTION_REFINE_SYSTEM_PROMPT,
+        cache_control: { type: 'ephemeral' },
+      },
+    ];
+    const refineVoiceBlock = await getBrandVoiceSystemBlock(workspaceId);
+    if (refineVoiceBlock) refineSystemBlocks.push(refineVoiceBlock);
+
     const response = await anthropic.messages.create({
       model: MODELS.HAIKU,
       max_tokens: 2048,
-      system: [
-        {
-          type: 'text',
-          text: SECTION_REFINE_SYSTEM_PROMPT,
-          cache_control: { type: 'ephemeral' },
-        },
-      ],
+      system: refineSystemBlocks,
       tools: [
         {
           name: 'rewrite_section',
@@ -413,16 +417,20 @@ export const proposalGenerationService = {
       .filter(Boolean)
       .join('\n');
 
+    const titleSystemBlocks: { type: 'text'; text: string; cache_control?: { type: 'ephemeral' } }[] = [
+      {
+        type: 'text',
+        text: TITLE_SUGGESTION_SYSTEM_PROMPT,
+        cache_control: { type: 'ephemeral' },
+      },
+    ];
+    const titleVoiceBlock = await getBrandVoiceSystemBlock(workspaceId);
+    if (titleVoiceBlock) titleSystemBlocks.push(titleVoiceBlock);
+
     const response = await anthropic.messages.create({
       model: MODELS.HAIKU,
       max_tokens: 256,
-      system: [
-        {
-          type: 'text',
-          text: TITLE_SUGGESTION_SYSTEM_PROMPT,
-          cache_control: { type: 'ephemeral' },
-        },
-      ],
+      system: titleSystemBlocks,
       tools: [
         {
           name: 'suggest_titles',

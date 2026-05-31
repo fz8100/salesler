@@ -6,9 +6,11 @@ import { apiClient } from '@/lib/apiClient';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
+import Input from '@/components/Input';
 
 const TONES = ['professional', 'friendly', 'casual', 'formal', 'custom'] as const;
 const INDUSTRIES = ['software', 'consulting', 'agency', 'coaching', 'realEstate', 'other'] as const;
+const PREVIEW_CONTEXTS = ['email', 'proposal', 'reminder'] as const;
 
 interface BrandVoiceData {
   tone: string;
@@ -37,6 +39,7 @@ export default function BrandVoiceForm({ voice, onUpdate }: Props) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [preview, setPreview] = useState('');
+  const [previewContext, setPreviewContext] = useState<string>('email');
   const [previewing, setPreviewing] = useState(false);
   const [error, setError] = useState('');
 
@@ -65,31 +68,26 @@ export default function BrandVoiceForm({ voice, onUpdate }: Props) {
 
   const handleToneChange = (newTone: string) => {
     setTone(newTone);
+    // Tone change is immediate (click action), save directly
     debouncedSave({ tone: newTone });
   };
 
-  const handleDescriptionChange = (value: string) => {
-    if (value.length > 500) return;
-    setDescription(value);
-    debouncedSave({ description: value });
+  const handleDescriptionBlur = () => {
+    debouncedSave({ description });
   };
 
-  const handleSampleChange = (index: number, value: string) => {
-    if (value.length > 2000) return;
-    const updated: [string, string, string] = [...samples] as [string, string, string];
-    updated[index] = value;
-    setSamples(updated);
-    debouncedSave({ samples: updated });
+  const handleSampleBlur = () => {
+    debouncedSave({ samples });
   };
 
   const handleIndustryChange = (value: string) => {
     setIndustry(value);
+    // Select change is immediate (single action), save directly
     debouncedSave({ industry: value });
   };
 
-  const handleCustomerTypeChange = (value: string) => {
-    setCustomerType(value);
-    debouncedSave({ customerType: value });
+  const handleCustomerTypeBlur = () => {
+    debouncedSave({ customerType });
   };
 
   const handlePreview = async () => {
@@ -97,7 +95,7 @@ export default function BrandVoiceForm({ voice, onUpdate }: Props) {
     setPreview('');
     try {
       const res = await apiClient.post<{ preview: string }>('/workspaces/brand-voice/preview', {
-        context: 'email',
+        context: previewContext,
       });
       setPreview(res.preview);
     } catch {
@@ -146,7 +144,9 @@ export default function BrandVoiceForm({ voice, onUpdate }: Props) {
                   : 'border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
               }`}
             >
-              <span className="font-medium">{t(`tones.${toneOption}`)}</span>
+              <Typography variant="label" as="span">
+                {t(`tones.${toneOption}`)}
+              </Typography>
               <Typography variant="caption" className="mt-0.5 block text-slate-500">
                 {t(`toneDescriptions.${toneOption}`)}
               </Typography>
@@ -160,9 +160,11 @@ export default function BrandVoiceForm({ voice, onUpdate }: Props) {
         <Typography variant="label">{t('descriptionLabel')}</Typography>
         <textarea
           value={description}
-          onChange={(e) => handleDescriptionChange(e.target.value)}
+          onChange={(e) => { if (e.target.value.length <= 500) setDescription(e.target.value); }}
+          onBlur={handleDescriptionBlur}
           placeholder={t('descriptionPlaceholder')}
           rows={3}
+          aria-label={t('descriptionLabel')}
           className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
         />
         <Typography variant="caption" className="text-slate-400">
@@ -182,9 +184,17 @@ export default function BrandVoiceForm({ voice, onUpdate }: Props) {
           <div key={i} className="space-y-1">
             <textarea
               value={sample}
-              onChange={(e) => handleSampleChange(i, e.target.value)}
+              onChange={(e) => {
+                if (e.target.value.length <= 2000) {
+                  const updated = [...samples] as [string, string, string];
+                  updated[i] = e.target.value;
+                  setSamples(updated);
+                }
+              }}
+              onBlur={handleSampleBlur}
               placeholder={t('samplePlaceholder')}
               rows={4}
+              aria-label={`${t('samplesLabel')} ${i + 1}`}
               className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
             />
             <Typography variant="caption" className="text-slate-400">
@@ -201,6 +211,7 @@ export default function BrandVoiceForm({ voice, onUpdate }: Props) {
           <select
             value={industry}
             onChange={(e) => handleIndustryChange(e.target.value)}
+            aria-label={t('industryLabel')}
             className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           >
             <option value="">{t('industryPlaceholder')}</option>
@@ -211,12 +222,12 @@ export default function BrandVoiceForm({ voice, onUpdate }: Props) {
         </div>
         <div>
           <Typography variant="label">{t('customerTypeLabel')}</Typography>
-          <input
-            type="text"
+          <Input
             value={customerType}
-            onChange={(e) => handleCustomerTypeChange(e.target.value)}
+            onChange={(e) => setCustomerType(e.target.value)}
+            onBlur={handleCustomerTypeBlur}
             placeholder={t('customerTypePlaceholder')}
-            className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="mt-1"
           />
         </div>
       </Card>
@@ -225,9 +236,21 @@ export default function BrandVoiceForm({ voice, onUpdate }: Props) {
       <Card className="space-y-3 p-6">
         <div className="flex items-center justify-between">
           <Typography variant="label">{t('previewLabel')}</Typography>
-          <Button variant="ghost" size="sm" onClick={handlePreview} loading={previewing}>
-            {t('previewButton')}
-          </Button>
+          <div className="flex items-center gap-2">
+            <select
+              value={previewContext}
+              onChange={(e) => setPreviewContext(e.target.value)}
+              aria-label={t('previewLabel')}
+              className="rounded-lg border border-slate-200 px-2 py-1 text-xs focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            >
+              {PREVIEW_CONTEXTS.map((ctx) => (
+                <option key={ctx} value={ctx}>{t(`previewContext.${ctx}`)}</option>
+              ))}
+            </select>
+            <Button variant="ghost" size="sm" onClick={handlePreview} loading={previewing}>
+              {t('previewButton')}
+            </Button>
+          </div>
         </div>
         {preview && (
           <div className="rounded-lg bg-slate-50 p-4">

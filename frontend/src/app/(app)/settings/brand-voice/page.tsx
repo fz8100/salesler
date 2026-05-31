@@ -20,18 +20,22 @@ interface BrandVoiceData {
 
 export default function BrandVoiceSettingsPage() {
   const t = useTranslations('settings.brandVoice');
+  const tCommon = useTranslations('common');
   const user = getUser();
   const canEdit = user?.tier !== 'free';
 
   const [voice, setVoice] = useState<BrandVoiceData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const loadVoice = useCallback(async () => {
+    setLoadError(false);
+    setLoading(true);
     try {
       const data = await apiClient.get<BrandVoiceData>('/workspaces/brand-voice');
       setVoice(data);
     } catch {
-      // use defaults
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -46,6 +50,20 @@ export default function BrandVoiceSettingsPage() {
       <div className="max-w-2xl space-y-6">
         <div className="h-8 w-48 animate-pulse rounded bg-slate-100" />
         <div className="h-64 animate-pulse rounded-xl bg-slate-100" />
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="max-w-2xl space-y-4" role="alert">
+        <Typography variant="h2">{t('title')}</Typography>
+        <Typography variant="bodySm" className="text-red-600">
+          {t('errors.generic')}
+        </Typography>
+        <Button variant="ghost" size="sm" onClick={loadVoice}>
+          {tCommon('actions.retry')}
+        </Button>
       </div>
     );
   }

@@ -230,16 +230,20 @@ export const followupDraftService = {
     const instruction = actionInstructions[input.action];
     const userPrompt = ['CURRENT DRAFT:', input.currentDraft, '', 'INSTRUCTION:', instruction].join('\n');
 
+    const refineSystemBlocks: { type: 'text'; text: string; cache_control?: { type: 'ephemeral' } }[] = [
+      {
+        type: 'text',
+        text: FOLLOWUP_REFINE_SYSTEM_PROMPT,
+        cache_control: { type: 'ephemeral' },
+      },
+    ];
+    const refineVoiceBlock = await getBrandVoiceSystemBlock(ctx.workspaceId);
+    if (refineVoiceBlock) refineSystemBlocks.push(refineVoiceBlock);
+
     const response = await anthropic.messages.create({
       model: MODELS.HAIKU,
       max_tokens: 600,
-      system: [
-        {
-          type: 'text',
-          text: FOLLOWUP_REFINE_SYSTEM_PROMPT,
-          cache_control: { type: 'ephemeral' },
-        },
-      ],
+      system: refineSystemBlocks,
       messages: [{ role: 'user', content: userPrompt }],
     });
 
