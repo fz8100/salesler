@@ -22,7 +22,7 @@ interface DraftFollowupModalProps {
   onSent?: () => void;
 }
 
-type GenerationStatus = 'idle' | 'loading' | 'complete' | 'error';
+type GenerationStatus = 'idle' | 'loading' | 'complete' | 'error' | 'tierLimit';
 type Tone = 'formal' | 'friendly' | 'casual';
 type Length = 'short' | 'medium' | 'long';
 type RefineAction = 'shorter' | 'longer' | 'formal' | 'casual' | 'address_objection';
@@ -75,8 +75,12 @@ export default function DraftFollowupModal({
           length: newLength,
         });
         setDraftId(res.draftId);
-      } catch {
-        setStatus('error');
+      } catch (err) {
+        if ((err as { status?: number }).status === 402) {
+          setStatus('tierLimit');
+        } else {
+          setStatus('error');
+        }
       }
     },
     [dealId, threadId],
@@ -335,6 +339,24 @@ export default function DraftFollowupModal({
               <Button variant="secondary" size="sm" onClick={() => startGeneration(tone, length)}>
                 {t('error.retry')}
               </Button>
+            </div>
+          )}
+
+          {/* Tier limit state */}
+          {status === 'tierLimit' && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-center">
+              <svg
+                className="mx-auto mb-2 h-6 w-6 text-amber-500"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={1.5}
+                stroke="currentColor"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+              </svg>
+              <Typography variant="bodySm" className="text-amber-800">
+                {t('upgradeRequired')}
+              </Typography>
             </div>
           )}
 

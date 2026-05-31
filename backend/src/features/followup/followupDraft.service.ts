@@ -31,18 +31,6 @@ async function getWorkspaceTierLocal(workspaceId: string): Promise<Tier> {
   return ((result.Item as { tier?: Tier } | undefined)?.tier) ?? 'free';
 }
 
-async function getMonthlyFollowupCount(workspaceId: string, yearMonth: string): Promise<number> {
-  const result = await ddb.send(
-    new GetCommand({
-      TableName: TABLE,
-      Key: { PK: `WS#${workspaceId}`, SK: `FOLLOWUP_USAGE#${yearMonth}` },
-      ProjectionExpression: '#count',
-      ExpressionAttributeNames: { '#count': 'count' },
-    }),
-  );
-  return (result.Item as { count?: number } | undefined)?.count ?? 0;
-}
-
 async function buildFollowupContext(
   workspaceId: string,
   dealId?: string,
@@ -124,29 +112,33 @@ export const followupDraftService = {
     }
 
     const yearMonth = getCurrentYearMonth();
-    const count = await getMonthlyFollowupCount(workspaceId, yearMonth);
-
-    if (count >= limit) {
-      throw new TierLimitError(
-        `You have reached your ${tier} plan limit of ${limit} AI follow-up drafts per month. Upgrade to create more.`,
-      );
-    }
-
     const now = new Date();
     const nextMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 2, 1));
     const expiresAt = Math.floor(nextMonth.getTime() / 1000);
 
-    await ddb.send(
-      new UpdateCommand({
-        TableName: TABLE,
-        Key: { PK: `WS#${workspaceId}`, SK: `FOLLOWUP_USAGE#${yearMonth}` },
-        UpdateExpression: 'ADD #count :inc SET expiresAt = if_not_exists(expiresAt, :exp)',
-        ExpressionAttributeNames: { '#count': 'count' },
-        ExpressionAttributeValues: { ':inc': 1, ':exp': expiresAt },
-      }),
-    );
+    // Atomic check-and-increment: ConditionExpression prevents exceeding the limit
+    // even under concurrent requests.
+    await ddb
+      .send(
+        new UpdateCommand({
+          TableName: TABLE,
+          Key: { PK: `WS#${workspaceId}`, SK: `FOLLOWUP_USAGE#${yearMonth}` },
+          UpdateExpression: 'ADD #count :inc SET expiresAt = if_not_exists(expiresAt, :exp)',
+          ConditionExpression: 'attribute_not_exists(#count) OR #count < :limit',
+          ExpressionAttributeNames: { '#count': 'count' },
+          ExpressionAttributeValues: { ':inc': 1, ':limit': limit, ':exp': expiresAt },
+        }),
+      )
+      .catch((err: unknown) => {
+        if ((err as { name?: string }).name === 'ConditionalCheckFailedException') {
+          throw new TierLimitError(
+            `You have reached your ${tier} plan limit of ${limit} AI follow-up drafts per month. Upgrade to create more.`,
+          );
+        }
+        throw err;
+      });
 
-    logger.info('Followup quota incremented', { workspaceId, tier, newCount: count + 1, limit });
+    logger.info('Followup quota incremented', { workspaceId, tier, limit });
   },
 
   async requestDraft(ctx: AuthContext, input: DraftFollowupInput): Promise<string> {
