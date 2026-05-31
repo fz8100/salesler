@@ -10,3 +10,4 @@ emailRouter.post('/send', emailController.sendEmail);
 emailRouter.get('/threads/:threadId', emailController.getThread);
 emailRouter.get('/:id', emailController.getEmail);
 emailRouter.patch('/:id', emailController.updateEmail);
+emailRouter.post('/:id/feedback', emailController.submitFeedback);

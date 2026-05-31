@@ -91,14 +91,14 @@ functions:
     events:
       - httpApi: '*'
 
-  # Added in Sprint 11:
-  # aiWorker:
-  #   handler: src/lambdas/ai-worker/index.handler
-  #   memorySize: 1024
-  #   timeout: 120
-  #   events:
-  #     - eventBridge:
-  #         pattern: { source: ['app.proposal', 'app.email', 'app.brief', 'app.voice'] }
+  aiWorker:
+    handler: src/lambdas/ai-worker/index.handler
+    memorySize: 1024
+    timeout: 120
+    events:
+      - eventBridge:
+          pattern: { source: ['app.email'], detail-type: ['email.received'] }
+      # Future sprints: add app.proposal, app.brief, app.voice patterns here
 
   emailWorker:
     handler: src/lambdas/email-worker/index.handler

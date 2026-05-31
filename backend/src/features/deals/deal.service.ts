@@ -429,6 +429,59 @@ export const dealService = {
     logger.info('Stage deleted', { stageId, workspaceId: ctx.workspaceId });
   },
 
+  // ─── AI / Provenance ───
+
+  async markNotDeal(
+    ctx: AuthContext,
+    dealId: string,
+    reason?: string,
+  ): Promise<void> {
+    const existing = await dealRepository.getById(ctx.workspaceId, dealId);
+    if (!existing || existing.deletedAt) {
+      throw new NotFoundError('Deal not found');
+    }
+
+    const now = new Date().toISOString();
+    await dealRepository.update(ctx.workspaceId, dealId, {
+      userArchived: true,
+      updatedAt: now,
+    });
+
+    await activityRepository.create({
+      activityId: `act_${ulid()}`,
+      dealId,
+      workspaceId: ctx.workspaceId,
+      type: 'status_changed',
+      title: `Deal marked as "not a deal"${reason ? `: ${reason}` : ''}`,
+      metadata: { reason, source: 'user_feedback' },
+      userId: ctx.userId,
+      createdAt: now,
+    });
+
+    logger.info('Deal marked not-a-deal', { dealId, workspaceId: ctx.workspaceId });
+  },
+
+  async getProvenance(
+    ctx: AuthContext,
+    dealId: string,
+  ): Promise<{
+    sourceEmailId?: string;
+    sourceClassifierConfidence?: number;
+    aiSuggestedStage?: string;
+    source: string;
+  }> {
+    const deal = await dealRepository.getById(ctx.workspaceId, dealId);
+    if (!deal || deal.deletedAt) {
+      throw new NotFoundError('Deal not found');
+    }
+    return {
+      sourceEmailId: deal.sourceEmailId,
+      sourceClassifierConfidence: deal.sourceClassifierConfidence,
+      aiSuggestedStage: deal.aiSuggestedStage,
+      source: deal.source,
+    };
+  },
+
   async reorderStages(ctx: AuthContext, stageIds: string[]): Promise<PipelineStage[]> {
     if (ctx.role !== 'owner') {
       throw new AuthorizationError('Only workspace owners can manage stages');

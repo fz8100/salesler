@@ -21,6 +21,7 @@ export interface Deal {
   stageName: string;
   contactName?: string;
   companyName?: string;
+  source: 'auto_email' | 'manual' | 'imported';
   status: 'open' | 'won' | 'lost';
   daysInStage: number;
   lastActivityAt?: string;
@@ -243,7 +244,16 @@ export default function PipelinePage() {
                       className="cursor-pointer border-b border-slate-50 transition-colors hover:bg-slate-50"
                       onClick={() => router.push(`/deals/${deal.dealId}`)}
                     >
-                      <td className="px-4 py-3"><Typography variant="bodySm" className="font-medium">{deal.name}</Typography></td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          <Typography variant="bodySm" className="font-medium">{deal.name}</Typography>
+                          {deal.source === 'auto_email' && (
+                            <Typography variant="bodyXs" as="span" className="flex-shrink-0 rounded-full bg-violet-100 px-1.5 py-0.5 font-medium text-violet-700">
+                              {t('aiLabel')}
+                            </Typography>
+                          )}
+                        </div>
+                      </td>
                       <td className="px-4 py-3"><Typography variant="bodySm" className="text-slate-600">{deal.companyName || '-'}</Typography></td>
                       <td className="px-4 py-3"><Typography variant="bodySm" className="font-medium">{formatValue(deal.value)}</Typography></td>
                       <td className="px-4 py-3">

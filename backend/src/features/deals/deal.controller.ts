@@ -73,6 +73,25 @@ export const dealController = {
     }
   },
 
+  async markNotDeal(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const reason = typeof req.body?.reason === 'string' ? req.body.reason : undefined;
+      await dealService.markNotDeal(req.auth, req.params.id, reason);
+      ok(res, { message: 'Deal archived as not a deal' });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async getProvenance(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const provenance = await dealService.getProvenance(req.auth, req.params.id);
+      ok(res, provenance);
+    } catch (err) {
+      next(err);
+    }
+  },
+
   // ─── Activities ───
 
   async listActivities(req: Request, res: Response, next: NextFunction): Promise<void> {

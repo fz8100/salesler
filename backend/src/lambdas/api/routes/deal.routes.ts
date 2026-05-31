@@ -12,6 +12,8 @@ dealRouter.get('/:id', dealController.getDeal);
 dealRouter.patch('/:id', dealController.updateDeal);
 dealRouter.delete('/:id', dealController.deleteDeal);
 dealRouter.post('/:id/close', dealController.closeDeal);
+dealRouter.post('/:id/mark-not-deal', dealController.markNotDeal);
+dealRouter.get('/:id/provenance', dealController.getProvenance);
 
 // Deal activities
 dealRouter.get('/:id/activities', dealController.listActivities);

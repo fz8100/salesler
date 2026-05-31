@@ -1,9 +1,15 @@
 import type { Request, Response, NextFunction } from 'express';
+import { z } from 'zod';
 import { ok } from '@/lib/response';
-import { NotFoundError } from '@/lib/errors';
+import { NotFoundError, ValidationError } from '@/lib/errors';
 import { sendViaUserSmtp } from './smtpSender';
 import { emailRepository } from './email.repository';
+import { emailClassificationService } from '@/features/ai/emailClassification.service';
 import { sendEmailSchema, listEmailsQuerySchema, updateEmailSchema } from './email.schemas';
+
+const feedbackSchema = z.object({
+  correctedClass: z.enum(['sales', 'not_sales']),
+});
 
 export const emailController = {
   async sendEmail(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -79,6 +85,33 @@ export const emailController = {
       }
       ok(res, email);
     } catch (err) {
+      next(err);
+    }
+  },
+
+  async submitFeedback(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { correctedClass } = feedbackSchema.parse(req.body);
+      const email = await emailRepository.getById(req.auth.workspaceId, req.params.id);
+      if (!email) {
+        throw new NotFoundError('Email not found');
+      }
+
+      await emailClassificationService.storeFeedback({
+        workspaceId: req.auth.workspaceId,
+        emailMessageId: email.messageId,
+        // For now, treat any correction as flipping the class
+        originalClassification: correctedClass === 'sales' ? 'not_sales' : 'sales',
+        userCorrection: correctedClass,
+        userId: req.auth.userId,
+      });
+
+      ok(res, { success: true });
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        next(new ValidationError('Invalid feedback', err.errors));
+        return;
+      }
       next(err);
     }
   },

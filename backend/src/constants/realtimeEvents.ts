@@ -3,6 +3,7 @@ export const REALTIME_EVENTS = {
   DEAL_UPDATED: 'deal.updated',
   DEAL_STAGE_CHANGED: 'deal.stage_changed',
   DEAL_DELETED: 'deal.deleted',
+  DEAL_AUTO_CREATED: 'deal.auto_created',
 
   EMAIL_RECEIVED: 'email.received',
   EMAIL_THREAD_UPDATED: 'email.thread_updated',

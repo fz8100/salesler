@@ -16,6 +16,10 @@ export interface DealRecord {
   notesEditedAt?: string;
   tags: string[];
   source: 'auto_email' | 'manual' | 'imported';
+  sourceEmailId?: string;         // emailId that triggered auto-creation
+  sourceClassifierConfidence?: number; // 0-1 AI confidence at time of creation
+  aiSuggestedStage?: string;      // initial stage suggested by AI
+  userArchived?: boolean;         // true when user marks "not a deal"
   status: 'open' | 'won' | 'lost';
   wonLostReason?: string;
   wonLostAt?: string;

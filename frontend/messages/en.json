@@ -77,6 +77,7 @@
   "pipeline": {
     "title": "Pipeline",
     "newDeal": "New deal",
+    "aiLabel": "AI",
     "searchPlaceholder": "Search deals...",
     "emptyState": {
       "title": "No deals yet",
@@ -161,6 +162,22 @@
         "reasonPlaceholder": "Why was this deal won/lost?",
         "submit": "Confirm",
         "submitting": "Saving..."
+      },
+      "ai": {
+        "badge": "AI",
+        "sourceLabel": "Auto from email",
+        "confidenceLabel": "AI confidence",
+        "archivedNotDeal": "Marked as not a deal",
+        "notADeal": "Not a deal",
+        "notADealModal": {
+          "title": "Not a deal?",
+          "description": "This will archive the deal and prevent future emails in this thread from auto-creating deals.",
+          "reasonLabel": "Reason (optional)",
+          "reasonPlaceholder": "Why isn't this a deal?",
+          "cancel": "Cancel",
+          "confirm": "Archive deal",
+          "submitting": "Archiving..."
+        }
       },
       "errors": {
         "notFound": "Deal not found",

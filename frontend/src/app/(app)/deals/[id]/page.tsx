@@ -24,6 +24,9 @@ interface Deal {
   notes?: string;
   tags: string[];
   source: string;
+  sourceEmailId?: string;
+  sourceClassifierConfidence?: number;
+  userArchived?: boolean;
   status: 'open' | 'won' | 'lost';
   daysInStage: number;
   createdAt: string;
@@ -57,6 +60,9 @@ export default function DealDetailPage() {
   const [showWonLost, setShowWonLost] = useState<'won' | 'lost' | null>(null);
   const [wonLostReason, setWonLostReason] = useState('');
   const [closingDeal, setClosingDeal] = useState(false);
+  const [showNotDealModal, setShowNotDealModal] = useState(false);
+  const [notDealReason, setNotDealReason] = useState('');
+  const [markingNotDeal, setMarkingNotDeal] = useState(false);
 
   // Edit state
   const [editName, setEditName] = useState('');
@@ -140,6 +146,22 @@ export default function DealDetailPage() {
       setError(t('errors.generic'));
     } finally {
       setClosingDeal(false);
+    }
+  };
+
+  const handleMarkNotDeal = async () => {
+    setMarkingNotDeal(true);
+    try {
+      await apiClient.post(`/deals/${id}/mark-not-deal`, {
+        reason: notDealReason || undefined,
+      });
+      setShowNotDealModal(false);
+      setNotDealReason('');
+      loadDeal();
+    } catch {
+      setError(t('errors.generic'));
+    } finally {
+      setMarkingNotDeal(false);
     }
   };
 
@@ -234,6 +256,18 @@ export default function DealDetailPage() {
                   >
                     <Typography variant="bodyXs" as="span" className="font-medium text-white">{deal.stageName}</Typography>
                   </span>
+                  {deal.source === 'auto_email' && (
+                    <Typography
+                      variant="bodyXs"
+                      as="span"
+                      className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2 py-0.5 font-medium text-violet-700"
+                    >
+                      <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z" />
+                      </svg>
+                      {t('ai.badge')}
+                    </Typography>
+                  )}
                   <Typography variant="h3" className="text-accent-600">
                     {formatValue(deal.value)}
                   </Typography>
@@ -252,7 +286,7 @@ export default function DealDetailPage() {
                   )}
                 </div>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {deal.status === 'open' && !editing && (
                   <>
                     <Button variant="secondary" size="sm" onClick={startEditing}>
@@ -274,6 +308,16 @@ export default function DealDetailPage() {
                     >
                       {t('markLost')}
                     </Button>
+                    {deal.source === 'auto_email' && !deal.userArchived && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className="text-amber-600"
+                        onClick={() => setShowNotDealModal(true)}
+                      >
+                        {t('ai.notADeal')}
+                      </Button>
+                    )}
                   </>
                 )}
                 <Button variant="danger" size="sm" onClick={handleDelete}>
@@ -398,8 +442,29 @@ export default function DealDetailPage() {
               </div>
               <div>
                 <dt><Typography variant="bodySm" as="span" className="text-slate-500">{t('info.source')}</Typography></dt>
-                <dd><Typography variant="bodySm" as="span" className="font-medium capitalize">{deal.source.replace(/_/g, ' ')}</Typography></dd>
+                <dd>
+                  <Typography variant="bodySm" as="span" className="font-medium capitalize">
+                    {deal.source === 'auto_email' ? t('ai.sourceLabel') : deal.source.replace(/_/g, ' ')}
+                  </Typography>
+                </dd>
               </div>
+              {deal.source === 'auto_email' && deal.sourceClassifierConfidence !== undefined && (
+                <div>
+                  <dt><Typography variant="bodySm" as="span" className="text-slate-500">{t('ai.confidenceLabel')}</Typography></dt>
+                  <dd>
+                    <Typography variant="bodySm" as="span" className="font-medium">
+                      {Math.round(deal.sourceClassifierConfidence * 100)}%
+                    </Typography>
+                  </dd>
+                </div>
+              )}
+              {deal.userArchived && (
+                <div className="rounded bg-amber-50 px-2 py-1">
+                  <Typography variant="bodyXs" as="span" className="font-medium text-amber-700">
+                    {t('ai.archivedNotDeal')}
+                  </Typography>
+                </div>
+              )}
               <div className="border-t border-slate-100 pt-2">
                 <dt><Typography variant="bodySm" as="span" className="text-slate-500">{t('info.created')}</Typography></dt>
                 <dd><Typography variant="bodySm" as="span" className="font-medium">{new Date(deal.createdAt).toLocaleDateString()}</Typography></dd>
@@ -442,6 +507,38 @@ export default function DealDetailPage() {
           </Card>
         </div>
       </div>
+
+      {/* Not a Deal Modal */}
+      {showNotDealModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">
+            <Typography variant="h3" className="mb-2">{t('ai.notADealModal.title')}</Typography>
+            <Typography variant="bodySm" className="mb-4 text-slate-500">
+              {t('ai.notADealModal.description')}
+            </Typography>
+            <div>
+              <Typography variant="label" as="label" className="mb-1 block">
+                {t('ai.notADealModal.reasonLabel')}
+              </Typography>
+              <textarea
+                rows={3}
+                className="w-full rounded border border-slate-300 px-3 py-2 text-sm placeholder-slate-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/20"
+                placeholder={t('ai.notADealModal.reasonPlaceholder')}
+                value={notDealReason}
+                onChange={(e) => setNotDealReason(e.target.value)}
+              />
+            </div>
+            <div className="mt-4 flex justify-end gap-2">
+              <Button variant="secondary" onClick={() => setShowNotDealModal(false)}>
+                {t('ai.notADealModal.cancel')}
+              </Button>
+              <Button variant="danger" loading={markingNotDeal} onClick={handleMarkNotDeal}>
+                {markingNotDeal ? t('ai.notADealModal.submitting') : t('ai.notADealModal.confirm')}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Won/Lost Modal */}
       {showWonLost && (

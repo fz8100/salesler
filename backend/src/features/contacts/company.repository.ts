@@ -111,6 +111,25 @@ export const companyRepository = {
     );
   },
 
+  // Find a company by domain (partition Query + filter — no full-table scan)
+  async findByDomain(workspaceId: string, domain: string): Promise<CompanyRecord | null> {
+    const result = await ddb.send(
+      new QueryCommand({
+        TableName: TABLE,
+        KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
+        FilterExpression: '#domain = :domain AND attribute_not_exists(deletedAt)',
+        ExpressionAttributeNames: { '#domain': 'domain' },
+        ExpressionAttributeValues: {
+          ':pk': `WS#${workspaceId}`,
+          ':prefix': 'COMPANY#',
+          ':domain': domain.toLowerCase(),
+        },
+        Limit: 1,
+      }),
+    );
+    return (result.Items?.[0] as CompanyRecord) ?? null;
+  },
+
   async softDelete(workspaceId: string, companyId: string): Promise<void> {
     await ddb.send(
       new UpdateCommand({

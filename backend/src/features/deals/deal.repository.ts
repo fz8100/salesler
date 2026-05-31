@@ -106,6 +106,7 @@ export const dealRepository = {
         | 'lastActivityAt'
         | '_search'
         | 'updatedAt'
+        | 'userArchived'
       >
     >,
   ): Promise<void> {
@@ -144,5 +145,40 @@ export const dealRepository = {
         ExpressionAttributeValues: { ':now': new Date().toISOString() },
       }),
     );
+  },
+
+  // Find deals associated with a contact (partition Query + filter — no full-table scan)
+  async listByContact(workspaceId: string, contactId: string): Promise<DealRecord[]> {
+    const result = await ddb.send(
+      new QueryCommand({
+        TableName: TABLE,
+        KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
+        FilterExpression: 'contactId = :contactId AND attribute_not_exists(deletedAt)',
+        ExpressionAttributeValues: {
+          ':pk': `WS#${workspaceId}`,
+          ':prefix': 'DEAL#',
+          ':contactId': contactId,
+        },
+      }),
+    );
+    return (result.Items ?? []) as DealRecord[];
+  },
+
+  // Find a deal created from a specific email (idempotency for ai-worker)
+  async findBySourceEmail(workspaceId: string, emailId: string): Promise<DealRecord | null> {
+    const result = await ddb.send(
+      new QueryCommand({
+        TableName: TABLE,
+        KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
+        FilterExpression: 'sourceEmailId = :emailId AND attribute_not_exists(deletedAt)',
+        ExpressionAttributeValues: {
+          ':pk': `WS#${workspaceId}`,
+          ':prefix': 'DEAL#',
+          ':emailId': emailId,
+        },
+        Limit: 1,
+      }),
+    );
+    return (result.Items?.[0] as DealRecord) ?? null;
   },
 };

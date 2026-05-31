@@ -114,6 +114,25 @@ export const contactRepository = {
     );
   },
 
+  // Find a contact by email address (partition Query + filter — no full-table scan)
+  async findByEmail(workspaceId: string, email: string): Promise<ContactRecord | null> {
+    const result = await ddb.send(
+      new QueryCommand({
+        TableName: TABLE,
+        KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
+        FilterExpression: '#email = :email AND attribute_not_exists(deletedAt)',
+        ExpressionAttributeNames: { '#email': 'email' },
+        ExpressionAttributeValues: {
+          ':pk': `WS#${workspaceId}`,
+          ':prefix': 'CONTACT#',
+          ':email': email.toLowerCase(),
+        },
+        Limit: 1,
+      }),
+    );
+    return (result.Items?.[0] as ContactRecord) ?? null;
+  },
+
   async softDelete(workspaceId: string, contactId: string): Promise<void> {
     await ddb.send(
       new UpdateCommand({
