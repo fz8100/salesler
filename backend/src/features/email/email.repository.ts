@@ -68,7 +68,7 @@ export const emailRepository = {
 
   async list(
     workspaceId: string,
-    opts: { limit?: number; cursor?: string; unread?: boolean; search?: string } = {},
+    opts: { limit?: number; cursor?: string; unread?: boolean; search?: string; linked?: boolean } = {},
   ): Promise<{ items: EmailRecord[]; cursor?: string }> {
     const limit = opts.limit ?? 50;
 
@@ -82,6 +82,12 @@ export const emailRepository = {
     if (opts.unread === true) {
       filterParts.push('isRead = :unread');
       values[':unread'] = false;
+    }
+
+    if (opts.linked === true) {
+      filterParts.push('attribute_exists(dealId)');
+    } else if (opts.linked === false) {
+      filterParts.push('attribute_not_exists(dealId)');
     }
 
     if (opts.search) {

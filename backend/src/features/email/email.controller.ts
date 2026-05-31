@@ -28,6 +28,7 @@ export const emailController = {
         limit: query.limit,
         cursor: query.cursor,
         unread: query.unread,
+        linked: query.linked,
         search: query.q,
       });
       ok(res, { emails: result.items, cursor: result.cursor });

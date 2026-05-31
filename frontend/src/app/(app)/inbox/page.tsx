@@ -7,7 +7,6 @@ import { apiClient } from '@/lib/apiClient';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
-import Card from '@/components/Card';
 import { cn } from '@/lib/cn';
 import EmailThread from './EmailThread';
 
@@ -26,7 +25,7 @@ interface Email {
   integrationEmail: string;
 }
 
-type Filter = 'all' | 'unread';
+type Filter = 'all' | 'unread' | 'linked' | 'unlinked';
 
 function formatRelativeTime(dateStr: string): string {
   const date = new Date(dateStr);
@@ -49,6 +48,20 @@ function senderDisplay(email: Email): string {
     return `To: ${toAddr}`;
   }
   return email.fromName || email.from;
+}
+
+function senderInitial(email: Email): string {
+  if (email.direction === 'outbound') return 'Y';
+  if (email.fromName) return email.fromName[0]!.toUpperCase();
+  return (email.from[0] ?? '?').toUpperCase();
+}
+
+function EmailIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
+    </svg>
+  );
 }
 
 export default function InboxPage() {
@@ -79,6 +92,8 @@ export default function InboxPage() {
         const params = new URLSearchParams();
         if (searchQuery) params.set('q', searchQuery);
         if (filterVal === 'unread') params.set('unread', 'true');
+        if (filterVal === 'linked') params.set('linked', 'true');
+        if (filterVal === 'unlinked') params.set('linked', 'false');
         if (nextCursor) params.set('cursor', nextCursor);
         params.set('limit', '50');
 
@@ -162,7 +177,6 @@ export default function InboxPage() {
   };
 
   const handleEmailSent = () => {
-    // Refresh the list to show the sent email
     loadEmails(search, filter);
   };
 
@@ -179,7 +193,22 @@ export default function InboxPage() {
     }
   };
 
+  const handleDealLinked = (emailId: string, dealId: string | null) => {
+    setEmails((prev) =>
+      prev.map((e) =>
+        e.emailId === emailId ? { ...e, dealId: dealId ?? undefined } : e,
+      ),
+    );
+  };
+
   const unreadCount = emails.filter((e) => !e.isRead).length;
+
+  const filterChips: { key: Filter; label: string; badge?: number }[] = [
+    { key: 'all', label: t('filters.all') },
+    { key: 'unread', label: t('filters.unread'), badge: unreadCount || undefined },
+    { key: 'linked', label: t('filters.linked') },
+    { key: 'unlinked', label: t('filters.unlinked') },
+  ];
 
   return (
     <div className="flex h-full flex-col">
@@ -212,34 +241,26 @@ export default function InboxPage() {
         >
           {/* Filters + Search */}
           <div className="space-y-3 border-b border-slate-200 p-3">
-            <div className="flex gap-1">
-              <button
-                className={cn(
-                  'rounded-full px-3 py-1 text-xs font-medium transition-colors',
-                  filter === 'all'
-                    ? 'bg-accent-100 text-accent-700'
-                    : 'text-slate-500 hover:bg-slate-100',
-                )}
-                onClick={() => handleFilterChange('all')}
-              >
-                {t('filters.all')}
-              </button>
-              <button
-                className={cn(
-                  'rounded-full px-3 py-1 text-xs font-medium transition-colors',
-                  filter === 'unread'
-                    ? 'bg-accent-100 text-accent-700'
-                    : 'text-slate-500 hover:bg-slate-100',
-                )}
-                onClick={() => handleFilterChange('unread')}
-              >
-                {t('filters.unread')}
-                {unreadCount > 0 && (
-                  <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-500 px-1 text-[10px] font-bold text-white">
-                    {unreadCount}
-                  </span>
-                )}
-              </button>
+            <div className="flex flex-wrap gap-1">
+              {filterChips.map((chip) => (
+                <button
+                  key={chip.key}
+                  className={cn(
+                    'rounded-full px-3 py-1 text-xs font-medium transition-colors',
+                    filter === chip.key
+                      ? 'bg-accent-100 text-accent-700'
+                      : 'text-slate-500 hover:bg-slate-100',
+                  )}
+                  onClick={() => handleFilterChange(chip.key)}
+                >
+                  {chip.label}
+                  {chip.badge !== undefined && chip.badge > 0 && (
+                    <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-500 px-1 text-[10px] font-bold text-white">
+                      {chip.badge}
+                    </span>
+                  )}
+                </button>
+              ))}
             </div>
             <Input
               placeholder={t('searchPlaceholder')}
@@ -253,13 +274,13 @@ export default function InboxPage() {
             {loading && (
               <div className="space-y-0">
                 {Array.from({ length: 8 }).map((_, i) => (
-                  <div key={i} className="border-b border-slate-50 p-4">
-                    <div className="mb-2 flex justify-between">
-                      <div className="h-4 w-28 animate-pulse rounded bg-slate-100" />
-                      <div className="h-3 w-10 animate-pulse rounded bg-slate-100" />
+                  <div key={i} className="flex gap-3 border-b border-slate-50 px-4 py-3">
+                    <div className="h-9 w-9 flex-shrink-0 animate-pulse rounded-full bg-slate-100" />
+                    <div className="min-w-0 flex-1">
+                      <div className="mb-1.5 h-4 w-28 animate-pulse rounded bg-slate-100" />
+                      <div className="mb-1 h-3.5 w-48 animate-pulse rounded bg-slate-100" />
+                      <div className="h-3 w-full animate-pulse rounded bg-slate-100" />
                     </div>
-                    <div className="mb-1 h-4 w-48 animate-pulse rounded bg-slate-100" />
-                    <div className="h-3 w-full animate-pulse rounded bg-slate-100" />
                   </div>
                 ))}
               </div>
@@ -267,9 +288,7 @@ export default function InboxPage() {
 
             {!loading && emails.length === 0 && (
               <div className="flex flex-col items-center justify-center p-8 text-center">
-                <svg className="mb-3 h-12 w-12 text-slate-300" fill="none" viewBox="0 0 24 24" strokeWidth={1} stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
-                </svg>
+                <EmailIcon className="mb-3 h-12 w-12 text-slate-300" />
                 <Typography variant="h4" className="text-slate-400">
                   {search ? t('noResults') : t('emptyState.title')}
                 </Typography>
@@ -286,23 +305,47 @@ export default function InboxPage() {
                   className={cn(
                     'w-full border-b border-slate-100 px-4 py-3 text-left transition-colors hover:bg-slate-50',
                     selectedThreadId === email.threadId && 'bg-accent-50',
-                    !email.isRead && 'bg-blue-50/50',
+                    !email.isRead && selectedThreadId !== email.threadId && 'bg-blue-50/50',
                   )}
                   onClick={() => handleSelectEmail(email)}
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        {!email.isRead && (
-                          <span className="inline-block h-2 w-2 flex-shrink-0 rounded-full bg-accent-500" />
+                  <div className="flex items-start gap-3">
+                    {/* Avatar with channel icon */}
+                    <div className="relative flex-shrink-0">
+                      <div
+                        className={cn(
+                          'flex h-9 w-9 items-center justify-center rounded-full text-xs font-medium',
+                          email.direction === 'outbound'
+                            ? 'bg-accent-100 text-accent-700'
+                            : 'bg-slate-100 text-slate-600',
                         )}
-                        <span
-                          className={cn(
-                            'truncate text-sm',
-                            !email.isRead ? 'font-semibold text-slate-900' : 'text-slate-700',
+                      >
+                        {senderInitial(email)}
+                      </div>
+                      {/* Channel icon badge */}
+                      <div className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-white">
+                        <EmailIcon className="h-3 w-3 text-red-500" />
+                      </div>
+                    </div>
+
+                    {/* Content */}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          {!email.isRead && (
+                            <span className="inline-block h-2 w-2 flex-shrink-0 rounded-full bg-accent-500" />
                           )}
-                        >
-                          {senderDisplay(email)}
+                          <span
+                            className={cn(
+                              'truncate text-sm',
+                              !email.isRead ? 'font-semibold text-slate-900' : 'text-slate-700',
+                            )}
+                          >
+                            {senderDisplay(email)}
+                          </span>
+                        </div>
+                        <span className="flex-shrink-0 text-xs text-slate-400">
+                          {formatRelativeTime(email.receivedAt)}
                         </span>
                       </div>
                       <p
@@ -313,19 +356,16 @@ export default function InboxPage() {
                       >
                         {email.subject}
                       </p>
-                      <p className="mt-0.5 truncate text-xs text-slate-400">
-                        {email.snippet}
-                      </p>
-                    </div>
-                    <div className="flex flex-shrink-0 flex-col items-end gap-1">
-                      <span className="text-xs text-slate-400">
-                        {formatRelativeTime(email.receivedAt)}
-                      </span>
-                      {email.dealId && (
-                        <span className="rounded bg-accent-50 px-1.5 py-0.5 text-[10px] font-medium text-accent-600">
-                          Deal
-                        </span>
-                      )}
+                      <div className="mt-0.5 flex items-center gap-2">
+                        <p className="min-w-0 flex-1 truncate text-xs text-slate-400">
+                          {email.snippet}
+                        </p>
+                        {email.dealId && (
+                          <span className="flex-shrink-0 rounded bg-accent-50 px-1.5 py-0.5 text-[10px] font-medium text-accent-600">
+                            {t('dealBadge')}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </button>
@@ -354,13 +394,12 @@ export default function InboxPage() {
               selectedEmail={selectedEmail}
               onEmailSent={handleEmailSent}
               onMarkUnread={handleMarkUnread}
+              onDealLinked={handleDealLinked}
             />
           ) : (
             <div className="flex flex-1 items-center justify-center">
               <div className="text-center">
-                <svg className="mx-auto mb-3 h-16 w-16 text-slate-200" fill="none" viewBox="0 0 24 24" strokeWidth={0.75} stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
-                </svg>
+                <EmailIcon className="mx-auto mb-3 h-16 w-16 text-slate-200" />
                 <Typography variant="bodySm" className="text-slate-400">
                   {t('selectThread')}
                 </Typography>

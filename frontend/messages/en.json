@@ -175,9 +175,12 @@
     "loadMore": "Load more",
     "noResults": "No emails match your search",
     "selectThread": "Select a conversation to view",
+    "dealBadge": "Deal",
     "filters": {
       "all": "All",
-      "unread": "Unread"
+      "unread": "Unread",
+      "linked": "Linked to deal",
+      "unlinked": "Unlinked"
     },
     "emptyState": {
       "title": "All caught up",
@@ -190,11 +193,18 @@
       "you": "You",
       "noMessages": "No messages in this thread",
       "replyingTo": "Replying to",
+      "subjectPlaceholder": "Subject",
       "composerPlaceholder": "Type your reply...",
       "sendHint": "Ctrl+Enter to send",
       "send": "Send",
       "cancel": "Cancel",
-      "sendError": "Failed to send. Please try again."
+      "sendError": "Failed to send. Please try again.",
+      "linkedToDeal": "Linked to deal",
+      "unlinkDeal": "Unlink",
+      "linkToDeal": "Link to deal",
+      "searchDeals": "Search deals...",
+      "cancelLink": "Cancel",
+      "searching": "Searching..."
     }
   },
   "contacts": {

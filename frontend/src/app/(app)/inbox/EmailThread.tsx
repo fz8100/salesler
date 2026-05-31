@@ -1,10 +1,12 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
+import DOMPurify from 'dompurify';
 import { apiClient } from '@/lib/apiClient';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
+import Input from '@/components/Input';
 import { cn } from '@/lib/cn';
 
 interface ThreadEmail {
@@ -20,9 +22,17 @@ interface ThreadEmail {
   snippet: string;
   direction: 'inbound' | 'outbound';
   isRead: boolean;
+  dealId?: string;
   messageId: string;
   integrationEmail: string;
   receivedAt: string;
+}
+
+interface Deal {
+  dealId: string;
+  name: string;
+  stage: string;
+  stageName: string;
 }
 
 interface EmailThreadProps {
@@ -33,9 +43,11 @@ interface EmailThreadProps {
     from: string;
     fromName?: string;
     integrationEmail: string;
+    dealId?: string;
   };
   onEmailSent: () => void;
   onMarkUnread: (emailId: string) => void;
+  onDealLinked: (emailId: string, dealId: string | null) => void;
 }
 
 function formatDateTime(dateStr: string): string {
@@ -54,47 +66,69 @@ function formatDateTime(dateStr: string): string {
   return `${date.toLocaleDateString()} ${timeStr}`;
 }
 
+function sanitizeHtml(html: string): string {
+  return DOMPurify.sanitize(html, {
+    ALLOWED_TAGS: [
+      'a', 'b', 'i', 'u', 'em', 'strong', 'p', 'br', 'div', 'span',
+      'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+      'blockquote', 'pre', 'code', 'table', 'thead', 'tbody', 'tr', 'td', 'th',
+      'img', 'hr', 'sup', 'sub', 'small',
+    ],
+    ALLOWED_ATTR: ['href', 'src', 'alt', 'title', 'class', 'style', 'target', 'width', 'height'],
+    ALLOW_DATA_ATTR: false,
+    ADD_ATTR: ['target'],
+  });
+}
+
 export default function EmailThread({
   threadId,
   selectedEmail,
   onEmailSent,
   onMarkUnread,
+  onDealLinked,
 }: EmailThreadProps) {
   const t = useTranslations('inbox.thread');
   const [messages, setMessages] = useState<ThreadEmail[]>([]);
   const [loading, setLoading] = useState(true);
   const [showReply, setShowReply] = useState(false);
-  const [replyHtml, setReplyHtml] = useState('');
+  const [replySubject, setReplySubject] = useState('');
+  const [replyBody, setReplyBody] = useState('');
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
+
+  // Deal linking state
+  const [showDealPicker, setShowDealPicker] = useState(false);
+  const [dealSearch, setDealSearch] = useState('');
+  const [dealResults, setDealResults] = useState<Deal[]>([]);
+  const [dealLoading, setDealLoading] = useState(false);
+  const [currentDealId, setCurrentDealId] = useState<string | undefined>(selectedEmail.dealId);
+  const dealSearchRef = useRef<ReturnType<typeof setTimeout>>(null);
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    let cancelled = false;
+  const loadThread = useCallback(() => {
     setLoading(true);
-    setShowReply(false);
-    setReplyHtml('');
-    setSendError('');
-
     apiClient
       .get<{ emails: ThreadEmail[] }>(`/email/threads/${threadId}`)
       .then((res) => {
-        if (!cancelled) {
-          setMessages(res.emails);
-          setLoading(false);
-        }
+        setMessages(res.emails);
+        setLoading(false);
       })
       .catch(() => {
-        if (!cancelled) {
-          setMessages([]);
-          setLoading(false);
-        }
+        setMessages([]);
+        setLoading(false);
       });
-
-    return () => {
-      cancelled = true;
-    };
   }, [threadId]);
+
+  useEffect(() => {
+    setShowReply(false);
+    setReplyBody('');
+    setReplySubject('');
+    setSendError('');
+    setShowDealPicker(false);
+    setCurrentDealId(selectedEmail.dealId);
+    loadThread();
+  }, [threadId, loadThread, selectedEmail.dealId]);
 
   useEffect(() => {
     if (!loading && messagesEndRef.current) {
@@ -104,8 +138,19 @@ export default function EmailThread({
 
   const lastMessage = messages[messages.length - 1];
 
+  const handleOpenReply = () => {
+    if (lastMessage) {
+      setReplySubject(
+        lastMessage.subject.startsWith('Re:')
+          ? lastMessage.subject
+          : `Re: ${lastMessage.subject}`,
+      );
+    }
+    setShowReply(true);
+  };
+
   const handleSendReply = async () => {
-    if (!replyHtml.trim() || !lastMessage) return;
+    if (!replyBody.trim() || !lastMessage) return;
     setSending(true);
     setSendError('');
 
@@ -115,15 +160,16 @@ export default function EmailThread({
     try {
       await apiClient.post('/email/send', {
         to: replyTo,
-        subject: lastMessage.subject.startsWith('Re:')
-          ? lastMessage.subject
-          : `Re: ${lastMessage.subject}`,
-        html: replyHtml.replace(/\n/g, '<br>'),
+        subject: replySubject,
+        html: replyBody.replace(/\n/g, '<br>'),
         fromEmail: selectedEmail.integrationEmail,
         inReplyTo: lastMessage.messageId,
       });
-      setReplyHtml('');
+      setReplyBody('');
+      setReplySubject('');
       setShowReply(false);
+      // Reload thread to show the sent message
+      loadThread();
       onEmailSent();
     } catch {
       setSendError(t('sendError'));
@@ -139,33 +185,146 @@ export default function EmailThread({
     }
   };
 
+  // Deal search
+  const handleDealSearch = (value: string) => {
+    setDealSearch(value);
+    if (dealSearchRef.current) clearTimeout(dealSearchRef.current);
+    if (!value.trim()) {
+      setDealResults([]);
+      return;
+    }
+    dealSearchRef.current = setTimeout(async () => {
+      setDealLoading(true);
+      try {
+        const res = await apiClient.get<{ deals: Deal[] }>(
+          `/deals?q=${encodeURIComponent(value)}&limit=5`,
+        );
+        setDealResults(res.deals);
+      } catch {
+        setDealResults([]);
+      } finally {
+        setDealLoading(false);
+      }
+    }, 250);
+  };
+
+  const handleLinkDeal = async (dealId: string) => {
+    try {
+      await apiClient.patch(`/email/${selectedEmail.emailId}`, { dealId });
+      setCurrentDealId(dealId);
+      setShowDealPicker(false);
+      setDealSearch('');
+      setDealResults([]);
+      onDealLinked(selectedEmail.emailId, dealId);
+    } catch {
+      // Silent
+    }
+  };
+
+  const handleUnlinkDeal = async () => {
+    try {
+      await apiClient.patch(`/email/${selectedEmail.emailId}`, { dealId: null });
+      setCurrentDealId(undefined);
+      onDealLinked(selectedEmail.emailId, null);
+    } catch {
+      // Silent
+    }
+  };
+
   return (
     <div className="flex h-full flex-col">
       {/* Thread header */}
-      <div className="flex items-center justify-between border-b border-slate-200 px-6 py-3">
-        <div className="min-w-0 flex-1">
-          <Typography variant="h3" truncate>
-            {selectedEmail.subject}
-          </Typography>
-          <Typography variant="caption" className="mt-0.5">
-            {selectedEmail.fromName || selectedEmail.from}
-            {messages.length > 1 && ` (${messages.length} ${t('messageCount')})`}
-          </Typography>
+      <div className="border-b border-slate-200 px-6 py-3">
+        <div className="flex items-center justify-between">
+          <div className="min-w-0 flex-1">
+            <Typography variant="h3" truncate>
+              {selectedEmail.subject}
+            </Typography>
+            <Typography variant="caption" className="mt-0.5">
+              {selectedEmail.fromName || selectedEmail.from}
+              {messages.length > 1 && ` (${messages.length} ${t('messageCount')})`}
+            </Typography>
+          </div>
+          <div className="ml-3 flex items-center gap-2">
+            <button
+              className="rounded p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+              onClick={() => onMarkUnread(selectedEmail.emailId)}
+              title={t('markUnread')}
+            >
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
+              </svg>
+            </button>
+            {!showReply && (
+              <Button size="sm" onClick={handleOpenReply}>
+                {t('reply')}
+              </Button>
+            )}
+          </div>
         </div>
-        <div className="ml-3 flex items-center gap-2">
-          <button
-            className="rounded p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
-            onClick={() => onMarkUnread(selectedEmail.emailId)}
-            title={t('markUnread')}
-          >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
-            </svg>
-          </button>
-          {!showReply && (
-            <Button size="sm" onClick={() => setShowReply(true)}>
-              {t('reply')}
-            </Button>
+
+        {/* Deal link section */}
+        <div className="mt-2 flex items-center gap-2">
+          {currentDealId ? (
+            <div className="flex items-center gap-2">
+              <span className="rounded-full bg-accent-50 px-2.5 py-0.5 text-xs font-medium text-accent-700">
+                {t('linkedToDeal')}
+              </span>
+              <button
+                className="text-xs text-slate-400 hover:text-slate-600"
+                onClick={handleUnlinkDeal}
+              >
+                {t('unlinkDeal')}
+              </button>
+            </div>
+          ) : (
+            <div className="relative">
+              {showDealPicker ? (
+                <div className="flex items-center gap-2">
+                  <Input
+                    className="h-7 w-48 text-xs"
+                    placeholder={t('searchDeals')}
+                    value={dealSearch}
+                    onChange={(e) => handleDealSearch(e.target.value)}
+                    autoFocus
+                  />
+                  <button
+                    className="text-xs text-slate-400 hover:text-slate-600"
+                    onClick={() => {
+                      setShowDealPicker(false);
+                      setDealSearch('');
+                      setDealResults([]);
+                    }}
+                  >
+                    {t('cancelLink')}
+                  </button>
+                  {(dealResults.length > 0 || dealLoading) && (
+                    <div className="absolute left-0 top-8 z-10 w-64 rounded-lg border border-slate-200 bg-white shadow-lg">
+                      {dealLoading && (
+                        <div className="px-3 py-2 text-xs text-slate-400">{t('searching')}</div>
+                      )}
+                      {dealResults.map((deal) => (
+                        <button
+                          key={deal.dealId}
+                          className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50"
+                          onClick={() => handleLinkDeal(deal.dealId)}
+                        >
+                          <span className="font-medium">{deal.name}</span>
+                          <span className="ml-2 text-xs text-slate-400">{deal.stageName}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <button
+                  className="text-xs text-accent-600 hover:text-accent-700"
+                  onClick={() => setShowDealPicker(true)}
+                >
+                  {t('linkToDeal')}
+                </button>
+              )}
+            </div>
           )}
         </div>
       </div>
@@ -230,8 +389,8 @@ export default function EmailThread({
                 <div className="ml-10 mt-2">
                   {msg.bodyHtml ? (
                     <div
-                      className="prose prose-sm max-w-none text-slate-700 [&_img]:max-w-full"
-                      dangerouslySetInnerHTML={{ __html: msg.bodyHtml }}
+                      className="prose prose-sm max-w-none text-slate-700 [&_a]:text-accent-600 [&_img]:max-w-full"
+                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(msg.bodyHtml) }}
                     />
                   ) : (
                     <div className="whitespace-pre-wrap text-sm text-slate-700">
@@ -250,20 +409,27 @@ export default function EmailThread({
       {showReply && (
         <div className="border-t border-slate-200 p-4">
           <div className="rounded-lg border border-slate-200 bg-white">
-            <div className="px-3 py-2">
-              <Typography variant="caption">
+            <div className="border-b border-slate-100 px-3 py-2">
+              <Typography variant="caption" className="mb-1">
                 {t('replyingTo')}{' '}
                 {lastMessage?.direction === 'inbound'
                   ? (lastMessage?.fromName || lastMessage?.from)
                   : lastMessage?.to[0]}
               </Typography>
+              <input
+                type="text"
+                className="w-full border-0 bg-transparent text-sm text-slate-900 placeholder-slate-400 focus:outline-none"
+                value={replySubject}
+                onChange={(e) => setReplySubject(e.target.value)}
+                placeholder={t('subjectPlaceholder')}
+              />
             </div>
             <textarea
               className="w-full resize-none border-0 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:outline-none"
               rows={4}
               placeholder={t('composerPlaceholder')}
-              value={replyHtml}
-              onChange={(e) => setReplyHtml(e.target.value)}
+              value={replyBody}
+              onChange={(e) => setReplyBody(e.target.value)}
               onKeyDown={handleKeyDown}
               autoFocus
             />
@@ -280,7 +446,8 @@ export default function EmailThread({
                   size="sm"
                   onClick={() => {
                     setShowReply(false);
-                    setReplyHtml('');
+                    setReplyBody('');
+                    setReplySubject('');
                     setSendError('');
                   }}
                 >
@@ -289,7 +456,7 @@ export default function EmailThread({
                 <Button
                   size="sm"
                   loading={sending}
-                  disabled={!replyHtml.trim()}
+                  disabled={!replyBody.trim()}
                   onClick={handleSendReply}
                 >
                   {t('send')}

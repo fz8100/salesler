@@ -65,7 +65,7 @@ When working locally, paths in this file are relative to repo root.
 
 Check off as you complete. Update the "Currently on" pointer.
 
-**Currently on:** Sprint 9
+**Currently on:** Sprint 10
 
 - [x] **Sprint 0** — Repo Init & AWS Resources
 - [x] **Sprint 1** — Backend Infrastructure (lib/, Express skeleton, deploy pipeline)
@@ -77,7 +77,7 @@ Check off as you complete. Update the "Currently on" pointer.
 - [x] **Sprint 6** — Contacts CRM (Feature 14)
 - [x] **Sprint 7** — Deals + Pipeline (Features 07, 08, 09)
 - [x] **Sprint 8** — Gmail Integration (Feature 04)
-- [ ] **Sprint 9** — Aggregated Inbox (Feature 13)
+- [x] **Sprint 9** — Aggregated Inbox (Feature 13)
 - [ ] **Sprint 10** — Real-time WebSocket (Feature 27)
 - [ ] **Sprint 11** — Email Classification + Auto Pipeline (Features 06, 10)
 - [ ] **Sprint 12** — AI Proposals (Features 18, 19, 20)
