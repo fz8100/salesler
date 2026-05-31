@@ -1,0 +1,149 @@
+import type { Request, Response, NextFunction } from 'express';
+import { ok, created, noContent } from '@/lib/response';
+import { dealService } from './deal.service';
+import {
+  createDealSchema,
+  updateDealSchema,
+  closeDealSchema,
+  addNoteSchema,
+  listDealsQuerySchema,
+  createStageSchema,
+  updateStageSchema,
+  reorderStagesSchema,
+} from './deal.schemas';
+
+export const dealController = {
+  // ─── Deals ───
+
+  async listDeals(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const query = listDealsQuerySchema.parse(req.query);
+      const result = await dealService.listDeals(req.auth, query);
+      ok(res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async getDeal(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const deal = await dealService.getDeal(req.auth, req.params.id);
+      ok(res, deal);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async createDeal(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const input = createDealSchema.parse(req.body);
+      const deal = await dealService.createDeal(req.auth, input);
+      created(res, deal);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async updateDeal(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const input = updateDealSchema.parse(req.body);
+      await dealService.updateDeal(req.auth, req.params.id, input);
+      ok(res, { message: 'Deal updated' });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async closeDeal(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const input = closeDealSchema.parse(req.body);
+      await dealService.closeDeal(req.auth, req.params.id, input);
+      ok(res, { message: 'Deal closed' });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async deleteDeal(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      await dealService.deleteDeal(req.auth, req.params.id);
+      noContent(res);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  // ─── Activities ───
+
+  async listActivities(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const result = await dealService.listActivities(req.auth, req.params.id, {
+        cursor: req.query.cursor as string | undefined,
+        limit: req.query.limit ? Number(req.query.limit) : undefined,
+      });
+      ok(res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async addNote(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const input = addNoteSchema.parse(req.body);
+      const activity = await dealService.addNote(req.auth, req.params.id, input);
+      created(res, activity);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  // ─── Pipeline Stages ───
+
+  async getStages(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const stages = await dealService.getStages(req.auth);
+      ok(res, { stages });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async createStage(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const input = createStageSchema.parse(req.body);
+      const stage = await dealService.createStage(req.auth, input);
+      created(res, stage);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async updateStage(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const input = updateStageSchema.parse(req.body);
+      await dealService.updateStage(req.auth, req.params.stageId, input);
+      ok(res, { message: 'Stage updated' });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async deleteStage(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      await dealService.deleteStage(req.auth, req.params.stageId);
+      noContent(res);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async reorderStages(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const input = reorderStagesSchema.parse(req.body);
+      const stages = await dealService.reorderStages(req.auth, input.stageIds);
+      ok(res, { stages });
+    } catch (err) {
+      next(err);
+    }
+  },
+};

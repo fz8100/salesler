@@ -9,6 +9,7 @@ import { inviteRouter } from './routes/invite.routes';
 import { onboardingRouter } from './routes/onboarding.routes';
 import { contactRouter } from './routes/contact.routes';
 import { companyRouter } from './routes/company.routes';
+import { dealRouter } from './routes/deal.routes';
 import { errorHandler } from './middleware/errorHandler';
 import { requestLogger } from './middleware/requestLogger';
 import { env } from '@/lib/env';
@@ -34,7 +35,7 @@ export function createApp(): Express {
   app.use('/onboarding', onboardingRouter);
   app.use('/contacts', contactRouter);
   app.use('/companies', companyRouter);
-  // app.use('/deals', dealsRouter);
+  app.use('/deals', dealRouter);
   // app.use('/proposals', proposalsRouter);
   // app.use('/inbox', inboxRouter);
   // app.use('/settings', settingsRouter);

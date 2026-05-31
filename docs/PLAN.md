@@ -65,7 +65,7 @@ When working locally, paths in this file are relative to repo root.
 
 Check off as you complete. Update the "Currently on" pointer.
 
-**Currently on:** Sprint 7
+**Currently on:** Sprint 8
 
 - [x] **Sprint 0** — Repo Init & AWS Resources
 - [x] **Sprint 1** — Backend Infrastructure (lib/, Express skeleton, deploy pipeline)
@@ -75,7 +75,7 @@ Check off as you complete. Update the "Currently on" pointer.
 - [x] **Sprint 4** — Workspaces + Team + Invites (Features 03, 24)
 - [x] **Sprint 5** — Onboarding (Feature 02)
 - [x] **Sprint 6** — Contacts CRM (Feature 14)
-- [ ] **Sprint 7** — Deals + Pipeline (Features 07, 08, 09)
+- [x] **Sprint 7** — Deals + Pipeline (Features 07, 08, 09)
 - [ ] **Sprint 8** — Gmail Integration (Feature 04)
 - [ ] **Sprint 9** — Aggregated Inbox (Feature 13)
 - [ ] **Sprint 10** — Real-time WebSocket (Feature 27)
@@ -1092,11 +1092,11 @@ If a generated screen feels:
 - Component test: kanban drag-and-drop calls update endpoint optimistically
 
 **Sprint exit checklist:**
-- [ ] Deals CRUD works
-- [ ] Kanban drag-and-drop updates stage
-- [ ] Timeline shows activities chronologically (newest first)
-- [ ] Custom pipeline stages can be created/reordered/renamed
-- [ ] Conventional commit: `feat(deals): pipeline, kanban, deal detail, timeline`
+- [x] Deals CRUD works
+- [x] Kanban drag-and-drop updates stage
+- [x] Timeline shows activities chronologically (newest first)
+- [x] Custom pipeline stages can be created/reordered/renamed
+- [x] Conventional commit: `feat(deals): pipeline, kanban, deal detail, timeline`
 
 ---
 

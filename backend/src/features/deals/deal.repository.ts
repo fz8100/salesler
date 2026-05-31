@@ -1,0 +1,148 @@
+import { PutCommand, GetCommand, UpdateCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
+import { ddb, TABLE } from '@/lib/ddb';
+import type { DealRecord } from './deal.types';
+
+export const dealRepository = {
+  async create(deal: DealRecord): Promise<void> {
+    await ddb.send(
+      new PutCommand({
+        TableName: TABLE,
+        Item: {
+          PK: `WS#${deal.workspaceId}`,
+          SK: `DEAL#${deal.dealId}`,
+          ...deal,
+        },
+      }),
+    );
+  },
+
+  async getById(workspaceId: string, dealId: string): Promise<DealRecord | null> {
+    const result = await ddb.send(
+      new GetCommand({
+        TableName: TABLE,
+        Key: { PK: `WS#${workspaceId}`, SK: `DEAL#${dealId}` },
+      }),
+    );
+    return (result.Item as DealRecord) ?? null;
+  },
+
+  async list(
+    workspaceId: string,
+    opts: {
+      limit?: number;
+      cursor?: string;
+      search?: string;
+      stage?: string;
+    } = {},
+  ): Promise<{ items: DealRecord[]; cursor?: string }> {
+    const limit = opts.limit ?? 50;
+
+    const filterParts: string[] = ['attribute_not_exists(deletedAt)'];
+    const names: Record<string, string> = {};
+    const values: Record<string, unknown> = {
+      ':pk': `WS#${workspaceId}`,
+      ':prefix': 'DEAL#',
+    };
+
+    if (opts.search) {
+      filterParts.push('contains(#search, :q)');
+      names['#search'] = '_search';
+      values[':q'] = opts.search.toLowerCase();
+    }
+
+    if (opts.stage) {
+      filterParts.push('#stage = :stage');
+      names['#stage'] = 'stage';
+      values[':stage'] = opts.stage;
+    }
+
+    const result = await ddb.send(
+      new QueryCommand({
+        TableName: TABLE,
+        KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
+        FilterExpression: filterParts.join(' AND '),
+        ExpressionAttributeValues: values,
+        ...(Object.keys(names).length > 0 ? { ExpressionAttributeNames: names } : {}),
+        Limit: limit,
+        ...(opts.cursor
+          ? { ExclusiveStartKey: JSON.parse(Buffer.from(opts.cursor, 'base64url').toString()) }
+          : {}),
+      }),
+    );
+
+    const items = (result.Items ?? []) as DealRecord[];
+    const nextCursor = result.LastEvaluatedKey
+      ? Buffer.from(JSON.stringify(result.LastEvaluatedKey)).toString('base64url')
+      : undefined;
+
+    return { items, cursor: nextCursor };
+  },
+
+  async update(
+    workspaceId: string,
+    dealId: string,
+    fields: Partial<
+      Pick<
+        DealRecord,
+        | 'name'
+        | 'value'
+        | 'stage'
+        | 'stageName'
+        | 'contactId'
+        | 'contactName'
+        | 'companyId'
+        | 'companyName'
+        | 'ownerId'
+        | 'ownerName'
+        | 'closeDate'
+        | 'notes'
+        | 'notesEditedAt'
+        | 'tags'
+        | 'status'
+        | 'wonLostReason'
+        | 'wonLostAt'
+        | 'daysInStage'
+        | 'stageEnteredAt'
+        | 'lastActivityAt'
+        | '_search'
+        | 'updatedAt'
+      >
+    >,
+  ): Promise<void> {
+    const entries = Object.entries(fields).filter(([, v]) => v !== undefined);
+    if (entries.length === 0) return;
+
+    const names: Record<string, string> = {};
+    const values: Record<string, unknown> = {};
+    const setParts: string[] = [];
+
+    for (const [key, value] of entries) {
+      const alias = `#${key}`;
+      names[alias] = key;
+      const valAlias = `:${key}`;
+      values[valAlias] = value;
+      setParts.push(`${alias} = ${valAlias}`);
+    }
+
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLE,
+        Key: { PK: `WS#${workspaceId}`, SK: `DEAL#${dealId}` },
+        UpdateExpression: `SET ${setParts.join(', ')}`,
+        ExpressionAttributeNames: names,
+        ExpressionAttributeValues: values,
+      }),
+    );
+  },
+
+  async softDelete(workspaceId: string, dealId: string): Promise<void> {
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLE,
+        Key: { PK: `WS#${workspaceId}`, SK: `DEAL#${dealId}` },
+        UpdateExpression: 'SET deletedAt = :now',
+        ExpressionAttributeValues: { ':now': new Date().toISOString() },
+      }),
+    );
+  },
+};

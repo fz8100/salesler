@@ -80,24 +80,92 @@
     "searchPlaceholder": "Search deals...",
     "emptyState": {
       "title": "No deals yet",
-      "description": "Connect Gmail or create a deal to get started."
+      "description": "Connect Gmail or create a deal to get started.",
+      "addManually": "Add a deal manually"
     },
+    "noResults": "No deals match your search",
     "views": {
       "kanban": "Kanban",
       "list": "List"
+    },
+    "loadMore": "Load more",
+    "columns": {
+      "name": "Deal",
+      "company": "Company",
+      "value": "Value",
+      "stage": "Stage",
+      "lastActivity": "Last activity",
+      "daysInStage": "Days in stage",
+      "created": "Created"
+    },
+    "newModal": {
+      "title": "Create deal",
+      "fields": {
+        "name": "Deal name",
+        "value": "Value (cents)",
+        "stage": "Stage",
+        "contactName": "Contact name",
+        "companyName": "Company name",
+        "closeDate": "Expected close date",
+        "notes": "Notes"
+      },
+      "submit": "Create",
+      "submitting": "Creating...",
+      "errors": {
+        "generic": "Something went wrong. Please try again."
+      }
     }
   },
   "deals": {
     "detail": {
       "title": "Deal details",
+      "backToPipeline": "Back to pipeline",
       "notes": {
-        "placeholder": "Add a note..."
+        "title": "Notes",
+        "placeholder": "Add notes about this deal...",
+        "empty": "No notes added yet"
       },
       "timeline": {
-        "addNote": "Add note"
+        "title": "Activity",
+        "addNote": "Add note",
+        "notePlaceholder": "Write a note...",
+        "empty": "No activity yet"
       },
+      "proposals": {
+        "title": "Proposals",
+        "empty": "No proposals yet"
+      },
+      "info": {
+        "title": "Deal info",
+        "contact": "Contact",
+        "company": "Company",
+        "closeDate": "Close date",
+        "created": "Created",
+        "updated": "Last updated",
+        "source": "Source",
+        "status": "Status"
+      },
+      "tags": "Tags",
+      "noTags": "No tags",
+      "editButton": "Edit",
+      "deleteButton": "Delete deal",
+      "confirmDelete": "Are you sure you want to delete this deal?",
+      "deleted": "Deal deleted",
+      "saveSuccess": "Changes saved",
       "markWon": "Mark as won",
-      "markLost": "Mark as lost"
+      "markLost": "Mark as lost",
+      "wonLostModal": {
+        "wonTitle": "Mark deal as won",
+        "lostTitle": "Mark deal as lost",
+        "reasonLabel": "Reason (optional)",
+        "reasonPlaceholder": "Why was this deal won/lost?",
+        "submit": "Confirm",
+        "submitting": "Saving..."
+      },
+      "errors": {
+        "notFound": "Deal not found",
+        "generic": "Something went wrong. Please try again."
+      }
     }
   },
   "inbox": {
