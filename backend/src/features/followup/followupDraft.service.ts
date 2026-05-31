@@ -10,6 +10,7 @@ import { recordUsage } from '@/features/ai/usage.service';
 import { dealRepository } from '@/features/deals/deal.repository';
 import { emailRepository } from '@/features/email/email.repository';
 import { FOLLOWUP_SYSTEM_PROMPT, FOLLOWUP_REFINE_SYSTEM_PROMPT } from '@/features/ai/followup.prompts';
+import { getBrandVoiceSystemBlock } from '@/features/workspaces/brandVoice.helper';
 import type { Tier } from '@/constants';
 import type { AuthContext } from '@/features/auth/auth.types';
 import type { FollowupDraftEventDetail, FollowupContext } from './followup.types';
@@ -169,18 +170,23 @@ export const followupDraftService = {
     const ctx = await buildFollowupContext(workspaceId, dealId, threadId);
     const userPrompt = buildUserPrompt(ctx, tone, length);
 
+    // Build system prompt with brand voice
+    const systemBlocks: { type: 'text'; text: string; cache_control?: { type: 'ephemeral' } }[] = [
+      {
+        type: 'text',
+        text: FOLLOWUP_SYSTEM_PROMPT,
+        cache_control: { type: 'ephemeral' },
+      },
+    ];
+    const brandVoiceBlock = await getBrandVoiceSystemBlock(workspaceId);
+    if (brandVoiceBlock) systemBlocks.push(brandVoiceBlock);
+
     let draftText = '';
 
     const stream = anthropic.messages.stream({
       model: MODELS.HAIKU,
       max_tokens: 600,
-      system: [
-        {
-          type: 'text',
-          text: FOLLOWUP_SYSTEM_PROMPT,
-          cache_control: { type: 'ephemeral' },
-        },
-      ],
+      system: systemBlocks,
       messages: [{ role: 'user', content: userPrompt }],
     });
 

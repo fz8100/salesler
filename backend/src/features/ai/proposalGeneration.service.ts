@@ -12,6 +12,7 @@ import {
   SECTION_REFINE_SYSTEM_PROMPT,
   TITLE_SUGGESTION_SYSTEM_PROMPT,
 } from './proposal.prompts';
+import { getBrandVoiceSystemBlock } from '@/features/workspaces/brandVoice.helper';
 import { proposalRepository } from '@/features/proposals/proposal.repository';
 import type { ProposalSection } from '@/features/proposals/proposal.types';
 import type { Tier } from '@/constants';
@@ -140,17 +141,22 @@ export const proposalGenerationService = {
       // Milestone: 50% — about to make the API call
       broadcastProgress(workspaceId, proposalId, 50, 'Drafting content with AI...');
 
+      // Build system prompt with brand voice
+      const systemBlocks: { type: 'text'; text: string; cache_control?: { type: 'ephemeral' } }[] = [
+        {
+          type: 'text',
+          text: PROPOSAL_SYSTEM_PROMPT,
+          cache_control: { type: 'ephemeral' },
+        },
+      ];
+      const brandVoiceBlock = await getBrandVoiceSystemBlock(workspaceId);
+      if (brandVoiceBlock) systemBlocks.push(brandVoiceBlock);
+
       // Call Anthropic with tool use for structured output (model depends on workspace tier)
       const response = await anthropic.messages.create({
         model,
         max_tokens: 4096,
-        system: [
-          {
-            type: 'text',
-            text: PROPOSAL_SYSTEM_PROMPT,
-            cache_control: { type: 'ephemeral' },
-          },
-        ],
+        system: systemBlocks,
         tools: [
           {
             name: 'generate_proposal',

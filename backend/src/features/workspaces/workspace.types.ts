@@ -1,5 +1,16 @@
 import type { Role, Tier } from '@/constants';
 
+export type BrandVoiceTone = 'professional' | 'friendly' | 'casual' | 'formal' | 'custom';
+
+export interface BrandVoice {
+  tone: BrandVoiceTone;
+  description?: string;
+  samples: [string, string, string];
+  industry?: string;
+  customerType?: string;
+  lastUpdatedAt: string;
+}
+
 export interface WorkspaceRecord {
   workspaceId: string;
   name: string;
@@ -8,6 +19,7 @@ export interface WorkspaceRecord {
   slug?: string;
   logoUrl?: string;
   emailSignature?: string;
+  brandVoice?: BrandVoice;
   createdAt: string;
   updatedAt: string;
   deletedAt?: string;

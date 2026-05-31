@@ -631,6 +631,60 @@
     },
     "billing": {
       "title": "Billing"
+    },
+    "brandVoice": {
+      "title": "Brand Voice",
+      "description": "Configure how AI writes in your voice. Changes apply to all AI-generated content.",
+      "toneLabel": "Tone",
+      "tones": {
+        "professional": "Professional",
+        "friendly": "Friendly",
+        "casual": "Casual",
+        "formal": "Formal",
+        "custom": "Custom"
+      },
+      "toneDescriptions": {
+        "professional": "Formal but warm, precise language, measured confidence",
+        "friendly": "Warm, conversational, uses 'we' and 'you' naturally",
+        "casual": "Informal, occasional humor, brief",
+        "formal": "Corporate, conservative, structured",
+        "custom": "Define your own style below"
+      },
+      "descriptionLabel": "Voice description",
+      "descriptionPlaceholder": "Describe how you write, e.g. 'I'm direct and concise. I use data when possible.'",
+      "descriptionHint": "{count}/500 characters",
+      "samplesLabel": "Sample writing",
+      "samplesDescription": "Paste 3 emails you've recently written to clients. AI uses these as style reference.",
+      "samplePlaceholder": "Paste a sample email here...",
+      "sampleHint": "{count}/2000 characters",
+      "industryLabel": "Industry",
+      "industryPlaceholder": "Select your industry",
+      "industries": {
+        "software": "Software / SaaS",
+        "consulting": "Consulting",
+        "agency": "Agency",
+        "coaching": "Coaching",
+        "realEstate": "Real Estate",
+        "other": "Other"
+      },
+      "customerTypeLabel": "Target customer type",
+      "customerTypePlaceholder": "e.g. B2B SaaS founders, enterprise CTOs",
+      "previewButton": "Preview voice",
+      "previewLabel": "Preview",
+      "previewContext": {
+        "email": "Follow-up email",
+        "proposal": "Proposal intro",
+        "reminder": "Deal reminder"
+      },
+      "resetButton": "Reset to default",
+      "resetConfirm": "Reset brand voice to default Professional tone? This cannot be undone.",
+      "saved": "Brand voice saved",
+      "upgradeTitle": "Brand Voice Tuning",
+      "upgradeDescription": "Customize how AI writes in your voice. Upgrade to Solo or higher to unlock brand voice editing.",
+      "upgradeCta": "Upgrade plan",
+      "errors": {
+        "generic": "Something went wrong. Please try again."
+      }
     }
   },
   "invite": {
@@ -783,7 +837,8 @@
       "filter": "Filter",
       "export": "Export",
       "import": "Import",
-      "connectGmail": "Connect Gmail"
+      "connectGmail": "Connect Gmail",
+      "saving": "Saving..."
     },
     "errors": {
       "generic": "Something went wrong. Please try again.",

@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn';
 
 const NAV_ITEMS = [
   { key: 'workspace', href: '/settings/workspace' },
+  { key: 'brandVoice', href: '/settings/brand-voice' },
   { key: 'team', href: '/settings/team' },
   { key: 'integrations', href: '/settings/integrations' },
 ] as const;

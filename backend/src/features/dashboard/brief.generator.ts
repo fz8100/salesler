@@ -4,6 +4,7 @@ import { recordUsage } from '@/features/ai/usage.service';
 import { dealRepository } from '@/features/deals/deal.repository';
 import { activityRepository } from '@/features/deals/activity.repository';
 import { userRepository } from '@/features/auth/auth.repository';
+import { getBrandVoiceSystemBlock } from '@/features/workspaces/brandVoice.helper';
 import { dashboardRepository } from './dashboard.repository';
 import { BRIEF_SYSTEM_PROMPT, buildBriefUserPrompt } from './brief.prompts';
 import type { BriefRecord } from './dashboard.types';
@@ -55,11 +56,18 @@ export async function generateBriefForUser(
   });
 
   try {
+    // Build system prompt with brand voice
+    const systemBlocks: { type: 'text'; text: string; cache_control?: { type: 'ephemeral' } }[] = [
+      { type: 'text', text: BRIEF_SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } },
+    ];
+    const brandVoiceBlock = await getBrandVoiceSystemBlock(workspaceId);
+    if (brandVoiceBlock) systemBlocks.push(brandVoiceBlock);
+
     const response = await anthropic.messages.create({
       model: MODELS.SONNET,
       max_tokens: 600,
       temperature: 0.4,
-      system: [{ type: 'text', text: BRIEF_SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
+      system: systemBlocks,
       messages: [{ role: 'user', content: userPrompt }],
     });
 

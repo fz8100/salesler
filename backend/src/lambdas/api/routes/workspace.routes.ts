@@ -2,9 +2,16 @@ import { Router } from 'express';
 import { authenticate } from '../middleware/authenticate';
 import { workspaceController } from '@/features/workspaces/workspace.controller';
 import { inviteController } from '@/features/workspaces/invite.controller';
+import { brandVoiceController } from '@/features/workspaces/brandVoice.controller';
 
 export const workspaceRouter = Router();
 workspaceRouter.use(authenticate);
+
+// Brand Voice (must be before /:id to avoid param conflicts)
+workspaceRouter.get('/brand-voice', brandVoiceController.get);
+workspaceRouter.patch('/brand-voice', brandVoiceController.update);
+workspaceRouter.post('/brand-voice/preview', brandVoiceController.preview);
+workspaceRouter.post('/brand-voice/reset', brandVoiceController.reset);
 
 // Workspace CRUD
 workspaceRouter.get('/', workspaceController.list);
