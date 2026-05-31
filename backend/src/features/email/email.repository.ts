@@ -2,6 +2,10 @@ import { PutCommand, UpdateCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, TABLE } from '@/lib/ddb';
 import type { EmailRecord } from './email.types';
 
+interface EmailWithSK extends EmailRecord {
+  SK: string;
+}
+
 export const emailRepository = {
   async create(email: EmailRecord): Promise<void> {
     // Reverse timestamp for newest-first ordering
@@ -28,8 +32,7 @@ export const emailRepository = {
     );
   },
 
-  async getById(workspaceId: string, emailId: string): Promise<EmailRecord | null> {
-    // We need to query since SK includes reverse timestamp
+  async getById(workspaceId: string, emailId: string): Promise<EmailWithSK | null> {
     const result = await ddb.send(
       new QueryCommand({
         TableName: TABLE,
@@ -43,7 +46,7 @@ export const emailRepository = {
         Limit: 1,
       }),
     );
-    return (result.Items?.[0] as EmailRecord) ?? null;
+    return (result.Items?.[0] as EmailWithSK) ?? null;
   },
 
   async existsByMessageId(workspaceId: string, messageId: string): Promise<boolean> {
@@ -65,7 +68,7 @@ export const emailRepository = {
 
   async list(
     workspaceId: string,
-    opts: { limit?: number; cursor?: string; unread?: boolean } = {},
+    opts: { limit?: number; cursor?: string; unread?: boolean; search?: string } = {},
   ): Promise<{ items: EmailRecord[]; cursor?: string }> {
     const limit = opts.limit ?? 50;
 
@@ -74,10 +77,17 @@ export const emailRepository = {
       ':pk': `WS#${workspaceId}`,
       ':prefix': 'EMAIL#',
     };
+    const names: Record<string, string> = {};
 
-    if (opts.unread !== undefined) {
-      filterParts.push('isRead = :isRead');
-      values[':isRead'] = !opts.unread;
+    if (opts.unread === true) {
+      filterParts.push('isRead = :unread');
+      values[':unread'] = false;
+    }
+
+    if (opts.search) {
+      filterParts.push('contains(#search, :q)');
+      names['#search'] = '_search';
+      values[':q'] = opts.search.toLowerCase();
     }
 
     const result = await ddb.send(
@@ -88,8 +98,10 @@ export const emailRepository = {
           ? { FilterExpression: filterParts.join(' AND ') }
           : {}),
         ExpressionAttributeValues: values,
+        ...(Object.keys(names).length > 0
+          ? { ExpressionAttributeNames: names }
+          : {}),
         Limit: limit,
-        ScanIndexForward: false,
         ...(opts.cursor
           ? { ExclusiveStartKey: JSON.parse(Buffer.from(opts.cursor, 'base64url').toString()) }
           : {}),
@@ -140,15 +152,25 @@ export const emailRepository = {
   async linkToDeal(
     workspaceId: string,
     sk: string,
-    dealId: string,
+    dealId: string | null,
   ): Promise<void> {
-    await ddb.send(
-      new UpdateCommand({
-        TableName: TABLE,
-        Key: { PK: `WS#${workspaceId}`, SK: sk },
-        UpdateExpression: 'SET dealId = :d',
-        ExpressionAttributeValues: { ':d': dealId },
-      }),
-    );
+    if (dealId) {
+      await ddb.send(
+        new UpdateCommand({
+          TableName: TABLE,
+          Key: { PK: `WS#${workspaceId}`, SK: sk },
+          UpdateExpression: 'SET dealId = :d',
+          ExpressionAttributeValues: { ':d': dealId },
+        }),
+      );
+    } else {
+      await ddb.send(
+        new UpdateCommand({
+          TableName: TABLE,
+          Key: { PK: `WS#${workspaceId}`, SK: sk },
+          UpdateExpression: 'REMOVE dealId',
+        }),
+      );
+    }
   },
 };

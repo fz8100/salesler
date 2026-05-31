@@ -92,6 +92,12 @@ export const emailService = {
     const emailId = `em_${ulid()}`;
     const receivedAt = message.envelope.date?.toISOString() ?? new Date().toISOString();
 
+    const subject = message.envelope.subject ?? '(no subject)';
+    const searchField = [fromAddr, fromName, subject, snippet]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+
     const email: EmailRecord = {
       emailId,
       workspaceId,
@@ -102,12 +108,13 @@ export const emailService = {
       fromName,
       to: toAddrs,
       cc: (message.envelope.cc ?? []).map((a) => a.address).filter((a): a is string => !!a),
-      subject: message.envelope.subject ?? '(no subject)',
+      subject,
       bodyText: text?.slice(0, 50000),
       bodyHtml: html?.slice(0, 100000),
       snippet,
       direction,
       isRead: direction === 'outbound',
+      _search: searchField,
       receivedAt,
       createdAt: new Date().toISOString(),
     };

@@ -1,8 +1,9 @@
 import type { Request, Response, NextFunction } from 'express';
 import { ok } from '@/lib/response';
+import { NotFoundError } from '@/lib/errors';
 import { sendViaUserSmtp } from './smtpSender';
 import { emailRepository } from './email.repository';
-import { sendEmailSchema, listEmailsQuerySchema } from './email.schemas';
+import { sendEmailSchema, listEmailsQuerySchema, updateEmailSchema } from './email.schemas';
 
 export const emailController = {
   async sendEmail(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -23,7 +24,12 @@ export const emailController = {
   async listEmails(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const query = listEmailsQuerySchema.parse(req.query);
-      const result = await emailRepository.list(req.auth.workspaceId, query);
+      const result = await emailRepository.list(req.auth.workspaceId, {
+        limit: query.limit,
+        cursor: query.cursor,
+        unread: query.unread,
+        search: query.q,
+      });
       ok(res, { emails: result.items, cursor: result.cursor });
     } catch (err) {
       next(err);
@@ -37,6 +43,40 @@ export const emailController = {
         req.params.threadId,
       );
       ok(res, { emails });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async updateEmail(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const input = updateEmailSchema.parse(req.body);
+      const email = await emailRepository.getById(req.auth.workspaceId, req.params.id);
+      if (!email) {
+        throw new NotFoundError('Email not found');
+      }
+
+      if (input.isRead !== undefined) {
+        await emailRepository.markRead(req.auth.workspaceId, email.SK, input.isRead);
+      }
+
+      if (input.dealId !== undefined) {
+        await emailRepository.linkToDeal(req.auth.workspaceId, email.SK, input.dealId);
+      }
+
+      ok(res, { message: 'Email updated' });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async getEmail(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const email = await emailRepository.getById(req.auth.workspaceId, req.params.id);
+      if (!email) {
+        throw new NotFoundError('Email not found');
+      }
+      ok(res, email);
     } catch (err) {
       next(err);
     }

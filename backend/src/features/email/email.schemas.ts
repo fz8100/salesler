@@ -12,6 +12,7 @@ export type SendEmailInput = z.infer<typeof sendEmailSchema>;
 
 export const listEmailsQuerySchema = z.object({
   cursor: z.string().optional(),
+  q: z.string().max(200).optional(),
   limit: z
     .string()
     .optional()
@@ -24,3 +25,10 @@ export const listEmailsQuerySchema = z.object({
 });
 
 export type ListEmailsQuery = z.infer<typeof listEmailsQuerySchema>;
+
+export const updateEmailSchema = z.object({
+  isRead: z.boolean().optional(),
+  dealId: z.string().max(100).nullable().optional(),
+});
+
+export type UpdateEmailInput = z.infer<typeof updateEmailSchema>;

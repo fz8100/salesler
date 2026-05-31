@@ -16,6 +16,7 @@ export interface EmailRecord {
   isRead: boolean;
   dealId?: string;
   contactId?: string;
+  _search: string;
   receivedAt: string;
   createdAt: string;
 }

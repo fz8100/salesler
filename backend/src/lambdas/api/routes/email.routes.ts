@@ -5,6 +5,8 @@ import { emailController } from '@/features/email/email.controller';
 export const emailRouter = Router();
 emailRouter.use(authenticate);
 
-emailRouter.post('/send', emailController.sendEmail);
 emailRouter.get('/', emailController.listEmails);
+emailRouter.post('/send', emailController.sendEmail);
 emailRouter.get('/threads/:threadId', emailController.getThread);
+emailRouter.get('/:id', emailController.getEmail);
+emailRouter.patch('/:id', emailController.updateEmail);

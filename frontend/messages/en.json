@@ -170,9 +170,31 @@
   },
   "inbox": {
     "title": "Inbox",
+    "back": "Back",
+    "searchPlaceholder": "Search emails...",
+    "loadMore": "Load more",
+    "noResults": "No emails match your search",
+    "selectThread": "Select a conversation to view",
+    "filters": {
+      "all": "All",
+      "unread": "Unread"
+    },
     "emptyState": {
       "title": "All caught up",
       "description": "Connect your email to see messages here."
+    },
+    "thread": {
+      "reply": "Reply",
+      "markUnread": "Mark as unread",
+      "messageCount": "messages",
+      "you": "You",
+      "noMessages": "No messages in this thread",
+      "replyingTo": "Replying to",
+      "composerPlaceholder": "Type your reply...",
+      "sendHint": "Ctrl+Enter to send",
+      "send": "Send",
+      "cancel": "Cancel",
+      "sendError": "Failed to send. Please try again."
     }
   },
   "contacts": {
