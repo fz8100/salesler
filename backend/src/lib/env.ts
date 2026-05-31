@@ -9,6 +9,8 @@ const schema = z.object({
   // Set by WS stack after Sprint 1 — optional until websocket Lambda is deployed
   WS_API_ENDPOINT: z.string().url().optional(),
 
+  S3_BUCKET: z.string().min(1),
+
   JWT_PRIVATE_KEY: z.string().min(1),
   JWT_PUBLIC_KEY: z.string().min(1),
 

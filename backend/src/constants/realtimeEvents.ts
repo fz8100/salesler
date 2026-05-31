@@ -23,6 +23,10 @@ export const REALTIME_EVENTS = {
   FOLLOWUP_DRAFT_COMPLETE: 'followup.draft.complete',
   FOLLOWUP_DRAFT_FAILED: 'followup.draft.failed',
 
+  VOICE_MEMO_PROGRESS: 'voice.memo.progress',
+  VOICE_MEMO_COMPLETE: 'voice.memo.complete',
+  VOICE_MEMO_FAILED: 'voice.memo.failed',
+
   NOTIFICATION_CREATED: 'notification.created',
 
   AI_GENERATION_PROGRESS: 'ai.generation_progress',

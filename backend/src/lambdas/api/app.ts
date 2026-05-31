@@ -14,6 +14,7 @@ import { integrationRouter } from './routes/integration.routes';
 import { emailRouter } from './routes/email.routes';
 import { proposalRouter } from './routes/proposal.routes';
 import { followupRouter } from './routes/followup.routes';
+import { voiceRouter } from './routes/voice.routes';
 import { publicRouter } from './routes/public.routes';
 import { errorHandler } from './middleware/errorHandler';
 import { requestLogger } from './middleware/requestLogger';
@@ -45,6 +46,7 @@ export function createApp(): Express {
   app.use('/email', emailRouter);
   app.use('/proposals', proposalRouter);
   app.use('/followup', followupRouter);
+  app.use('/voice', voiceRouter);
   app.use('/p', publicRouter);
   // app.use('/inbox', inboxRouter);
   // app.use('/settings', settingsRouter);

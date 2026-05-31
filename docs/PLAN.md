@@ -65,7 +65,7 @@ When working locally, paths in this file are relative to repo root.
 
 Check off as you complete. Update the "Currently on" pointer.
 
-**Currently on:** Sprint 13
+**Currently on:** Sprint 15
 
 - [x] **Sprint 0** — Repo Init & AWS Resources
 - [x] **Sprint 1** — Backend Infrastructure (lib/, Express skeleton, deploy pipeline)
@@ -81,8 +81,8 @@ Check off as you complete. Update the "Currently on" pointer.
 - [x] **Sprint 10** — Real-time WebSocket (Feature 27)
 - [x] **Sprint 11** — Email Classification + Auto Pipeline (Features 06, 10)
 - [x] **Sprint 12** — AI Proposals (Features 18, 19, 20)
-- [ ] **Sprint 13** — AI Follow-up Drafts (Feature 17)
-- [ ] **Sprint 14** — Voice Memos (Feature 21)
+- [x] **Sprint 13** — AI Follow-up Drafts (Feature 17)
+- [x] **Sprint 14** — Voice Memos (Feature 21)
 - [ ] **Sprint 15** — Daily Brief + Needs-Attention + Smart Reminders (Features 15, 16, 22)
 - [ ] **Sprint 16** — Brand Voice Tuning (Feature 23)
 - [ ] **Sprint 17** — Calendar Integration (Feature 05)

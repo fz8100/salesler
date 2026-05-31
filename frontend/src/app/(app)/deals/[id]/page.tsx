@@ -4,11 +4,13 @@ import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { apiClient } from '@/lib/apiClient';
+import { getUser } from '@/lib/authClient';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
 import Input from '@/components/Input';
 import DealTimeline from './DealTimeline';
+import VoiceMemoList from './VoiceMemoList';
 import DraftFollowupModal from './DraftFollowupModal';
 
 interface Deal {
@@ -399,6 +401,9 @@ export default function DealDetailPage() {
               </Typography>
             )}
           </Card>
+
+          {/* Voice Memos */}
+          <VoiceMemoList dealId={id} workspaceId={getUser()?.workspaceId ?? ''} />
 
           {/* Timeline */}
           <DealTimeline dealId={id} />

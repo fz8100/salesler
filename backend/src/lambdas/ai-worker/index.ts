@@ -5,11 +5,13 @@ import { emailClassificationService } from '@/features/ai/emailClassification.se
 import { dealExtractionService } from '@/features/ai/dealExtraction.service';
 import { proposalGenerationService } from '@/features/ai/proposalGeneration.service';
 import { followupDraftService } from '@/features/followup/followupDraft.service';
+import { voiceMemoService } from '@/features/voice/voiceMemo.service';
 import { publishRealtimeEvent } from '@/lib/eventbridge';
 import { postToConnections } from '@/lib/wsBroadcast';
 import { REALTIME_EVENTS } from '@/constants/realtimeEvents';
 import { withRetry } from '@/lib/retry';
 import type { FollowupDraftEventDetail } from '@/features/followup/followup.types';
+import type { VoiceMemoEventDetail } from '@/features/voice/voice.types';
 
 interface EmailReceivedDetail {
   workspaceId: string;
@@ -95,6 +97,43 @@ async function handleProposalGenerate(detail: ProposalGenerateDetail): Promise<v
   await proposalGenerationService.generateProposal(workspaceId, proposalId);
 }
 
+async function handleVoiceMemoUploaded(detail: VoiceMemoEventDetail): Promise<void> {
+  const { workspaceId, userId, memoId } = detail;
+  const channels = [`workspace:${workspaceId}`, `user:${userId}`];
+
+  publishRealtimeEvent(channels, {
+    type: REALTIME_EVENTS.VOICE_MEMO_PROGRESS,
+    memoId,
+    message: 'Transcribing audio...',
+  }).catch((err) =>
+    logger.warn('Failed to broadcast voice memo progress', { err, memoId }),
+  );
+
+  try {
+    await withRetry(() => voiceMemoService.processMemo(detail), { maxAttempts: 2 });
+
+    await publishRealtimeEvent(channels, {
+      type: REALTIME_EVENTS.VOICE_MEMO_COMPLETE,
+      memoId,
+    });
+
+    logger.info('Voice memo processed and broadcast', { memoId, workspaceId });
+  } catch (err) {
+    const errorMessage = err instanceof Error ? err.message : String(err);
+    logger.error('Voice memo processing failed', err, { memoId, workspaceId });
+
+    publishRealtimeEvent(channels, {
+      type: REALTIME_EVENTS.VOICE_MEMO_FAILED,
+      memoId,
+      error: errorMessage,
+    }).catch((e) =>
+      logger.warn('Failed to broadcast voice memo failure', { e, memoId }),
+    );
+
+    throw err;
+  }
+}
+
 async function handleFollowupDraftRequested(detail: FollowupDraftEventDetail): Promise<void> {
   const { draftId, workspaceId, userId } = detail;
   const channels = [`workspace:${workspaceId}`, `user:${userId}`];
@@ -159,6 +198,8 @@ export async function handler(
       await handleProposalGenerate(event.detail as ProposalGenerateDetail);
     } else if (source === 'app.followup' && detailType === 'followup.draft_requested') {
       await handleFollowupDraftRequested(event.detail as FollowupDraftEventDetail);
+    } else if (source === 'app.voice' && detailType === 'voice.memo_uploaded') {
+      await handleVoiceMemoUploaded(event.detail as VoiceMemoEventDetail);
     } else {
       logger.info('ai-worker: unhandled event type', { source, detailType });
     }

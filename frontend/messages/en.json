@@ -724,6 +724,32 @@
     },
     "upgradeRequired": "Upgrade to Solo or higher to use AI drafts"
   },
+  "voice": {
+    "title": "Voice Memos",
+    "empty": "No voice memos yet. Record one to capture notes hands-free.",
+    "processing": "Processing...",
+    "failed": "Processing failed",
+    "transcript": "Transcript",
+    "actionItems": "Action Items",
+    "nextStep": "Suggested Next Step",
+    "dealNotes": "Deal Notes",
+    "blockers": "Blockers",
+    "confirmDelete": "Delete this voice memo?",
+    "sentiment": {
+      "positive": "Positive",
+      "neutral": "Neutral",
+      "concerning": "Concerning"
+    },
+    "recorder": {
+      "start": "Record Memo",
+      "stop": "Stop & Save",
+      "uploading": "Uploading and processing...",
+      "micPermissionDenied": "Microphone access denied. Please allow microphone access in your browser settings.",
+      "uploadFailed": "Upload failed. Please try again.",
+      "upgradeRequired": "Voice memos require Pro plan or higher. Upgrade to record.",
+      "dismiss": "Dismiss"
+    }
+  },
   "realtime": {
     "offline": "You're offline",
     "reconnecting": "Reconnecting…",

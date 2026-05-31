@@ -9,12 +9,12 @@ export type Role = (typeof ROLES)[number];
 
 export const TIER_LIMITS: Record<
   Tier,
-  { users: number; proposals: number; followups: number; voice: boolean; brief: boolean }
+  { users: number; proposals: number; followups: number; voice: boolean; voiceMinutes: number; brief: boolean }
 > = {
-  free:  { users: 1,  proposals: 3,        followups: 0,        voice: false, brief: false },
-  solo:  { users: 1,  proposals: 25,       followups: 50,       voice: false, brief: false },
-  pro:   { users: 2,  proposals: 100,      followups: 200,      voice: true,  brief: true  },
-  team:  { users: 5,  proposals: Infinity, followups: Infinity, voice: true,  brief: true  },
+  free:  { users: 1,  proposals: 3,        followups: 0,        voice: false, voiceMinutes: 0,        brief: false },
+  solo:  { users: 1,  proposals: 25,       followups: 50,       voice: false, voiceMinutes: 0,        brief: false },
+  pro:   { users: 2,  proposals: 100,      followups: 200,      voice: true,  voiceMinutes: 60,       brief: true  },
+  team:  { users: 5,  proposals: Infinity, followups: Infinity, voice: true,  voiceMinutes: Infinity, brief: true  },
 };
 
 export const PAGINATION_DEFAULT_LIMIT = 50;
