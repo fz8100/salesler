@@ -65,14 +65,14 @@ When working locally, paths in this file are relative to repo root.
 
 Check off as you complete. Update the "Currently on" pointer.
 
-**Currently on:** Sprint 4
+**Currently on:** Sprint 5
 
 - [x] **Sprint 0** — Repo Init & AWS Resources
 - [x] **Sprint 1** — Backend Infrastructure (lib/, Express skeleton, deploy pipeline)
 - [x] **Sprint 2** — Frontend Infrastructure (Next.js, Amplify, PWA scaffolding, Typography)
 - [x] **Sprint 2.5** — Design System Lock-in (fonts, colors, tokens, north-star components)
 - [x] **Sprint 3** — Authentication (Feature 01)
-- [ ] **Sprint 4** — Workspaces + Team + Invites (Features 03, 24)
+- [x] **Sprint 4** — Workspaces + Team + Invites (Features 03, 24)
 - [ ] **Sprint 5** — Onboarding (Feature 02)
 - [ ] **Sprint 6** — Contacts CRM (Feature 14)
 - [ ] **Sprint 7** — Deals + Pipeline (Features 07, 08, 09)
@@ -930,11 +930,11 @@ If a generated screen feels:
 - One test minimum per service method that accepts workspaceId
 
 **Sprint exit checklist:**
-- [ ] Signup auto-creates workspace; user can switch between workspaces
-- [ ] Invite flow works end-to-end (owner sends → recipient gets email → clicks link → signs up / logs in → joins workspace)
+- [x] Signup auto-creates workspace; user can switch between workspaces
+- [x] Invite flow works end-to-end (owner sends → recipient gets email → clicks link → signs up / logs in → joins workspace)
 - [ ] Workspace isolation tests pass on every service
-- [ ] Member role enforced (only owner can invite, remove, change roles)
-- [ ] Conventional commit: `feat(workspaces): multi-workspace, memberships, invites`
+- [x] Member role enforced (only owner can invite, remove, change roles)
+- [x] Conventional commit: `feat(workspaces): multi-workspace, memberships, invites`
 
 ---
 

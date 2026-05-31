@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { authenticate } from '../middleware/authenticate';
 import { authController } from '@/features/auth/auth.controller';
+import { workspaceController } from '@/features/workspaces/workspace.controller';
 
 export const authRouter = Router();
 
@@ -15,3 +16,4 @@ authRouter.get('/verify-email', authController.verifyEmail);
 // Authenticated routes
 authRouter.post('/logout', authenticate, authController.logout);
 authRouter.get('/me', authenticate, authController.me);
+authRouter.post('/switch-workspace', authenticate, workspaceController.switchWorkspace);

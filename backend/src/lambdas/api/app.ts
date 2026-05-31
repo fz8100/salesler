@@ -4,6 +4,8 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { healthRouter } from './routes/health.routes';
 import { authRouter } from './routes/auth.routes';
+import { workspaceRouter } from './routes/workspace.routes';
+import { inviteRouter } from './routes/invite.routes';
 import { errorHandler } from './middleware/errorHandler';
 import { requestLogger } from './middleware/requestLogger';
 import { env } from '@/lib/env';
@@ -24,6 +26,8 @@ export function createApp(): Express {
 
   app.use('/health', healthRouter);
   app.use('/auth', authRouter);
+  app.use('/workspaces', workspaceRouter);
+  app.use('/invites', inviteRouter);
   // app.use('/deals', dealsRouter);
   // app.use('/proposals', proposalsRouter);
   // app.use('/contacts', contactsRouter);

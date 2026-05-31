@@ -1,11 +1,12 @@
 /**
- * Minimal workspace bootstrap for signup flow.
- * Creates a default workspace, owner membership, and free subscription
- * when a new user signs up. Full workspace management is Sprint 4.
+ * Workspace bootstrap for signup flow.
+ * Creates a default workspace, owner membership, and free subscription.
+ * Delegates to the proper workspace repositories.
  */
-import { PutCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { ulid } from 'ulid';
-import { ddb, TABLE } from '@/lib/ddb';
+import { workspaceRepository } from '@/features/workspaces/workspace.repository';
+import { membershipRepository } from '@/features/workspaces/membership.repository';
+import { subscriptionRepository } from '@/features/workspaces/subscription.repository';
 import type { Role, Tier } from '@/constants';
 
 interface WorkspaceInfo {
@@ -23,54 +24,28 @@ export async function bootstrapWorkspace(
   const role: Role = 'owner';
   const tier: Tier = 'free';
 
-  // Create workspace record
-  await ddb.send(
-    new PutCommand({
-      TableName: TABLE,
-      Item: {
-        PK: `WS#${workspaceId}`,
-        SK: 'PROFILE',
-        workspaceId,
-        name: `${userName}'s Workspace`,
-        ownerId: userId,
-        tier,
-        createdAt: now,
-        updatedAt: now,
-      },
-    }),
-  );
+  await workspaceRepository.create({
+    workspaceId,
+    name: `${userName}'s Workspace`,
+    ownerId: userId,
+    tier,
+    createdAt: now,
+    updatedAt: now,
+  });
 
-  // Create membership (workspace -> user)
-  await ddb.send(
-    new PutCommand({
-      TableName: TABLE,
-      Item: {
-        PK: `WS#${workspaceId}`,
-        SK: `MEMBER#${userId}`,
-        GSI1PK: `USER#${userId}`,
-        GSI1SK: `WORKSPACE#${workspaceId}`,
-        workspaceId,
-        userId,
-        role,
-        createdAt: now,
-      },
-    }),
-  );
+  await membershipRepository.create({
+    workspaceId,
+    userId,
+    role,
+    createdAt: now,
+  });
 
-  // Create free subscription
-  await ddb.send(
-    new PutCommand({
-      TableName: TABLE,
-      Item: {
-        PK: `WS#${workspaceId}`,
-        SK: 'SUBSCRIPTION',
-        workspaceId,
-        tier,
-        status: 'active',
-        createdAt: now,
-      },
-    }),
-  );
+  await subscriptionRepository.create({
+    workspaceId,
+    tier,
+    status: 'active',
+    createdAt: now,
+  });
 
   return { workspaceId, role, tier };
 }
@@ -79,75 +54,29 @@ export async function getWorkspaceInfoForUser(
   userId: string,
   lastWorkspaceId?: string,
 ): Promise<WorkspaceInfo | null> {
-  // If we know the last workspace, get membership + subscription directly
   if (lastWorkspaceId) {
-    const result = await ddb.send(
-      new QueryCommand({
-        TableName: TABLE,
-        KeyConditionExpression: 'PK = :pk AND SK = :sk',
-        ExpressionAttributeValues: {
-          ':pk': `WS#${lastWorkspaceId}`,
-          ':sk': `MEMBER#${userId}`,
-        },
-        Limit: 1,
-      }),
-    );
-    const membership = result.Items?.[0];
+    const membership = await membershipRepository.get(lastWorkspaceId, userId);
     if (membership) {
-      const subResult = await ddb.send(
-        new QueryCommand({
-          TableName: TABLE,
-          KeyConditionExpression: 'PK = :pk AND SK = :sk',
-          ExpressionAttributeValues: {
-            ':pk': `WS#${lastWorkspaceId}`,
-            ':sk': 'SUBSCRIPTION',
-          },
-          Limit: 1,
-        }),
-      );
-      const sub = subResult.Items?.[0];
+      const sub = await subscriptionRepository.get(lastWorkspaceId);
       return {
         workspaceId: lastWorkspaceId,
-        role: (membership.role as Role) ?? 'member',
-        tier: (sub?.tier as Tier) ?? 'free',
+        role: membership.role,
+        tier: sub?.tier ?? 'free',
       };
     }
   }
 
-  // Fallback: find first workspace for user via GSI1
-  const result = await ddb.send(
-    new QueryCommand({
-      TableName: TABLE,
-      IndexName: 'GSI1',
-      KeyConditionExpression: 'GSI1PK = :pk AND begins_with(GSI1SK, :prefix)',
-      ExpressionAttributeValues: {
-        ':pk': `USER#${userId}`,
-        ':prefix': 'WORKSPACE#',
-      },
-      Limit: 1,
-    }),
-  );
+  // Fallback: find first workspace for user
+  const memberships = await membershipRepository.listByUser(userId);
+  if (memberships.length === 0) return null;
 
-  const membership = result.Items?.[0];
-  if (!membership) return null;
-
-  const wsId = membership.workspaceId as string;
-  const subResult = await ddb.send(
-    new QueryCommand({
-      TableName: TABLE,
-      KeyConditionExpression: 'PK = :pk AND SK = :sk',
-      ExpressionAttributeValues: {
-        ':pk': `WS#${wsId}`,
-        ':sk': 'SUBSCRIPTION',
-      },
-      Limit: 1,
-    }),
-  );
-  const sub = subResult.Items?.[0];
+  const wsId = memberships[0].workspaceId;
+  const membership = await membershipRepository.get(wsId, userId);
+  const sub = await subscriptionRepository.get(wsId);
 
   return {
     workspaceId: wsId,
-    role: (membership.role as Role) ?? 'member',
-    tier: (sub?.tier as Tier) ?? 'free',
+    role: membership?.role ?? 'member',
+    tier: sub?.tier ?? 'free',
   };
 }

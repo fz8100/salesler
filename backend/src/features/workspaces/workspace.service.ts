@@ -1,0 +1,136 @@
+import { ulid } from 'ulid';
+import { env } from '@/lib/env';
+import { signAccessToken } from '@/lib/jwt';
+import { logger } from '@/lib/logger';
+import { AuthorizationError, NotFoundError } from '@/lib/errors';
+import { workspaceRepository } from './workspace.repository';
+import { membershipRepository } from './membership.repository';
+import { subscriptionRepository } from './subscription.repository';
+import type { AuthContext } from '@/features/auth/auth.types';
+import type { WorkspaceRecord, WorkspaceWithRole } from './workspace.types';
+import type { CreateWorkspaceInput, UpdateWorkspaceInput } from './workspace.schemas';
+
+export const workspaceService = {
+  async create(ctx: AuthContext, input: CreateWorkspaceInput): Promise<WorkspaceRecord> {
+    const workspaceId = `ws_${ulid()}`;
+    const now = new Date().toISOString();
+
+    const workspace: WorkspaceRecord = {
+      workspaceId,
+      name: input.name.trim(),
+      ownerId: ctx.userId,
+      tier: 'free',
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    await workspaceRepository.create(workspace);
+
+    await membershipRepository.create({
+      workspaceId,
+      userId: ctx.userId,
+      role: 'owner',
+      createdAt: now,
+    });
+
+    await subscriptionRepository.create({
+      workspaceId,
+      tier: 'free',
+      status: 'active',
+      createdAt: now,
+    });
+
+    logger.info('Workspace created', { workspaceId, userId: ctx.userId });
+    return workspace;
+  },
+
+  async get(ctx: AuthContext, workspaceId: string): Promise<WorkspaceRecord> {
+    const membership = await membershipRepository.get(workspaceId, ctx.userId);
+    if (!membership) throw new AuthorizationError();
+
+    const workspace = await workspaceRepository.getById(workspaceId);
+    if (!workspace || workspace.deletedAt) throw new NotFoundError('Workspace not found');
+
+    return workspace;
+  },
+
+  async update(ctx: AuthContext, workspaceId: string, input: UpdateWorkspaceInput): Promise<void> {
+    const membership = await membershipRepository.get(workspaceId, ctx.userId);
+    if (!membership || membership.role !== 'owner') {
+      throw new AuthorizationError('Only workspace owner can update settings');
+    }
+
+    await workspaceRepository.update(workspaceId, {
+      ...input,
+      updatedAt: new Date().toISOString(),
+    });
+
+    logger.info('Workspace updated', { workspaceId, userId: ctx.userId });
+  },
+
+  async delete(ctx: AuthContext, workspaceId: string): Promise<void> {
+    const membership = await membershipRepository.get(workspaceId, ctx.userId);
+    if (!membership || membership.role !== 'owner') {
+      throw new AuthorizationError('Only workspace owner can delete workspace');
+    }
+
+    // Soft delete — 30-day recovery window
+    await workspaceRepository.update(workspaceId, {
+      deletedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+
+    logger.info('Workspace soft-deleted', { workspaceId, userId: ctx.userId });
+  },
+
+  async listForUser(userId: string): Promise<WorkspaceWithRole[]> {
+    const memberships = await membershipRepository.listByUser(userId);
+
+    // Enrich with workspace names and subscription tiers
+    const results: WorkspaceWithRole[] = [];
+    for (const m of memberships) {
+      const [ws, sub] = await Promise.all([
+        workspaceRepository.getById(m.workspaceId),
+        subscriptionRepository.get(m.workspaceId),
+      ]);
+      if (ws && !ws.deletedAt) {
+        results.push({
+          workspaceId: m.workspaceId,
+          name: ws.name,
+          role: m.role,
+          tier: sub?.tier ?? 'free',
+        });
+      }
+    }
+    return results;
+  },
+
+  async switchWorkspace(
+    ctx: AuthContext,
+    workspaceId: string,
+  ): Promise<{ accessToken: string; expiresIn: number }> {
+    const membership = await membershipRepository.get(workspaceId, ctx.userId);
+    if (!membership) throw new AuthorizationError();
+
+    const sub = await subscriptionRepository.get(workspaceId);
+    const isSuperAdmin = env.SUPERADMIN_USER_IDS.includes(ctx.userId);
+
+    // Update user's lastWorkspaceId
+    const { userRepository } = await import('@/features/auth/auth.repository');
+    await userRepository.update(ctx.userId, {
+      lastWorkspaceId: workspaceId,
+      updatedAt: new Date().toISOString(),
+    });
+
+    const accessToken = signAccessToken({
+      sub: ctx.userId,
+      ws: workspaceId,
+      role: membership.role,
+      tier: sub?.tier ?? 'free',
+      sid: ctx.sessionId,
+      ...(isSuperAdmin ? { sa: true as const } : {}),
+    });
+
+    return { accessToken, expiresIn: 900 };
+  },
+};

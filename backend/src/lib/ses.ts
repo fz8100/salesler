@@ -69,6 +69,35 @@ export const sesService = {
         </p>
       `);
     },
+
+    teamInvite({
+      inviterName,
+      inviterEmail,
+      workspaceName,
+      role,
+      inviteUrl,
+      personalMessage,
+    }: {
+      inviterName: string;
+      inviterEmail: string;
+      workspaceName: string;
+      role: string;
+      inviteUrl: string;
+      personalMessage?: string;
+    }): string {
+      const messageBlock = personalMessage
+        ? `<div style="background-color:#f1f5f9;border-radius:8px;padding:16px;margin:16px 0;font-style:italic;color:#475569">&ldquo;${escapeHtml(personalMessage)}&rdquo;</div>`
+        : '';
+      return emailWrapper(`
+        <h2>You&rsquo;re invited to join ${escapeHtml(workspaceName)}</h2>
+        <p>${escapeHtml(inviterName)} (${escapeHtml(inviterEmail)}) invited you to join <strong>${escapeHtml(workspaceName)}</strong> on Salesler as a <strong>${escapeHtml(role)}</strong>.</p>
+        ${messageBlock}
+        <p style="text-align:center;margin:32px 0">
+          <a href="${escapeHtml(inviteUrl)}" style="${btnStyle}">Accept Invite</a>
+        </p>
+        <p style="color:#64748b;font-size:14px">This invite expires in 7 days. If you weren't expecting this, you can ignore this email.</p>
+      `);
+    },
   },
 };
 

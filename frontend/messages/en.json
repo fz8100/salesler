@@ -129,16 +129,88 @@
       "title": "Profile"
     },
     "workspace": {
-      "title": "Workspace"
+      "title": "Workspace",
+      "nameLabel": "Workspace name",
+      "namePlaceholder": "e.g. Acme Sales",
+      "idLabel": "Workspace ID",
+      "copied": "Copied!",
+      "saveSuccess": "Workspace updated",
+      "deleteTitle": "Delete workspace",
+      "deleteDescription": "This permanently deletes your workspace and all its data. This cannot be undone.",
+      "deleteConfirm": "Delete permanently",
+      "errors": {
+        "generic": "Something went wrong. Please try again."
+      }
     },
     "team": {
-      "title": "Team"
+      "title": "Team",
+      "seatUsage": "Using {used} of {total} seats",
+      "plan": "{tier} plan",
+      "inviteButton": "Invite member",
+      "activeMembers": "Active members",
+      "pendingInvites": "Pending invites",
+      "noPendingInvites": "No pending invites",
+      "emptyTeam": "You're the only member. Invite teammates to collaborate.",
+      "inviteModal": {
+        "title": "Invite a team member",
+        "emailLabel": "Email address",
+        "emailPlaceholder": "colleague@company.com",
+        "roleLabel": "Role",
+        "messageLabel": "Personal message (optional)",
+        "messagePlaceholder": "Excited to have you on the team!",
+        "submit": "Send invite",
+        "submitting": "Sending..."
+      },
+      "columns": {
+        "name": "Name",
+        "email": "Email",
+        "role": "Role",
+        "joined": "Joined",
+        "status": "Status",
+        "sent": "Sent",
+        "expires": "Expires",
+        "actions": "Actions"
+      },
+      "actions": {
+        "remove": "Remove",
+        "changeRole": "Change role",
+        "resend": "Resend",
+        "cancelInvite": "Cancel"
+      },
+      "confirmRemove": "Remove {name} from workspace? Their data will be reassigned to you.",
+      "confirmCancel": "Cancel this invite?",
+      "roleOwner": "Owner",
+      "roleMember": "Member",
+      "errors": {
+        "generic": "Something went wrong. Please try again.",
+        "seatLimit": "Your plan's seat limit has been reached. Upgrade to add more members."
+      }
     },
     "integrations": {
       "title": "Integrations"
     },
     "billing": {
       "title": "Billing"
+    }
+  },
+  "invite": {
+    "title": "Workspace invitation",
+    "invitedBy": "{name} invited you to join",
+    "asRole": "as a {role}",
+    "acceptButton": "Accept invitation",
+    "accepting": "Joining...",
+    "declineButton": "Decline",
+    "loginFirst": "Sign in to accept this invitation",
+    "signupFirst": "Create an account to join",
+    "expired": "This invitation has expired",
+    "cancelled": "This invitation has been cancelled",
+    "accepted": "This invitation has already been accepted",
+    "notFound": "Invitation not found",
+    "askResend": "Ask {name} to send a new invite.",
+    "success": "Welcome to {workspace}!",
+    "redirecting": "Redirecting to dashboard...",
+    "errors": {
+      "generic": "Something went wrong. Please try again."
     }
   },
   "onboarding": {
