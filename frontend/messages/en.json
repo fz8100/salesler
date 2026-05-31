@@ -808,5 +808,49 @@
       "settings": "Settings",
       "admin": "Admin"
     }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "brief": {
+      "title": "Daily Brief",
+      "regenerate": "Regenerate",
+      "regenerateLimit": "3 regenerations per day",
+      "limitReached": "Regeneration limit reached",
+      "notReady": "Your brief will be generated at {time}:00",
+      "upgradeTitle": "AI Daily Brief",
+      "upgradeDescription": "Get a personalized daily sales brief powered by AI. Upgrade to Pro to unlock.",
+      "upgradeCta": "Upgrade to Pro",
+      "settings": "Brief settings"
+    },
+    "attention": {
+      "title": "Needs Attention",
+      "empty": "All deals on track",
+      "snooze": "Snooze",
+      "dismiss": "Dismiss",
+      "snooze1d": "1 day",
+      "snooze3d": "3 days",
+      "snooze1w": "1 week",
+      "score": "Urgency"
+    },
+    "reminders": {
+      "title": "Reminders",
+      "empty": "All caught up",
+      "snooze": "Snooze",
+      "dismiss": "Dismiss",
+      "upgradeTitle": "Smart Reminders",
+      "upgradeDescription": "Get notified when deals need follow-up. Upgrade to Solo or higher.",
+      "upgradeCta": "Upgrade",
+      "staleDeal": "Stale deal",
+      "proposalNoReply": "No reply",
+      "highValueStalled": "High value stalled"
+    },
+    "settings": {
+      "title": "Brief Settings",
+      "timezone": "Timezone",
+      "briefHour": "Brief generation hour",
+      "enabled": "Enable daily brief",
+      "save": "Save preferences",
+      "saved": "Preferences saved"
+    }
   }
 }

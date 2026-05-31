@@ -40,6 +40,7 @@ provider:
             - dynamodb:UpdateItem
             - dynamodb:DeleteItem
             - dynamodb:Query
+            - dynamodb:Scan
             - dynamodb:BatchWriteItem
             - dynamodb:BatchGetItem
             - dynamodb:TransactWriteItems
@@ -150,9 +151,9 @@ functions:
       - eventBridge:
           pattern: { source: ['app.realtime_broadcast'] }
 
-  # scheduled:
-  #   handler: src/lambdas/scheduled/index.handler
-  #   memorySize: 512
-  #   timeout: 60
-  #   events:
-  #     - schedule: rate(1 hour)
+  scheduled:
+    handler: src/lambdas/scheduled/index.handler
+    memorySize: 512
+    timeout: 60
+    events:
+      - schedule: rate(1 hour)

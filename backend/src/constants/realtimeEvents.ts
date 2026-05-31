@@ -31,6 +31,9 @@ export const REALTIME_EVENTS = {
 
   AI_GENERATION_PROGRESS: 'ai.generation_progress',
   AI_GENERATION_DONE: 'ai.generation_done',
+
+  BRIEF_READY: 'brief.ready',
+  REMINDER_CREATED: 'reminder.created',
 } as const;
 
 export type RealtimeEventType = (typeof REALTIME_EVENTS)[keyof typeof REALTIME_EVENTS];

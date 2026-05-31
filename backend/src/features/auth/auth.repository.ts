@@ -62,6 +62,9 @@ export const userRepository = {
         | 'resetTokenExpiresAt'
         | 'onboardingStep'
         | 'onboardingCompletedAt'
+        | 'timezone'
+        | 'briefEnabled'
+        | 'briefHour'
         | 'updatedAt']?: UserRecord[K] | null;
     },
   ): Promise<void> {

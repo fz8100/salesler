@@ -16,6 +16,7 @@ import { proposalRouter } from './routes/proposal.routes';
 import { followupRouter } from './routes/followup.routes';
 import { voiceRouter } from './routes/voice.routes';
 import { publicRouter } from './routes/public.routes';
+import { dashboardRouter } from './routes/dashboard.routes';
 import { errorHandler } from './middleware/errorHandler';
 import { requestLogger } from './middleware/requestLogger';
 import { env } from '@/lib/env';
@@ -48,6 +49,7 @@ export function createApp(): Express {
   app.use('/followup', followupRouter);
   app.use('/voice', voiceRouter);
   app.use('/p', publicRouter);
+  app.use('/dashboard', dashboardRouter);
   // app.use('/inbox', inboxRouter);
   // app.use('/settings', settingsRouter);
   // app.use('/admin', adminRouter);

@@ -1,4 +1,4 @@
-import { PutCommand, GetCommand, UpdateCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
+import { PutCommand, GetCommand, UpdateCommand, DeleteCommand, ScanCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, TABLE } from '@/lib/ddb';
 import type { WorkspaceRecord } from './workspace.types';
 
@@ -75,5 +75,28 @@ export const workspaceRepository = {
         Key: { PK: `WS#${workspaceId}`, SK: 'PROFILE' },
       }),
     );
+  },
+
+  async listAll(): Promise<WorkspaceRecord[]> {
+    const items: WorkspaceRecord[] = [];
+    let lastKey: Record<string, unknown> | undefined;
+
+    do {
+      const result = await ddb.send(
+        new ScanCommand({
+          TableName: TABLE,
+          FilterExpression: 'SK = :sk AND begins_with(PK, :prefix) AND attribute_not_exists(deletedAt)',
+          ExpressionAttributeValues: {
+            ':sk': 'PROFILE',
+            ':prefix': 'WS#',
+          },
+          ...(lastKey ? { ExclusiveStartKey: lastKey } : {}),
+        }),
+      );
+      items.push(...((result.Items ?? []) as WorkspaceRecord[]));
+      lastKey = result.LastEvaluatedKey;
+    } while (lastKey);
+
+    return items;
   },
 };

@@ -26,6 +26,9 @@ export interface UserRecord {
   resetTokenExpiresAt?: number;
   onboardingStep: number; // 0-4, default 0
   onboardingCompletedAt?: string;
+  timezone?: string; // IANA timezone string, default 'UTC'
+  briefEnabled?: boolean; // default true
+  briefHour?: number; // 0-23, default 6
   createdAt: string;
   updatedAt: string;
 }
