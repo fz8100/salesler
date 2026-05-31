@@ -24,6 +24,7 @@ interface TypographyProps extends HTMLAttributes<HTMLElement> {
   variant?: Variant;
   as?: ElementType;
   truncate?: boolean;
+  htmlFor?: string; // Allow htmlFor when rendered as <label>
 }
 
 const variantClasses: Record<Variant, string> = {
@@ -70,6 +71,7 @@ export default function Typography({
   variant = 'bodyMd',
   as,
   truncate,
+  htmlFor,
   className,
   children,
   ...rest
@@ -78,6 +80,7 @@ export default function Typography({
   return (
     <Element
       className={cn(variantClasses[variant], truncate && 'truncate', className)}
+      {...(htmlFor ? { htmlFor } : {})}
       {...rest}
     >
       {children}

@@ -1,0 +1,112 @@
+import { SESClient, SendEmailCommand } from '@aws-sdk/client-ses';
+import { env } from './env';
+import { logger } from './logger';
+
+const ses = new SESClient({ region: env.AWS_REGION });
+
+const FROM_EMAIL = `noreply@${new URL(env.APP_URL).hostname}`;
+
+interface SendEmailParams {
+  to: string;
+  subject: string;
+  html: string;
+}
+
+export const sesService = {
+  async sendEmail({ to, subject, html }: SendEmailParams): Promise<void> {
+    try {
+      await ses.send(
+        new SendEmailCommand({
+          Source: FROM_EMAIL,
+          Destination: { ToAddresses: [to] },
+          Message: {
+            Subject: { Data: subject, Charset: 'UTF-8' },
+            Body: { Html: { Data: html, Charset: 'UTF-8' } },
+          },
+        }),
+      );
+      logger.info('Email sent', { to, subject });
+    } catch (err) {
+      // In dev/sandbox mode, SES may fail for unverified recipients.
+      // Log but don't throw — auth flows should still complete.
+      logger.error('Failed to send email', err, { to, subject });
+      if (env.STAGE === 'prod') throw err;
+    }
+  },
+
+  templates: {
+    verifyEmail({ name, verifyUrl }: { name: string; verifyUrl: string }): string {
+      return emailWrapper(`
+        <h2>Verify your email</h2>
+        <p>Hi ${escapeHtml(name)},</p>
+        <p>Thanks for signing up for Salesler. Please verify your email address by clicking the button below.</p>
+        <p style="text-align:center;margin:32px 0">
+          <a href="${escapeHtml(verifyUrl)}" style="${btnStyle}">Verify Email</a>
+        </p>
+        <p style="color:#64748b;font-size:14px">This link expires in 24 hours. If you didn't create this account, you can ignore this email.</p>
+      `);
+    },
+
+    resetPassword({ name, resetUrl }: { name: string; resetUrl: string }): string {
+      return emailWrapper(`
+        <h2>Reset your password</h2>
+        <p>Hi ${escapeHtml(name)},</p>
+        <p>We received a request to reset your password. Click the button below to choose a new one.</p>
+        <p style="text-align:center;margin:32px 0">
+          <a href="${escapeHtml(resetUrl)}" style="${btnStyle}">Reset Password</a>
+        </p>
+        <p style="color:#64748b;font-size:14px">This link expires in 1 hour. If you didn't request this, you can safely ignore this email.</p>
+      `);
+    },
+
+    welcome({ name }: { name: string }): string {
+      return emailWrapper(`
+        <h2>Welcome to Salesler!</h2>
+        <p>Hi ${escapeHtml(name)},</p>
+        <p>Your email is verified and your account is ready. Start closing more deals today.</p>
+        <p style="text-align:center;margin:32px 0">
+          <a href="${escapeHtml(env.APP_URL)}/dashboard" style="${btnStyle}">Go to Dashboard</a>
+        </p>
+      `);
+    },
+  },
+};
+
+const btnStyle = [
+  'display:inline-block',
+  'padding:12px 32px',
+  'background-color:#10b981',
+  'color:#ffffff',
+  'text-decoration:none',
+  'border-radius:8px',
+  'font-weight:600',
+  'font-size:16px',
+].join(';');
+
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function emailWrapper(body: string): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
+<body style="margin:0;padding:0;background-color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f8fafc;padding:40px 20px">
+    <tr><td align="center">
+      <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background-color:#ffffff;border-radius:12px;border:1px solid #e2e8f0;padding:40px">
+        <tr><td>
+          <div style="text-align:center;margin-bottom:24px;font-size:20px;font-weight:700;color:#0f172a">Salesler</div>
+          ${body}
+        </td></tr>
+      </table>
+      <p style="margin-top:24px;color:#94a3b8;font-size:12px;text-align:center">Salesler &mdash; AI-native sales OS</p>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}

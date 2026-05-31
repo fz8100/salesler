@@ -1,10 +1,11 @@
+import { redirect } from 'next/navigation';
+import { getServerSession } from '@/lib/serverSession';
 import Typography from '@/components/Typography';
 
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  // Sprint 3 (Auth) will add session + superadmin verification:
-  // const session = await getServerSession();
-  // if (!session) redirect('/login');
-  // if (!session.user.isSuperAdmin) redirect('/dashboard');
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const session = await getServerSession();
+  if (!session) redirect('/login');
+  if (!session.user.isSuperAdmin) redirect('/dashboard');
 
   return (
     <div className="flex h-screen">

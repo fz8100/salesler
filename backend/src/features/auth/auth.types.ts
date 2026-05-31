@@ -1,8 +1,67 @@
+import type { Role, Tier } from '@/constants';
+
 export interface AuthContext {
   userId: string;
   workspaceId: string;
-  role: 'owner' | 'member';
-  tier: 'free' | 'solo' | 'pro' | 'team';
+  role: Role;
+  tier: Tier;
   sessionId: string;
   isSuperAdmin: boolean;
+}
+
+export interface UserRecord {
+  userId: string;
+  email: string;
+  name: string;
+  passwordHash: string;
+  emailVerified: boolean;
+  isSuperAdmin: boolean;
+  lastWorkspaceId?: string;
+  lockedUntil?: number;
+  failedLoginAttempts?: number;
+  failedLoginWindowStart?: number;
+  verifyTokenHash?: string;
+  verifyTokenExpiresAt?: number;
+  resetTokenHash?: string;
+  resetTokenExpiresAt?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SessionRecord {
+  sessionId: string;
+  userId: string;
+  refreshTokenHash: string;
+  ipAddress: string;
+  userAgent: string;
+  createdAt: string;
+  lastUsedAt: string;
+  expiresAt: number; // Unix seconds (TTL)
+  revokedAt?: string;
+  lastRotatedAt?: number;
+}
+
+export interface LoginResult {
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+  user: PublicUser;
+}
+
+export interface RefreshResult {
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+  user: PublicUser;
+}
+
+export interface PublicUser {
+  id: string;
+  email: string;
+  name: string;
+  workspaceId: string;
+  role: Role;
+  tier: Tier;
+  isSuperAdmin: boolean;
+  emailVerified: boolean;
 }

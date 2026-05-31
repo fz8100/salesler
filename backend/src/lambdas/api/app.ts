@@ -3,6 +3,7 @@ import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { healthRouter } from './routes/health.routes';
+import { authRouter } from './routes/auth.routes';
 import { errorHandler } from './middleware/errorHandler';
 import { requestLogger } from './middleware/requestLogger';
 import { env } from '@/lib/env';
@@ -22,9 +23,7 @@ export function createApp(): Express {
   app.use(requestLogger);
 
   app.use('/health', healthRouter);
-
-  // Routes added in subsequent sprints:
-  // app.use('/auth', authRouter);
+  app.use('/auth', authRouter);
   // app.use('/deals', dealsRouter);
   // app.use('/proposals', proposalsRouter);
   // app.use('/contacts', contactsRouter);

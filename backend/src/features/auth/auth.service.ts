@@ -1,0 +1,417 @@
+import argon2 from 'argon2';
+import { randomBytes, createHash } from 'node:crypto';
+import { ulid } from 'ulid';
+import { env } from '@/lib/env';
+import { signAccessToken } from '@/lib/jwt';
+import { checkRateLimit } from '@/lib/rateLimit';
+import { logger } from '@/lib/logger';
+import { AuthenticationError, AppError } from '@/lib/errors';
+import { userRepository } from './auth.repository';
+import { sessionRepository } from './session.repository';
+import { bootstrapWorkspace, getWorkspaceInfoForUser } from './workspace.bootstrap';
+import { sesService } from '@/lib/ses';
+import type { LoginResult, RefreshResult, AuthContext } from './auth.types';
+import type { SignupInput, LoginInput } from './auth.schemas';
+
+const ARGON2_OPTS = {
+  type: argon2.argon2id,
+  memoryCost: 19456,
+  timeCost: 2,
+  parallelism: 1,
+} as const;
+
+const LOCKOUT_THRESHOLD = 10;
+const LOCKOUT_WINDOW_MS = 15 * 60 * 1000;
+const LOCKOUT_DURATION_MS = 15 * 60 * 1000;
+const REFRESH_TOKEN_DAYS = 30;
+const ACCESS_TOKEN_SECONDS = 900; // 15 minutes
+const VERIFY_TOKEN_HOURS = 24;
+const RESET_TOKEN_HOURS = 1;
+
+function generateRefreshToken(): { raw: string; hash: string } {
+  const raw = randomBytes(32).toString('hex');
+  const hash = createHash('sha256').update(raw).digest('hex');
+  return { raw, hash };
+}
+
+function hashToken(raw: string): string {
+  return createHash('sha256').update(raw).digest('hex');
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export const authService = {
+  async signup(input: SignupInput, ipAddress: string): Promise<void> {
+    await checkRateLimit(`signup:${ipAddress}`, 3, 3600);
+
+    const email = input.email.toLowerCase().trim();
+    const existing = await userRepository.getByEmail(email);
+    if (existing) {
+      // Do not reveal email existence — same response time
+      await sleep(50 + Math.random() * 100);
+      return;
+    }
+
+    const passwordHash = await argon2.hash(input.password, ARGON2_OPTS);
+    const userId = `usr_${ulid()}`;
+    const verifyToken = randomBytes(32).toString('hex');
+    const verifyTokenHash = hashToken(verifyToken);
+    const now = new Date().toISOString();
+
+    await userRepository.create({
+      userId,
+      email,
+      name: input.name.trim(),
+      passwordHash,
+      emailVerified: false,
+      isSuperAdmin: false,
+      verifyTokenHash,
+      verifyTokenExpiresAt: Date.now() + VERIFY_TOKEN_HOURS * 3600 * 1000,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    // Bootstrap default workspace
+    const wsInfo = await bootstrapWorkspace(userId, input.name.trim());
+    await userRepository.update(userId, {
+      lastWorkspaceId: wsInfo.workspaceId,
+      updatedAt: new Date().toISOString(),
+    });
+
+    await sesService.sendEmail({
+      to: email,
+      subject: 'Verify your email for Salesler',
+      html: sesService.templates.verifyEmail({
+        name: input.name.trim(),
+        verifyUrl: `${env.APP_URL}/verify-email?token=${verifyToken}&u=${userId}`,
+      }),
+    });
+
+    logger.info('User signed up', { userId });
+  },
+
+  async login(
+    input: LoginInput,
+    ipAddress: string,
+    userAgent: string,
+  ): Promise<LoginResult> {
+    await checkRateLimit(`login:${ipAddress}`, 5, 900);
+
+    const email = input.email.toLowerCase().trim();
+    const user = await userRepository.getByEmail(email);
+
+    if (!user) {
+      await sleep(50 + Math.random() * 100);
+      throw new AuthenticationError('Invalid email or password');
+    }
+
+    // Check account lockout
+    if (user.lockedUntil && user.lockedUntil > Date.now()) {
+      throw new AuthenticationError('Account temporarily locked. Try again later.');
+    }
+
+    const valid = await argon2.verify(user.passwordHash, input.password);
+    if (!valid) {
+      await handleFailedLogin(user.userId, user.failedLoginWindowStart);
+      await sleep(50 + Math.random() * 100);
+      throw new AuthenticationError('Invalid email or password');
+    }
+
+    if (!user.emailVerified) {
+      throw new AppError('Please verify your email first', 'EMAIL_NOT_VERIFIED', 403);
+    }
+
+    // Clear failed login counters on success
+    if (user.failedLoginAttempts && user.failedLoginAttempts > 0) {
+      await userRepository.clearFailedLogins(user.userId);
+    }
+
+    const isSuperAdmin =
+      env.SUPERADMIN_USER_IDS.includes(user.userId) || user.isSuperAdmin === true;
+
+    const wsInfo = await getWorkspaceInfoForUser(user.userId, user.lastWorkspaceId);
+    if (!wsInfo) {
+      // No workspace found — shouldn't happen, but handle gracefully
+      const newWs = await bootstrapWorkspace(user.userId, user.name);
+      await userRepository.update(user.userId, {
+        lastWorkspaceId: newWs.workspaceId,
+        updatedAt: new Date().toISOString(),
+      });
+      return buildLoginResult(user, newWs, isSuperAdmin, ipAddress, userAgent);
+    }
+
+    return buildLoginResult(user, wsInfo, isSuperAdmin, ipAddress, userAgent);
+  },
+
+  async refresh(refreshTokenRaw: string): Promise<RefreshResult> {
+    const hash = hashToken(refreshTokenRaw);
+    const session = await sessionRepository.getByRefreshTokenHash(hash);
+
+    if (!session) throw new AuthenticationError();
+    if (session.revokedAt) throw new AuthenticationError();
+    if (session.expiresAt < Math.floor(Date.now() / 1000)) {
+      throw new AuthenticationError();
+    }
+
+    // Rotation detection: if this hash was recently rotated, it's a replay
+    if (session.lastRotatedAt && session.lastRotatedAt > Date.now() - 5_000) {
+      await sessionRepository.revoke(session.userId, session.sessionId);
+      logger.warn('Token reuse detected', { sessionId: session.sessionId, userId: session.userId });
+      throw new AuthenticationError();
+    }
+
+    const { raw: newRefresh, hash: newHash } = generateRefreshToken();
+    await sessionRepository.rotateRefreshToken(session.userId, session.sessionId, newHash);
+
+    const user = await userRepository.getById(session.userId);
+    if (!user) throw new AuthenticationError();
+
+    const isSuperAdmin =
+      env.SUPERADMIN_USER_IDS.includes(user.userId) || user.isSuperAdmin === true;
+    const wsInfo = await getWorkspaceInfoForUser(user.userId, user.lastWorkspaceId);
+    if (!wsInfo) throw new AuthenticationError();
+
+    const accessToken = signAccessToken({
+      sub: user.userId,
+      ws: wsInfo.workspaceId,
+      role: wsInfo.role,
+      tier: wsInfo.tier,
+      sid: session.sessionId,
+      ...(isSuperAdmin ? { sa: true as const } : {}),
+    });
+
+    return {
+      accessToken,
+      refreshToken: newRefresh,
+      expiresIn: ACCESS_TOKEN_SECONDS,
+      user: {
+        id: user.userId,
+        email: user.email,
+        name: user.name,
+        workspaceId: wsInfo.workspaceId,
+        role: wsInfo.role,
+        tier: wsInfo.tier,
+        isSuperAdmin,
+        emailVerified: user.emailVerified,
+      },
+    };
+  },
+
+  async logout(userId: string, sessionId: string): Promise<void> {
+    await sessionRepository.revoke(userId, sessionId);
+  },
+
+  async forgotPassword(email: string, ipAddress: string): Promise<void> {
+    await checkRateLimit(`forgot:${email}`, 3, 3600);
+    await checkRateLimit(`forgot:${ipAddress}`, 10, 3600);
+
+    const user = await userRepository.getByEmail(email.toLowerCase().trim());
+    if (!user) {
+      // Don't reveal email existence — same delay
+      await sleep(50 + Math.random() * 100);
+      return;
+    }
+
+    const resetToken = randomBytes(32).toString('hex');
+    const resetTokenHash = hashToken(resetToken);
+
+    await userRepository.update(user.userId, {
+      resetTokenHash,
+      resetTokenExpiresAt: Date.now() + RESET_TOKEN_HOURS * 3600 * 1000,
+      updatedAt: new Date().toISOString(),
+    });
+
+    await sesService.sendEmail({
+      to: user.email,
+      subject: 'Reset your Salesler password',
+      html: sesService.templates.resetPassword({
+        name: user.name,
+        resetUrl: `${env.APP_URL}/reset-password?token=${resetToken}&u=${user.userId}`,
+      }),
+    });
+
+    logger.info('Password reset requested', { userId: user.userId });
+  },
+
+  async resetPassword(
+    token: string,
+    userId: string,
+    newPassword: string,
+  ): Promise<void> {
+    const user = await userRepository.getById(userId);
+    if (!user) throw new AuthenticationError('Invalid or expired reset link');
+
+    if (!user.resetTokenHash || !user.resetTokenExpiresAt) {
+      throw new AuthenticationError('Invalid or expired reset link');
+    }
+
+    if (user.resetTokenExpiresAt < Date.now()) {
+      throw new AuthenticationError('Reset link has expired');
+    }
+
+    const hash = hashToken(token);
+    if (hash !== user.resetTokenHash) {
+      throw new AuthenticationError('Invalid or expired reset link');
+    }
+
+    const passwordHash = await argon2.hash(newPassword, ARGON2_OPTS);
+
+    await userRepository.update(userId, {
+      passwordHash,
+      resetTokenHash: null,
+      resetTokenExpiresAt: null,
+      updatedAt: new Date().toISOString(),
+    });
+
+    // Invalidate all sessions — security requirement
+    await sessionRepository.revokeAllForUser(userId);
+
+    logger.info('Password reset completed', { userId });
+  },
+
+  async verifyEmail(token: string, userId: string): Promise<void> {
+    const user = await userRepository.getById(userId);
+    if (!user) throw new AuthenticationError('Invalid verification link');
+
+    if (!user.verifyTokenHash || !user.verifyTokenExpiresAt) {
+      throw new AuthenticationError('Invalid verification link');
+    }
+
+    if (user.verifyTokenExpiresAt < Date.now()) {
+      throw new AuthenticationError('Verification link has expired');
+    }
+
+    const hash = hashToken(token);
+    if (hash !== user.verifyTokenHash) {
+      throw new AuthenticationError('Invalid verification link');
+    }
+
+    await userRepository.update(userId, {
+      emailVerified: true,
+      verifyTokenHash: null,
+      verifyTokenExpiresAt: null,
+      updatedAt: new Date().toISOString(),
+    });
+
+    // Send welcome email
+    await sesService.sendEmail({
+      to: user.email,
+      subject: 'Welcome to Salesler!',
+      html: sesService.templates.welcome({ name: user.name }),
+    });
+
+    logger.info('Email verified', { userId });
+  },
+
+  async confirmPassword(ctx: AuthContext, password: string): Promise<void> {
+    const user = await userRepository.getById(ctx.userId);
+    if (!user) throw new AuthenticationError();
+    const valid = await argon2.verify(user.passwordHash, password);
+    if (!valid) throw new AuthenticationError('Password incorrect');
+  },
+
+  async getMe(userId: string): Promise<{
+    id: string;
+    email: string;
+    name: string;
+    workspaceId: string;
+    role: string;
+    tier: string;
+    isSuperAdmin: boolean;
+    emailVerified: boolean;
+  } | null> {
+    const user = await userRepository.getById(userId);
+    if (!user) return null;
+
+    const isSuperAdmin =
+      env.SUPERADMIN_USER_IDS.includes(user.userId) || user.isSuperAdmin === true;
+    const wsInfo = await getWorkspaceInfoForUser(user.userId, user.lastWorkspaceId);
+
+    return {
+      id: user.userId,
+      email: user.email,
+      name: user.name,
+      workspaceId: wsInfo?.workspaceId ?? '',
+      role: wsInfo?.role ?? 'owner',
+      tier: wsInfo?.tier ?? 'free',
+      isSuperAdmin,
+      emailVerified: user.emailVerified,
+    };
+  },
+};
+
+async function handleFailedLogin(
+  userId: string,
+  windowStart?: number,
+): Promise<void> {
+  const now = Date.now();
+  const windowValid = windowStart && now - windowStart < LOCKOUT_WINDOW_MS;
+
+  if (!windowValid) {
+    // Reset the window and start fresh count
+    await userRepository.clearFailedLogins(userId);
+    await userRepository.incrementFailedLogins(userId, now);
+    return;
+  }
+
+  const count = await userRepository.incrementFailedLogins(userId, windowStart!);
+  if (count >= LOCKOUT_THRESHOLD) {
+    await userRepository.update(userId, {
+      lockedUntil: now + LOCKOUT_DURATION_MS,
+      updatedAt: new Date().toISOString(),
+    });
+    logger.warn('Account locked due to failed login attempts', { userId, attempts: count });
+  }
+}
+
+async function buildLoginResult(
+  user: { userId: string; email: string; name: string; emailVerified: boolean },
+  wsInfo: { workspaceId: string; role: 'owner' | 'member'; tier: 'free' | 'solo' | 'pro' | 'team' },
+  isSuperAdmin: boolean,
+  ipAddress: string,
+  userAgent: string,
+): Promise<LoginResult> {
+  const sessionId = `sess_${ulid()}`;
+  const now = new Date().toISOString();
+  const { raw: refreshToken, hash: refreshTokenHash } = generateRefreshToken();
+
+  await sessionRepository.create({
+    sessionId,
+    userId: user.userId,
+    refreshTokenHash,
+    ipAddress,
+    userAgent,
+    createdAt: now,
+    lastUsedAt: now,
+    expiresAt: Math.floor((Date.now() + REFRESH_TOKEN_DAYS * 24 * 3600 * 1000) / 1000),
+  });
+
+  const accessToken = signAccessToken({
+    sub: user.userId,
+    ws: wsInfo.workspaceId,
+    role: wsInfo.role,
+    tier: wsInfo.tier,
+    sid: sessionId,
+    ...(isSuperAdmin ? { sa: true as const } : {}),
+  });
+
+  logger.info('User logged in', { userId: user.userId, workspaceId: wsInfo.workspaceId });
+
+  return {
+    accessToken,
+    refreshToken,
+    expiresIn: ACCESS_TOKEN_SECONDS,
+    user: {
+      id: user.userId,
+      email: user.email,
+      name: user.name,
+      workspaceId: wsInfo.workspaceId,
+      role: wsInfo.role,
+      tier: wsInfo.tier,
+      isSuperAdmin,
+      emailVerified: user.emailVerified,
+    },
+  };
+}

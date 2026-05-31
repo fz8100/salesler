@@ -4,32 +4,74 @@
       "title": "Welcome back",
       "subtitle": "Sign in to your Salesler account",
       "submit": "Sign in",
+      "submitting": "Signing in...",
       "googleButton": "Continue with Google",
       "forgotPassword": "Forgot password?",
       "noAccount": "Don't have an account?",
-      "signUp": "Sign up"
+      "signUp": "Sign up",
+      "fields": {
+        "email": "Email address",
+        "password": "Password"
+      },
+      "errors": {
+        "invalidCredentials": "Invalid email or password",
+        "accountLocked": "Account temporarily locked. Try again later.",
+        "emailNotVerified": "Please verify your email first",
+        "generic": "Something went wrong. Please try again."
+      }
     },
     "signup": {
       "title": "Create your account",
       "subtitle": "Start closing more deals with Salesler",
       "submit": "Create account",
+      "submitting": "Creating account...",
       "fields": {
         "name": "Full name",
         "email": "Email address",
         "password": "Password"
       },
       "hasAccount": "Already have an account?",
-      "signIn": "Sign in"
+      "signIn": "Sign in",
+      "success": "Account created! Check your email to verify.",
+      "errors": {
+        "generic": "Something went wrong. Please try again."
+      }
     },
     "forgotPassword": {
       "title": "Reset your password",
       "subtitle": "Enter your email and we'll send a reset link",
       "submit": "Send reset link",
-      "backToLogin": "Back to sign in"
+      "submitting": "Sending...",
+      "backToLogin": "Back to sign in",
+      "success": "If that email exists, we've sent a reset link.",
+      "errors": {
+        "generic": "Something went wrong. Please try again."
+      }
+    },
+    "resetPassword": {
+      "title": "Set a new password",
+      "subtitle": "Choose a strong password for your account",
+      "submit": "Reset password",
+      "submitting": "Resetting...",
+      "fields": {
+        "password": "New password",
+        "confirmPassword": "Confirm password"
+      },
+      "success": "Password updated. Redirecting to sign in...",
+      "invalidLink": "This reset link is invalid or has expired.",
+      "requestNew": "Request a new reset link",
+      "errors": {
+        "mismatch": "Passwords do not match",
+        "generic": "Something went wrong. Please try again."
+      }
     },
     "verifyEmail": {
       "title": "Check your email",
-      "subtitle": "We've sent a verification link to your email address"
+      "subtitle": "We've sent a verification link to your email address",
+      "verifying": "Verifying your email...",
+      "success": "Email verified! Redirecting...",
+      "error": "This verification link is invalid or has expired.",
+      "resend": "Resend verification email"
     }
   },
   "pipeline": {

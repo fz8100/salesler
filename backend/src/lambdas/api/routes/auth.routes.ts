@@ -1,0 +1,17 @@
+import { Router } from 'express';
+import { authenticate } from '../middleware/authenticate';
+import { authController } from '@/features/auth/auth.controller';
+
+export const authRouter = Router();
+
+// Public routes (no auth required)
+authRouter.post('/signup', authController.signup);
+authRouter.post('/login', authController.login);
+authRouter.post('/refresh', authController.refresh);
+authRouter.post('/forgot-password', authController.forgotPassword);
+authRouter.post('/reset-password', authController.resetPassword);
+authRouter.get('/verify-email', authController.verifyEmail);
+
+// Authenticated routes
+authRouter.post('/logout', authenticate, authController.logout);
+authRouter.get('/me', authenticate, authController.me);
