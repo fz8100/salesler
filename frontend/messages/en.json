@@ -312,10 +312,216 @@
   },
   "proposals": {
     "title": "Proposals",
-    "newProposal": "New proposal",
+    "newProposal": "New Proposal",
+    "searchPlaceholder": "Search proposals...",
+    "stats": {
+      "sent": "Sent this month",
+      "pending": "Pending value",
+      "acceptanceRate": "Acceptance rate",
+      "avgTime": "Avg. time to close"
+    },
+    "filters": {
+      "all": "All",
+      "draft": "Draft",
+      "sent": "Sent",
+      "viewed": "Viewed",
+      "accepted": "Accepted",
+      "rejected": "Rejected",
+      "generating": "Generating"
+    },
+    "status": {
+      "generating": "Generating",
+      "draft": "Draft",
+      "sent": "Sent",
+      "viewed": "Viewed",
+      "accepted": "Accepted",
+      "rejected": "Rejected"
+    },
+    "card": {
+      "views": "views",
+      "lastViewed": "Last viewed",
+      "sentOn": "Sent",
+      "acceptedOn": "Accepted",
+      "value": "Value"
+    },
+    "actions": {
+      "open": "Open",
+      "duplicate": "Duplicate",
+      "delete": "Delete",
+      "getLink": "Get share link"
+    },
     "emptyState": {
-      "title": "No proposals yet",
-      "description": "Create your first proposal to get started."
+      "title": "Create your first proposal in 90 seconds",
+      "description": "Use AI to generate a professional proposal from a brief",
+      "templates": {
+        "service": "Service Proposal",
+        "serviceDesc": "For ongoing services and retainers",
+        "project": "Project Quote",
+        "projectDesc": "For one-time projects with deliverables",
+        "retainer": "Retainer Agreement",
+        "retainerDesc": "For monthly retainers with terms"
+      }
+    },
+    "noResults": "No proposals match your search",
+    "deleteConfirm": "Delete this proposal?",
+    "deleteConfirmDesc": "This cannot be undone.",
+    "new": {
+      "title": "New Proposal",
+      "step1": "Context",
+      "step2": "Brief",
+      "step3": "Generate",
+      "stepOf": "Step {step} of 3",
+      "whoFor": "Who's this proposal for?",
+      "contactPlaceholder": "Search contacts...",
+      "titleLabel": "Proposal title",
+      "titlePlaceholder": "e.g. Q3 Marketing Services for Acme Corp",
+      "suggestTitle": "Suggest title",
+      "templateLabel": "Choose template",
+      "templates": {
+        "service": "Service Proposal",
+        "serviceDesc": "Ongoing services, retainers, scope of work",
+        "project": "Project Quote",
+        "projectDesc": "One-time projects with deliverables",
+        "retainer": "Retainer Agreement",
+        "retainerDesc": "Monthly retainers with terms"
+      },
+      "continue": "Continue",
+      "whatProposing": "What are you proposing?",
+      "briefLabel": "Describe your proposal",
+      "briefPlaceholder": "Paste a job description, call notes, or describe in your own words. The more context, the better the proposal.",
+      "briefHint": "Aim for 100-500 words",
+      "tone": "Tone",
+      "tones": {
+        "professional": "Professional",
+        "friendly": "Friendly",
+        "direct": "Direct",
+        "detailed": "Detailed"
+      },
+      "pricing": "Pricing",
+      "pricingMode": {
+        "itemized": "Itemized",
+        "fixed": "Fixed Price",
+        "hourly": "Hourly"
+      },
+      "addLineItem": "Add line item",
+      "lineItem": {
+        "description": "Description",
+        "quantity": "Qty",
+        "unitPrice": "Unit Price",
+        "total": "Total"
+      },
+      "fixedPrice": "Fixed price",
+      "hourlyRate": "Hourly rate",
+      "estimatedHours": "Estimated hours",
+      "subtotal": "Subtotal",
+      "total": "Total",
+      "generateButton": "Generate Proposal",
+      "generating": {
+        "title": "Generating your proposal...",
+        "cancel": "Cancel",
+        "steps": {
+          "analyzing": "Analyzing your brief...",
+          "drafting": "Drafting sections...",
+          "scope": "Creating scope of work...",
+          "pricing": "Generating pricing breakdown...",
+          "polishing": "Polishing language..."
+        },
+        "estimatedTime": "~30 seconds",
+        "error": "Generation failed",
+        "errorDesc": "Something went wrong. Please try again.",
+        "tryAgain": "Try Again"
+      },
+      "back": "Back"
+    },
+    "editor": {
+      "back": "Proposals",
+      "preview": "Preview",
+      "send": "Send",
+      "resend": "Resend",
+      "duplicate": "Duplicate to edit",
+      "sections": "Sections",
+      "saving": "Saving...",
+      "saved": "Saved",
+      "unsaved": "Unsaved",
+      "words": "words",
+      "aiAssist": "AI Assist",
+      "aiLoading": "Generating...",
+      "aiPresets": {
+        "shorter": "Make shorter",
+        "formal": "Make more formal",
+        "casual": "Make more casual",
+        "confident": "More confident",
+        "value": "Emphasize value",
+        "friendly": "Make friendlier",
+        "cancellation": "Add cancellation clause"
+      },
+      "aiCustomPrompt": "Or tell me what to change...",
+      "aiApply": "Apply",
+      "sendModal": {
+        "title": "Send Proposal",
+        "recipientEmail": "Recipient email",
+        "recipientName": "Recipient name",
+        "message": "Personal message (optional)",
+        "messagePlaceholder": "Hi, please find the proposal we discussed...",
+        "expiry": "Link expires in",
+        "days": "days",
+        "send": "Send Proposal",
+        "cancel": "Cancel",
+        "sent": "Proposal sent!",
+        "shareUrl": "Share link"
+      },
+      "acceptedBanner": "Accepted by {name} on {date}",
+      "readOnly": "This proposal has been sent and cannot be edited.",
+      "generatingState": "Your proposal is being generated..."
+    },
+    "public": {
+      "preparedFor": "Prepared for",
+      "preparedBy": "Prepared by",
+      "accept": "Accept Proposal",
+      "decline": "Decline",
+      "signModal": {
+        "title": "Sign to accept",
+        "drawSignature": "Draw your signature here",
+        "clear": "Clear",
+        "name": "Full name",
+        "email": "Email address",
+        "jobTitle": "Title / Role (optional)",
+        "legalText": "I agree this constitutes my legal signature and I accept this proposal as outlined.",
+        "submit": "Sign & Accept",
+        "cancel": "Cancel"
+      },
+      "declineModal": {
+        "title": "Decline this proposal",
+        "subtitle": "We'll let the sender know.",
+        "reason": "Reason (optional)",
+        "confirm": "Confirm Decline",
+        "cancel": "Cancel"
+      },
+      "accepted": {
+        "title": "Proposal accepted!",
+        "message": "Thank you! The sender has been notified and will be in touch shortly.",
+        "back": "View proposal"
+      },
+      "declined": {
+        "title": "Thanks for letting us know",
+        "back": "View proposal"
+      },
+      "expired": "This proposal link has expired.",
+      "revoked": "This link is no longer valid.",
+      "invalid": "This proposal link is invalid.",
+      "poweredBy": "Powered by Salesler",
+      "questions": "Questions? Reply to the email.",
+      "print": "Print",
+      "pricingTable": {
+        "description": "Description",
+        "quantity": "Qty",
+        "unitPrice": "Unit Price",
+        "total": "Total",
+        "subtotal": "Subtotal",
+        "tax": "Tax",
+        "discount": "Discount",
+        "grandTotal": "Total"
+      }
     }
   },
   "settings": {

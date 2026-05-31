@@ -68,7 +68,14 @@ export const emailRepository = {
 
   async list(
     workspaceId: string,
-    opts: { limit?: number; cursor?: string; unread?: boolean; search?: string; linked?: boolean } = {},
+    opts: {
+      limit?: number;
+      cursor?: string;
+      unread?: boolean;
+      search?: string;
+      linked?: boolean;
+      isSalesEmail?: boolean;
+    } = {},
   ): Promise<{ items: EmailRecord[]; cursor?: string }> {
     const limit = opts.limit ?? 50;
 
@@ -94,6 +101,11 @@ export const emailRepository = {
       filterParts.push('contains(#search, :q)');
       names['#search'] = '_search';
       values[':q'] = opts.search.toLowerCase();
+    }
+
+    if (opts.isSalesEmail === true) {
+      filterParts.push('isSalesEmail = :isSalesEmail');
+      values[':isSalesEmail'] = true;
     }
 
     const result = await ddb.send(
@@ -178,5 +190,29 @@ export const emailRepository = {
         }),
       );
     }
+  },
+
+  async updateClassification(
+    workspaceId: string,
+    sk: string,
+    classification: {
+      isSalesEmail: boolean;
+      classificationConfidence: number;
+      classificationCategory: string;
+    },
+  ): Promise<void> {
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLE,
+        Key: { PK: `WS#${workspaceId}`, SK: sk },
+        UpdateExpression:
+          'SET isSalesEmail = :isSalesEmail, classificationConfidence = :conf, classificationCategory = :cat',
+        ExpressionAttributeValues: {
+          ':isSalesEmail': classification.isSalesEmail,
+          ':conf': classification.classificationConfidence,
+          ':cat': classification.classificationCategory,
+        },
+      }),
+    );
   },
 };

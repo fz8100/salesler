@@ -26,6 +26,10 @@ export const listEmailsQuerySchema = z.object({
     .string()
     .optional()
     .transform((v) => (v === 'true' ? true : v === 'false' ? false : undefined)),
+  isSalesEmail: z
+    .string()
+    .optional()
+    .transform((v) => (v === 'true' ? true : v === 'false' ? false : undefined)),
 });
 
 export type ListEmailsQuery = z.infer<typeof listEmailsQuerySchema>;

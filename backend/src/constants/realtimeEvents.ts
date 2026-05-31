@@ -12,6 +12,11 @@ export const REALTIME_EVENTS = {
   PROPOSAL_SIGNED: 'proposal.signed',
   PROPOSAL_STREAMING: 'proposal.streaming',
   PROPOSAL_COMPLETED: 'proposal.completed',
+  PROPOSAL_GENERATION_PROGRESS: 'proposal.generation.progress',
+  PROPOSAL_GENERATION_COMPLETE: 'proposal.generation.complete',
+  PROPOSAL_GENERATION_FAILED: 'proposal.generation.failed',
+  PROPOSAL_ACCEPTED: 'proposal.accepted',
+  PROPOSAL_REJECTED: 'proposal.rejected',
 
   NOTIFICATION_CREATED: 'notification.created',
 

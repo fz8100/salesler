@@ -3,6 +3,7 @@ import { logger } from '@/lib/logger';
 import { emailRepository } from '@/features/email/email.repository';
 import { emailClassificationService } from '@/features/ai/emailClassification.service';
 import { dealExtractionService } from '@/features/ai/dealExtraction.service';
+import { proposalGenerationService } from '@/features/ai/proposalGeneration.service';
 import { withRetry } from '@/lib/retry';
 
 interface EmailReceivedDetail {
@@ -12,6 +13,11 @@ interface EmailReceivedDetail {
   from: string;
   subject: string;
   direction: 'inbound' | 'outbound';
+}
+
+interface ProposalGenerateDetail {
+  workspaceId: string;
+  proposalId: string;
 }
 
 async function handleEmailReceived(detail: EmailReceivedDetail): Promise<void> {
@@ -45,6 +51,18 @@ async function handleEmailReceived(detail: EmailReceivedDetail): Promise<void> {
     { maxAttempts: 2 },
   );
 
+  // Sprint 11 fix: write classification back to email record BEFORE the early-return guard.
+  // This ensures non-sales emails also get their classification fields saved.
+  await emailRepository
+    .updateClassification(workspaceId, email.SK, {
+      isSalesEmail: classification.isSales,
+      classificationConfidence: classification.confidence,
+      classificationCategory: classification.category,
+    })
+    .catch((err) =>
+      logger.warn('Failed to update email classification fields', { err, emailId }),
+    );
+
   // Only proceed to deal extraction if sales and high confidence
   if (!classification.isSales || classification.confidence < 0.7) {
     logger.info('Email not classified as sales — skipping deal extraction', {
@@ -74,6 +92,12 @@ async function handleEmailReceived(detail: EmailReceivedDetail): Promise<void> {
   );
 }
 
+async function handleProposalGenerate(detail: ProposalGenerateDetail): Promise<void> {
+  const { workspaceId, proposalId } = detail;
+  // Generation service handles all error recovery and DDB updates internally
+  await proposalGenerationService.generateProposal(workspaceId, proposalId);
+}
+
 export async function handler(
   event: EventBridgeEvent<string, unknown>,
 ): Promise<void> {
@@ -85,6 +109,8 @@ export async function handler(
   try {
     if (source === 'app.email' && detailType === 'email.received') {
       await handleEmailReceived(event.detail as EmailReceivedDetail);
+    } else if (source === 'app.proposal' && detailType === 'proposal.generate') {
+      await handleProposalGenerate(event.detail as ProposalGenerateDetail);
     } else {
       logger.info('ai-worker: unhandled event type', { source, detailType });
     }

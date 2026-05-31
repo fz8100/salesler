@@ -36,6 +36,7 @@ export const emailController = {
         unread: query.unread,
         linked: query.linked,
         search: query.q,
+        isSalesEmail: query.isSalesEmail,
       });
       ok(res, { emails: result.items, cursor: result.cursor });
     } catch (err) {

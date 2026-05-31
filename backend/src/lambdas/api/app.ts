@@ -12,6 +12,8 @@ import { companyRouter } from './routes/company.routes';
 import { dealRouter } from './routes/deal.routes';
 import { integrationRouter } from './routes/integration.routes';
 import { emailRouter } from './routes/email.routes';
+import { proposalRouter } from './routes/proposal.routes';
+import { publicRouter } from './routes/public.routes';
 import { errorHandler } from './middleware/errorHandler';
 import { requestLogger } from './middleware/requestLogger';
 import { env } from '@/lib/env';
@@ -40,7 +42,8 @@ export function createApp(): Express {
   app.use('/deals', dealRouter);
   app.use('/integrations', integrationRouter);
   app.use('/email', emailRouter);
-  // app.use('/proposals', proposalsRouter);
+  app.use('/proposals', proposalRouter);
+  app.use('/p', publicRouter);
   // app.use('/inbox', inboxRouter);
   // app.use('/settings', settingsRouter);
   // app.use('/admin', adminRouter);
