@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';
+import { useTranslations } from 'next-intl';
 import type { PublicProposalData } from './page';
 
 // ---- Helpers ----
@@ -152,6 +153,7 @@ interface SignModalProps {
 }
 
 function SignModal({ token, onClose, onAccepted }: SignModalProps) {
+  const t = useTranslations('proposals.public');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [jobTitle, setJobTitle] = useState('');
@@ -180,7 +182,7 @@ function SignModal({ token, onClose, onAccepted }: SignModalProps) {
           name: name.trim(),
           email: email.trim(),
           jobTitle: jobTitle.trim() || undefined,
-          signatureDataUrl,
+          signatureBase64: signatureDataUrl,
         }),
       });
       if (!res.ok) throw new Error();
@@ -201,12 +203,12 @@ function SignModal({ token, onClose, onAccepted }: SignModalProps) {
         className="w-full max-w-lg rounded-t-2xl bg-white p-6 sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="mb-5 text-xl font-semibold text-slate-900">Sign to accept</h3>
+        <h3 className="mb-5 text-xl font-semibold text-slate-900">{t('signModal.title')}</h3>
 
         <div className="space-y-4">
           <div>
             <label className="mb-1.5 block text-sm font-medium text-slate-700">
-              Draw your signature here
+              {t('signModal.drawSignature')}
             </label>
             <CanvasSignature
               onSignatureChange={handleSignatureChange}
@@ -217,7 +219,7 @@ function SignModal({ token, onClose, onAccepted }: SignModalProps) {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                Full name <span className="text-red-500">*</span>
+                {t('signModal.name')} <span className="text-red-500">*</span>
               </label>
               <input
                 className="h-10 w-full rounded border border-slate-300 px-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
@@ -228,7 +230,7 @@ function SignModal({ token, onClose, onAccepted }: SignModalProps) {
             </div>
             <div>
               <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                Email address <span className="text-red-500">*</span>
+                {t('signModal.email')} <span className="text-red-500">*</span>
               </label>
               <input
                 type="email"
@@ -242,7 +244,7 @@ function SignModal({ token, onClose, onAccepted }: SignModalProps) {
 
           <div>
             <label className="mb-1.5 block text-sm font-medium text-slate-700">
-              Title / Role (optional)
+              {t('signModal.jobTitle')}
             </label>
             <input
               className="h-10 w-full rounded border border-slate-300 px-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
@@ -260,7 +262,7 @@ function SignModal({ token, onClose, onAccepted }: SignModalProps) {
               onChange={(e) => setAgreed(e.target.checked)}
             />
             <span className="text-sm text-slate-600">
-              I agree this constitutes my legal signature and I accept this proposal as outlined.
+              {t('signModal.legalText')}
             </span>
           </label>
 
@@ -274,7 +276,7 @@ function SignModal({ token, onClose, onAccepted }: SignModalProps) {
               onClick={onClose}
               className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
-              Cancel
+              {t('signModal.cancel')}
             </button>
             <button
               type="button"
@@ -282,7 +284,7 @@ function SignModal({ token, onClose, onAccepted }: SignModalProps) {
               disabled={!canSubmit || submitting}
               className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {submitting ? 'Signing...' : 'Sign & Accept'}
+              {submitting ? 'Signing...' : t('signModal.submit')}
             </button>
           </div>
         </div>
@@ -300,6 +302,7 @@ interface DeclineModalProps {
 }
 
 function DeclineModal({ token, onClose, onDeclined }: DeclineModalProps) {
+  const t = useTranslations('proposals.public');
   const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -331,12 +334,12 @@ function DeclineModal({ token, onClose, onDeclined }: DeclineModalProps) {
         className="w-full max-w-md rounded-2xl bg-white p-6"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="mb-1 text-xl font-semibold text-slate-900">Decline this proposal</h3>
-        <p className="mb-5 text-sm text-slate-500">{"We'll let the sender know."}</p>
+        <h3 className="mb-1 text-xl font-semibold text-slate-900">{t('declineModal.title')}</h3>
+        <p className="mb-5 text-sm text-slate-500">{t('declineModal.subtitle')}</p>
 
         <div className="mb-5">
           <label className="mb-1.5 block text-sm font-medium text-slate-700">
-            Reason (optional)
+            {t('declineModal.reason')}
           </label>
           <textarea
             rows={3}
@@ -355,7 +358,7 @@ function DeclineModal({ token, onClose, onDeclined }: DeclineModalProps) {
             onClick={onClose}
             className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
           >
-            Cancel
+            {t('declineModal.cancel')}
           </button>
           <button
             type="button"
@@ -363,7 +366,7 @@ function DeclineModal({ token, onClose, onDeclined }: DeclineModalProps) {
             disabled={submitting}
             className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
           >
-            {submitting ? 'Declining...' : 'Confirm Decline'}
+            {submitting ? 'Declining...' : t('declineModal.confirm')}
           </button>
         </div>
       </div>
@@ -431,6 +434,7 @@ interface ProposalViewerProps {
 }
 
 export default function ProposalViewer({ token, initialData, fetchError }: ProposalViewerProps) {
+  const t = useTranslations('proposals.public');
   const [data] = useState<PublicProposalData>(initialData);
   const [signState, setSignState] = useState<'idle' | 'sign-modal' | 'decline-modal' | 'accepted' | 'declined'>('idle');
   const viewEventSent = useRef(false);
@@ -450,6 +454,50 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Heartbeat: send every 30s while page is active (F4)
+  useEffect(() => {
+    if (!token || viewEventSent.current === false) return;
+    const interval = setInterval(async () => {
+      try {
+        await fetch(`${apiUrl}/p/${token}/view-event`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'heartbeat' }),
+        });
+      } catch {
+        // silent
+      }
+    }, 30000);
+    return () => clearInterval(interval);
+  }, [token]);
+
+  // Scroll depth tracking (F4)
+  useEffect(() => {
+    if (!token) return;
+    const reported = new Set<number>();
+    const milestones = [25, 50, 75, 100];
+
+    const handleScroll = () => {
+      const scrolled = window.scrollY + window.innerHeight;
+      const total = document.documentElement.scrollHeight;
+      const percent = Math.round((scrolled / total) * 100);
+
+      for (const milestone of milestones) {
+        if (percent >= milestone && !reported.has(milestone)) {
+          reported.add(milestone);
+          fetch(`${apiUrl}/p/${token}/view-event`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: 'scroll_depth', percent: milestone }),
+          }).catch(() => {});
+        }
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [token]);
+
   // ---- Error states ----
   if (fetchError === 'expired' || data.status === 'expired') {
     return (
@@ -457,7 +505,7 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
         <div className="mb-4 text-5xl">⏰</div>
         <h1 className="mb-2 text-2xl font-semibold text-slate-900">This proposal link has expired.</h1>
         <p className="text-slate-500">Please contact the sender for a new link.</p>
-        <p className="mt-8 text-xs text-slate-400">Powered by Salesler</p>
+        <p className="mt-8 text-xs text-slate-400">{t('poweredBy')}</p>
       </div>
     );
   }
@@ -468,7 +516,7 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
         <div className="mb-4 text-5xl">🔒</div>
         <h1 className="mb-2 text-2xl font-semibold text-slate-900">This link is no longer valid.</h1>
         <p className="text-slate-500">Please contact the sender for assistance.</p>
-        <p className="mt-8 text-xs text-slate-400">Powered by Salesler</p>
+        <p className="mt-8 text-xs text-slate-400">{t('poweredBy')}</p>
       </div>
     );
   }
@@ -494,7 +542,7 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
             View proposal
           </button>
         )}
-        <p className="mt-10 text-xs text-slate-400">Powered by Salesler</p>
+        <p className="mt-10 text-xs text-slate-400">{t('poweredBy')}</p>
       </div>
     );
   }
@@ -510,7 +558,7 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
         >
           View proposal
         </button>
-        <p className="mt-10 text-xs text-slate-400">Powered by Salesler</p>
+        <p className="mt-10 text-xs text-slate-400">{t('poweredBy')}</p>
       </div>
     );
   }
@@ -602,13 +650,13 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
                   onClick={() => setSignState('sign-modal')}
                   className="w-full rounded-xl bg-green-600 px-6 py-3 text-base font-semibold text-white hover:bg-green-700 sm:w-auto"
                 >
-                  Accept Proposal
+                  {t('accept')}
                 </button>
                 <button
                   onClick={() => setSignState('decline-modal')}
                   className="w-full rounded-xl border border-slate-300 px-6 py-3 text-base font-medium text-slate-700 hover:bg-slate-50 sm:w-auto"
                 >
-                  Decline
+                  {t('decline')}
                 </button>
               </div>
             </div>
@@ -624,7 +672,7 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
         {/* Footer */}
         <footer className="border-t border-slate-200 bg-white py-6 text-center print:mt-8">
           <p className="text-xs text-slate-400">
-            Questions? Reply to the email. &nbsp;·&nbsp; Powered by Salesler
+            {t('questions')} &nbsp;·&nbsp; {t('poweredBy')}
           </p>
         </footer>
       </div>

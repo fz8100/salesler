@@ -262,6 +262,15 @@ export default function ProposalsPage() {
         </Button>
       </div>
 
+      {/* Usage count banner */}
+      {stats !== null && (
+        <div className="mb-4 rounded-lg border border-slate-200 bg-white px-4 py-2.5">
+          <Typography variant="bodyXs" className="text-slate-500">
+            {stats.total} {stats.total === 1 ? 'proposal' : 'proposals'} total
+          </Typography>
+        </div>
+      )}
+
       {/* Filters + Search */}
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap gap-1.5">

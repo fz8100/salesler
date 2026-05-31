@@ -3,6 +3,7 @@ import { ok } from '@/lib/response';
 import { proposalService } from './proposal.service';
 import { signProposalSchema, declineProposalSchema } from './proposal.schemas';
 import { stripDdbFields } from '@/lib/ddb';
+import { quotaService } from '@/features/ai/quota.service';
 
 export const publicProposalController = {
   // GET /p/:token
@@ -70,6 +71,10 @@ export const publicProposalController = {
     try {
       const { token } = req.params;
       const input = signProposalSchema.parse(req.body);
+
+      // Resolve the share to get workspaceId, then enforce tier gate
+      const { share } = await proposalService.getProposalByToken(token);
+      await quotaService.checkESignatureAllowed(share.workspaceId);
 
       const rawIp = req.headers['x-forwarded-for'];
       const ip =

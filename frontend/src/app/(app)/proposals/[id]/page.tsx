@@ -416,6 +416,7 @@ export default function ProposalEditorPage() {
   const [showPreview, setShowPreview] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState('');
+  const [suggestingTitle, setSuggestingTitle] = useState(false);
   const titleInputRef = useRef<HTMLInputElement>(null);
 
   const user = getUser();
@@ -510,6 +511,24 @@ export default function ProposalEditorPage() {
       setProposal((prev) => prev ? { ...prev, title: titleDraft } : prev);
     } catch {
       setTitleDraft(proposal.title);
+    }
+  };
+
+  const handleSuggestTitle = async () => {
+    if (!proposal) return;
+    setSuggestingTitle(true);
+    try {
+      const result = await apiClient.post<{ titles: string[] }>(`/proposals/suggest-title`, {
+        dealId: (proposal as ProposalDetail & { dealId?: string }).dealId,
+        contactName: proposal.contactName,
+      });
+      if (result.titles[0]) {
+        setTitleDraft(result.titles[0]);
+      }
+    } catch {
+      // silent
+    } finally {
+      setSuggestingTitle(false);
     }
   };
 
@@ -617,14 +636,25 @@ export default function ProposalEditorPage() {
         {/* Editable title */}
         <div className="flex-1">
           {editingTitle ? (
-            <input
-              ref={titleInputRef}
-              className="w-full rounded border border-accent-300 bg-white px-2 py-1 text-lg font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-accent-500/20"
-              value={titleDraft}
-              onChange={(e) => setTitleDraft(e.target.value)}
-              onBlur={handleTitleBlur}
-              onKeyDown={(e) => { if (e.key === 'Enter') titleInputRef.current?.blur(); }}
-            />
+            <div className="flex items-center gap-2">
+              <input
+                ref={titleInputRef}
+                className="flex-1 rounded border border-accent-300 bg-white px-2 py-1 text-lg font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-accent-500/20"
+                value={titleDraft}
+                onChange={(e) => setTitleDraft(e.target.value)}
+                onBlur={handleTitleBlur}
+                onKeyDown={(e) => { if (e.key === 'Enter') titleInputRef.current?.blur(); }}
+              />
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={handleSuggestTitle}
+                disabled={suggestingTitle}
+                className="flex-shrink-0 rounded border border-slate-200 px-2 py-1 text-xs text-slate-500 hover:border-accent-300 hover:bg-accent-50 hover:text-accent-600 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {suggestingTitle ? '...' : '✨ Suggest'}
+              </button>
+            </div>
           ) : (
             <button
               className="rounded px-2 py-1 text-lg font-semibold text-slate-900 hover:bg-slate-50"

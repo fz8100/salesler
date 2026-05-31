@@ -77,4 +77,11 @@ export const quotaService = {
     const count = await getMonthlyProposalCount(workspaceId, yearMonth);
     return { count, limit, tier };
   },
+
+  async checkESignatureAllowed(workspaceId: string): Promise<void> {
+    const tier = await getWorkspaceTier(workspaceId);
+    if (tier === 'free') {
+      throw new TierLimitError('E-signature requires Solo plan or higher. Upgrade to enable e-signing.');
+    }
+  },
 };

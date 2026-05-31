@@ -1,5 +1,7 @@
 import { z } from 'zod';
+import { GetCommand } from '@aws-sdk/lib-dynamodb';
 import { anthropic, MODELS } from '@/lib/ai';
+import { ddb, TABLE } from '@/lib/ddb';
 import { logger } from '@/lib/logger';
 import { publishRealtimeEvent } from '@/lib/eventbridge';
 import { REALTIME_EVENTS } from '@/constants/realtimeEvents';
@@ -12,6 +14,20 @@ import {
 } from './proposal.prompts';
 import { proposalRepository } from '@/features/proposals/proposal.repository';
 import type { ProposalSection } from '@/features/proposals/proposal.types';
+import type { Tier } from '@/constants';
+
+// ─── Tier Helper ───
+
+async function getWorkspaceTierForGeneration(workspaceId: string): Promise<Tier> {
+  const result = await ddb.send(
+    new GetCommand({
+      TableName: TABLE,
+      Key: { PK: `WS#${workspaceId}`, SK: 'WORKSPACE' },
+      ProjectionExpression: 'tier',
+    }),
+  );
+  return ((result.Item as { tier?: Tier } | undefined)?.tier) ?? 'free';
+}
 
 // ─── Output Schemas ───
 
@@ -63,6 +79,10 @@ export const proposalGenerationService = {
    */
   async generateProposal(workspaceId: string, proposalId: string): Promise<void> {
     logger.info('Starting proposal generation', { workspaceId, proposalId });
+
+    // Get workspace tier to determine model
+    const tier = await getWorkspaceTierForGeneration(workspaceId);
+    const model = tier === 'free' ? MODELS.HAIKU : MODELS.SONNET;
 
     // Load proposal
     const proposal = await proposalRepository.getById(workspaceId, proposalId);
@@ -120,9 +140,9 @@ export const proposalGenerationService = {
       // Milestone: 50% — about to make the API call
       broadcastProgress(workspaceId, proposalId, 50, 'Drafting content with AI...');
 
-      // Call Anthropic Sonnet with tool use for structured output
+      // Call Anthropic with tool use for structured output (model depends on workspace tier)
       const response = await anthropic.messages.create({
-        model: MODELS.SONNET,
+        model,
         max_tokens: 4096,
         system: [
           {
@@ -194,6 +214,14 @@ export const proposalGenerationService = {
         order: s.order,
       }));
 
+      // Free tier: watermark the cover page content
+      if (tier === 'free') {
+        const coverSection = sections.find(s => s.type === 'cover');
+        if (coverSection) {
+          coverSection.content += '\n\n---\n*Generated with Salesler Free Plan*';
+        }
+      }
+
       // Compute cost
       const usage = response.usage as {
         input_tokens: number;
@@ -218,7 +246,7 @@ export const proposalGenerationService = {
       await proposalRepository.update(workspaceId, proposal.SK, {
         sections,
         status: 'draft',
-        aiModel: MODELS.SONNET,
+        aiModel: model,
         aiCostCents,
         updatedAt: now,
       });
@@ -227,7 +255,7 @@ export const proposalGenerationService = {
       recordUsage({
         workspaceId,
         feature: 'proposal_generation',
-        model: MODELS.SONNET,
+        model,
         usage: {
           input_tokens: usage.input_tokens,
           output_tokens: usage.output_tokens,

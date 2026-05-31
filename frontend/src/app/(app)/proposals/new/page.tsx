@@ -761,17 +761,50 @@ export default function NewProposalPage() {
 
   const pollRef = useRef<ReturnType<typeof setInterval>>(null);
 
+  // Pre-fill deal/contact names from URL params (F7)
+  useEffect(() => {
+    const dealId = searchParams.get('dealId');
+    const contactId = searchParams.get('contactId');
+
+    if (dealId) {
+      apiClient.get<{ deal: { name: string; contactName?: string; contactId?: string; contactEmail?: string } }>(`/deals/${dealId}`)
+        .then(data => {
+          setState(prev => ({
+            ...prev,
+            dealId,
+            dealName: data.deal.name,
+            contactId: data.deal.contactId ?? prev.contactId,
+            contactName: data.deal.contactName ?? prev.contactName,
+          }));
+        })
+        .catch(() => {});
+    }
+
+    if (contactId && !dealId) {
+      apiClient.get<{ contactId: string; firstName: string; lastName?: string; email?: string }>(`/contacts/${contactId}`)
+        .then(data => {
+          setState(prev => ({
+            ...prev,
+            contactId,
+            contactName: `${data.firstName} ${data.lastName ?? ''}`.trim(),
+            contactEmail: data.email ?? prev.contactEmail,
+          }));
+        })
+        .catch(() => {});
+    }
+  }, []); // run once on mount
+
   const user = getUser();
   const realtimeChannel = user ? `workspace:${user.workspaceId}` : '';
 
   useRealtime(realtimeChannel, useCallback((msg) => {
     if (msg.type === 'proposal.generation.progress') {
-      const data = msg as unknown as { proposalId: string; step: string; percentDone: number };
+      const data = msg as unknown as { proposalId: string; message: string; percent: number };
       if (data.proposalId === state.proposalId) {
         setState((prev) => ({
           ...prev,
-          generationStep: data.step,
-          generationPercent: data.percentDone,
+          generationStep: data.message,
+          generationPercent: data.percent,
         }));
       }
     }

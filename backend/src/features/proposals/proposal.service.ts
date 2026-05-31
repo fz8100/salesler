@@ -473,6 +473,13 @@ export const proposalService = {
       return;
     }
 
+    // Free tier: no view tracking per spec
+    const usage = await quotaService.getProposalUsage(share.workspaceId);
+    if (usage.tier === 'free') {
+      logger.info('Skipping view tracking for free tier', { workspaceId: share.workspaceId, token });
+      return;
+    }
+
     const eventId = ulid();
     const now = new Date().toISOString();
 
