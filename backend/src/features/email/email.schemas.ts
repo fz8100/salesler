@@ -1,0 +1,26 @@
+import { z } from 'zod';
+
+export const sendEmailSchema = z.object({
+  to: z.string().email().max(320),
+  subject: z.string().min(1).max(1000),
+  html: z.string().min(1).max(100000),
+  fromEmail: z.string().email().max(320),
+  inReplyTo: z.string().max(500).optional(),
+});
+
+export type SendEmailInput = z.infer<typeof sendEmailSchema>;
+
+export const listEmailsQuerySchema = z.object({
+  cursor: z.string().optional(),
+  limit: z
+    .string()
+    .optional()
+    .transform((v) => (v ? parseInt(v, 10) : 50))
+    .pipe(z.number().int().min(1).max(200)),
+  unread: z
+    .string()
+    .optional()
+    .transform((v) => (v === 'true' ? true : v === 'false' ? false : undefined)),
+});
+
+export type ListEmailsQuery = z.infer<typeof listEmailsQuerySchema>;

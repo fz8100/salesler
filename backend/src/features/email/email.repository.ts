@@ -1,0 +1,154 @@
+import { PutCommand, UpdateCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
+import { ddb, TABLE } from '@/lib/ddb';
+import type { EmailRecord } from './email.types';
+
+export const emailRepository = {
+  async create(email: EmailRecord): Promise<void> {
+    // Reverse timestamp for newest-first ordering
+    const reverseTs = (9999999999999 - new Date(email.receivedAt).getTime())
+      .toString()
+      .padStart(13, '0');
+
+    await ddb.send(
+      new PutCommand({
+        TableName: TABLE,
+        Item: {
+          PK: `WS#${email.workspaceId}`,
+          SK: `EMAIL#${reverseTs}#${email.emailId}`,
+          // GSI for thread queries
+          GSI8PK: `THREAD#${email.workspaceId}#${email.threadId}`,
+          GSI8SK: email.receivedAt,
+          // GSI for message-id dedup
+          GSI9PK: `MSGID#${email.workspaceId}`,
+          GSI9SK: email.messageId,
+          ...email,
+        },
+        ConditionExpression: 'attribute_not_exists(PK)',
+      }),
+    );
+  },
+
+  async getById(workspaceId: string, emailId: string): Promise<EmailRecord | null> {
+    // We need to query since SK includes reverse timestamp
+    const result = await ddb.send(
+      new QueryCommand({
+        TableName: TABLE,
+        KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
+        FilterExpression: 'emailId = :eid',
+        ExpressionAttributeValues: {
+          ':pk': `WS#${workspaceId}`,
+          ':prefix': 'EMAIL#',
+          ':eid': emailId,
+        },
+        Limit: 1,
+      }),
+    );
+    return (result.Items?.[0] as EmailRecord) ?? null;
+  },
+
+  async existsByMessageId(workspaceId: string, messageId: string): Promise<boolean> {
+    const result = await ddb.send(
+      new QueryCommand({
+        TableName: TABLE,
+        IndexName: 'GSI9',
+        KeyConditionExpression: 'GSI9PK = :pk AND GSI9SK = :sk',
+        ExpressionAttributeValues: {
+          ':pk': `MSGID#${workspaceId}`,
+          ':sk': messageId,
+        },
+        Limit: 1,
+        Select: 'COUNT',
+      }),
+    );
+    return (result.Count ?? 0) > 0;
+  },
+
+  async list(
+    workspaceId: string,
+    opts: { limit?: number; cursor?: string; unread?: boolean } = {},
+  ): Promise<{ items: EmailRecord[]; cursor?: string }> {
+    const limit = opts.limit ?? 50;
+
+    const filterParts: string[] = [];
+    const values: Record<string, unknown> = {
+      ':pk': `WS#${workspaceId}`,
+      ':prefix': 'EMAIL#',
+    };
+
+    if (opts.unread !== undefined) {
+      filterParts.push('isRead = :isRead');
+      values[':isRead'] = !opts.unread;
+    }
+
+    const result = await ddb.send(
+      new QueryCommand({
+        TableName: TABLE,
+        KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
+        ...(filterParts.length > 0
+          ? { FilterExpression: filterParts.join(' AND ') }
+          : {}),
+        ExpressionAttributeValues: values,
+        Limit: limit,
+        ScanIndexForward: false,
+        ...(opts.cursor
+          ? { ExclusiveStartKey: JSON.parse(Buffer.from(opts.cursor, 'base64url').toString()) }
+          : {}),
+      }),
+    );
+
+    const items = (result.Items ?? []) as EmailRecord[];
+    const nextCursor = result.LastEvaluatedKey
+      ? Buffer.from(JSON.stringify(result.LastEvaluatedKey)).toString('base64url')
+      : undefined;
+
+    return { items, cursor: nextCursor };
+  },
+
+  async listByThread(
+    workspaceId: string,
+    threadId: string,
+  ): Promise<EmailRecord[]> {
+    const result = await ddb.send(
+      new QueryCommand({
+        TableName: TABLE,
+        IndexName: 'GSI8',
+        KeyConditionExpression: 'GSI8PK = :pk',
+        ExpressionAttributeValues: {
+          ':pk': `THREAD#${workspaceId}#${threadId}`,
+        },
+        ScanIndexForward: true,
+      }),
+    );
+    return (result.Items ?? []) as EmailRecord[];
+  },
+
+  async markRead(
+    workspaceId: string,
+    sk: string,
+    isRead: boolean,
+  ): Promise<void> {
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLE,
+        Key: { PK: `WS#${workspaceId}`, SK: sk },
+        UpdateExpression: 'SET isRead = :r',
+        ExpressionAttributeValues: { ':r': isRead },
+      }),
+    );
+  },
+
+  async linkToDeal(
+    workspaceId: string,
+    sk: string,
+    dealId: string,
+  ): Promise<void> {
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLE,
+        Key: { PK: `WS#${workspaceId}`, SK: sk },
+        UpdateExpression: 'SET dealId = :d',
+        ExpressionAttributeValues: { ':d': dealId },
+      }),
+    );
+  },
+};

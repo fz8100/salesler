@@ -10,6 +10,8 @@ import { onboardingRouter } from './routes/onboarding.routes';
 import { contactRouter } from './routes/contact.routes';
 import { companyRouter } from './routes/company.routes';
 import { dealRouter } from './routes/deal.routes';
+import { integrationRouter } from './routes/integration.routes';
+import { emailRouter } from './routes/email.routes';
 import { errorHandler } from './middleware/errorHandler';
 import { requestLogger } from './middleware/requestLogger';
 import { env } from '@/lib/env';
@@ -36,6 +38,8 @@ export function createApp(): Express {
   app.use('/contacts', contactRouter);
   app.use('/companies', companyRouter);
   app.use('/deals', dealRouter);
+  app.use('/integrations', integrationRouter);
+  app.use('/email', emailRouter);
   // app.use('/proposals', proposalsRouter);
   // app.use('/inbox', inboxRouter);
   // app.use('/settings', settingsRouter);

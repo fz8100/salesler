@@ -94,14 +94,14 @@ functions:
   #     - eventBridge:
   #         pattern: { source: ['app.proposal', 'app.email', 'app.brief', 'app.voice'] }
 
-  # emailWorker:
-  #   handler: src/lambdas/email-worker/index.handler
-  #   memorySize: 1024
-  #   timeout: 300
-  #   events:
-  #     - schedule: rate(2 minutes)
-  #     - eventBridge:
-  #         pattern: { source: ['app.email'], detail-type: ['email.send'] }
+  emailWorker:
+    handler: src/lambdas/email-worker/index.handler
+    memorySize: 1024
+    timeout: 300
+    events:
+      - schedule: rate(2 minutes)
+      - eventBridge:
+          pattern: { source: ['app.email'], detail-type: ['email.send'] }
 
   # webhooks:
   #   handler: src/lambdas/webhooks/index.handler

@@ -1,0 +1,21 @@
+export interface EmailRecord {
+  emailId: string;
+  workspaceId: string;
+  integrationEmail: string;
+  messageId: string;
+  threadId: string;
+  from: string;
+  fromName?: string;
+  to: string[];
+  cc?: string[];
+  subject: string;
+  bodyText?: string;
+  bodyHtml?: string;
+  snippet: string;
+  direction: 'inbound' | 'outbound';
+  isRead: boolean;
+  dealId?: string;
+  contactId?: string;
+  receivedAt: string;
+  createdAt: string;
+}

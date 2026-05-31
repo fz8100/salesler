@@ -333,7 +333,43 @@
       }
     },
     "integrations": {
-      "title": "Integrations"
+      "title": "Integrations",
+      "gmail": {
+        "title": "Gmail (App Password)",
+        "description": "Connect your Gmail with an app password. Recommended — works for everyone, no verification limits.",
+        "statusConnected": "Connected",
+        "statusError": "Connection error",
+        "statusDisconnected": "Disconnected",
+        "connectedAs": "Connected as {email}",
+        "lastSync": "Last sync: {time}",
+        "consecutiveFailures": "{count} consecutive failures",
+        "connectButton": "Connect Gmail",
+        "disconnectButton": "Disconnect",
+        "confirmDisconnect": "Disconnect this Gmail account? Email sync will stop and credentials will be removed.",
+        "modal": {
+          "title": "Connect Gmail",
+          "step1Title": "1. Enable 2-Step Verification",
+          "step1Description": "Go to your Google Account security settings and enable 2-Step Verification if not already enabled.",
+          "step1Link": "Open Google Security Settings",
+          "step2Title": "2. Generate App Password",
+          "step2Description": "Create an app password specifically for Salesler. Select 'Mail' as the app and your device.",
+          "step2Link": "Generate App Password",
+          "step3Title": "3. Enter your credentials",
+          "emailLabel": "Gmail address",
+          "emailPlaceholder": "you@gmail.com",
+          "passwordLabel": "App password (16 characters)",
+          "passwordPlaceholder": "xxxx xxxx xxxx xxxx",
+          "submit": "Connect",
+          "submitting": "Connecting...",
+          "testingConnection": "Testing connection..."
+        },
+        "errors": {
+          "connectionFailed": "Could not connect to Gmail. Check your email and app password.",
+          "alreadyConnected": "This Gmail account is already connected.",
+          "generic": "Something went wrong. Please try again."
+        },
+        "security": "Your credentials are encrypted and never shared with third parties."
+      }
     },
     "billing": {
       "title": "Billing"

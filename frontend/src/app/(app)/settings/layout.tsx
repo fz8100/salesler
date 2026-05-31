@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn';
 const NAV_ITEMS = [
   { key: 'workspace', href: '/settings/workspace' },
   { key: 'team', href: '/settings/team' },
+  { key: 'integrations', href: '/settings/integrations' },
 ] as const;
 
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {
