@@ -182,29 +182,35 @@ export default function TeamSettingsPage() {
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50">
-                  <th className="px-4 py-3 font-medium text-slate-500">{t('columns.name')}</th>
-                  <th className="px-4 py-3 font-medium text-slate-500">{t('columns.email')}</th>
-                  <th className="px-4 py-3 font-medium text-slate-500">{t('columns.role')}</th>
-                  <th className="px-4 py-3 font-medium text-slate-500">{t('columns.joined')}</th>
+                  <th className="px-4 py-3"><Typography variant="label">{t('columns.name')}</Typography></th>
+                  <th className="px-4 py-3"><Typography variant="label">{t('columns.email')}</Typography></th>
+                  <th className="px-4 py-3"><Typography variant="label">{t('columns.role')}</Typography></th>
+                  <th className="px-4 py-3"><Typography variant="label">{t('columns.joined')}</Typography></th>
                   {isOwner && (
-                    <th className="px-4 py-3 font-medium text-slate-500">{t('columns.actions')}</th>
+                    <th className="px-4 py-3"><Typography variant="label">{t('columns.actions')}</Typography></th>
                   )}
                 </tr>
               </thead>
               <tbody>
                 {members.map((member) => (
                   <tr key={member.userId} className="border-b border-slate-50">
-                    <td className="px-4 py-3 font-medium">
-                      {member.name || '-'}
-                    </td>
-                    <td className="px-4 py-3 text-slate-600">{member.email}</td>
                     <td className="px-4 py-3">
-                      <span className="inline-block rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium capitalize">
-                        {member.role === 'owner' ? t('roleOwner') : t('roleMember')}
-                      </span>
+                      <Typography variant="bodySm" className="font-medium">
+                        {member.name || '-'}
+                      </Typography>
                     </td>
-                    <td className="px-4 py-3 text-slate-500">
-                      {new Date(member.joinedAt).toLocaleDateString()}
+                    <td className="px-4 py-3">
+                      <Typography variant="bodySm" className="text-slate-600">{member.email}</Typography>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Typography variant="bodyXs" as="span" className="inline-block rounded-full bg-slate-100 px-2 py-0.5 font-medium capitalize">
+                        {member.role === 'owner' ? t('roleOwner') : t('roleMember')}
+                      </Typography>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Typography variant="bodySm" className="text-slate-500">
+                        {new Date(member.joinedAt).toLocaleDateString()}
+                      </Typography>
                     </td>
                     {isOwner && (
                       <td className="px-4 py-3">
@@ -259,25 +265,33 @@ export default function TeamSettingsPage() {
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50">
-                    <th className="px-4 py-3 font-medium text-slate-500">{t('columns.email')}</th>
-                    <th className="px-4 py-3 font-medium text-slate-500">{t('columns.role')}</th>
-                    <th className="px-4 py-3 font-medium text-slate-500">{t('columns.sent')}</th>
-                    <th className="px-4 py-3 font-medium text-slate-500">{t('columns.expires')}</th>
-                    <th className="px-4 py-3 font-medium text-slate-500">{t('columns.actions')}</th>
+                    <th className="px-4 py-3"><Typography variant="label">{t('columns.email')}</Typography></th>
+                    <th className="px-4 py-3"><Typography variant="label">{t('columns.role')}</Typography></th>
+                    <th className="px-4 py-3"><Typography variant="label">{t('columns.sent')}</Typography></th>
+                    <th className="px-4 py-3"><Typography variant="label">{t('columns.expires')}</Typography></th>
+                    <th className="px-4 py-3"><Typography variant="label">{t('columns.actions')}</Typography></th>
                   </tr>
                 </thead>
                 <tbody>
                   {pendingInvites.map((invite) => (
                     <tr key={invite.id} className="border-b border-slate-50">
-                      <td className="px-4 py-3 font-medium">{invite.email}</td>
-                      <td className="px-4 py-3 capitalize">
-                        {invite.role === 'owner' ? t('roleOwner') : t('roleMember')}
+                      <td className="px-4 py-3">
+                        <Typography variant="bodySm" className="font-medium">{invite.email}</Typography>
                       </td>
-                      <td className="px-4 py-3 text-slate-500">
-                        {new Date(invite.createdAt).toLocaleDateString()}
+                      <td className="px-4 py-3">
+                        <Typography variant="bodySm" className="capitalize">
+                          {invite.role === 'owner' ? t('roleOwner') : t('roleMember')}
+                        </Typography>
                       </td>
-                      <td className="px-4 py-3 text-slate-500">
-                        {new Date(invite.expiresAt).toLocaleDateString()}
+                      <td className="px-4 py-3">
+                        <Typography variant="bodySm" className="text-slate-500">
+                          {new Date(invite.createdAt).toLocaleDateString()}
+                        </Typography>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Typography variant="bodySm" className="text-slate-500">
+                          {new Date(invite.expiresAt).toLocaleDateString()}
+                        </Typography>
                       </td>
                       <td className="px-4 py-3">
                         <Button

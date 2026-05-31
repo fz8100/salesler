@@ -387,33 +387,35 @@ export default function ContactDetailPage() {
             <Typography variant="h5" className="mb-3">
               {isContact ? t('sections.info') : t('sections.companyInfo')}
             </Typography>
-            <dl className="space-y-2 text-sm">
+            <dl className="space-y-2">
               {isContact ? (
                 <>
                   <div>
-                    <dt className="text-slate-500">Email</dt>
-                    <dd className="font-medium">
-                      <a href={`mailto:${entity.email}`} className="text-accent-600 hover:underline">
-                        {entity.email}
+                    <Typography variant="caption" as="dt">{t('fields.email') ?? 'Email'}</Typography>
+                    <dd>
+                      <a href={`mailto:${entity.email}`} className="hover:underline">
+                        <Typography variant="bodySm" as="span" className="font-medium text-accent-600">
+                          {entity.email}
+                        </Typography>
                       </a>
                     </dd>
                   </div>
                   {entity.phone && (
                     <div>
-                      <dt className="text-slate-500">Phone</dt>
-                      <dd className="font-medium">{entity.phone}</dd>
+                      <Typography variant="caption" as="dt">{t('fields.phone') ?? 'Phone'}</Typography>
+                      <Typography variant="bodySm" as="dd" className="font-medium">{entity.phone}</Typography>
                     </div>
                   )}
                   {entity.title && (
                     <div>
-                      <dt className="text-slate-500">Title</dt>
-                      <dd className="font-medium">{entity.title}</dd>
+                      <Typography variant="caption" as="dt">{t('fields.title') ?? 'Title'}</Typography>
+                      <Typography variant="bodySm" as="dd" className="font-medium">{entity.title}</Typography>
                     </div>
                   )}
                   {entity.companyName && (
                     <div>
-                      <dt className="text-slate-500">Company</dt>
-                      <dd className="font-medium">{entity.companyName}</dd>
+                      <Typography variant="caption" as="dt">{t('fields.company') ?? 'Company'}</Typography>
+                      <Typography variant="bodySm" as="dd" className="font-medium">{entity.companyName}</Typography>
                     </div>
                   )}
                 </>
@@ -421,54 +423,56 @@ export default function ContactDetailPage() {
                 <>
                   {entity.domain && (
                     <div>
-                      <dt className="text-slate-500">Domain</dt>
-                      <dd className="font-medium">{entity.domain}</dd>
+                      <Typography variant="caption" as="dt">{t('fields.domain') ?? 'Domain'}</Typography>
+                      <Typography variant="bodySm" as="dd" className="font-medium">{entity.domain}</Typography>
                     </div>
                   )}
                   {entity.website && (
                     <div>
-                      <dt className="text-slate-500">Website</dt>
+                      <Typography variant="caption" as="dt">{t('fields.website') ?? 'Website'}</Typography>
                       <dd>
                         <a
                           href={entity.website}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-sm font-medium text-accent-600 hover:underline"
+                          className="hover:underline"
                         >
-                          {entity.website}
+                          <Typography variant="bodySm" as="span" className="font-medium text-accent-600">
+                            {entity.website}
+                          </Typography>
                         </a>
                       </dd>
                     </div>
                   )}
                   {entity.industry && (
                     <div>
-                      <dt className="text-slate-500">Industry</dt>
-                      <dd className="font-medium">{entity.industry}</dd>
+                      <Typography variant="caption" as="dt">{t('fields.industry') ?? 'Industry'}</Typography>
+                      <Typography variant="bodySm" as="dd" className="font-medium">{entity.industry}</Typography>
                     </div>
                   )}
                   <div>
-                    <dt className="text-slate-500">People</dt>
-                    <dd className="font-medium">{entity.peopleCount}</dd>
+                    <Typography variant="caption" as="dt">{t('fields.people') ?? 'People'}</Typography>
+                    <Typography variant="bodySm" as="dd" className="font-medium">{entity.peopleCount}</Typography>
                   </div>
                 </>
               )}
               <div className="border-t border-slate-100 pt-2">
-                <dt className="text-slate-500">{t('source')}</dt>
-                <dd className="font-medium capitalize">
+                <Typography variant="caption" as="dt">{t('source')}</Typography>
+                <Typography variant="bodySm" as="dd" className="font-medium capitalize">
                   {(isContact ? entity.source : entity.source).replace(/_/g, ' ')}
-                </dd>
+                </Typography>
               </div>
               <div>
-                <dt className="text-slate-500">{t('created')}</dt>
-                <dd className="font-medium">
+                <Typography variant="caption" as="dt">{t('created')}</Typography>
+                <Typography variant="bodySm" as="dd" className="font-medium">
                   {new Date(entity.createdAt).toLocaleDateString()}
-                </dd>
+                </Typography>
               </div>
               <div>
-                <dt className="text-slate-500">{t('updated')}</dt>
-                <dd className="font-medium">
+                <Typography variant="caption" as="dt">{t('updated')}</Typography>
+                <Typography variant="bodySm" as="dd" className="font-medium">
                   {new Date(entity.updatedAt).toLocaleDateString()}
-                </dd>
+                </Typography>
               </div>
             </dl>
           </Card>
@@ -479,12 +483,14 @@ export default function ContactDetailPage() {
             {entity.tags.length > 0 ? (
               <div className="flex flex-wrap gap-1">
                 {entity.tags.map((tag) => (
-                  <span
+                  <Typography
                     key={tag}
-                    className="inline-block rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600"
+                    variant="bodyXs"
+                    as="span"
+                    className="inline-block rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600"
                   >
                     {tag}
-                  </span>
+                  </Typography>
                 ))}
               </div>
             ) : (

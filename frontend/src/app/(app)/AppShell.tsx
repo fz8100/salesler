@@ -100,7 +100,7 @@ export default function AppShell({ user, children }: AppShellProps) {
           ))}
         </div>
         <div className="border-t border-slate-200 p-3">
-          <Typography variant="bodySm" className="truncate text-slate-500">
+          <Typography variant="bodySm" truncate className="text-slate-500">
             {user.name}
           </Typography>
         </div>

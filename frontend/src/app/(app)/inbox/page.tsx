@@ -335,35 +335,40 @@ export default function InboxPage() {
                           {!email.isRead && (
                             <span className="inline-block h-2 w-2 flex-shrink-0 rounded-full bg-accent-500" />
                           )}
-                          <span
+                          <Typography
+                            variant="bodySm"
+                            as="span"
+                            truncate
                             className={cn(
-                              'truncate text-sm',
                               !email.isRead ? 'font-semibold text-slate-900' : 'text-slate-700',
                             )}
                           >
                             {senderDisplay(email)}
-                          </span>
+                          </Typography>
                         </div>
-                        <span className="flex-shrink-0 text-xs text-slate-400">
+                        <Typography variant="bodyXs" as="span" className="flex-shrink-0 text-slate-400">
                           {formatRelativeTime(email.receivedAt)}
-                        </span>
+                        </Typography>
                       </div>
-                      <p
+                      <Typography
+                        variant="bodySm"
+                        as="p"
+                        truncate
                         className={cn(
-                          'mt-0.5 truncate text-sm',
+                          'mt-0.5',
                           !email.isRead ? 'font-medium text-slate-800' : 'text-slate-600',
                         )}
                       >
                         {email.subject}
-                      </p>
+                      </Typography>
                       <div className="mt-0.5 flex items-center gap-2">
-                        <p className="min-w-0 flex-1 truncate text-xs text-slate-400">
+                        <Typography variant="bodyXs" as="p" truncate className="min-w-0 flex-1 text-slate-400">
                           {email.snippet}
-                        </p>
+                        </Typography>
                         {email.dealId && (
-                          <span className="flex-shrink-0 rounded bg-accent-50 px-1.5 py-0.5 text-[10px] font-medium text-accent-600">
+                          <Typography variant="bodyXs" as="span" className="flex-shrink-0 rounded bg-accent-50 px-1.5 py-0.5 font-medium text-accent-600">
                             {t('dealBadge')}
-                          </span>
+                          </Typography>
                         )}
                       </div>
                     </div>

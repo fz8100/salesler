@@ -96,7 +96,7 @@ export default function InviteAcceptContent() {
     return (
       <div className="space-y-4 text-center">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-100">
-          <span className="text-xl text-red-600">!</span>
+          <Typography variant="bodyLg" as="span" className="text-red-600">!</Typography>
         </div>
         <Typography variant="bodyMd">{errorMessage}</Typography>
         <Button variant="secondary" onClick={() => router.push('/login')}>
@@ -110,7 +110,7 @@ export default function InviteAcceptContent() {
     return (
       <div className="space-y-4 text-center">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent-100">
-          <span className="text-xl text-accent-600">✓</span>
+          <Typography variant="bodyLg" as="span" className="text-accent-600">✓</Typography>
         </div>
         <Typography variant="h4">
           {t('success', { workspace: invite?.workspaceName ?? '' })}

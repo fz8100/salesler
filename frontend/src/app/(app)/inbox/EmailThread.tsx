@@ -267,9 +267,9 @@ export default function EmailThread({
         <div className="mt-2 flex items-center gap-2">
           {currentDealId ? (
             <div className="flex items-center gap-2">
-              <span className="rounded-full bg-accent-50 px-2.5 py-0.5 text-xs font-medium text-accent-700">
+              <Typography variant="bodyXs" as="span" className="rounded-full bg-accent-50 px-2.5 py-0.5 font-medium text-accent-700">
                 {t('linkedToDeal')}
-              </span>
+              </Typography>
               <button
                 className="text-xs text-slate-400 hover:text-slate-600"
                 onClick={handleUnlinkDeal}
@@ -301,7 +301,7 @@ export default function EmailThread({
                   {(dealResults.length > 0 || dealLoading) && (
                     <div className="absolute left-0 top-8 z-10 w-64 rounded-lg border border-slate-200 bg-white shadow-lg">
                       {dealLoading && (
-                        <div className="px-3 py-2 text-xs text-slate-400">{t('searching')}</div>
+                        <Typography variant="bodyXs" as="div" className="px-3 py-2 text-slate-400">{t('searching')}</Typography>
                       )}
                       {dealResults.map((deal) => (
                         <button
@@ -309,8 +309,8 @@ export default function EmailThread({
                           className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50"
                           onClick={() => handleLinkDeal(deal.dealId)}
                         >
-                          <span className="font-medium">{deal.name}</span>
-                          <span className="ml-2 text-xs text-slate-400">{deal.stageName}</span>
+                          <Typography variant="bodySm" as="span" className="font-medium">{deal.name}</Typography>
+                          <Typography variant="bodyXs" as="span" className="ml-2 text-slate-400">{deal.stageName}</Typography>
                         </button>
                       ))}
                     </div>
@@ -378,12 +378,12 @@ export default function EmailThread({
                     {initial}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <span className="text-sm font-medium text-slate-900">
+                    <Typography variant="bodySm" as="span" className="font-medium text-slate-900">
                       {isOutbound ? t('you') : (msg.fromName || msg.from)}
-                    </span>
-                    <span className="ml-2 text-xs text-slate-400">
+                    </Typography>
+                    <Typography variant="bodyXs" as="span" className="ml-2 text-slate-400">
                       {formatDateTime(msg.receivedAt)}
-                    </span>
+                    </Typography>
                   </div>
                 </div>
                 <div className="ml-10 mt-2">
@@ -393,9 +393,9 @@ export default function EmailThread({
                       dangerouslySetInnerHTML={{ __html: sanitizeHtml(msg.bodyHtml) }}
                     />
                   ) : (
-                    <div className="whitespace-pre-wrap text-sm text-slate-700">
+                    <Typography variant="bodySm" as="div" className="whitespace-pre-wrap text-slate-700">
                       {msg.bodyText || msg.snippet}
-                    </div>
+                    </Typography>
                   )}
                 </div>
               </div>

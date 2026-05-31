@@ -164,7 +164,7 @@ function StepWelcome({
   return (
     <div className="space-y-6 text-center">
       <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-accent-50">
-        <span className="text-3xl">👋</span>
+        <Typography variant="displayMd" as="span">👋</Typography>
       </div>
       <div>
         <Typography variant="h2" className="mb-2">
@@ -204,7 +204,7 @@ function StepConnectEmail({
   return (
     <div className="space-y-6 text-center">
       <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-accent-50">
-        <span className="text-3xl">📧</span>
+        <Typography variant="displayMd" as="span">📧</Typography>
       </div>
       <div>
         <Typography variant="h2" className="mb-2">
@@ -250,7 +250,7 @@ function StepConnectCalendar({
   return (
     <div className="space-y-6 text-center">
       <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-accent-50">
-        <span className="text-3xl">📅</span>
+        <Typography variant="displayMd" as="span">📅</Typography>
       </div>
       <div>
         <Typography variant="h2" className="mb-2">
@@ -294,7 +294,7 @@ function StepComplete({
   return (
     <div className="space-y-6 text-center">
       <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-accent-50">
-        <span className="text-3xl">🎉</span>
+        <Typography variant="displayMd" as="span">🎉</Typography>
       </div>
       <div>
         <Typography variant="h2" className="mb-2">

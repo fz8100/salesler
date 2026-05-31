@@ -204,12 +204,12 @@ export default function ContactsPage() {
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50">
-                  <th className="px-4 py-3 font-medium text-slate-500">{t('columns.name')}</th>
-                  <th className="px-4 py-3 font-medium text-slate-500">{t('columns.email')}</th>
-                  <th className="hidden px-4 py-3 font-medium text-slate-500 md:table-cell">{t('columns.company')}</th>
-                  <th className="hidden px-4 py-3 font-medium text-slate-500 lg:table-cell">{t('columns.phone')}</th>
-                  <th className="hidden px-4 py-3 font-medium text-slate-500 lg:table-cell">{t('columns.tags')}</th>
-                  <th className="hidden px-4 py-3 font-medium text-slate-500 xl:table-cell">{t('columns.added')}</th>
+                  <th className="px-4 py-3"><Typography variant="label">{t('columns.name')}</Typography></th>
+                  <th className="px-4 py-3"><Typography variant="label">{t('columns.email')}</Typography></th>
+                  <th className="hidden px-4 py-3 md:table-cell"><Typography variant="label">{t('columns.company')}</Typography></th>
+                  <th className="hidden px-4 py-3 lg:table-cell"><Typography variant="label">{t('columns.phone')}</Typography></th>
+                  <th className="hidden px-4 py-3 lg:table-cell"><Typography variant="label">{t('columns.tags')}</Typography></th>
+                  <th className="hidden px-4 py-3 xl:table-cell"><Typography variant="label">{t('columns.added')}</Typography></th>
                 </tr>
               </thead>
               <tbody>
@@ -225,35 +225,37 @@ export default function ContactsPage() {
                           {(contact.firstName?.[0] ?? '').toUpperCase()}
                           {(contact.lastName?.[0] ?? '').toUpperCase()}
                         </div>
-                        <span className="font-medium">{contact.displayName}</span>
+                        <Typography variant="bodySm" as="span" className="font-medium">{contact.displayName}</Typography>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-slate-600">{contact.email}</td>
-                    <td className="hidden px-4 py-3 text-slate-600 md:table-cell">
-                      {contact.companyName || '-'}
+                    <td className="px-4 py-3"><Typography variant="bodySm" className="text-slate-600">{contact.email}</Typography></td>
+                    <td className="hidden px-4 py-3 md:table-cell">
+                      <Typography variant="bodySm" className="text-slate-600">{contact.companyName || '-'}</Typography>
                     </td>
-                    <td className="hidden px-4 py-3 text-slate-500 lg:table-cell">
-                      {contact.phone || '-'}
+                    <td className="hidden px-4 py-3 lg:table-cell">
+                      <Typography variant="bodySm" className="text-slate-500">{contact.phone || '-'}</Typography>
                     </td>
                     <td className="hidden px-4 py-3 lg:table-cell">
                       <div className="flex flex-wrap gap-1">
                         {contact.tags.slice(0, 3).map((tag) => (
-                          <span
+                          <Typography
                             key={tag}
-                            className="inline-block rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600"
+                            variant="bodyXs"
+                            as="span"
+                            className="inline-block rounded-full bg-slate-100 px-2 py-0.5 text-slate-600"
                           >
                             {tag}
-                          </span>
+                          </Typography>
                         ))}
                         {contact.tags.length > 3 && (
-                          <span className="text-xs text-slate-400">
+                          <Typography variant="bodyXs" as="span" className="text-slate-400">
                             +{contact.tags.length - 3}
-                          </span>
+                          </Typography>
                         )}
                       </div>
                     </td>
-                    <td className="hidden px-4 py-3 text-slate-500 xl:table-cell">
-                      {new Date(contact.createdAt).toLocaleDateString()}
+                    <td className="hidden px-4 py-3 xl:table-cell">
+                      <Typography variant="bodySm" className="text-slate-500">{new Date(contact.createdAt).toLocaleDateString()}</Typography>
                     </td>
                   </tr>
                 ))}
@@ -293,12 +295,12 @@ export default function ContactsPage() {
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50">
-                  <th className="px-4 py-3 font-medium text-slate-500">{t('columns.name')}</th>
-                  <th className="px-4 py-3 font-medium text-slate-500">{t('columns.domain')}</th>
-                  <th className="hidden px-4 py-3 font-medium text-slate-500 md:table-cell">{t('columns.industry')}</th>
-                  <th className="hidden px-4 py-3 font-medium text-slate-500 lg:table-cell">{t('columns.people')}</th>
-                  <th className="hidden px-4 py-3 font-medium text-slate-500 lg:table-cell">{t('columns.tags')}</th>
-                  <th className="hidden px-4 py-3 font-medium text-slate-500 xl:table-cell">{t('columns.added')}</th>
+                  <th className="px-4 py-3"><Typography variant="label">{t('columns.name')}</Typography></th>
+                  <th className="px-4 py-3"><Typography variant="label">{t('columns.domain')}</Typography></th>
+                  <th className="hidden px-4 py-3 md:table-cell"><Typography variant="label">{t('columns.industry')}</Typography></th>
+                  <th className="hidden px-4 py-3 lg:table-cell"><Typography variant="label">{t('columns.people')}</Typography></th>
+                  <th className="hidden px-4 py-3 lg:table-cell"><Typography variant="label">{t('columns.tags')}</Typography></th>
+                  <th className="hidden px-4 py-3 xl:table-cell"><Typography variant="label">{t('columns.added')}</Typography></th>
                 </tr>
               </thead>
               <tbody>
@@ -313,30 +315,32 @@ export default function ContactsPage() {
                         <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-xs font-medium text-blue-700">
                           {(company.name[0] ?? '').toUpperCase()}
                         </div>
-                        <span className="font-medium">{company.name}</span>
+                        <Typography variant="bodySm" as="span" className="font-medium">{company.name}</Typography>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-slate-600">{company.domain || '-'}</td>
-                    <td className="hidden px-4 py-3 text-slate-600 md:table-cell">
-                      {company.industry || '-'}
+                    <td className="px-4 py-3"><Typography variant="bodySm" className="text-slate-600">{company.domain || '-'}</Typography></td>
+                    <td className="hidden px-4 py-3 md:table-cell">
+                      <Typography variant="bodySm" className="text-slate-600">{company.industry || '-'}</Typography>
                     </td>
-                    <td className="hidden px-4 py-3 text-slate-500 lg:table-cell">
-                      {company.peopleCount}
+                    <td className="hidden px-4 py-3 lg:table-cell">
+                      <Typography variant="bodySm" className="text-slate-500">{company.peopleCount}</Typography>
                     </td>
                     <td className="hidden px-4 py-3 lg:table-cell">
                       <div className="flex flex-wrap gap-1">
                         {company.tags.slice(0, 3).map((tag) => (
-                          <span
+                          <Typography
                             key={tag}
-                            className="inline-block rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600"
+                            variant="bodyXs"
+                            as="span"
+                            className="inline-block rounded-full bg-slate-100 px-2 py-0.5 text-slate-600"
                           >
                             {tag}
-                          </span>
+                          </Typography>
                         ))}
                       </div>
                     </td>
-                    <td className="hidden px-4 py-3 text-slate-500 xl:table-cell">
-                      {new Date(company.createdAt).toLocaleDateString()}
+                    <td className="hidden px-4 py-3 xl:table-cell">
+                      <Typography variant="bodySm" className="text-slate-500">{new Date(company.createdAt).toLocaleDateString()}</Typography>
                     </td>
                   </tr>
                 ))}

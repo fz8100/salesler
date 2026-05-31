@@ -210,12 +210,12 @@ export default function PipelinePage() {
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50">
-                  <th className="px-4 py-3 font-medium text-slate-500">{t('columns.name')}</th>
-                  <th className="px-4 py-3 font-medium text-slate-500">{t('columns.company')}</th>
-                  <th className="px-4 py-3 font-medium text-slate-500">{t('columns.value')}</th>
-                  <th className="px-4 py-3 font-medium text-slate-500">{t('columns.stage')}</th>
-                  <th className="hidden px-4 py-3 font-medium text-slate-500 lg:table-cell">{t('columns.daysInStage')}</th>
-                  <th className="hidden px-4 py-3 font-medium text-slate-500 xl:table-cell">{t('columns.created')}</th>
+                  <th className="px-4 py-3"><Typography variant="label" className="text-slate-500">{t('columns.name')}</Typography></th>
+                  <th className="px-4 py-3"><Typography variant="label" className="text-slate-500">{t('columns.company')}</Typography></th>
+                  <th className="px-4 py-3"><Typography variant="label" className="text-slate-500">{t('columns.value')}</Typography></th>
+                  <th className="px-4 py-3"><Typography variant="label" className="text-slate-500">{t('columns.stage')}</Typography></th>
+                  <th className="hidden px-4 py-3 lg:table-cell"><Typography variant="label" className="text-slate-500">{t('columns.daysInStage')}</Typography></th>
+                  <th className="hidden px-4 py-3 xl:table-cell"><Typography variant="label" className="text-slate-500">{t('columns.created')}</Typography></th>
                 </tr>
               </thead>
               <tbody>
@@ -227,22 +227,22 @@ export default function PipelinePage() {
                       className="cursor-pointer border-b border-slate-50 transition-colors hover:bg-slate-50"
                       onClick={() => router.push(`/deals/${deal.dealId}`)}
                     >
-                      <td className="px-4 py-3 font-medium">{deal.name}</td>
-                      <td className="px-4 py-3 text-slate-600">{deal.companyName || '-'}</td>
-                      <td className="px-4 py-3 font-medium">{formatValue(deal.value)}</td>
+                      <td className="px-4 py-3"><Typography variant="bodySm" className="font-medium">{deal.name}</Typography></td>
+                      <td className="px-4 py-3"><Typography variant="bodySm" className="text-slate-600">{deal.companyName || '-'}</Typography></td>
+                      <td className="px-4 py-3"><Typography variant="bodySm" className="font-medium">{formatValue(deal.value)}</Typography></td>
                       <td className="px-4 py-3">
                         <span
-                          className="inline-block rounded-full px-2 py-0.5 text-xs font-medium text-white"
+                          className="inline-block rounded-full px-2 py-0.5 text-white"
                           style={{ backgroundColor: stageObj?.color ?? FALLBACK_STAGE_COLOR }}
                         >
-                          {deal.stageName}
+                          <Typography variant="bodyXs" as="span" className="font-medium text-white">{deal.stageName}</Typography>
                         </span>
                       </td>
-                      <td className="hidden px-4 py-3 text-slate-500 lg:table-cell">
-                        {deal.daysInStage}d
+                      <td className="hidden px-4 py-3 lg:table-cell">
+                        <Typography variant="bodySm" className="text-slate-500">{deal.daysInStage}d</Typography>
                       </td>
-                      <td className="hidden px-4 py-3 text-slate-500 xl:table-cell">
-                        {new Date(deal.createdAt).toLocaleDateString()}
+                      <td className="hidden px-4 py-3 xl:table-cell">
+                        <Typography variant="bodySm" className="text-slate-500">{new Date(deal.createdAt).toLocaleDateString()}</Typography>
                       </td>
                     </tr>
                   );

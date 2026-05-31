@@ -229,24 +229,26 @@ export default function DealDetailPage() {
                 <Typography variant="h2">{deal.name}</Typography>
                 <div className="mt-2 flex flex-wrap items-center gap-3">
                   <span
-                    className="inline-block rounded-full px-2.5 py-1 text-xs font-medium text-white"
+                    className="inline-block rounded-full px-2.5 py-1 text-white"
                     style={{ backgroundColor: currentStage?.color ?? FALLBACK_STAGE_COLOR }}
                   >
-                    {deal.stageName}
+                    <Typography variant="bodyXs" as="span" className="font-medium text-white">{deal.stageName}</Typography>
                   </span>
                   <Typography variant="h3" className="text-accent-600">
                     {formatValue(deal.value)}
                   </Typography>
                   {deal.status !== 'open' && (
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                    <Typography
+                      variant="bodyXs"
+                      as="span"
+                      className={`rounded-full px-2 py-0.5 font-medium ${
                         deal.status === 'won'
                           ? 'bg-green-100 text-green-700'
                           : 'bg-red-100 text-red-700'
                       }`}
                     >
                       {deal.status.toUpperCase()}
-                    </span>
+                    </Typography>
                   )}
                 </div>
               </div>
@@ -360,51 +362,51 @@ export default function DealDetailPage() {
         <div className="space-y-4">
           <Card className="p-4">
             <Typography variant="h5" className="mb-3">{t('info.title')}</Typography>
-            <dl className="space-y-2 text-sm">
+            <dl className="space-y-2">
               {deal.contactName && (
                 <div>
-                  <dt className="text-slate-500">{t('info.contact')}</dt>
-                  <dd className="font-medium">
+                  <dt><Typography variant="bodySm" as="span" className="text-slate-500">{t('info.contact')}</Typography></dt>
+                  <dd>
                     {deal.contactId ? (
                       <button
                         onClick={() => router.push(`/contacts/${deal.contactId}`)}
                         className="text-accent-600 hover:underline"
                       >
-                        {deal.contactName}
+                        <Typography variant="bodySm" as="span" className="font-medium">{deal.contactName}</Typography>
                       </button>
                     ) : (
-                      deal.contactName
+                      <Typography variant="bodySm" as="span" className="font-medium">{deal.contactName}</Typography>
                     )}
                   </dd>
                 </div>
               )}
               {deal.companyName && (
                 <div>
-                  <dt className="text-slate-500">{t('info.company')}</dt>
-                  <dd className="font-medium">{deal.companyName}</dd>
+                  <dt><Typography variant="bodySm" as="span" className="text-slate-500">{t('info.company')}</Typography></dt>
+                  <dd><Typography variant="bodySm" as="span" className="font-medium">{deal.companyName}</Typography></dd>
                 </div>
               )}
               {deal.closeDate && (
                 <div>
-                  <dt className="text-slate-500">{t('info.closeDate')}</dt>
-                  <dd className="font-medium">{new Date(deal.closeDate).toLocaleDateString()}</dd>
+                  <dt><Typography variant="bodySm" as="span" className="text-slate-500">{t('info.closeDate')}</Typography></dt>
+                  <dd><Typography variant="bodySm" as="span" className="font-medium">{new Date(deal.closeDate).toLocaleDateString()}</Typography></dd>
                 </div>
               )}
               <div>
-                <dt className="text-slate-500">{t('info.status')}</dt>
-                <dd className="font-medium capitalize">{deal.status}</dd>
+                <dt><Typography variant="bodySm" as="span" className="text-slate-500">{t('info.status')}</Typography></dt>
+                <dd><Typography variant="bodySm" as="span" className="font-medium capitalize">{deal.status}</Typography></dd>
               </div>
               <div>
-                <dt className="text-slate-500">{t('info.source')}</dt>
-                <dd className="font-medium capitalize">{deal.source.replace(/_/g, ' ')}</dd>
+                <dt><Typography variant="bodySm" as="span" className="text-slate-500">{t('info.source')}</Typography></dt>
+                <dd><Typography variant="bodySm" as="span" className="font-medium capitalize">{deal.source.replace(/_/g, ' ')}</Typography></dd>
               </div>
               <div className="border-t border-slate-100 pt-2">
-                <dt className="text-slate-500">{t('info.created')}</dt>
-                <dd className="font-medium">{new Date(deal.createdAt).toLocaleDateString()}</dd>
+                <dt><Typography variant="bodySm" as="span" className="text-slate-500">{t('info.created')}</Typography></dt>
+                <dd><Typography variant="bodySm" as="span" className="font-medium">{new Date(deal.createdAt).toLocaleDateString()}</Typography></dd>
               </div>
               <div>
-                <dt className="text-slate-500">{t('info.updated')}</dt>
-                <dd className="font-medium">{new Date(deal.updatedAt).toLocaleDateString()}</dd>
+                <dt><Typography variant="bodySm" as="span" className="text-slate-500">{t('info.updated')}</Typography></dt>
+                <dd><Typography variant="bodySm" as="span" className="font-medium">{new Date(deal.updatedAt).toLocaleDateString()}</Typography></dd>
               </div>
             </dl>
           </Card>
@@ -414,12 +416,14 @@ export default function DealDetailPage() {
             {deal.tags.length > 0 ? (
               <div className="flex flex-wrap gap-1">
                 {deal.tags.map((tag) => (
-                  <span
+                  <Typography
                     key={tag}
-                    className="inline-block rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600"
+                    variant="bodyXs"
+                    as="span"
+                    className="inline-block rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600"
                   >
                     {tag}
-                  </span>
+                  </Typography>
                 ))}
               </div>
             ) : (

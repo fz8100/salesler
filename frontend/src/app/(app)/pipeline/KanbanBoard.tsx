@@ -13,6 +13,7 @@ import {
 } from '@dnd-kit/core';
 import { useDroppable } from '@dnd-kit/core';
 import { useDraggable } from '@dnd-kit/core';
+import Typography from '@/components/Typography';
 import type { Deal, PipelineStage } from './page';
 
 interface KanbanBoardProps {
@@ -114,12 +115,12 @@ function KanbanColumn({
       <div className="flex items-center justify-between p-3">
         <div className="flex items-center gap-2">
           <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: stage.color }} />
-          <span className="text-sm font-semibold text-slate-700">{stage.name}</span>
-          <span className="rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+          <Typography variant="h5" as="span" className="text-slate-700">{stage.name}</Typography>
+          <Typography variant="bodyXs" as="span" className="rounded-full bg-slate-200 px-1.5 py-0.5 font-medium text-slate-600">
             {deals.length}
-          </span>
+          </Typography>
         </div>
-        <span className="text-xs font-medium text-slate-500">{formatValue(totalValue)}</span>
+        <Typography variant="bodyXs" as="span" className="font-medium text-slate-500">{formatValue(totalValue)}</Typography>
       </div>
 
       {/* Cards */}
@@ -133,7 +134,9 @@ function KanbanColumn({
           />
         ))}
         {deals.length === 0 && (
-          <div className="py-8 text-center text-xs text-slate-400">No deals here yet</div>
+          <div className="py-8 text-center">
+            <Typography variant="bodyXs" className="text-slate-400">No deals here yet</Typography>
+          </div>
         )}
       </div>
     </div>
@@ -187,22 +190,22 @@ function DealCard({
         isDragOverlay ? 'shadow-lg' : ''
       }`}
     >
-      <div className="text-sm font-medium text-slate-900">{deal.name}</div>
+      <Typography variant="bodySm" className="font-medium text-slate-900">{deal.name}</Typography>
       {deal.companyName && (
-        <div className="mt-0.5 text-xs text-slate-500">{deal.companyName}</div>
+        <Typography variant="bodyXs" className="mt-0.5 text-slate-500">{deal.companyName}</Typography>
       )}
       <div className="mt-2 flex items-center justify-between">
-        <span className="text-sm font-semibold text-slate-700">
+        <Typography variant="bodySm" as="span" className="font-semibold text-slate-700">
           {formatValue(deal.value)}
-        </span>
-        <span className="text-[10px] text-slate-400">{deal.daysInStage}d</span>
+        </Typography>
+        <Typography variant="bodyXs" as="span" className="text-slate-400">{deal.daysInStage}d</Typography>
       </div>
       {deal.contactName && (
         <div className="mt-1.5 flex items-center gap-1.5">
           <div className="flex h-5 w-5 items-center justify-center rounded-full bg-accent-100 text-[8px] font-medium text-accent-700">
             {deal.contactName[0]?.toUpperCase()}
           </div>
-          <span className="text-xs text-slate-500">{deal.contactName}</span>
+          <Typography variant="bodyXs" as="span" className="text-slate-500">{deal.contactName}</Typography>
         </div>
       )}
     </div>
