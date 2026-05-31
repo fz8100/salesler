@@ -65,7 +65,7 @@ When working locally, paths in this file are relative to repo root.
 
 Check off as you complete. Update the "Currently on" pointer.
 
-**Currently on:** Sprint 6
+**Currently on:** Sprint 7
 
 - [x] **Sprint 0** — Repo Init & AWS Resources
 - [x] **Sprint 1** — Backend Infrastructure (lib/, Express skeleton, deploy pipeline)
@@ -74,7 +74,7 @@ Check off as you complete. Update the "Currently on" pointer.
 - [x] **Sprint 3** — Authentication (Feature 01)
 - [x] **Sprint 4** — Workspaces + Team + Invites (Features 03, 24)
 - [x] **Sprint 5** — Onboarding (Feature 02)
-- [ ] **Sprint 6** — Contacts CRM (Feature 14)
+- [x] **Sprint 6** — Contacts CRM (Feature 14)
 - [ ] **Sprint 7** — Deals + Pipeline (Features 07, 08, 09)
 - [ ] **Sprint 8** — Gmail Integration (Feature 04)
 - [ ] **Sprint 9** — Aggregated Inbox (Feature 13)
@@ -1024,11 +1024,11 @@ If a generated screen feels:
 - Defer if pressed for time; add to backlog
 
 **Sprint exit checklist:**
-- [ ] Contacts CRUD works
-- [ ] Search returns matching contacts
-- [ ] Pagination works
-- [ ] Cross-workspace isolation test passes
-- [ ] Conventional commit: `feat(contacts): contacts and companies CRM`
+- [x] Contacts CRUD works
+- [x] Search returns matching contacts
+- [x] Pagination works
+- [x] Cross-workspace isolation test passes
+- [x] Conventional commit: `feat(contacts): contacts and companies CRM`
 
 ---
 

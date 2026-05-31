@@ -110,9 +110,87 @@
   "contacts": {
     "title": "Contacts",
     "newContact": "New contact",
+    "views": {
+      "people": "People",
+      "companies": "Companies"
+    },
+    "searchPlaceholder": "Search contacts...",
+    "searchCompaniesPlaceholder": "Search companies...",
     "emptyState": {
       "title": "No contacts yet",
-      "description": "Import contacts or add them manually."
+      "description": "Contacts will appear as you connect channels. Or add one manually.",
+      "companiesTitle": "No companies yet",
+      "companiesDescription": "Companies will appear as contacts are added."
+    },
+    "noResults": "No contacts match your search",
+    "noCompanyResults": "No companies match your search",
+    "loadMore": "Load more",
+    "columns": {
+      "name": "Name",
+      "company": "Company",
+      "email": "Email",
+      "phone": "Phone",
+      "tags": "Tags",
+      "added": "Added",
+      "website": "Website",
+      "industry": "Industry",
+      "people": "People",
+      "domain": "Domain"
+    },
+    "newModal": {
+      "titlePerson": "Add contact",
+      "titleCompany": "Add company",
+      "typePerson": "Person",
+      "typeCompany": "Company",
+      "fields": {
+        "firstName": "First name",
+        "lastName": "Last name",
+        "email": "Email",
+        "phone": "Phone",
+        "company": "Company name",
+        "title": "Job title",
+        "name": "Company name",
+        "domain": "Domain",
+        "website": "Website",
+        "industry": "Industry",
+        "tags": "Tags (comma-separated)",
+        "notes": "Notes"
+      },
+      "submit": "Create",
+      "submitting": "Creating...",
+      "success": "Created successfully",
+      "errors": {
+        "generic": "Something went wrong. Please try again."
+      }
+    },
+    "detail": {
+      "backToContacts": "Back to contacts",
+      "editButton": "Edit",
+      "deleteButton": "Delete contact",
+      "deleteCompanyButton": "Delete company",
+      "confirmDelete": "Are you sure you want to delete this contact? This cannot be undone.",
+      "confirmDeleteCompany": "Are you sure you want to delete this company? This cannot be undone.",
+      "deleted": "Deleted successfully",
+      "sections": {
+        "info": "Contact info",
+        "companyInfo": "Company info",
+        "tags": "Tags",
+        "notes": "Notes",
+        "deals": "Deals",
+        "activity": "Activity"
+      },
+      "noDeals": "No deals with this contact yet",
+      "noActivity": "No interactions yet",
+      "noNotes": "No notes added yet",
+      "noTags": "No tags",
+      "source": "Source",
+      "created": "Created",
+      "updated": "Last updated",
+      "saveSuccess": "Changes saved",
+      "errors": {
+        "notFound": "Contact not found",
+        "generic": "Something went wrong. Please try again."
+      }
     }
   },
   "proposals": {
