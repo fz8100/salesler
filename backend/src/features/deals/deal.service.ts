@@ -1,6 +1,8 @@
 import { ulid } from 'ulid';
 import { logger } from '@/lib/logger';
 import { NotFoundError, AuthorizationError, ConflictError } from '@/lib/errors';
+import { publishRealtimeEvent } from '@/lib/eventbridge';
+import { REALTIME_EVENTS } from '@/constants/realtimeEvents';
 import { dealRepository } from './deal.repository';
 import { activityRepository } from './activity.repository';
 import { stagesRepository } from './stages.repository';
@@ -69,6 +71,21 @@ export const dealService = {
       userName: undefined,
       createdAt: now,
     });
+
+    // Broadcast real-time event (fire-and-forget — don't fail deal creation if WS is down)
+    publishRealtimeEvent([`workspace:${ctx.workspaceId}`], {
+      type: REALTIME_EVENTS.DEAL_CREATED,
+      dealId,
+      workspaceId: ctx.workspaceId,
+      deal: {
+        dealId: deal.dealId,
+        name: deal.name,
+        value: deal.value,
+        stage: deal.stage,
+        stageName: deal.stageName,
+        status: deal.status,
+      },
+    }).catch((err) => logger.warn('Failed to publish deal.created realtime event', { err, dealId }));
 
     logger.info('Deal created', { dealId, workspaceId: ctx.workspaceId });
     return deal;
@@ -164,6 +181,21 @@ export const dealService = {
     ]);
 
     await dealRepository.update(ctx.workspaceId, dealId, updates as Parameters<typeof dealRepository.update>[2]);
+
+    // Broadcast real-time event (stage_changed takes priority for more specific UI handling)
+    const eventType = (input.stage && input.stage !== existing.stage)
+      ? REALTIME_EVENTS.DEAL_STAGE_CHANGED
+      : REALTIME_EVENTS.DEAL_UPDATED;
+
+    publishRealtimeEvent([`workspace:${ctx.workspaceId}`], {
+      type: eventType,
+      dealId,
+      workspaceId: ctx.workspaceId,
+      changes: { stage: input.stage, stageName: updates.stageName, value: input.value, name: input.name },
+      oldStage: existing.stage,
+      oldStageName: existing.stageName,
+    }).catch((err) => logger.warn('Failed to publish deal update realtime event', { err, dealId }));
+
     logger.info('Deal updated', { dealId, workspaceId: ctx.workspaceId });
   },
 
@@ -213,6 +245,17 @@ export const dealService = {
       createdAt: now,
     });
 
+    publishRealtimeEvent([`workspace:${ctx.workspaceId}`], {
+      type: REALTIME_EVENTS.DEAL_UPDATED,
+      dealId,
+      workspaceId: ctx.workspaceId,
+      changes: {
+        status: input.result === 'won' ? 'won' : 'lost',
+        stage: terminalStage.id,
+        stageName: terminalStage.name,
+      },
+    }).catch((err) => logger.warn('Failed to publish deal close realtime event', { err, dealId }));
+
     logger.info('Deal closed', { dealId, result: input.result, workspaceId: ctx.workspaceId });
   },
 
@@ -223,6 +266,13 @@ export const dealService = {
     }
 
     await dealRepository.softDelete(ctx.workspaceId, dealId);
+
+    publishRealtimeEvent([`workspace:${ctx.workspaceId}`], {
+      type: REALTIME_EVENTS.DEAL_DELETED,
+      dealId,
+      workspaceId: ctx.workspaceId,
+    }).catch((err) => logger.warn('Failed to publish deal.deleted realtime event', { err, dealId }));
+
     logger.info('Deal soft-deleted', { dealId, workspaceId: ctx.workspaceId });
   },
 

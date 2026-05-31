@@ -4,6 +4,8 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { apiClient } from '@/lib/apiClient';
+import { getUser } from '@/lib/authClient';
+import { useRealtime } from '@/hooks/useRealtime';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
@@ -85,6 +87,20 @@ export default function PipelinePage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  // Subscribe to real-time deal updates for this workspace
+  const user = getUser();
+  const realtimeChannel = user ? `workspace:${user.workspaceId}` : '';
+  useRealtime(realtimeChannel, (msg) => {
+    if (
+      msg.type === 'deal.created' ||
+      msg.type === 'deal.updated' ||
+      msg.type === 'deal.stage_changed' ||
+      msg.type === 'deal.deleted'
+    ) {
+      loadData(search || undefined);
+    }
+  });
 
   const handleSearchChange = (value: string) => {
     setSearch(value);

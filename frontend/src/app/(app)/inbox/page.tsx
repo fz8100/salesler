@@ -4,6 +4,8 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { apiClient } from '@/lib/apiClient';
+import { getUser } from '@/lib/authClient';
+import { useRealtime } from '@/hooks/useRealtime';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
@@ -120,6 +122,15 @@ export default function InboxPage() {
   useEffect(() => {
     loadEmails('', filter);
   }, [loadEmails, filter]);
+
+  // Subscribe to real-time email events for this workspace
+  const user = getUser();
+  const realtimeChannel = user ? `workspace:${user.workspaceId}` : '';
+  useRealtime(realtimeChannel, (msg) => {
+    if (msg.type === 'email.received') {
+      loadEmails(search, filter);
+    }
+  });
 
   const handleSearchChange = (value: string) => {
     setSearch(value);

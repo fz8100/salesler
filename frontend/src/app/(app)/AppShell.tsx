@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/cn';
 import Typography from '@/components/Typography';
+import ConnectionStatus from '@/components/ConnectionStatus';
 
 interface NavItem {
   href: string;
@@ -110,6 +111,9 @@ export default function AppShell({ user, children }: AppShellProps) {
         {/* Main content */}
         <main className="flex-1 overflow-y-auto pb-16 md:pb-0">{children}</main>
       </div>
+
+      {/* Connection status banner (offline / degraded mode) */}
+      <ConnectionStatus />
 
       {/* Mobile bottom tab bar */}
       <nav

@@ -1,0 +1,169 @@
+import type { APIGatewayProxyWebsocketHandlerV2 } from 'aws-lambda';
+import { z } from 'zod';
+import { ddb, TABLE } from '@/lib/ddb';
+import { GetCommand, BatchWriteCommand } from '@aws-sdk/lib-dynamodb';
+import {
+  ApiGatewayManagementApiClient,
+  PostToConnectionCommand,
+} from '@aws-sdk/client-apigatewaymanagementapi';
+import { env } from '@/lib/env';
+import { logger } from '@/lib/logger';
+import { wsReplayService } from '@/features/realtime/replay.service';
+
+const ClientMessageSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('ping') }),
+  z.object({ type: z.literal('subscribe'), channels: z.array(z.string()).max(20) }),
+  z.object({ type: z.literal('unsubscribe'), channels: z.array(z.string()).max(20) }),
+  z.object({ type: z.literal('replay'), since: z.string().datetime() }),
+]);
+
+type ConnMeta = {
+  userId: string;
+  workspaceId: string;
+  isSuperAdmin: boolean;
+};
+
+export const handler: APIGatewayProxyWebsocketHandlerV2 = async (event) => {
+  const connectionId = event.requestContext.connectionId;
+  const wsClient = new ApiGatewayManagementApiClient({ endpoint: env.WS_API_ENDPOINT });
+
+  try {
+    const body = JSON.parse(event.body ?? '{}') as unknown;
+    const parsed = ClientMessageSchema.parse(body);
+
+    // Load connection metadata for authorization
+    const connResult = await ddb.send(
+      new GetCommand({
+        TableName: TABLE,
+        Key: { PK: `CONN#${connectionId}`, SK: 'META' },
+      }),
+    );
+
+    if (!connResult.Item) {
+      return { statusCode: 401, body: 'Unknown connection' };
+    }
+
+    const conn = connResult.Item as ConnMeta & { PK: string; SK: string };
+
+    switch (parsed.type) {
+      case 'ping': {
+        await wsClient.send(
+          new PostToConnectionCommand({
+            ConnectionId: connectionId,
+            Data: Buffer.from(JSON.stringify({ type: 'pong', timestamp: Date.now() })),
+          }),
+        );
+        break;
+      }
+
+      case 'subscribe': {
+        const authorized = parsed.channels.filter((ch) => isAuthorized(ch, conn));
+        if (authorized.length === 0) break;
+
+        const expiresAt = Math.floor(Date.now() / 1000) + 24 * 3600;
+        const items: { PK: string; SK: string; [k: string]: unknown }[] = [];
+
+        for (const channel of authorized) {
+          // Forward pointer: CONN#/CHANSUB# (for disconnect cleanup)
+          items.push({
+            PK: `CONN#${connectionId}`,
+            SK: `CHANSUB#${channel}`,
+            connectionId,
+            channel,
+            workspaceId: conn.workspaceId,
+            expiresAt,
+          });
+          // Reverse pointer: CHANSUB#/CONN# (for broadcaster)
+          items.push({
+            PK: `CHANSUB#${channel}`,
+            SK: `CONN#${connectionId}`,
+            connectionId,
+            workspaceId: conn.workspaceId,
+            expiresAt,
+          });
+        }
+
+        const chunks = chunkArray(items, 25);
+        await Promise.all(
+          chunks.map((chunk) =>
+            ddb.send(
+              new BatchWriteCommand({
+                RequestItems: {
+                  [TABLE]: chunk.map((item) => ({ PutRequest: { Item: item } })),
+                },
+              }),
+            ),
+          ),
+        );
+
+        await wsClient.send(
+          new PostToConnectionCommand({
+            ConnectionId: connectionId,
+            Data: Buffer.from(
+              JSON.stringify({ type: 'subscribed', channels: authorized }),
+            ),
+          }),
+        );
+        break;
+      }
+
+      case 'unsubscribe': {
+        const toDelete: { PK: string; SK: string }[] = [];
+        for (const channel of parsed.channels) {
+          toDelete.push({ PK: `CONN#${connectionId}`, SK: `CHANSUB#${channel}` });
+          toDelete.push({ PK: `CHANSUB#${channel}`, SK: `CONN#${connectionId}` });
+        }
+
+        const chunks = chunkArray(toDelete, 25);
+        await Promise.all(
+          chunks.map((chunk) =>
+            ddb.send(
+              new BatchWriteCommand({
+                RequestItems: {
+                  [TABLE]: chunk.map((key) => ({ DeleteRequest: { Key: key } })),
+                },
+              }),
+            ),
+          ),
+        );
+        break;
+      }
+
+      case 'replay': {
+        await wsReplayService.replay(conn.workspaceId, connectionId, parsed.since);
+        break;
+      }
+    }
+
+    return { statusCode: 200, body: 'OK' };
+  } catch (err) {
+    logger.error('WS default handler failed', err, { connectionId });
+    return { statusCode: 400, body: 'Bad request' };
+  }
+};
+
+/**
+ * Server-side authorization for channel subscriptions.
+ * Server is the truth — never trust client-supplied channel targets blindly.
+ */
+function isAuthorized(channel: string, conn: ConnMeta): boolean {
+  const colonIdx = channel.indexOf(':');
+  if (colonIdx === -1) return false;
+  const type = channel.slice(0, colonIdx);
+  const id = channel.slice(colonIdx + 1);
+
+  if (type === 'workspace') return id === conn.workspaceId;
+  if (type === 'user') return id === conn.userId;
+  if (type === 'admin') return conn.isSuperAdmin === true;
+  // deal/proposal channels: must belong to the same workspace (enforced on broadcast too)
+  if (type === 'deal' || type === 'proposal' || type === 'inbox') return Boolean(conn.workspaceId);
+  return false;
+}
+
+function chunkArray<T>(arr: T[], size: number): T[][] {
+  const chunks: T[][] = [];
+  for (let i = 0; i < arr.length; i += size) {
+    chunks.push(arr.slice(i, i + size));
+  }
+  return chunks;
+}

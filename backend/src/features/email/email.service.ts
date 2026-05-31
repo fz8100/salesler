@@ -1,7 +1,8 @@
 import { ulid } from 'ulid';
 import { createHash } from 'node:crypto';
 import { logger } from '@/lib/logger';
-import { publishEvent } from '@/lib/eventbridge';
+import { publishEvent, publishRealtimeEvent } from '@/lib/eventbridge';
+import { REALTIME_EVENTS } from '@/constants/realtimeEvents';
 import { emailRepository } from './email.repository';
 import type { EmailRecord } from './email.types';
 
@@ -129,7 +130,7 @@ export const emailService = {
       throw err;
     }
 
-    // Publish event for downstream processing (AI classification in Sprint 11)
+    // Publish domain event for downstream processing (AI classification in Sprint 11)
     await publishEvent('email.received', {
       workspaceId,
       emailId,
@@ -138,6 +139,20 @@ export const emailService = {
       subject: email.subject,
       direction,
     });
+
+    // Broadcast real-time event to inbox subscribers (fire-and-forget)
+    publishRealtimeEvent([`workspace:${workspaceId}`], {
+      type: REALTIME_EVENTS.EMAIL_RECEIVED,
+      workspaceId,
+      emailId,
+      threadId,
+      from: fromAddr,
+      fromName: email.fromName,
+      subject: email.subject,
+      snippet: email.snippet,
+      direction,
+      receivedAt: email.receivedAt,
+    }).catch((err) => logger.warn('Failed to publish email.received realtime event', { err, emailId }));
 
     logger.info('Email ingested', { workspaceId, emailId, from: fromAddr, direction });
     return email;

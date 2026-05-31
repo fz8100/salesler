@@ -16,6 +16,7 @@ provider:
     STAGE: ${self:provider.stage}
     MAIN_TABLE: ${self:custom.tableName}
     EVENT_BUS_NAME: ${self:custom.busName}
+    WS_API_ENDPOINT: ${env:WS_API_ENDPOINT, ''}
     JWT_PRIVATE_KEY: ${env:JWT_PRIVATE_KEY}
     JWT_PUBLIC_KEY: ${env:JWT_PUBLIC_KEY}
     MASTER_ENCRYPTION_KEY: ${env:MASTER_ENCRYPTION_KEY}
@@ -63,6 +64,11 @@ provider:
             - s3:DeleteObject
           Resource:
             - arn:aws:s3:::salesler-*/*
+        - Effect: Allow
+          Action:
+            - execute-api:ManageConnections
+          Resource:
+            - arn:aws:execute-api:${self:provider.region}:*:*/@connections/*
 
 custom:
   tableName: salesler-main-${self:provider.stage}
@@ -85,7 +91,7 @@ functions:
     events:
       - httpApi: '*'
 
-  # Added in Sprint 2+:
+  # Added in Sprint 11:
   # aiWorker:
   #   handler: src/lambdas/ai-worker/index.handler
   #   memorySize: 1024
@@ -112,31 +118,37 @@ functions:
   #         path: /webhooks/{proxy+}
   #         method: '*'
 
-  # wsConnect:
-  #   handler: src/lambdas/websocket/connect.handler
-  #   memorySize: 512
-  #   timeout: 30
-  #   events: [{ websocket: { route: $connect } }]
+  wsConnect:
+    handler: src/lambdas/websocket/connect.handler
+    memorySize: 512
+    timeout: 30
+    events:
+      - websocket:
+          route: $connect
 
-  # wsDisconnect:
-  #   handler: src/lambdas/websocket/disconnect.handler
-  #   memorySize: 512
-  #   timeout: 30
-  #   events: [{ websocket: { route: $disconnect } }]
+  wsDisconnect:
+    handler: src/lambdas/websocket/disconnect.handler
+    memorySize: 512
+    timeout: 30
+    events:
+      - websocket:
+          route: $disconnect
 
-  # wsDefault:
-  #   handler: src/lambdas/websocket/default.handler
-  #   memorySize: 512
-  #   timeout: 30
-  #   events: [{ websocket: { route: $default } }]
+  wsDefault:
+    handler: src/lambdas/websocket/default.handler
+    memorySize: 512
+    timeout: 30
+    events:
+      - websocket:
+          route: $default
 
-  # wsBroadcaster:
-  #   handler: src/lambdas/websocket/broadcaster.handler
-  #   memorySize: 512
-  #   timeout: 30
-  #   events:
-  #     - eventBridge:
-  #         pattern: { source: ['app.deal', 'app.email', 'app.proposal', 'app.notification'] }
+  wsBroadcaster:
+    handler: src/lambdas/websocket/broadcaster.handler
+    memorySize: 512
+    timeout: 30
+    events:
+      - eventBridge:
+          pattern: { source: ['app.realtime_broadcast'] }
 
   # scheduled:
   #   handler: src/lambdas/scheduled/index.handler

@@ -459,6 +459,11 @@
       }
     }
   },
+  "realtime": {
+    "offline": "You're offline",
+    "reconnecting": "Reconnecting…",
+    "degraded": "Connection lost. Reload to reconnect."
+  },
   "offline": {
     "title": "You're offline",
     "description": "We couldn't reach the network. Some recently-viewed pages may still work.",
