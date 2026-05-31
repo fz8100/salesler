@@ -98,6 +98,25 @@ export const sesService = {
         <p style="color:#64748b;font-size:14px">This invite expires in 7 days. If you weren't expecting this, you can ignore this email.</p>
       `);
     },
+
+    onboardingNudge({ name, step }: { name: string; step: number }): string {
+      const stepMessages: Record<number, string> = {
+        0: 'You haven&rsquo;t started setting up yet. It only takes a minute to get your pipeline auto-built.',
+        1: 'You&rsquo;re almost there! Connect your email to auto-build your pipeline.',
+        2: 'Just one more step — connect your calendar to detect sales meetings.',
+        3: 'You&rsquo;re on the last step. Finish up and start closing deals.',
+      };
+      const message = stepMessages[step] ?? stepMessages[0];
+      return emailWrapper(`
+        <h2>Finish setting up Salesler</h2>
+        <p>Hi ${escapeHtml(name)},</p>
+        <p>${message}</p>
+        <p style="text-align:center;margin:32px 0">
+          <a href="${escapeHtml(env.APP_URL)}/onboarding" style="${btnStyle}">Continue Setup</a>
+        </p>
+        <p style="color:#64748b;font-size:14px">If you need help, reply to this email.</p>
+      `);
+    },
   },
 };
 

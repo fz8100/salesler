@@ -65,7 +65,7 @@ When working locally, paths in this file are relative to repo root.
 
 Check off as you complete. Update the "Currently on" pointer.
 
-**Currently on:** Sprint 5
+**Currently on:** Sprint 6
 
 - [x] **Sprint 0** — Repo Init & AWS Resources
 - [x] **Sprint 1** — Backend Infrastructure (lib/, Express skeleton, deploy pipeline)
@@ -73,7 +73,7 @@ Check off as you complete. Update the "Currently on" pointer.
 - [x] **Sprint 2.5** — Design System Lock-in (fonts, colors, tokens, north-star components)
 - [x] **Sprint 3** — Authentication (Feature 01)
 - [x] **Sprint 4** — Workspaces + Team + Invites (Features 03, 24)
-- [ ] **Sprint 5** — Onboarding (Feature 02)
+- [x] **Sprint 5** — Onboarding (Feature 02)
 - [ ] **Sprint 6** — Contacts CRM (Feature 14)
 - [ ] **Sprint 7** — Deals + Pipeline (Features 07, 08, 09)
 - [ ] **Sprint 8** — Gmail Integration (Feature 04)
@@ -976,9 +976,9 @@ If a generated screen feels:
 - Will be useful for cohort analysis later
 
 **Sprint exit checklist:**
-- [ ] New signup → onboarding → completing all 4 steps → lands on dashboard
-- [ ] Email nudge fires for incomplete onboarding (manually test by waiting or adjusting timer)
-- [ ] Conventional commit: `feat(onboarding): 4-step gamified onboarding`
+- [x] New signup → onboarding → completing all 4 steps → lands on dashboard
+- [x] Email nudge fires for incomplete onboarding (manually test by waiting or adjusting timer)
+- [x] Conventional commit: `feat(onboarding): 4-step gamified onboarding`
 
 ---
 

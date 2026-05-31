@@ -67,6 +67,7 @@ export const authService = {
       passwordHash,
       emailVerified: false,
       isSuperAdmin: false,
+      onboardingStep: 0,
       verifyTokenHash,
       verifyTokenExpiresAt: Date.now() + VERIFY_TOKEN_HOURS * 3600 * 1000,
       createdAt: now,
@@ -195,6 +196,7 @@ export const authService = {
         tier: wsInfo.tier,
         isSuperAdmin,
         emailVerified: user.emailVerified,
+        onboardingStep: user.onboardingStep ?? 0,
       },
     };
   },
@@ -321,6 +323,7 @@ export const authService = {
     tier: string;
     isSuperAdmin: boolean;
     emailVerified: boolean;
+    onboardingStep: number;
   } | null> {
     const user = await userRepository.getById(userId);
     if (!user) return null;
@@ -338,6 +341,7 @@ export const authService = {
       tier: wsInfo?.tier ?? 'free',
       isSuperAdmin,
       emailVerified: user.emailVerified,
+      onboardingStep: user.onboardingStep ?? 0,
     };
   },
 };
@@ -367,7 +371,7 @@ async function handleFailedLogin(
 }
 
 async function buildLoginResult(
-  user: { userId: string; email: string; name: string; emailVerified: boolean },
+  user: { userId: string; email: string; name: string; emailVerified: boolean; onboardingStep: number },
   wsInfo: { workspaceId: string; role: 'owner' | 'member'; tier: 'free' | 'solo' | 'pro' | 'team' },
   isSuperAdmin: boolean,
   ipAddress: string,
@@ -412,6 +416,7 @@ async function buildLoginResult(
       tier: wsInfo.tier,
       isSuperAdmin,
       emailVerified: user.emailVerified,
+      onboardingStep: user.onboardingStep ?? 0,
     },
   };
 }

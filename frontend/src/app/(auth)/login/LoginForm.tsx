@@ -45,6 +45,8 @@ export default function LoginForm() {
 
       if (result.user.isSuperAdmin) {
         router.push('/admin');
+      } else if (result.user.onboardingStep < 4) {
+        router.push('/onboarding');
       } else {
         router.push('/dashboard');
       }

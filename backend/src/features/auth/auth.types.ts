@@ -24,6 +24,8 @@ export interface UserRecord {
   verifyTokenExpiresAt?: number;
   resetTokenHash?: string;
   resetTokenExpiresAt?: number;
+  onboardingStep: number; // 0-4, default 0
+  onboardingCompletedAt?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -64,4 +66,5 @@ export interface PublicUser {
   tier: Tier;
   isSuperAdmin: boolean;
   emailVerified: boolean;
+  onboardingStep: number;
 }

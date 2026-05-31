@@ -60,6 +60,8 @@ export const userRepository = {
         | 'verifyTokenExpiresAt'
         | 'resetTokenHash'
         | 'resetTokenExpiresAt'
+        | 'onboardingStep'
+        | 'onboardingCompletedAt'
         | 'updatedAt']?: UserRecord[K] | null;
     },
   ): Promise<void> {

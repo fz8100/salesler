@@ -6,6 +6,7 @@ export interface User {
   role: 'owner' | 'member';
   tier: 'free' | 'solo' | 'pro' | 'team';
   isSuperAdmin: boolean;
+  onboardingStep: number;
 }
 
 let accessToken: string | null = null;

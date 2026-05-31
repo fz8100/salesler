@@ -215,7 +215,35 @@
   },
   "onboarding": {
     "title": "Welcome to Salesler",
-    "subtitle": "Let's get you set up"
+    "subtitle": "Let's get you set up",
+    "stepOf": "Step {current} of {total}",
+    "steps": {
+      "welcome": {
+        "title": "Welcome, {name}!",
+        "subtitle": "Let's get your pipeline auto-built in under a minute.",
+        "cta": "Let's start",
+        "skip": "Skip and explore on my own"
+      },
+      "connectEmail": {
+        "title": "Connect your email",
+        "subtitle": "We'll auto-build your pipeline from your existing conversations.",
+        "cta": "Connect Gmail",
+        "skip": "Skip for now",
+        "comingSoon": "Email integration coming soon. Skip this step for now."
+      },
+      "connectCalendar": {
+        "title": "Connect Google Calendar",
+        "subtitle": "We'll auto-detect sales meetings and link them to deals.",
+        "cta": "Connect Calendar",
+        "skip": "Skip for now",
+        "comingSoon": "Calendar integration coming soon. Skip this step for now."
+      },
+      "complete": {
+        "title": "You're all set!",
+        "subtitle": "Your workspace is ready. Start building your pipeline.",
+        "cta": "Go to dashboard"
+      }
+    }
   },
   "offline": {
     "title": "You're offline",
