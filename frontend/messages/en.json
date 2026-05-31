@@ -689,7 +689,8 @@
     "modal": {
       "title": "Draft Follow-up",
       "generating": "Generating follow-up...",
-      "loadingContext": "Loading context..."
+      "loadingContext": "Loading context...",
+      "confirmClose": "You have unsaved edits. Discard this draft?"
     },
     "tone": {
       "label": "Tone",

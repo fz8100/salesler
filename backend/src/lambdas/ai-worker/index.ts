@@ -6,6 +6,7 @@ import { dealExtractionService } from '@/features/ai/dealExtraction.service';
 import { proposalGenerationService } from '@/features/ai/proposalGeneration.service';
 import { followupDraftService } from '@/features/followup/followupDraft.service';
 import { publishRealtimeEvent } from '@/lib/eventbridge';
+import { postToConnections } from '@/lib/wsBroadcast';
 import { REALTIME_EVENTS } from '@/constants/realtimeEvents';
 import { withRetry } from '@/lib/retry';
 import type { FollowupDraftEventDetail } from '@/features/followup/followup.types';
@@ -96,8 +97,9 @@ async function handleProposalGenerate(detail: ProposalGenerateDetail): Promise<v
 
 async function handleFollowupDraftRequested(detail: FollowupDraftEventDetail): Promise<void> {
   const { draftId, workspaceId, userId } = detail;
+  const channels = [`workspace:${workspaceId}`, `user:${userId}`];
 
-  publishRealtimeEvent([`workspace:${workspaceId}`, `user:${userId}`], {
+  publishRealtimeEvent(channels, {
     type: REALTIME_EVENTS.FOLLOWUP_DRAFT_PROGRESS,
     draftId,
     percent: 30,
@@ -108,11 +110,18 @@ async function handleFollowupDraftRequested(detail: FollowupDraftEventDetail): P
 
   try {
     const draftText = await withRetry(
-      () => followupDraftService.generateDraft(detail),
+      () =>
+        followupDraftService.generateDraft(detail, async (delta) => {
+          await postToConnections(channels, {
+            type: REALTIME_EVENTS.FOLLOWUP_DRAFT_DELTA,
+            draftId,
+            delta,
+          });
+        }),
       { maxAttempts: 2 },
     );
 
-    await publishRealtimeEvent([`workspace:${workspaceId}`, `user:${userId}`], {
+    await publishRealtimeEvent(channels, {
       type: REALTIME_EVENTS.FOLLOWUP_DRAFT_COMPLETE,
       draftId,
       draftText,
@@ -123,7 +132,7 @@ async function handleFollowupDraftRequested(detail: FollowupDraftEventDetail): P
     const errorMessage = err instanceof Error ? err.message : String(err);
     logger.error('Follow-up draft generation failed', err, { draftId, workspaceId });
 
-    publishRealtimeEvent([`workspace:${workspaceId}`, `user:${userId}`], {
+    publishRealtimeEvent(channels, {
       type: REALTIME_EVENTS.FOLLOWUP_DRAFT_FAILED,
       draftId,
       error: errorMessage,

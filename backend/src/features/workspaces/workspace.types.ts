@@ -7,6 +7,7 @@ export interface WorkspaceRecord {
   tier: Tier;
   slug?: string;
   logoUrl?: string;
+  emailSignature?: string;
   createdAt: string;
   updatedAt: string;
   deletedAt?: string;

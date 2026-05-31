@@ -19,6 +19,7 @@ export const REALTIME_EVENTS = {
   PROPOSAL_REJECTED: 'proposal.rejected',
 
   FOLLOWUP_DRAFT_PROGRESS: 'followup.draft.progress',
+  FOLLOWUP_DRAFT_DELTA: 'followup.draft.delta',
   FOLLOWUP_DRAFT_COMPLETE: 'followup.draft.complete',
   FOLLOWUP_DRAFT_FAILED: 'followup.draft.failed',
 

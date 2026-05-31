@@ -30,7 +30,7 @@ export const workspaceRepository = {
   async update(
     workspaceId: string,
     fields: {
-      [K in 'name' | 'slug' | 'logoUrl' | 'updatedAt' | 'deletedAt']?: WorkspaceRecord[K] | null;
+      [K in 'name' | 'slug' | 'logoUrl' | 'emailSignature' | 'updatedAt' | 'deletedAt']?: WorkspaceRecord[K] | null;
     },
   ): Promise<void> {
     const entries = Object.entries(fields).filter(([, v]) => v !== undefined);

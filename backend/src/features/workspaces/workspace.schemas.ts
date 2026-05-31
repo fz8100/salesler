@@ -7,6 +7,7 @@ export const createWorkspaceSchema = z.object({
 export const updateWorkspaceSchema = z.object({
   name: z.string().min(1).max(100).optional(),
   slug: z.string().min(1).max(50).optional(),
+  emailSignature: z.string().max(2000).optional(),
 });
 
 export const switchWorkspaceSchema = z.object({

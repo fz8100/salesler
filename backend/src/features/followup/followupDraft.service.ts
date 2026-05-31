@@ -160,13 +160,18 @@ export const followupDraftService = {
     return draftId;
   },
 
-  async generateDraft(detail: FollowupDraftEventDetail): Promise<string> {
+  async generateDraft(
+    detail: FollowupDraftEventDetail,
+    onDelta?: (delta: string) => Promise<void>,
+  ): Promise<string> {
     const { workspaceId, dealId, threadId, tone, length } = detail;
 
     const ctx = await buildFollowupContext(workspaceId, dealId, threadId);
     const userPrompt = buildUserPrompt(ctx, tone, length);
 
-    const response = await anthropic.messages.create({
+    let draftText = '';
+
+    const stream = anthropic.messages.stream({
       model: MODELS.HAIKU,
       max_tokens: 600,
       system: [
@@ -179,22 +184,27 @@ export const followupDraftService = {
       messages: [{ role: 'user', content: userPrompt }],
     });
 
-    const firstBlock = response.content[0];
-    if (!firstBlock || firstBlock.type !== 'text') {
-      throw new Error('No text content in follow-up generation response');
+    for await (const event of stream) {
+      if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
+        draftText += event.delta.text;
+        if (onDelta) {
+          await onDelta(event.delta.text).catch(() => {});
+        }
+      }
     }
 
-    const draftText = firstBlock.text.trim();
+    const finalMessage = await stream.finalMessage();
+    draftText = draftText.trim();
 
     recordUsage({
       workspaceId,
       feature: 'followup_draft',
       model: MODELS.HAIKU,
       usage: {
-        input_tokens: response.usage.input_tokens,
-        output_tokens: response.usage.output_tokens,
-        cache_creation_input_tokens: (response.usage as { cache_creation_input_tokens?: number }).cache_creation_input_tokens,
-        cache_read_input_tokens: (response.usage as { cache_read_input_tokens?: number }).cache_read_input_tokens,
+        input_tokens: finalMessage.usage.input_tokens,
+        output_tokens: finalMessage.usage.output_tokens,
+        cache_creation_input_tokens: (finalMessage.usage as { cache_creation_input_tokens?: number }).cache_creation_input_tokens,
+        cache_read_input_tokens: (finalMessage.usage as { cache_read_input_tokens?: number }).cache_read_input_tokens,
       },
     }).catch((err) => logger.warn('Failed to record followup draft AI usage', { err }));
 

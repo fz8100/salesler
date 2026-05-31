@@ -52,20 +52,32 @@ export default function DraftFollowupModal({
 
   const [status, setStatus] = useState<GenerationStatus>('idle');
   const [draft, setDraft] = useState('');
+  const [generatedDraft, setGeneratedDraft] = useState('');
   const [draftId, setDraftId] = useState<string | null>(null);
   const [tone, setTone] = useState<Tone>('friendly');
   const [length, setLength] = useState<Length>('medium');
   const [refining, setRefining] = useState(false);
+  const [streamComplete, setStreamComplete] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
   const [copied, setCopied] = useState(false);
   const [showObjectionInput, setShowObjectionInput] = useState(false);
   const [objectionText, setObjectionText] = useState('');
+  const [emailSignature, setEmailSignature] = useState('');
+
+  useEffect(() => {
+    if (!workspaceId) return;
+    apiClient
+      .get<{ emailSignature?: string }>(`/workspaces/${workspaceId}`)
+      .then((ws) => setEmailSignature(ws.emailSignature ?? ''))
+      .catch(() => {});
+  }, [workspaceId]);
 
   const startGeneration = useCallback(
     async (newTone: Tone, newLength: Length) => {
       setStatus('loading');
       setDraft('');
+      setStreamComplete(false);
       setSendError('');
       try {
         const res = await apiClient.post<DraftResponse>('/followup/draft', {
@@ -106,8 +118,15 @@ export default function DraftFollowupModal({
       const msgDraftId = msg.draftId as string | undefined;
       if (!msgDraftId || msgDraftId !== draftId) return;
 
-      if (msg.type === 'followup.draft.complete') {
-        setDraft((msg.draftText as string | undefined) ?? '');
+      if (msg.type === 'followup.draft.delta') {
+        const delta = (msg.delta as string | undefined) ?? '';
+        setDraft((prev) => prev + delta);
+        setStatus((prev) => (prev === 'loading' ? 'complete' : prev));
+      } else if (msg.type === 'followup.draft.complete') {
+        const text = (msg.draftText as string | undefined) ?? '';
+        setDraft(text);
+        setGeneratedDraft(text);
+        setStreamComplete(true);
         setStatus('complete');
       } else if (msg.type === 'followup.draft.failed') {
         setStatus('error');
@@ -128,6 +147,7 @@ export default function DraftFollowupModal({
         length,
       });
       setDraft(res.refinedText);
+      setGeneratedDraft(res.refinedText);
     } catch {
       // Silent — draft stays as-is
     } finally {
@@ -137,15 +157,26 @@ export default function DraftFollowupModal({
     }
   };
 
+  const handleClose = () => {
+    if (draft && draft !== generatedDraft) {
+      if (!window.confirm(t('modal.confirmClose'))) return;
+    }
+    onClose();
+  };
+
   const handleSend = async () => {
     if (!replyToEmail || !fromEmail) return;
     setSending(true);
     setSendError('');
     try {
+      let body = draft.replace(/\n/g, '<br>');
+      if (emailSignature) {
+        body += '<br><br>--<br>' + emailSignature.replace(/\n/g, '<br>');
+      }
       await apiClient.post('/email/send', {
         to: replyToEmail,
         subject: replySubject ?? '',
-        html: draft.replace(/\n/g, '<br>'),
+        html: body,
         fromEmail,
         inReplyTo,
       });
@@ -189,7 +220,7 @@ export default function DraftFollowupModal({
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
           <Typography variant="h3">{t('modal.title')}</Typography>
           <button
-            onClick={onClose}
+            onClick={handleClose}
             className="rounded p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
           >
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
@@ -276,6 +307,7 @@ export default function DraftFollowupModal({
                 onChange={(e) => setDraft(e.target.value)}
               />
               {/* Refine actions */}
+              {streamComplete && (
               <div className="mt-3">
                 <div className="flex flex-wrap gap-2">
                   {refineActions.map((action) => (
@@ -327,6 +359,7 @@ export default function DraftFollowupModal({
                   </div>
                 )}
               </div>
+              )}
             </>
           )}
 
@@ -369,10 +402,10 @@ export default function DraftFollowupModal({
 
         {/* Footer */}
         <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-6 py-4">
-          <Button variant="ghost" size="sm" onClick={onClose}>
+          <Button variant="ghost" size="sm" onClick={handleClose}>
             {t('close')}
           </Button>
-          {status === 'complete' && (
+          {status === 'complete' && streamComplete && (
             <>
               <Button variant="secondary" size="sm" onClick={handleCopy}>
                 {copied ? t('copied') : t('copy')}
