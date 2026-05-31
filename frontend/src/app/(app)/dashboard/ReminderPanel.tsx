@@ -72,9 +72,8 @@ export default function ReminderPanel({ reminders, tier, onUpdate }: Props) {
 
   const getAge = (createdAt: string): string => {
     const days = Math.floor((Date.now() - new Date(createdAt).getTime()) / (1000 * 60 * 60 * 24));
-    if (days === 0) return 'today';
-    if (days === 1) return '1d ago';
-    return `${days}d ago`;
+    if (days === 0) return t('ageToday');
+    return t('ageDaysAgo', { days });
   };
 
   return (
@@ -125,19 +124,19 @@ export default function ReminderPanel({ reminders, tier, onUpdate }: Props) {
                         className="block w-full rounded px-3 py-1 text-left text-sm hover:bg-slate-50"
                         onClick={() => handleSnooze(reminder.reminderId, '1d')}
                       >
-                        1 day
+                        {t('snooze1d')}
                       </button>
                       <button
                         className="block w-full rounded px-3 py-1 text-left text-sm hover:bg-slate-50"
                         onClick={() => handleSnooze(reminder.reminderId, '3d')}
                       >
-                        3 days
+                        {t('snooze3d')}
                       </button>
                       <button
                         className="block w-full rounded px-3 py-1 text-left text-sm hover:bg-slate-50"
                         onClick={() => handleSnooze(reminder.reminderId, '1w')}
                       >
-                        1 week
+                        {t('snooze1w')}
                       </button>
                     </div>
                   )}

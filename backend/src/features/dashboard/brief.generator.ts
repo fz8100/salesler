@@ -37,7 +37,7 @@ export async function generateBriefForUser(
   }
 
   // Skip if no activity in 7 days
-  if (recentActivities.length === 0 && openDeals.length === 0) {
+  if (recentActivities.length === 0) {
     return null;
   }
 

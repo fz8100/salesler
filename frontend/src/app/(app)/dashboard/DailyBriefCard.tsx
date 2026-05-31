@@ -78,9 +78,9 @@ export default function DailyBriefCard({ brief, tier, onRegenerate }: Props) {
 
         {brief ? (
           <>
-            <div className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">
+            <Typography variant="bodySm" className="mt-4 whitespace-pre-wrap text-slate-700">
               {brief.narrative}
-            </div>
+            </Typography>
             <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
               <Typography variant="caption" className="text-slate-400">
                 {t('regenerateLimit')}

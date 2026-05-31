@@ -19,6 +19,7 @@ interface Preferences {
 
 export default function BriefSettingsModal({ onClose }: Props) {
   const t = useTranslations('dashboard.settings');
+  const tCommon = useTranslations('common.actions');
   const [prefs, setPrefs] = useState<Preferences>({ timezone: 'UTC', briefEnabled: true, briefHour: 6 });
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -101,7 +102,7 @@ export default function BriefSettingsModal({ onClose }: Props) {
           {!saved && <span />}
           <div className="flex gap-2">
             <Button variant="ghost" size="sm" onClick={onClose}>
-              Cancel
+              {tCommon('cancel')}
             </Button>
             <Button variant="primary" size="sm" onClick={handleSave} loading={saving}>
               {t('save')}
