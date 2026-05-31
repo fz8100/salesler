@@ -169,6 +169,8 @@
         "confidenceLabel": "AI confidence",
         "archivedNotDeal": "Marked as not a deal",
         "notADeal": "Not a deal",
+        "assistantTitle": "AI Assistant",
+        "draftFollowup": "Draft follow-up",
         "notADealModal": {
           "title": "Not a deal?",
           "description": "This will archive the deal and prevent future emails in this thread from auto-creating deals.",
@@ -205,6 +207,7 @@
     },
     "thread": {
       "reply": "Reply",
+      "aiDraft": "AI Draft",
       "markUnread": "Mark as unread",
       "messageCount": "messages",
       "you": "You",
@@ -681,6 +684,44 @@
         "cta": "Go to dashboard"
       }
     }
+  },
+  "followup": {
+    "modal": {
+      "title": "Draft Follow-up",
+      "generating": "Generating follow-up...",
+      "loadingContext": "Loading context..."
+    },
+    "tone": {
+      "label": "Tone",
+      "formal": "Formal",
+      "friendly": "Friendly",
+      "casual": "Casual"
+    },
+    "length": {
+      "label": "Length",
+      "short": "Short",
+      "medium": "Medium",
+      "long": "Long"
+    },
+    "actions": {
+      "shorter": "Shorter",
+      "longer": "Longer",
+      "formal": "More formal",
+      "casual": "More casual",
+      "regenerate": "Regenerate",
+      "addressObjection": "Address objection",
+      "objectionPlaceholder": "Describe the concern...",
+      "objectionSubmit": "Apply"
+    },
+    "send": "Send Reply",
+    "copy": "Copy",
+    "copied": "Copied!",
+    "close": "Close",
+    "error": {
+      "title": "Generation failed",
+      "retry": "Try again"
+    },
+    "upgradeRequired": "Upgrade to Solo or higher to use AI drafts"
   },
   "realtime": {
     "offline": "You're offline",

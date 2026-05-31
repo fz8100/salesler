@@ -9,6 +9,7 @@ import Button from '@/components/Button';
 import Card from '@/components/Card';
 import Input from '@/components/Input';
 import DealTimeline from './DealTimeline';
+import DraftFollowupModal from './DraftFollowupModal';
 
 interface Deal {
   dealId: string;
@@ -61,6 +62,7 @@ export default function DealDetailPage() {
   const [wonLostReason, setWonLostReason] = useState('');
   const [closingDeal, setClosingDeal] = useState(false);
   const [showNotDealModal, setShowNotDealModal] = useState(false);
+  const [showDraftModal, setShowDraftModal] = useState(false);
   const [notDealReason, setNotDealReason] = useState('');
   const [markingNotDeal, setMarkingNotDeal] = useState(false);
 
@@ -505,6 +507,24 @@ export default function DealDetailPage() {
               {t('proposals.empty')}
             </Typography>
           </Card>
+
+          {/* AI Assistant */}
+          <Card className="p-4">
+            <div className="mb-3 flex items-center gap-2">
+              <svg className="h-4 w-4 text-violet-500" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z" />
+              </svg>
+              <Typography variant="h5">{t('ai.assistantTitle')}</Typography>
+            </div>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="w-full"
+              onClick={() => setShowDraftModal(true)}
+            >
+              {t('ai.draftFollowup')}
+            </Button>
+          </Card>
         </div>
       </div>
 
@@ -571,6 +591,16 @@ export default function DealDetailPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* AI Draft Follow-up Modal */}
+      {showDraftModal && (
+        <DraftFollowupModal
+          dealId={id}
+          dealName={deal.name}
+          contactName={deal.contactName}
+          onClose={() => setShowDraftModal(false)}
+        />
       )}
     </section>
   );

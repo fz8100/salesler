@@ -4,7 +4,11 @@ import { emailRepository } from '@/features/email/email.repository';
 import { emailClassificationService } from '@/features/ai/emailClassification.service';
 import { dealExtractionService } from '@/features/ai/dealExtraction.service';
 import { proposalGenerationService } from '@/features/ai/proposalGeneration.service';
+import { followupDraftService } from '@/features/followup/followupDraft.service';
+import { publishRealtimeEvent } from '@/lib/eventbridge';
+import { REALTIME_EVENTS } from '@/constants/realtimeEvents';
 import { withRetry } from '@/lib/retry';
+import type { FollowupDraftEventDetail } from '@/features/followup/followup.types';
 
 interface EmailReceivedDetail {
   workspaceId: string;
@@ -23,19 +27,16 @@ interface ProposalGenerateDetail {
 async function handleEmailReceived(detail: EmailReceivedDetail): Promise<void> {
   const { workspaceId, emailId, direction } = detail;
 
-  // Only classify inbound emails — outbound are emails the user sent
   if (direction !== 'inbound') {
     return;
   }
 
-  // Load full email record for classification
   const email = await emailRepository.getById(workspaceId, emailId);
   if (!email) {
     logger.warn('Email not found for classification', { workspaceId, emailId });
     return;
   }
 
-  // Classify
   const classification = await withRetry(
     () =>
       emailClassificationService.classifyEmail({
@@ -51,8 +52,6 @@ async function handleEmailReceived(detail: EmailReceivedDetail): Promise<void> {
     { maxAttempts: 2 },
   );
 
-  // Sprint 11 fix: write classification back to email record BEFORE the early-return guard.
-  // This ensures non-sales emails also get their classification fields saved.
   await emailRepository
     .updateClassification(workspaceId, email.SK, {
       isSalesEmail: classification.isSales,
@@ -63,7 +62,6 @@ async function handleEmailReceived(detail: EmailReceivedDetail): Promise<void> {
       logger.warn('Failed to update email classification fields', { err, emailId }),
     );
 
-  // Only proceed to deal extraction if sales and high confidence
   if (!classification.isSales || classification.confidence < 0.7) {
     logger.info('Email not classified as sales — skipping deal extraction', {
       workspaceId,
@@ -74,7 +72,6 @@ async function handleEmailReceived(detail: EmailReceivedDetail): Promise<void> {
     return;
   }
 
-  // Extract deal and create entities
   await withRetry(
     () =>
       dealExtractionService.extractAndCreateDeal({
@@ -94,8 +91,48 @@ async function handleEmailReceived(detail: EmailReceivedDetail): Promise<void> {
 
 async function handleProposalGenerate(detail: ProposalGenerateDetail): Promise<void> {
   const { workspaceId, proposalId } = detail;
-  // Generation service handles all error recovery and DDB updates internally
   await proposalGenerationService.generateProposal(workspaceId, proposalId);
+}
+
+async function handleFollowupDraftRequested(detail: FollowupDraftEventDetail): Promise<void> {
+  const { draftId, workspaceId, userId } = detail;
+
+  publishRealtimeEvent([`workspace:${workspaceId}`, `user:${userId}`], {
+    type: REALTIME_EVENTS.FOLLOWUP_DRAFT_PROGRESS,
+    draftId,
+    percent: 30,
+    message: 'Loading context...',
+  }).catch((err) =>
+    logger.warn('Failed to broadcast followup draft progress', { err, draftId }),
+  );
+
+  try {
+    const draftText = await withRetry(
+      () => followupDraftService.generateDraft(detail),
+      { maxAttempts: 2 },
+    );
+
+    await publishRealtimeEvent([`workspace:${workspaceId}`, `user:${userId}`], {
+      type: REALTIME_EVENTS.FOLLOWUP_DRAFT_COMPLETE,
+      draftId,
+      draftText,
+    });
+
+    logger.info('Follow-up draft generated and broadcast', { draftId, workspaceId });
+  } catch (err) {
+    const errorMessage = err instanceof Error ? err.message : String(err);
+    logger.error('Follow-up draft generation failed', err, { draftId, workspaceId });
+
+    publishRealtimeEvent([`workspace:${workspaceId}`, `user:${userId}`], {
+      type: REALTIME_EVENTS.FOLLOWUP_DRAFT_FAILED,
+      draftId,
+      error: errorMessage,
+    }).catch((e) =>
+      logger.warn('Failed to broadcast followup draft failure', { e, draftId }),
+    );
+
+    throw err;
+  }
 }
 
 export async function handler(
@@ -111,12 +148,13 @@ export async function handler(
       await handleEmailReceived(event.detail as EmailReceivedDetail);
     } else if (source === 'app.proposal' && detailType === 'proposal.generate') {
       await handleProposalGenerate(event.detail as ProposalGenerateDetail);
+    } else if (source === 'app.followup' && detailType === 'followup.draft_requested') {
+      await handleFollowupDraftRequested(event.detail as FollowupDraftEventDetail);
     } else {
       logger.info('ai-worker: unhandled event type', { source, detailType });
     }
   } catch (err) {
     logger.error('ai-worker handler failed', err, { source, detailType });
-    // Re-throw to trigger EventBridge retry (Lambda DLQ if configured)
     throw err;
   }
 }

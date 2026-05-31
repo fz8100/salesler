@@ -8,6 +8,7 @@ import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
 import { cn } from '@/lib/cn';
+import DraftFollowupModal from '@/app/(app)/deals/[id]/DraftFollowupModal';
 
 interface ThreadEmail {
   emailId: string;
@@ -102,6 +103,7 @@ export default function EmailThread({
   const [dealResults, setDealResults] = useState<Deal[]>([]);
   const [dealLoading, setDealLoading] = useState(false);
   const [currentDealId, setCurrentDealId] = useState<string | undefined>(selectedEmail.dealId);
+  const [showDraftModal, setShowDraftModal] = useState(false);
   const dealSearchRef = useRef<ReturnType<typeof setTimeout>>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -256,9 +258,14 @@ export default function EmailThread({
               </svg>
             </button>
             {!showReply && (
-              <Button size="sm" onClick={handleOpenReply}>
-                {t('reply')}
-              </Button>
+              <>
+                <Button size="sm" variant="secondary" onClick={() => setShowDraftModal(true)}>
+                  {t('aiDraft')}
+                </Button>
+                <Button size="sm" onClick={handleOpenReply}>
+                  {t('reply')}
+                </Button>
+              </>
             )}
           </div>
         </div>
@@ -465,6 +472,29 @@ export default function EmailThread({
             </div>
           </div>
         </div>
+      )}
+
+      {/* AI Draft Follow-up Modal */}
+      {showDraftModal && (
+        <DraftFollowupModal
+          threadId={threadId}
+          dealId={currentDealId}
+          replyToEmail={
+            lastMessage?.direction === 'inbound' ? lastMessage.from : lastMessage?.to[0]
+          }
+          replySubject={
+            lastMessage?.subject.startsWith('Re:')
+              ? lastMessage.subject
+              : `Re: ${lastMessage?.subject ?? ''}`
+          }
+          fromEmail={selectedEmail.integrationEmail}
+          inReplyTo={lastMessage?.messageId}
+          onClose={() => setShowDraftModal(false)}
+          onSent={() => {
+            loadThread();
+            onEmailSent();
+          }}
+        />
       )}
     </div>
   );
