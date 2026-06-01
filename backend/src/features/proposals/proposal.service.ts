@@ -5,6 +5,8 @@ import { NotFoundError, ValidationError, ConflictError } from '@/lib/errors';
 import { publishEvent, publishRealtimeEvent } from '@/lib/eventbridge';
 import { REALTIME_EVENTS } from '@/constants/realtimeEvents';
 import { notifySlack } from '@/features/slack/slack.notify';
+import { dispatchNotification } from '@/features/notifications/notification.dispatcher';
+import { membershipRepository } from '@/features/workspaces/membership.repository';
 import { env } from '@/lib/env';
 import { sesService } from '@/lib/ses';
 import { proposalRepository } from './proposal.repository';
@@ -531,6 +533,24 @@ export const proposalService = {
       }).catch((err) =>
         logger.warn('Failed to send Slack proposal viewed notification', { err, proposalId: share.proposalId }),
       );
+
+      // Dispatch in-app/email/push notification
+      membershipRepository.listByWorkspace(share.workspaceId).then((members) => {
+        dispatchNotification({
+          type: 'proposal_viewed',
+          workspaceId: share.workspaceId,
+          recipientUserIds: members.map((m) => m.userId),
+          title: `Proposal viewed: ${proposal.dealName ?? proposal.title}`,
+          body: `${proposal.contactName ?? 'Someone'} just viewed your proposal.`,
+          linkUrl: `/proposals/${share.proposalId}`,
+          metadata: { proposalId: share.proposalId },
+          idempotencyKey: `proposal_viewed:${share.proposalId}`,
+        }).catch((err) =>
+          logger.warn('Failed to dispatch proposal viewed notification', { err, proposalId: share.proposalId }),
+        );
+      }).catch((err) =>
+        logger.warn('Failed to list members for proposal viewed notification', { err }),
+      );
     }
 
     logger.info('Proposal view event recorded', {
@@ -621,6 +641,24 @@ export const proposalService = {
       extra: { 'Signed by': `${input.name} (${input.email})` },
     }).catch((err) =>
       logger.warn('Failed to send Slack proposal signed notification', { err, proposalId: share.proposalId }),
+    );
+
+    // Dispatch in-app/email/push notification
+    membershipRepository.listByWorkspace(share.workspaceId).then((members) => {
+      dispatchNotification({
+        type: 'proposal_signed',
+        workspaceId: share.workspaceId,
+        recipientUserIds: members.map((m) => m.userId),
+        title: `Proposal signed: ${proposal.dealName ?? proposal.title}`,
+        body: `${input.name} (${input.email}) signed the proposal.`,
+        linkUrl: `/proposals/${share.proposalId}`,
+        metadata: { proposalId: share.proposalId, signerName: input.name, signerEmail: input.email },
+        idempotencyKey: `proposal_signed:${share.proposalId}`,
+      }).catch((err) =>
+        logger.warn('Failed to dispatch proposal signed notification', { err, proposalId: share.proposalId }),
+      );
+    }).catch((err) =>
+      logger.warn('Failed to list members for proposal signed notification', { err }),
     );
 
     logger.info('Proposal accepted', {

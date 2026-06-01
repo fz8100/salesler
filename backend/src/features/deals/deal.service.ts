@@ -4,6 +4,8 @@ import { NotFoundError, AuthorizationError, ConflictError } from '@/lib/errors';
 import { publishRealtimeEvent } from '@/lib/eventbridge';
 import { REALTIME_EVENTS } from '@/constants/realtimeEvents';
 import { notifySlack } from '@/features/slack/slack.notify';
+import { dispatchNotification } from '@/features/notifications/notification.dispatcher';
+import { membershipRepository } from '@/features/workspaces/membership.repository';
 import { dealRepository } from './deal.repository';
 import { activityRepository } from './activity.repository';
 import { stagesRepository } from './stages.repository';
@@ -265,6 +267,23 @@ export const dealService = {
       value: existing.value,
       extra: input.reason ? { Reason: input.reason } : undefined,
     }).catch((err) => logger.warn('Failed to send Slack deal close notification', { err, dealId }));
+
+    // Dispatch in-app/email/push notifications to all workspace members
+    membershipRepository.listByWorkspace(ctx.workspaceId).then((members) => {
+      const valueFmt = existing.value ? ` ($${(existing.value / 100).toLocaleString()})` : '';
+      dispatchNotification({
+        type: input.result === 'won' ? 'proposal_signed' : 'deal_slipping',
+        workspaceId: ctx.workspaceId,
+        recipientUserIds: members.map((m) => m.userId),
+        title: input.result === 'won'
+          ? `Deal won: ${existing.name}${valueFmt}`
+          : `Deal lost: ${existing.name}`,
+        body: input.reason ?? `${existing.name} has been marked as ${input.result}.`,
+        linkUrl: `/deals/${dealId}`,
+        metadata: { dealId, result: input.result },
+        idempotencyKey: `deal_close:${dealId}:${input.result}`,
+      }).catch((err) => logger.warn('Failed to dispatch deal close notification', { err, dealId }));
+    }).catch((err) => logger.warn('Failed to list members for deal close notification', { err, dealId }));
 
     logger.info('Deal closed', { dealId, result: input.result, workspaceId: ctx.workspaceId });
   },

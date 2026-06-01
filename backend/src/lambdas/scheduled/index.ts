@@ -6,6 +6,8 @@ import { membershipRepository } from '@/features/workspaces/membership.repositor
 import { userRepository } from '@/features/auth/auth.repository';
 import { generateBriefForUser } from '@/features/dashboard/brief.generator';
 import { detectForWorkspace } from '@/features/dashboard/reminder.detector';
+import { processDigests } from '@/features/notifications/digest.processor';
+import { reconcileDodoSubscriptions } from '@/features/billing/dodoReconciliation';
 
 export const handler = async (): Promise<void> => {
   logger.info('Scheduled job started');
@@ -55,6 +57,23 @@ export const handler = async (): Promise<void> => {
         workspaceId: workspace.workspaceId,
         error: err,
       });
+    }
+  }
+
+  // Notification digest emails
+  try {
+    await processDigests(workspaces);
+  } catch (err) {
+    logger.error('Digest processing failed', { error: err });
+  }
+
+  // Dodo billing reconciliation — run once daily near 2 AM UTC
+  const utcHour = new Date().getUTCHours();
+  if (utcHour === 2) {
+    try {
+      await reconcileDodoSubscriptions();
+    } catch (err) {
+      logger.error('Dodo reconciliation failed', { error: err });
     }
   }
 

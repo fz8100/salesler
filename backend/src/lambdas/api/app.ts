@@ -19,6 +19,8 @@ import { publicRouter } from './routes/public.routes';
 import { dashboardRouter } from './routes/dashboard.routes';
 import { calendarRouter } from './routes/calendar.routes';
 import { slackRouter } from './routes/slack.routes';
+import { billingRouter } from './routes/billing.routes';
+import { notificationRouter } from './routes/notification.routes';
 import { errorHandler } from './middleware/errorHandler';
 import { requestLogger } from './middleware/requestLogger';
 import { env } from '@/lib/env';
@@ -37,7 +39,7 @@ export function createApp(): Express {
     express.json({
       limit: '1mb',
       verify: (req, _res, buf) => {
-        // Preserve raw body for Slack webhook signature verification
+        // Preserve raw body for webhook signature verification (Slack, Dodo)
         (req as typeof req & { rawBody?: Buffer }).rawBody = buf;
       },
     }),
@@ -62,6 +64,8 @@ export function createApp(): Express {
   app.use('/dashboard', dashboardRouter);
   app.use('/calendar', calendarRouter);
   app.use('/slack', slackRouter);
+  app.use('/billing', billingRouter);
+  app.use('/notifications', notificationRouter);
   // app.use('/inbox', inboxRouter);
   // app.use('/settings', settingsRouter);
   // app.use('/admin', adminRouter);

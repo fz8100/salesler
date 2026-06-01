@@ -1,0 +1,226 @@
+import { logger } from '@/lib/logger';
+import { dodoClient } from '@/lib/dodo';
+import { publishRealtimeEvent } from '@/lib/eventbridge';
+import { REALTIME_EVENTS } from '@/constants/realtimeEvents';
+import { billingRepository } from './billing.repository';
+import { PLANS, getTierByProductId } from './plans';
+import type { SubscriptionRecord, BillingCycle } from './billing.types';
+
+interface DodoWebhookData {
+  subscription_id?: string;
+  payment_id?: string;
+  customer: { customer_id: string; email: string; name: string };
+  product_id: string;
+  status: string;
+  recurring_pre_tax_amount?: number;
+  total_amount?: number;
+  payment_frequency_interval?: string;
+  currency: string;
+  created_at: string;
+  next_billing_date?: string;
+  cancelled_at?: string | null;
+  metadata?: Record<string, string>;
+}
+
+interface DodoWebhookPayload {
+  business_id: string;
+  type: string;
+  timestamp: string;
+  data: DodoWebhookData;
+}
+
+export const dodoEventService = {
+  /**
+   * Verify webhook signature and parse payload.
+   * Throws AuthenticationError if signature is invalid.
+   */
+  verifyAndParse(rawBody: string, headers: Record<string, string>): { eventId: string; payload: DodoWebhookPayload } {
+    // SDK throws if signature invalid
+    dodoClient.webhooks.unwrap(rawBody, { headers });
+    const payload = JSON.parse(rawBody) as DodoWebhookPayload;
+    const eventId = headers['webhook-id'] ?? `${payload.type}:${payload.timestamp}`;
+    return { eventId, payload };
+  },
+
+  /**
+   * Process a verified Dodo webhook event with idempotency.
+   */
+  async process(eventId: string, payload: DodoWebhookPayload): Promise<void> {
+    // Idempotency: attempt to claim the event
+    const claimed = await billingRepository.claimWebhookEvent(eventId, payload.type);
+    if (!claimed) {
+      logger.info('Dodo webhook already processed', { eventId });
+      return;
+    }
+
+    try {
+      await this.route(payload);
+      await billingRepository.markWebhookProcessed(eventId);
+    } catch (err) {
+      logger.error('Dodo webhook processing failed', { eventId, type: payload.type, error: (err as Error).message });
+      throw err;
+    }
+  },
+
+  async route(payload: DodoWebhookPayload): Promise<void> {
+    switch (payload.type) {
+      case 'subscription.active':
+        await this.handleSubscriptionActive(payload.data);
+        break;
+      case 'subscription.renewed':
+        await this.handleSubscriptionRenewed(payload.data);
+        break;
+      case 'subscription.cancelled':
+        await this.handleSubscriptionCancelled(payload.data);
+        break;
+      case 'subscription.failed':
+      case 'subscription.expired':
+        await this.handleSubscriptionFailed(payload.data);
+        break;
+      case 'subscription.on_hold':
+        await this.handleSubscriptionPaused(payload.data);
+        break;
+      case 'payment.succeeded':
+        await this.handlePaymentSucceeded(payload.data);
+        break;
+      case 'payment.failed':
+        await this.handlePaymentFailed(payload.data);
+        break;
+      default:
+        logger.warn('Unhandled Dodo event type', { type: payload.type });
+    }
+  },
+
+  async handleSubscriptionActive(data: DodoWebhookData): Promise<void> {
+    const workspaceId = data.metadata?.['workspaceId'];
+    const tier = getTierByProductId(data.product_id) ?? (data.metadata?.['tier'] as 'solo' | 'pro' | 'team' | undefined);
+    if (!workspaceId || !tier) {
+      logger.warn('Missing metadata in subscription.active', { customerId: data.customer.customer_id });
+      return;
+    }
+
+    const plan = PLANS[tier];
+    const cycle = mapFrequencyToCycle(data.payment_frequency_interval);
+    const now = new Date().toISOString();
+
+    const sub: SubscriptionRecord = {
+      workspaceId,
+      dodoSubscriptionId: data.subscription_id ?? '',
+      dodoCustomerId: data.customer.customer_id,
+      tier,
+      status: 'active',
+      billingCycle: cycle,
+      currentPeriodStart: data.created_at,
+      currentPeriodEnd: data.next_billing_date ?? now,
+      cancelAtPeriodEnd: false,
+      seatsIncluded: plan.seatsIncluded,
+      seatsAddOn: 0,
+      amount: data.recurring_pre_tax_amount ?? 0,
+      currency: data.currency,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    await billingRepository.putSubscription(sub);
+    await notifyTierChange(workspaceId, tier);
+  },
+
+  async handleSubscriptionRenewed(data: DodoWebhookData): Promise<void> {
+    const sub = await resolveSubscription(data);
+    if (!sub) return;
+
+    await billingRepository.updateSubscription(sub.workspaceId, {
+      status: 'active',
+      currentPeriodStart: data.created_at,
+      currentPeriodEnd: data.next_billing_date ?? sub.currentPeriodEnd,
+      cancelAtPeriodEnd: false,
+    });
+
+    await notifyTierChange(sub.workspaceId, sub.tier);
+  },
+
+  async handleSubscriptionCancelled(data: DodoWebhookData): Promise<void> {
+    const sub = await resolveSubscription(data);
+    if (!sub) return;
+
+    // Dodo cancellation — downgrade to free
+    await billingRepository.updateSubscription(sub.workspaceId, {
+      status: 'canceled',
+      tier: 'free',
+      cancelAtPeriodEnd: false,
+    });
+
+    await notifyTierChange(sub.workspaceId, 'free');
+  },
+
+  async handleSubscriptionFailed(data: DodoWebhookData): Promise<void> {
+    const sub = await resolveSubscription(data);
+    if (!sub) return;
+
+    await billingRepository.updateSubscription(sub.workspaceId, {
+      status: 'past_due',
+    });
+
+    await notifyTierChange(sub.workspaceId, sub.tier);
+  },
+
+  async handleSubscriptionPaused(data: DodoWebhookData): Promise<void> {
+    const sub = await resolveSubscription(data);
+    if (!sub) return;
+
+    await billingRepository.updateSubscription(sub.workspaceId, {
+      status: 'paused',
+    });
+  },
+
+  async handlePaymentSucceeded(data: DodoWebhookData): Promise<void> {
+    const sub = await resolveSubscription(data);
+    if (!sub) return;
+
+    await billingRepository.putInvoice({
+      workspaceId: sub.workspaceId,
+      invoiceId: data.payment_id ?? `inv_${Date.now()}`,
+      dodoInvoiceId: data.payment_id ?? '',
+      amount: data.total_amount ?? data.recurring_pre_tax_amount ?? 0,
+      currency: data.currency,
+      status: 'paid',
+      date: data.created_at,
+      periodStart: sub.currentPeriodStart,
+      periodEnd: sub.currentPeriodEnd,
+    });
+  },
+
+  async handlePaymentFailed(data: DodoWebhookData): Promise<void> {
+    const sub = await resolveSubscription(data);
+    if (!sub) return;
+
+    await billingRepository.updateSubscription(sub.workspaceId, { status: 'past_due' });
+    await publishRealtimeEvent([`workspace:${sub.workspaceId}`], {
+      type: REALTIME_EVENTS.BILLING_PAYMENT_FAILED,
+    });
+  },
+};
+
+async function resolveSubscription(data: DodoWebhookData): Promise<SubscriptionRecord | null> {
+  if (data.subscription_id) {
+    const sub = await billingRepository.findByDodoSubscriptionId(data.subscription_id);
+    if (sub) return sub;
+  }
+  const sub = await billingRepository.findByDodoCustomerId(data.customer.customer_id);
+  if (!sub) {
+    logger.warn('Could not resolve workspace for Dodo event', { customerId: data.customer.customer_id });
+  }
+  return sub;
+}
+
+function mapFrequencyToCycle(interval?: string): BillingCycle {
+  if (interval === 'Year' || interval === 'year') return 'annual';
+  return 'monthly';
+}
+
+async function notifyTierChange(workspaceId: string, tier: string): Promise<void> {
+  publishRealtimeEvent([`workspace:${workspaceId}`], {
+    type: REALTIME_EVENTS.BILLING_TIER_CHANGED,
+    tier,
+  }).catch((err) => logger.warn('Failed to broadcast tier change', { workspaceId, error: (err as Error).message }));
+}

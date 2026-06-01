@@ -29,6 +29,7 @@ Most SaaS at this stage either has nothing (founder runs SQL) or over-engineered
 ## User Stories
 
 **As the founder (superadmin):**
+
 - I want to see total workspaces, users, MRR at a glance — to know the business is healthy
 - I want to find a specific workspace by email/name/ID — to investigate a support ticket
 - I want to see one user's full session history — to debug a "I got logged out randomly" report
@@ -39,11 +40,13 @@ Most SaaS at this stage either has nothing (founder runs SQL) or over-engineered
 - I want to be sure that even if my JWT leaks, an attacker can't access admin without my password
 
 **As a future second operator (post-launch):**
+
 - I want to do all of the above without needing AWS console access (in v2 when role expands)
 
 ## v1 Scope (Locked)
 
 ### What v1 DOES
+
 - Login as superadmin → redirect to `/admin` instead of `/dashboard`
 - Read-only views: overview metrics, workspace list/detail, user list/detail, global audit log, own admin settings
 - Safe toggles (each requires password re-auth before write):
@@ -53,11 +56,12 @@ Most SaaS at this stage either has nothing (founder runs SQL) or over-engineered
   - Resend email verification (re-sends verification link to user)
 - Every action audit-logged with `actorType: 'superadmin'`
 - Login from new IP / device triggers an email notification to the superadmin themselves
+- Impersonate a user ("login as" / view-as)
+- Edit any user/workspace data (name, email, subscription, etc.)
+- Delete workspaces / users
 
 ### What v1 DOES NOT
-- Impersonate a user ("login as" / view-as) — deferred to v2
-- Edit any user/workspace data (name, email, subscription, etc.) — direct DDB for now
-- Delete workspaces / users — direct DDB for now
+
 - Refund / adjust payments — Dodo dashboard
 - Issue credits, comp accounts, or extend trials — Dodo dashboard
 - Kill active sessions — deferred to v2
@@ -67,6 +71,7 @@ Most SaaS at this stage either has nothing (founder runs SQL) or over-engineered
 - Export to CSV / Excel — v2
 
 ### v2 hooks (designed, not built)
+
 - Impersonation: requires architectural changes (impersonation token in JWT with shorter expiry, banner in UI, all writes audit-logged with `impersonatedBy`)
 - Edit/delete: requires careful think-through on cascade behavior
 
@@ -78,7 +83,9 @@ Most SaaS at this stage either has nothing (founder runs SQL) or over-engineered
 2. Backend `auth.service.login()` checks credentials
 3. If valid, backend determines `isSuperAdmin`:
    ```typescript
-   const isSuperAdmin = env.SUPERADMIN_USER_IDS.includes(user.userId) || user.isSuperAdmin === true;
+   const isSuperAdmin =
+     env.SUPERADMIN_USER_IDS.includes(user.userId) ||
+     user.isSuperAdmin === true;
    ```
 4. Access token JWT includes `sa: true` claim
 5. Response includes `user.isSuperAdmin: true`
@@ -90,6 +97,7 @@ Override: superadmin can navigate to `/dashboard` manually if they want to test 
 ### Authorization (every admin request, every time)
 
 Every `/admin/*` page and every `/api/admin/*` endpoint enforces in three layers:
+
 1. **JWT must be valid** (auth middleware — same as regular routes)
 2. **`req.auth.isSuperAdmin === true`** in JWT claims
 3. **`env.SUPERADMIN_USER_IDS.includes(req.auth.userId)`** — env var is the source of truth; JWT claim alone is not trusted
@@ -98,20 +106,27 @@ If any layer fails: `403 AUTHORIZATION_DENIED`. Audit log entry written for the 
 
 ```typescript
 // backend/src/lambdas/api/middleware/requireSuperAdmin.ts
-import type { Request, Response, NextFunction } from 'express';
-import { env } from '@/lib/env';
-import { AuthorizationError } from '@/lib/errors';
-import { auditService } from '@/features/audit/audit.service';
+import type { Request, Response, NextFunction } from "express";
+import { env } from "@/lib/env";
+import { AuthorizationError } from "@/lib/errors";
+import { auditService } from "@/features/audit/audit.service";
 
-export async function requireSuperAdmin(req: Request, _res: Response, next: NextFunction) {
-  if (!req.auth.isSuperAdmin || !env.SUPERADMIN_USER_IDS.includes(req.auth.userId)) {
+export async function requireSuperAdmin(
+  req: Request,
+  _res: Response,
+  next: NextFunction,
+) {
+  if (
+    !req.auth.isSuperAdmin ||
+    !env.SUPERADMIN_USER_IDS.includes(req.auth.userId)
+  ) {
     await auditService.log({
       userId: req.auth.userId,
       workspaceId: req.auth.workspaceId,
-      type: 'admin.access_denied',
+      type: "admin.access_denied",
       metadata: { path: req.path, method: req.method },
     });
-    return next(new AuthorizationError('Superadmin required'));
+    return next(new AuthorizationError("Superadmin required"));
   }
   next();
 }
@@ -120,6 +135,7 @@ export async function requireSuperAdmin(req: Request, _res: Response, next: Next
 ### Re-Auth for Write Actions
 
 Every write action in the admin portal requires the superadmin to re-enter their password in a modal before the action fires. Reasons:
+
 - Defense in depth: even if attacker has access token, they don't have password
 - Mental friction prevents accidental destructive clicks
 - Audit log can include "re-auth confirmed at HH:MM"
@@ -143,6 +159,7 @@ Re-auth is required for every write — no "trust for 5 minutes" mode. Friction 
 Top-level metrics + recent activity feed. Loads in <2s even at 1000+ workspaces by reading **cached daily aggregates**, not real-time counts.
 
 **Sections:**
+
 - Hero metrics: Total Workspaces (active / suspended / trial), Total Users, MRR estimate (sum of active subscriptions × tier price), Pending Verifications (users with `emailVerified: false` >24h old)
 - Last 7 days signups (line chart from Recharts; daily counts)
 - Last 7 days revenue (line chart; daily Dodo-paid invoices summed)
@@ -162,6 +179,7 @@ Tier counts shown as filter chips at top: `Free 123 · Solo 45 · Pro 22 · Team
 All read-only except two safe actions (each re-authed).
 
 **Sections:**
+
 - Header: name, owner avatar/email, tier badge, status badge
 - Quick actions (re-auth required): `Suspend workspace` / `Unsuspend workspace`
 - Summary card: created date, MRR, Dodo customer ID, Dodo subscription ID, current period end
@@ -172,6 +190,7 @@ All read-only except two safe actions (each re-authed).
 - AI usage (current month + last month): proposals, follow-ups, voice memos, $ spend
 
 **Suspend behavior:**
+
 - Sets `workspace.status = 'suspended'` and `suspendedAt`, `suspendedBy`, `suspendReason`
 - All members of the workspace get logged out next time their access token expires (15 min max delay)
 - Subsequent logins are blocked with a clear error: "Your workspace has been suspended. Contact support."
@@ -188,6 +207,7 @@ Each row: avatar, name, email, workspaces count, last login, status (active/lock
 ### User Detail (`/admin/users/[id]`)
 
 **Sections:**
+
 - Header: avatar, name, email, status
 - Quick actions (re-auth required):
   - `Lock account` / `Unlock account` (sets `lockedUntil = now + 100y` to lock; clears to unlock)
@@ -204,6 +224,7 @@ Each row: avatar, name, email, workspaces count, last login, status (active/lock
 Cross-workspace audit log search. Backed by GSI8 (by type) and GSI9 (by entity).
 
 Filters:
+
 - Event type (multi-select; from REALTIME_EVENTS + admin actions)
 - Actor (search by email or user ID)
 - Workspace (search by name or ID)
@@ -217,6 +238,7 @@ Export to CSV is v2; in v1 you can query DDB directly.
 ### Admin Settings (`/admin/settings`)
 
 Separate from regular Settings. Contents:
+
 - View who else is currently in `SUPERADMIN_USER_IDS` env (read from a `GET /admin/system/superadmins` endpoint that reads env and returns user emails)
 - View current system stage (`dev` / `staging` / `prod`)
 - View deployed backend version + git SHA (read from `process.env.GIT_SHA` injected at deploy)
@@ -345,6 +367,7 @@ On login, check if this IP hash exists for the user. If not, fire `auth.superadm
 **Audit log additions:**
 
 New event types under `admin.*` namespace:
+
 - `admin.access_denied`
 - `admin.workspace_viewed`, `admin.user_viewed` (high-volume — log selectively, only for sensitive details)
 - `admin.workspace_suspended`, `admin.workspace_unsuspended`
@@ -369,6 +392,7 @@ New event types under `admin.*` namespace:
 `admin` channel — superadmin-only. Subscribed automatically when entering any `/admin/*` page.
 
 Events broadcast to this channel:
+
 - `admin.live_signup` — new user just signed up (overview updates)
 - `admin.live_payment` — Dodo invoice paid
 - `admin.live_payment_failed` — Dodo invoice failed
@@ -379,41 +403,49 @@ Authorization: `$default` WebSocket handler checks `connection.isSuperAdmin === 
 ## Testing Steps
 
 ### Test 1: Superadmin login redirect
+
 1. Setup: Add user `usr_test_superadmin` to `SUPERADMIN_USER_IDS` env, redeploy backend
 2. Action: Login at `/login` with that user's credentials
 3. Expected: Redirected to `/admin`, sees overview, `isSuperAdmin: true` in user object
 
 ### Test 2: Regular user blocked
+
 1. Setup: Login as regular user
 2. Action: Navigate directly to `/admin/workspaces`
 3. Expected: Redirected to `/dashboard` (frontend layout) AND `GET /admin/workspaces` returns 403 if attempted directly
 
 ### Test 3: Env var is source of truth
+
 1. Setup: User has `isSuperAdmin: true` in DDB but is NOT in `env.SUPERADMIN_USER_IDS`
 2. Action: Login, try to access `/admin/*` endpoint
 3. Expected: 403 — env wins over DDB flag
 
 ### Test 4: Re-auth required for write
+
 1. Setup: Logged in as superadmin
 2. Action: Click "Suspend workspace" without entering password
 3. Expected: Modal blocks action, password field required; submit without password fails client-side; submit with wrong password fails 401; correct password fires the suspend
 
 ### Test 5: Audit log captures admin actions
+
 1. Setup: Logged in as superadmin
 2. Action: Suspend a workspace
 3. Expected: Audit log query for `type: admin.workspace_suspended` returns entry with `actorType: 'superadmin'`, target workspace ID, timestamp, IP
 
 ### Test 6: New device email
+
 1. Setup: Login as superadmin from IP A (recorded). Then login from IP B.
 2. Action: Login from IP B
 3. Expected: Email "New device login detected" arrives to superadmin's email within 60s
 
 ### Test 7: Workspace suspension cascades
+
 1. Setup: Workspace W1 has user U1 logged in with valid access token
 2. Action: Suspend W1
 3. Expected: U1's next refresh (within 15 min) fails; U1 sees "Your workspace has been suspended"; all U1's API requests return 403
 
 ### Test 8: Performance at scale
+
 1. Setup: Seed DDB with 1000 workspaces, 5000 users, 50000 audit log entries
 2. Action: Load `/admin` overview
 3. Expected: First contentful paint <2s; full render <3s

@@ -37,6 +37,9 @@ export const REALTIME_EVENTS = {
 
   SLACK_MESSAGE_RECEIVED: 'slack.message_received',
   SLACK_CONNECTED: 'slack.connected',
+
+  BILLING_TIER_CHANGED: 'billing.tier_changed',
+  BILLING_PAYMENT_FAILED: 'billing.payment_failed',
 } as const;
 
 export type RealtimeEventType = (typeof REALTIME_EVENTS)[keyof typeof REALTIME_EVENTS];

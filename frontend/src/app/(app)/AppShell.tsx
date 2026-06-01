@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/cn';
 import Typography from '@/components/Typography';
 import ConnectionStatus from '@/components/ConnectionStatus';
+import NotificationBell from '@/components/NotificationBell';
 
 interface NavItem {
   href: string;
@@ -87,10 +88,11 @@ export default function AppShell({ user, children }: AppShellProps) {
     <div className="flex h-screen">
       {/* Desktop sidebar */}
       <nav className="hidden w-60 flex-col border-r border-slate-200 bg-white md:flex" aria-label="Main">
-        <header className="flex h-14 items-center border-b border-slate-200 px-4">
+        <header className="flex h-14 items-center justify-between border-b border-slate-200 px-4">
           <Link href="/dashboard">
             <Typography variant="h4" className="text-accent-500">Salesler</Typography>
           </Link>
+          <NotificationBell />
         </header>
         <div className="flex-1 overflow-y-auto p-2">
           {navItems.map((item) => (
@@ -117,6 +119,14 @@ export default function AppShell({ user, children }: AppShellProps) {
       </nav>
 
       <div className="flex flex-1 flex-col overflow-hidden">
+        {/* Mobile top bar with notification bell */}
+        <header className="flex h-12 items-center justify-between border-b border-slate-200 bg-white px-4 md:hidden">
+          <Link href="/dashboard">
+            <Typography variant="h5" className="text-accent-500">Salesler</Typography>
+          </Link>
+          <NotificationBell />
+        </header>
+
         {/* Main content */}
         <main className="flex-1 overflow-y-auto pb-16 md:pb-0">{children}</main>
       </div>

@@ -683,7 +683,114 @@
       }
     },
     "billing": {
-      "title": "Billing"
+      "title": "Billing",
+      "currentPlan": {
+        "title": "Current Plan",
+        "free": "Free",
+        "statusActive": "Active",
+        "statusPastDue": "Past Due",
+        "statusCanceled": "Canceled",
+        "statusTrialing": "Trialing",
+        "statusPaused": "Paused",
+        "perMonth": "/mo",
+        "perYear": "/yr",
+        "billedAnnually": "billed annually",
+        "renewsOn": "Renews on {date}",
+        "endsOn": "Your plan will end on {date}. After that, you'll be on the Free plan.",
+        "manageSub": "Manage Subscription",
+        "upgrade": "Upgrade",
+        "reactivate": "Reactivate",
+        "reactivating": "Reactivating...",
+        "pastDueWarning": "Payment failed — update your card to continue.",
+        "updatePayment": "Update Payment Method",
+        "seats": "{used} of {total} seats"
+      },
+      "plans": {
+        "title": "Compare Plans",
+        "monthly": "Monthly",
+        "annual": "Annual",
+        "save": "Save 20%",
+        "perMonth": "/mo",
+        "current": "Current",
+        "upgradeButton": "Upgrade",
+        "downgrade": "Downgrade",
+        "free": {
+          "name": "Free",
+          "price": "$0",
+          "description": "Get started"
+        },
+        "solo": {
+          "name": "Solo",
+          "monthlyPrice": "$49",
+          "annualPrice": "$39",
+          "description": "For individual sellers"
+        },
+        "pro": {
+          "name": "Pro",
+          "monthlyPrice": "$99",
+          "annualPrice": "$79",
+          "description": "For power users"
+        },
+        "team": {
+          "name": "Team",
+          "monthlyPrice": "$199",
+          "annualPrice": "$159",
+          "description": "For sales teams"
+        },
+        "features": {
+          "deals": "Active deals",
+          "emailAccounts": "Email accounts",
+          "aiProposals": "AI proposals/mo",
+          "voiceMemos": "Voice memos",
+          "brandVoice": "Brand voice",
+          "dailyBrief": "Daily brief",
+          "calendar": "Calendar sync",
+          "slack": "Slack integration",
+          "seats": "Seats"
+        },
+        "values": {
+          "unlimited": "Unlimited",
+          "included": "Included",
+          "notIncluded": "—"
+        }
+      },
+      "invoices": {
+        "title": "Invoice History",
+        "empty": "No invoices yet",
+        "date": "Date",
+        "amount": "Amount",
+        "status": "Status",
+        "download": "Download",
+        "paid": "Paid",
+        "pending": "Pending",
+        "failed": "Failed",
+        "refunded": "Refunded",
+        "loadMore": "Load more"
+      },
+      "cancel": {
+        "title": "Cancel Subscription",
+        "description": "Cancel your subscription. You'll keep access until the end of your billing period.",
+        "button": "Cancel subscription",
+        "modalTitle": "Cancel your {plan} subscription?",
+        "whyLeaving": "Tell us why (optional)",
+        "reasons": {
+          "too_expensive": "Too expensive",
+          "missing_feature": "Missing a feature",
+          "not_using": "Not using it enough",
+          "switching": "Switching to another tool",
+          "other": "Other"
+        },
+        "feedbackPlaceholder": "Any additional feedback?",
+        "keepAccess": "You'll keep {plan} access until {date}. After that, your account moves to Free.",
+        "confirm": "Confirm cancellation",
+        "confirming": "Canceling...",
+        "keepSub": "Keep subscription"
+      },
+      "success": "Plan activated! Welcome to {plan}.",
+      "errors": {
+        "generic": "Something went wrong. Please try again.",
+        "loadFailed": "Could not load billing information."
+      }
     },
     "brandVoice": {
       "title": "Brand Voice",
@@ -737,6 +844,87 @@
       "upgradeCta": "Upgrade plan",
       "errors": {
         "generic": "Something went wrong. Please try again."
+      }
+    },
+    "notifications": {
+      "title": "Notifications",
+      "description": "Manage how and when you receive notifications.",
+      "bell": {
+        "title": "Notifications",
+        "empty": "All caught up",
+        "emptyDescription": "No new notifications right now.",
+        "markAllRead": "Mark all read",
+        "viewAll": "View all notifications",
+        "tabAll": "All",
+        "tabUnread": "Unread"
+      },
+      "page": {
+        "title": "Notifications",
+        "empty": "No notifications",
+        "emptyDescription": "You're all caught up. Notifications will appear here.",
+        "markAllRead": "Mark all read",
+        "loadMore": "Load more",
+        "justNow": "Just now",
+        "minutesAgo": "{count}m ago",
+        "hoursAgo": "{count}h ago",
+        "daysAgo": "{count}d ago",
+        "tabAll": "All",
+        "tabUnread": "Unread"
+      },
+      "preferences": {
+        "title": "Notification Preferences",
+        "description": "Choose how you want to be notified for each event type.",
+        "inApp": "In-app",
+        "email": "Email",
+        "emailRealtime": "Instant",
+        "emailDigest": "Digest",
+        "emailOff": "Off",
+        "saved": "Preferences saved",
+        "types": {
+          "email_received": "Email received",
+          "proposal_viewed": "Proposal viewed",
+          "proposal_signed": "Proposal signed",
+          "deal_slipping": "Deal slipping",
+          "smart_reminder": "Smart reminder",
+          "deal_auto_created": "Deal auto-created",
+          "daily_brief": "Daily brief",
+          "voice_transcribed": "Voice transcribed",
+          "member_joined": "Member joined",
+          "member_removed": "Member removed",
+          "integration_disconnected": "Integration disconnected",
+          "billing_failure": "Billing failure",
+          "security_alert": "Security alert"
+        },
+        "categories": {
+          "sales": "Sales Activity",
+          "team": "Team Activity",
+          "ai": "AI Outputs",
+          "system": "System & Security"
+        },
+        "quietHours": {
+          "title": "Quiet Hours",
+          "description": "Pause push and toast notifications during these hours. Email digests will still be sent.",
+          "enabled": "Enable quiet hours",
+          "from": "From",
+          "to": "To",
+          "timezone": "Timezone"
+        },
+        "sound": {
+          "title": "Notification Sound",
+          "description": "Play a sound when a new notification arrives."
+        },
+        "push": {
+          "title": "Push Notifications",
+          "description": "Receive push notifications even when Salesler isn't open.",
+          "enable": "Enable push notifications",
+          "enabled": "Push notifications enabled",
+          "denied": "Push notifications are blocked. Enable them in your browser settings.",
+          "unsupported": "Push notifications are not supported in your browser."
+        },
+        "requiredByPolicy": "Required by policy",
+        "errors": {
+          "generic": "Something went wrong. Please try again."
+        }
       }
     }
   },

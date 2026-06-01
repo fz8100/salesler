@@ -26,6 +26,7 @@ const schema = z.object({
   GOOGLE_OAUTH_CLIENT_ID: z.string().transform((v) => v || undefined).optional(),
   GOOGLE_OAUTH_CLIENT_SECRET: z.string().transform((v) => v || undefined).optional(),
 
+  VAPID_PUBLIC_KEY: z.string().min(1),
   VAPID_PRIVATE_KEY: z.string().min(1),
   VAPID_SUBJECT: z.string().email().or(z.string().url()),
 

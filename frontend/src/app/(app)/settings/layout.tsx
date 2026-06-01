@@ -11,6 +11,8 @@ const NAV_ITEMS = [
   { key: 'brandVoice', href: '/settings/brand-voice' },
   { key: 'team', href: '/settings/team' },
   { key: 'integrations', href: '/settings/integrations' },
+  { key: 'billing', href: '/settings/billing' },
+  { key: 'notifications', href: '/settings/notifications' },
 ] as const;
 
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {

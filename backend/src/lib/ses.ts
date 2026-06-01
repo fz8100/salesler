@@ -99,6 +99,54 @@ export const sesService = {
       `);
     },
 
+    notification({
+      name,
+      title,
+      body,
+      linkUrl,
+    }: {
+      name: string;
+      title: string;
+      body: string;
+      linkUrl?: string;
+    }): string {
+      const ctaBlock = linkUrl
+        ? `<p style="text-align:center;margin:32px 0"><a href="${escapeHtml(linkUrl)}" style="${btnStyle}">View Details</a></p>`
+        : '';
+      return emailWrapper(`
+        <h2>${escapeHtml(title)}</h2>
+        <p>Hi ${escapeHtml(name)},</p>
+        <p>${escapeHtml(body)}</p>
+        ${ctaBlock}
+        <p style="color:#64748b;font-size:14px">You can manage your notification preferences in <a href="${escapeHtml(env.APP_URL)}/settings/notifications">Settings</a>.</p>
+      `);
+    },
+
+    digest({
+      name,
+      items,
+    }: {
+      name: string;
+      items: Array<{ title: string; body: string; linkUrl?: string }>;
+    }): string {
+      const listHtml = items
+        .map(
+          (item) =>
+            `<li style="margin-bottom:12px"><strong>${escapeHtml(item.title)}</strong><br/><span style="color:#64748b">${escapeHtml(item.body)}</span>${item.linkUrl ? ` <a href="${escapeHtml(item.linkUrl)}" style="color:#10b981">View</a>` : ''}</li>`,
+        )
+        .join('');
+      return emailWrapper(`
+        <h2>Your Notification Summary</h2>
+        <p>Hi ${escapeHtml(name)},</p>
+        <p>Here&rsquo;s what happened since your last digest:</p>
+        <ul style="padding-left:20px;list-style:disc">${listHtml}</ul>
+        <p style="text-align:center;margin:32px 0">
+          <a href="${escapeHtml(env.APP_URL)}/notifications" style="${btnStyle}">View All</a>
+        </p>
+        <p style="color:#64748b;font-size:14px">Manage preferences in <a href="${escapeHtml(env.APP_URL)}/settings/notifications">Settings</a>.</p>
+      `);
+    },
+
     onboardingNudge({ name, step }: { name: string; step: number }): string {
       const stepMessages: Record<number, string> = {
         0: 'You haven&rsquo;t started setting up yet. It only takes a minute to get your pipeline auto-built.',

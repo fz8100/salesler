@@ -1,5 +1,7 @@
 # Feature 25: Billing & Payments (Dodo Payments)
 
+# Important - refer dodopayments implmentation in my other saas - C:\Saas\opsler
+
 ## Overview
 
 Subscription billing, payment processing, seat-based add-ons, and lifetime deal (LTD) handling via Dodo Payments. Supports Free, Solo ($49/mo), Pro ($99/mo), Team ($199/mo) tiers with monthly and annual billing cycles. Owner manages billing; members view tier without payment access.
@@ -21,6 +23,7 @@ Subscription billing, payment processing, seat-based add-ons, and lifetime deal 
 ## User Stories
 
 **As an Owner:**
+
 - I want to upgrade from Free to Solo with my credit card in under 60 seconds
 - I want to see exactly what my next charge will be (date, amount, breakdown)
 - I want to switch from monthly to annual and get 20% discount
@@ -30,6 +33,7 @@ Subscription billing, payment processing, seat-based add-ons, and lifetime deal 
 - I want my failed payment to retry automatically before access is cut
 
 **As a Member (non-Owner):**
+
 - I want to see what tier my workspace is on (read-only)
 - I want to be unable to accidentally cancel my Owner's subscription
 
@@ -37,23 +41,25 @@ Subscription billing, payment processing, seat-based add-ons, and lifetime deal 
 
 ### Pricing Plans
 
-| Tier | Monthly | Annual (save 20%) | Seats Included | Extra Seats |
-|------|---------|-------------------|----------------|-------------|
-| Free | $0 | $0 | 1 | N/A |
-| Solo | $49/mo | $470/yr ($39/mo) | 1 | N/A |
-| Pro | $99/mo | $950/yr ($79/mo) | 2 | N/A (must upgrade) |
-| Team | $199/mo | $1,910/yr ($159/mo) | 5 | $39/mo each |
+| Tier | Monthly | Annual (save 20%)   | Seats Included | Extra Seats        |
+| ---- | ------- | ------------------- | -------------- | ------------------ |
+| Free | $0      | $0                  | 1              | N/A                |
+| Solo | $49/mo  | $470/yr ($39/mo)    | 1              | N/A                |
+| Pro  | $99/mo  | $950/yr ($79/mo)    | 2              | N/A (must upgrade) |
+| Team | $199/mo | $1,910/yr ($159/mo) | 5              | $39/mo each        |
 
 ### Upgrade Flow (e.g., Solo → Pro)
 
 **1. Owner clicks "Upgrade" on Settings → Billing or any in-app upgrade prompt**
 
 **2. Plan selector modal:**
+
 - Toggle: Monthly / Annual
 - Compare current vs new tier features
 - "Continue" with selected tier
 
 **3. Dodo Checkout (hosted page or embedded):**
+
 - Card input (Stripe Elements-style)
 - Billing address
 - VAT ID (optional, B2B)
@@ -61,12 +67,14 @@ Subscription billing, payment processing, seat-based add-ons, and lifetime deal 
 - "Subscribe" button
 
 **4. On successful payment:**
+
 - Dodo redirects back to `/settings/billing?success=true`
 - Webhook fires: `subscription.created` or `subscription.updated`
 - Backend updates workspace tier
 - UI refreshes via WebSocket: new features unlocked instantly
 
 **5. Confirmation email from Dodo (their template) + our own:**
+
 - Our email: "Welcome to Pro! Here's what's new..."
 
 ### Downgrade Flow
@@ -74,14 +82,17 @@ Subscription billing, payment processing, seat-based add-ons, and lifetime deal 
 **1. Owner clicks "Downgrade" on Settings → Billing**
 
 **2. Confirmation modal:**
+
 - "Switch to Solo? You'll lose access to: [feature list]. Change takes effect on next billing date (Dec 15)."
 - "Downgrade Now (Lose features immediately)" or "Downgrade at Period End"
 
 **3. Schedule downgrade:**
+
 - Dodo schedules subscription change at period end
 - UI shows banner: "Downgrading to Solo on Dec 15. [Undo]"
 
 **4. At period end:**
+
 - Webhook: `subscription.updated`
 - Tier downgraded
 - Features locked
@@ -92,17 +103,20 @@ Subscription billing, payment processing, seat-based add-ons, and lifetime deal 
 **1. Owner clicks "Cancel Subscription"**
 
 **2. Retention modal (1 attempt):**
+
 - "Before you go: what's the reason?"
 - Options: Too expensive / Missing feature / Switching tools / Not using / Other
 - Optional feedback text
 - "Keep Subscription" or "Cancel Anyway"
 
 **3. On confirm:**
+
 - Subscription scheduled to cancel at period end
 - Banner: "Subscription ends Dec 15. [Reactivate]"
 - Access continues until period end
 
 **4. After period end:**
+
 - Workspace downgrades to Free tier
 - Read-only data access (deals, proposals, contacts visible but no new actions)
 - Reactivate anytime
@@ -118,12 +132,14 @@ Subscription billing, payment processing, seat-based add-ons, and lifetime deal 
 ### Seat Add-On (Team Tier)
 
 **Adding 6th seat to Team:**
+
 - See feature 24 for invite flow
 - On accept: Dodo subscription has new `seat_addon` quantity
 - Webhook updates workspace `seatsUsed`
 - Prorated charge calculated automatically by Dodo
 
 **Removing seat (member removed):**
+
 - Webhook fires: subscription quantity decremented
 - Credit applied to next invoice
 
@@ -132,10 +148,12 @@ Subscription billing, payment processing, seat-based add-ons, and lifetime deal 
 **1. Settings → Billing → "Update Payment Method"**
 
 **2. Redirect to Dodo customer portal (hosted)**
+
 - Update card, address, VAT
 - Saved automatically
 
 **3. Failed payment recovery:**
+
 - Dodo retries: 3 attempts over 7 days (built-in dunning)
 - Each failure: email user + in-app banner
 - After 3 failed attempts: subscription paused
@@ -145,6 +163,7 @@ Subscription billing, payment processing, seat-based add-ons, and lifetime deal 
 ### Invoices
 
 **Settings → Billing → "Invoices" tab:**
+
 - List of all invoices with: date, amount, status (paid/pending/failed), [Download PDF]
 - PDFs hosted by Dodo (compliant invoice with VAT details)
 - Tax breakdown visible (important for international users)
@@ -154,6 +173,7 @@ Subscription billing, payment processing, seat-based add-ons, and lifetime deal 
 **v1.5 feature, not v1.** Designing now to avoid rework.
 
 **LTD product:**
+
 - Dodo one-time product: "Lifetime Pro Plan - $499"
 - Limited inventory (e.g., 100 codes)
 - Code generated on purchase
@@ -161,6 +181,7 @@ Subscription billing, payment processing, seat-based add-ons, and lifetime deal 
 - Includes 1 year of AI credits + 50/mo refill thereafter
 
 **LTD restrictions:**
+
 - Non-transferable
 - One workspace per code
 - Future tier upgrades (e.g., to Team) charged at delta + ongoing
@@ -168,6 +189,7 @@ Subscription billing, payment processing, seat-based add-ons, and lifetime deal 
 ### Billing Email Notifications
 
 All sent via SES, from `billing@product.com`:
+
 - **Welcome:** On subscription start
 - **Receipt:** On successful payment
 - **Failed payment:** On each retry attempt
@@ -180,6 +202,7 @@ All sent via SES, from `billing@product.com`:
 ## Acceptance Criteria
 
 ### Subscription Flows
+
 - [ ] Upgrade Free → Solo: card → payment → tier upgraded within 30 seconds
 - [ ] Upgrade with proration: shows accurate breakdown of charge
 - [ ] Downgrade: scheduled at period end (not immediate by default)
@@ -189,12 +212,14 @@ All sent via SES, from `billing@product.com`:
 - [ ] Switching monthly → annual mid-cycle: prorated correctly
 
 ### Seat Management
+
 - [ ] Adding seat on Team tier: $39/mo prorated charge
 - [ ] Removing seat: prorated credit applied
 - [ ] Seat changes sync with workspace seat count within 30 seconds
 - [ ] Pro tier rejects 3rd seat (forces Team upgrade)
 
 ### Payment Handling
+
 - [ ] Failed payment triggers retry (Dodo's built-in 3x over 7 days)
 - [ ] User notified via email on each retry
 - [ ] After exhausting retries: workspace downgrades to Free
@@ -202,24 +227,28 @@ All sent via SES, from `billing@product.com`:
 - [ ] Payment method update via Dodo portal works
 
 ### Invoices & Tax
+
 - [ ] Each successful charge generates invoice
 - [ ] Invoices downloadable as PDF
 - [ ] Tax/VAT visible on invoice
 - [ ] VAT ID can be added to invoice (B2B)
 
 ### Webhooks
+
 - [ ] All Dodo webhook events processed within 5 seconds
 - [ ] Webhook signature verified (HMAC)
 - [ ] Idempotency: same event_id processed multiple times → single effect
 - [ ] Failed webhook → retry queue + alert engineering
 
 ### Access Control
+
 - [ ] Only Owner can access billing pages
 - [ ] Members see read-only tier badge
 - [ ] After downgrade to Free: features locked but data preserved
 - [ ] Free tier with too many deals: shows soft limit warning (not blocked)
 
 ### Edge Cases
+
 - [ ] Subscription created but webhook lost: reconciliation job catches
 - [ ] User cancels then upgrades during grace period: existing subscription resumes
 - [ ] Multiple workspaces under one user: each billed separately
@@ -228,7 +257,9 @@ All sent via SES, from `billing@product.com`:
 ## API Contracts
 
 ### GET /api/billing/subscription
+
 Current subscription state
+
 ```json
 Response 200:
 {
@@ -258,7 +289,9 @@ Response 200:
 ```
 
 ### POST /api/billing/checkout
+
 Create Dodo Checkout session
+
 ```json
 Request:
 {
@@ -276,7 +309,9 @@ Response 200:
 ```
 
 ### POST /api/billing/portal
+
 Create Dodo customer portal session
+
 ```json
 Response 200:
 {
@@ -285,7 +320,9 @@ Response 200:
 ```
 
 ### POST /api/billing/cancel
+
 Cancel subscription at period end
+
 ```json
 Request:
 {
@@ -301,7 +338,9 @@ Response 200:
 ```
 
 ### POST /api/billing/reactivate
+
 Reactivate canceled subscription
+
 ```json
 Response 200:
 {
@@ -312,7 +351,9 @@ Response 200:
 ```
 
 ### POST /api/billing/change-cycle
+
 Switch monthly ↔ annual
+
 ```json
 Request:
 {
@@ -328,7 +369,9 @@ Response 200:
 ```
 
 ### GET /api/billing/invoices
+
 List invoices
+
 ```json
 Response 200:
 {
@@ -348,7 +391,9 @@ Response 200:
 ```
 
 ### POST /api/webhooks/dodo
+
 Receive Dodo webhook events (server-to-server)
+
 ```json
 Request (Dodo sends):
 {
@@ -368,6 +413,7 @@ Response 400: { "error": "invalid_signature" }
 ## Data Model (DynamoDB Single-Table)
 
 **Subscription:**
+
 - PK: `WS#<workspaceId>`
 - SK: `SUBSCRIPTION`
 - Attributes: `dodoSubscriptionId`, `dodoCustomerId`, `tier`, `status`, `billingCycle`, `currentPeriodStart`, `currentPeriodEnd`, `cancelAtPeriodEnd`, `seatsIncluded`, `seatsAddOn`, `amount`, `currency`, `createdAt`, `updatedAt`
@@ -375,12 +421,14 @@ Response 400: { "error": "invalid_signature" }
 - GSI4: PK `DODO_SUBSCRIPTION#<dodoSubscriptionId>`, SK `WS#<workspaceId>` (for webhook lookup)
 
 **Webhook Event (idempotency):**
+
 - PK: `WEBHOOK_EVENT#<eventId>`
 - SK: `METADATA`
 - Attributes: `eventType`, `processed`, `processedAt`, `payload` (compressed)
 - TTL: 30 days
 
 **Invoice:**
+
 - PK: `WS#<workspaceId>`
 - SK: `INVOICE#<invoiceId>`
 - Attributes: `dodoInvoiceId`, `amount`, `currency`, `status`, `date`, `pdfUrl`, `periodStart`, `periodEnd`
@@ -390,15 +438,15 @@ Response 400: { "error": "invalid_signature" }
 
 ### Event Types to Handle
 
-| Event | Action |
-|-------|--------|
-| `subscription.created` | Set workspace tier, seatsIncluded |
-| `subscription.updated` | Update tier, seats, status |
-| `subscription.deleted` | Downgrade to Free |
-| `invoice.paid` | Save invoice record, send receipt |
-| `invoice.payment_failed` | Email user, notify in-app |
-| `subscription.trial_will_end` | Send trial-ending email |
-| `customer.updated` | Sync payment method info |
+| Event                         | Action                            |
+| ----------------------------- | --------------------------------- |
+| `subscription.created`        | Set workspace tier, seatsIncluded |
+| `subscription.updated`        | Update tier, seats, status        |
+| `subscription.deleted`        | Downgrade to Free                 |
+| `invoice.paid`                | Save invoice record, send receipt |
+| `invoice.payment_failed`      | Email user, notify in-app         |
+| `subscription.trial_will_end` | Send trial-ending email           |
+| `customer.updated`            | Sync payment method info          |
 
 ### Webhook Security
 
@@ -426,41 +474,49 @@ Response 400: { "error": "invalid_signature" }
 ## Edge Cases
 
 **1. Webhook arrives before user redirect:** Common race condition.
+
 - Webhook updates DB → user redirects to /settings/billing?success=true
 - UI fetches fresh state → sees updated tier
 - If user lands before webhook: poll for 10 seconds, show "Activating..."
 
 **2. User has multiple workspaces:** Each workspace has its own subscription.
+
 - Dodo customer can have multiple subscriptions
 - Map customer.id → list of workspace.ids in DynamoDB
 
 **3. Card declined during upgrade:**
+
 - Dodo returns error → user stays on checkout page
 - Tier unchanged
 - User retries with new card
 
 **4. Refund requested (within 30 days):**
+
 - Owner emails support: support@product.com
 - Manual review (v1)
 - v2: self-serve refund via Owner UI
 
 **5. Tax exempt customer (e.g., charity):**
+
 - Add VAT exempt status to Dodo customer
 - Tax not charged
 - Manual via Owner contacting support
 
 **6. Currency mismatch:**
+
 - Dodo charges in USD by default
 - Local currency display only (FX from Dodo)
 - Future v2: native currency billing
 
 **7. Annual renewal failed:**
+
 - User keeps Pro access until grace period ends (7 days)
 - Daily reminder emails
 - After 7 days: downgrade to Free
 - 30-day grace before data deletion
 
 **8. LTD code applied to existing paid subscription:**
+
 - Existing subscription canceled (no refund of remaining time)
 - LTD activated (lifetime Pro)
 - User notified of cancellation + LTD activation
@@ -468,6 +524,7 @@ Response 400: { "error": "invalid_signature" }
 ## Testing Steps
 
 ### Happy Path: Upgrade Free → Solo
+
 1. Sign in to Free workspace
 2. Settings → Billing → "Upgrade to Solo"
 3. Plan selector: Solo Monthly $49 → Continue
@@ -478,6 +535,7 @@ Response 400: { "error": "invalid_signature" }
 8. AI features unlocked instantly
 
 ### Happy Path: Cancel & Reactivate
+
 1. Sign in as Solo user
 2. Settings → Billing → "Cancel Subscription"
 3. Reason: "Too expensive" → "Cancel Anyway"
@@ -486,6 +544,7 @@ Response 400: { "error": "invalid_signature" }
 6. Settings shows active subscription
 
 ### Edge: Failed Payment
+
 1. Set up subscription with card `4000 0000 0000 0341` (Dodo test card: fails on subsequent charges)
 2. Wait for renewal date
 3. ✅ Email arrives: "Payment failed, retrying"
@@ -494,10 +553,12 @@ Response 400: { "error": "invalid_signature" }
 6. ✅ Subscription remains active, recovered
 
 ### Edge: Webhook Idempotency
+
 1. Manually replay same webhook event 3 times (via curl)
 2. ✅ Only 1 DB write, no duplicate side effects
 
 ### Edge: Downgrade with Excess Seats
+
 1. Team tier, 4 active members
 2. Try downgrade to Pro (2-seat limit)
 3. ✅ Error: "Remove 2 members before downgrading"
