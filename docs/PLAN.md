@@ -65,7 +65,7 @@ When working locally, paths in this file are relative to repo root.
 
 Check off as you complete. Update the "Currently on" pointer.
 
-**Currently on:** Sprint 23
+**Currently on:** Sprint 24
 
 - [x] **Sprint 0** — Repo Init & AWS Resources
 - [x] **Sprint 1** — Backend Infrastructure (lib/, Express skeleton, deploy pipeline)
@@ -91,7 +91,7 @@ Check off as you complete. Update the "Currently on" pointer.
 - [x] **Sprint 20** — Billing & Subscriptions (Feature 25) - refer dodopayments implmentation in my other saas - C:\Saas\opsler
 - [x] **Sprint 21** — Search & Filters (Feature 30)
 - [x] **Sprint 22** — Audit Logging (Feature 29)
-- [ ] **Sprint 23** — Dashboard (Screen 08)
+- [x] **Sprint 23** — Dashboard (Screen 08)
 - [ ] **Sprint 24** — Chrome Extension (Feature 12)
 - [ ] **Sprint 25** — PWA & Mobile Polish (Feature 28)
 - [ ] **Sprint 26** — Superadmin Portal (Feature 31)
@@ -2017,9 +2017,9 @@ If a generated screen feels:
 
 **Sprint exit checklist:**
 
-- [ ] Dashboard loads in <1.5s
-- [ ] All sections render
-- [ ] Conventional commit: `feat(dashboard): personalized dashboard`
+- [x] Dashboard loads in <1.5s
+- [x] All sections render
+- [x] Conventional commit: `feat(dashboard): personalized dashboard`
 
 ---
 
