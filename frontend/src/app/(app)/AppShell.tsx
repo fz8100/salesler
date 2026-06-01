@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -7,6 +8,8 @@ import { cn } from '@/lib/cn';
 import Typography from '@/components/Typography';
 import ConnectionStatus from '@/components/ConnectionStatus';
 import NotificationBell from '@/components/NotificationBell';
+import SearchTrigger from '@/components/SearchTrigger';
+import CommandPalette from '@/components/CommandPalette';
 
 interface NavItem {
   href: string;
@@ -80,6 +83,22 @@ interface AppShellProps {
 export default function AppShell({ user, children }: AppShellProps) {
   const pathname = usePathname();
   const t = useTranslations('common.nav');
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  const togglePalette = useCallback(() => setPaletteOpen((prev) => !prev), []);
+  const closePalette = useCallback(() => setPaletteOpen(false), []);
+
+  // Global Cmd+K / Ctrl+K shortcut
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        togglePalette();
+      }
+    };
+    document.addEventListener('keydown', handler);
+    return () => document.removeEventListener('keydown', handler);
+  }, [togglePalette]);
 
   const isActive = (href: string) =>
     href === '/' ? pathname === '/' : pathname.startsWith(href);
@@ -92,7 +111,10 @@ export default function AppShell({ user, children }: AppShellProps) {
           <Link href="/dashboard">
             <Typography variant="h4" className="text-accent-500">Salesler</Typography>
           </Link>
-          <NotificationBell />
+          <div className="flex items-center gap-2">
+            <SearchTrigger onClick={togglePalette} />
+            <NotificationBell />
+          </div>
         </header>
         <div className="flex-1 overflow-y-auto p-2">
           {navItems.map((item) => (
@@ -124,7 +146,10 @@ export default function AppShell({ user, children }: AppShellProps) {
           <Link href="/dashboard">
             <Typography variant="h5" className="text-accent-500">Salesler</Typography>
           </Link>
-          <NotificationBell />
+          <div className="flex items-center gap-2">
+            <SearchTrigger onClick={togglePalette} />
+            <NotificationBell />
+          </div>
         </header>
 
         {/* Main content */}
@@ -155,6 +180,9 @@ export default function AppShell({ user, children }: AppShellProps) {
           </Link>
         ))}
       </nav>
+
+      {/* Command palette (Cmd+K search) */}
+      <CommandPalette open={paletteOpen} onClose={closePalette} />
     </div>
   );
 }

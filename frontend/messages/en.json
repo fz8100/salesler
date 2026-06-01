@@ -1061,6 +1061,28 @@
     "action": "Install",
     "dismiss": "Not now"
   },
+  "search": {
+    "commandPalette": {
+      "placeholder": "Search deals, contacts, emails...",
+      "noResults": "No results found",
+      "triggerLabel": "Search",
+      "shortcutHint": "Cmd+K",
+      "seeAll": "See all",
+      "loading": "Searching...",
+      "groups": {
+        "deal": "Deals",
+        "contact": "Contacts",
+        "email": "Emails",
+        "proposal": "Proposals",
+        "company": "Companies"
+      },
+      "nav": {
+        "navigate": "to navigate",
+        "open": "to open",
+        "close": "to close"
+      }
+    }
+  },
   "common": {
     "actions": {
       "save": "Save",
