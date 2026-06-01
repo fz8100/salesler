@@ -627,6 +627,24 @@
           "generic": "Something went wrong. Please try again."
         },
         "security": "Your credentials are encrypted and never shared with third parties."
+      },
+      "calendar": {
+        "title": "Google Calendar",
+        "description": "Auto-detect sales meetings and link them to deals.",
+        "connectButton": "Connect Google Calendar",
+        "disconnectButton": "Disconnect",
+        "cancel": "Cancel",
+        "confirmDisconnectButton": "Confirm",
+        "confirmDisconnect": "Disconnect Google Calendar? Synced events will be removed.",
+        "connected": "Connected",
+        "statusError": "Connection error",
+        "lastSync": "Last sync: {time}",
+        "disconnecting": "Disconnecting...",
+        "notConfigured": "Google Calendar integration is not configured. Contact your administrator.",
+        "errors": {
+          "generic": "Something went wrong. Please try again."
+        },
+        "security": "We only request read-only access to your calendar. Your data stays private."
       }
     },
     "billing": {
@@ -911,6 +929,21 @@
       "enabled": "Enable daily brief",
       "save": "Save preferences",
       "saved": "Preferences saved"
+    },
+    "schedule": {
+      "title": "Today's Schedule",
+      "empty": "No meetings today",
+      "connectCta": "Connect your calendar to see meetings here",
+      "connectButton": "Connect Calendar",
+      "allDay": "All day",
+      "linkedTo": "Linked to",
+      "linkDeal": "Link to deal",
+      "unlinkDeal": "Unlink",
+      "attendees": "{count} attendees",
+      "searchDeals": "Search deals...",
+      "cancel": "Cancel",
+      "error": "Could not load calendar events",
+      "retry": "Try again"
     }
   }
 }

@@ -167,6 +167,31 @@ export const integrationRepository = {
     return (result.Attributes?.consecutiveFailures as number) ?? 1;
   },
 
+  async markError(
+    workspaceId: string,
+    type: IntegrationType,
+    userId: string,
+    email: string,
+  ): Promise<void> {
+    const now = new Date().toISOString();
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLE,
+        Key: {
+          PK: `WS#${workspaceId}`,
+          SK: buildSK(type, userId, email),
+        },
+        UpdateExpression:
+          'SET #status = :err, updatedAt = :now',
+        ExpressionAttributeNames: { '#status': 'status' },
+        ExpressionAttributeValues: {
+          ':err': 'error',
+          ':now': now,
+        },
+      }),
+    );
+  },
+
   async markDisconnected(
     workspaceId: string,
     type: IntegrationType,

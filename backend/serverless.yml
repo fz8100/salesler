@@ -29,6 +29,8 @@ provider:
     SUPERADMIN_USER_IDS: ${env:SUPERADMIN_USER_IDS}
     APP_URL: ${env:APP_URL}
     API_URL: ${env:API_URL}
+    GOOGLE_OAUTH_CLIENT_ID: ${env:GOOGLE_OAUTH_CLIENT_ID, ''}
+    GOOGLE_OAUTH_CLIENT_SECRET: ${env:GOOGLE_OAUTH_CLIENT_SECRET, ''}
 
   iam:
     role:
@@ -150,6 +152,13 @@ functions:
     events:
       - eventBridge:
           pattern: { source: ['app.realtime_broadcast'] }
+
+  calendarWorker:
+    handler: src/lambdas/calendar-worker/index.handler
+    memorySize: 512
+    timeout: 120
+    events:
+      - schedule: rate(15 minutes)
 
   scheduled:
     handler: src/lambdas/scheduled/index.handler

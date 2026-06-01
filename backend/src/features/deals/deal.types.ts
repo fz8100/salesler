@@ -46,7 +46,8 @@ export interface ActivityRecord {
     | 'proposal_sent'
     | 'proposal_viewed'
     | 'proposal_signed'
-    | 'status_changed';
+    | 'status_changed'
+    | 'meeting_scheduled';
   title: string;
   description?: string;
   metadata?: Record<string, unknown>;

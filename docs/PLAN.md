@@ -65,7 +65,7 @@ When working locally, paths in this file are relative to repo root.
 
 Check off as you complete. Update the "Currently on" pointer.
 
-**Currently on:** Sprint 15
+**Currently on:** Sprint 18
 
 - [x] **Sprint 0** — Repo Init & AWS Resources
 - [x] **Sprint 1** — Backend Infrastructure (lib/, Express skeleton, deploy pipeline)
@@ -83,9 +83,9 @@ Check off as you complete. Update the "Currently on" pointer.
 - [x] **Sprint 12** — AI Proposals (Features 18, 19, 20)
 - [x] **Sprint 13** — AI Follow-up Drafts (Feature 17)
 - [x] **Sprint 14** — Voice Memos (Feature 21)
-- [ ] **Sprint 15** — Daily Brief + Needs-Attention + Smart Reminders (Features 15, 16, 22)
-- [ ] **Sprint 16** — Brand Voice Tuning (Feature 23)
-- [ ] **Sprint 17** — Calendar Integration (Feature 05)
+- [x] **Sprint 15** — Daily Brief + Needs-Attention + Smart Reminders (Features 15, 16, 22)
+- [x] **Sprint 16** — Brand Voice Tuning (Feature 23)
+- [x] **Sprint 17** — Calendar Integration (Feature 05)
 - [ ] **Sprint 18** — Slack Integration (Feature 11)
 - [ ] **Sprint 19** — Notifications (Feature 26)
 - [ ] **Sprint 20** — Billing & Subscriptions (Feature 25)
@@ -1504,10 +1504,10 @@ If a generated screen feels:
 - "Needs attention" panel on pipeline page
 
 **Sprint exit checklist:**
-- [ ] Daily brief emails arrive at 7am local time
-- [ ] "Needs attention" deals surfaced correctly
-- [ ] Smart reminder fires after configured silence
-- [ ] Conventional commit: `feat(ai): daily brief, needs-attention, smart reminders`
+- [x] Daily brief emails arrive at 7am local time
+- [x] "Needs attention" deals surfaced correctly
+- [x] Smart reminder fires after configured silence
+- [x] Conventional commit: `feat(ai): daily brief, needs-attention, smart reminders`
 
 ---
 
@@ -1534,9 +1534,9 @@ If a generated screen feels:
 - Add to Settings → Workspace: brand voice editor with examples
 
 **Sprint exit checklist:**
-- [ ] Brand voice editable
-- [ ] Test: change brand voice from "professional" to "casual" → next generated proposal reflects difference
-- [ ] Conventional commit: `feat(ai): brand voice tuning`
+- [x] Brand voice editable
+- [x] Test: change brand voice from "professional" to "casual" → next generated proposal reflects difference
+- [x] Conventional commit: `feat(ai): brand voice tuning`
 
 ---
 
@@ -1574,10 +1574,10 @@ If a generated screen feels:
 - Deal detail: meetings section
 
 **Sprint exit checklist:**
-- [ ] OAuth flow works
-- [ ] Meeting with deal's contact appears on deal timeline
-- [ ] Disconnect wipes refresh token
-- [ ] Conventional commit: `feat(integrations): google calendar`
+- [x] OAuth flow works
+- [x] Meeting with deal's contact appears on deal timeline
+- [x] Disconnect wipes refresh token
+- [x] Conventional commit: `feat(integrations): google calendar`
 
 ---
 

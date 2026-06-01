@@ -9,6 +9,7 @@ import Typography from '@/components/Typography';
 import DailyBriefCard from './DailyBriefCard';
 import NeedsAttentionList from './NeedsAttentionList';
 import ReminderPanel from './ReminderPanel';
+import TodaySchedule from './TodaySchedule';
 
 interface BriefData {
   narrative: string;
@@ -111,8 +112,9 @@ export default function DashboardClient() {
           <NeedsAttentionList cards={attention} tier={tier} onUpdate={loadData} />
         </div>
 
-        {/* Right column: Reminders */}
-        <div>
+        {/* Right column: Schedule + Reminders */}
+        <div className="space-y-6">
+          <TodaySchedule />
           <ReminderPanel reminders={reminders} tier={tier} onUpdate={loadData} />
         </div>
       </div>
