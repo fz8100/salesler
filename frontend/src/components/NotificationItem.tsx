@@ -52,7 +52,7 @@ export default function NotificationItem({
         <Typography variant="bodyXs" className="mt-0.5 text-slate-500" truncate>
           {notification.body}
         </Typography>
-        <Typography variant="bodyXs" className="mt-1 text-slate-400">
+        <Typography variant="bodyXs" className="mt-1 text-slate-500">
           {formatTime(notification.createdAt)}
         </Typography>
       </div>

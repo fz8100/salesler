@@ -8,29 +8,16 @@ import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
 import InviteModal from './InviteModal';
-
-interface Member {
-  userId: string;
-  email: string;
-  name: string;
-  role: string;
-  joinedAt: string;
-}
+import MemberList from './MemberList';
+import InviteList from './InviteList';
+import type { Member } from './MemberList';
+import type { Invite } from './InviteList';
 
 interface MembersResponse {
   members: Member[];
   totalSeats: number;
   usedSeats: number;
   tier: string;
-}
-
-interface Invite {
-  id: string;
-  email: string;
-  role: string;
-  status: string;
-  createdAt: string;
-  expiresAt: string;
 }
 
 interface InvitesResponse {
@@ -125,7 +112,6 @@ export default function TeamSettingsPage() {
     );
   }
 
-  const pendingInvites = invites.filter((inv) => inv.status === 'pending');
   const seatPct = totalSeats > 0 ? (usedSeats / totalSeats) * 100 : 0;
   const seatColor = seatPct >= 100 ? 'bg-red-500' : seatPct >= 80 ? 'bg-amber-500' : 'bg-accent-500';
 
@@ -167,149 +153,17 @@ export default function TeamSettingsPage() {
       </Card>
 
       {/* Active Members */}
-      <section>
-        <Typography variant="h5" className="mb-3">
-          {t('activeMembers')}
-        </Typography>
-        {members.length <= 1 && !isOwner ? (
-          <Card className="p-6 text-center">
-            <Typography variant="bodySm" className="text-slate-500">
-              {t('emptyTeam')}
-            </Typography>
-          </Card>
-        ) : (
-          <Card className="overflow-hidden">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-100 bg-slate-50">
-                  <th className="px-4 py-3"><Typography variant="label">{t('columns.name')}</Typography></th>
-                  <th className="px-4 py-3"><Typography variant="label">{t('columns.email')}</Typography></th>
-                  <th className="px-4 py-3"><Typography variant="label">{t('columns.role')}</Typography></th>
-                  <th className="px-4 py-3"><Typography variant="label">{t('columns.joined')}</Typography></th>
-                  {isOwner && (
-                    <th className="px-4 py-3"><Typography variant="label">{t('columns.actions')}</Typography></th>
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {members.map((member) => (
-                  <tr key={member.userId} className="border-b border-slate-50">
-                    <td className="px-4 py-3">
-                      <Typography variant="bodySm" className="font-medium">
-                        {member.name || '-'}
-                      </Typography>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Typography variant="bodySm" className="text-slate-600">{member.email}</Typography>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Typography variant="bodyXs" as="span" className="inline-block rounded-full bg-slate-100 px-2 py-0.5 font-medium capitalize">
-                        {member.role === 'owner' ? t('roleOwner') : t('roleMember')}
-                      </Typography>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Typography variant="bodySm" className="text-slate-500">
-                        {new Date(member.joinedAt).toLocaleDateString()}
-                      </Typography>
-                    </td>
-                    {isOwner && (
-                      <td className="px-4 py-3">
-                        {member.userId !== user?.id && (
-                          <div className="flex gap-2">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() =>
-                                handleRoleChange(
-                                  member,
-                                  member.role === 'owner' ? 'member' : 'owner',
-                                )
-                              }
-                            >
-                              {t('actions.changeRole')}
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="text-red-600 hover:text-red-700"
-                              onClick={() => handleRemoveMember(member)}
-                            >
-                              {t('actions.remove')}
-                            </Button>
-                          </div>
-                        )}
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Card>
-        )}
-      </section>
+      <MemberList
+        members={members}
+        isOwner={isOwner}
+        currentUserId={user?.id}
+        onRoleChange={handleRoleChange}
+        onRemove={handleRemoveMember}
+      />
 
       {/* Pending Invites */}
       {isOwner && (
-        <section>
-          <Typography variant="h5" className="mb-3">
-            {t('pendingInvites')}
-          </Typography>
-          {pendingInvites.length === 0 ? (
-            <Card className="p-6 text-center">
-              <Typography variant="bodySm" className="text-slate-500">
-                {t('noPendingInvites')}
-              </Typography>
-            </Card>
-          ) : (
-            <Card className="overflow-hidden">
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b border-slate-100 bg-slate-50">
-                    <th className="px-4 py-3"><Typography variant="label">{t('columns.email')}</Typography></th>
-                    <th className="px-4 py-3"><Typography variant="label">{t('columns.role')}</Typography></th>
-                    <th className="px-4 py-3"><Typography variant="label">{t('columns.sent')}</Typography></th>
-                    <th className="px-4 py-3"><Typography variant="label">{t('columns.expires')}</Typography></th>
-                    <th className="px-4 py-3"><Typography variant="label">{t('columns.actions')}</Typography></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pendingInvites.map((invite) => (
-                    <tr key={invite.id} className="border-b border-slate-50">
-                      <td className="px-4 py-3">
-                        <Typography variant="bodySm" className="font-medium">{invite.email}</Typography>
-                      </td>
-                      <td className="px-4 py-3">
-                        <Typography variant="bodySm" className="capitalize">
-                          {invite.role === 'owner' ? t('roleOwner') : t('roleMember')}
-                        </Typography>
-                      </td>
-                      <td className="px-4 py-3">
-                        <Typography variant="bodySm" className="text-slate-500">
-                          {new Date(invite.createdAt).toLocaleDateString()}
-                        </Typography>
-                      </td>
-                      <td className="px-4 py-3">
-                        <Typography variant="bodySm" className="text-slate-500">
-                          {new Date(invite.expiresAt).toLocaleDateString()}
-                        </Typography>
-                      </td>
-                      <td className="px-4 py-3">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-red-600 hover:text-red-700"
-                          onClick={() => handleCancelInvite(invite.id)}
-                        >
-                          {t('actions.cancelInvite')}
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </Card>
-          )}
-        </section>
+        <InviteList invites={invites} onCancelInvite={handleCancelInvite} />
       )}
 
       {/* Invite Modal */}

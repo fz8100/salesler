@@ -148,7 +148,7 @@ export default function NotificationBell() {
     <div className="relative" ref={panelRef}>
       <button
         onClick={handleOpen}
-        className="relative rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+        className="relative min-h-11 min-w-11 rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-700"
         aria-label={t('title')}
       >
         <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
@@ -209,7 +209,7 @@ export default function NotificationBell() {
                 <Typography variant="bodySm" className="text-slate-500">
                   {t('empty')}
                 </Typography>
-                <Typography variant="bodyXs" className="mt-1 text-slate-400">
+                <Typography variant="bodyXs" className="mt-1 text-slate-500">
                   {t('emptyDescription')}
                 </Typography>
               </div>

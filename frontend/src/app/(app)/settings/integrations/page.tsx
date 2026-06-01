@@ -10,6 +10,7 @@ import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
 import Card from '@/components/Card';
+import ResponsiveDialog from '@/components/ResponsiveDialog';
 import CalendarIntegration from './CalendarIntegration';
 import SlackIntegration from './SlackIntegration';
 
@@ -268,13 +269,13 @@ function GmailConnectModal({
   const isSubmitting = testing || connecting;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-lg rounded-xl bg-white shadow-xl">
+    <ResponsiveDialog open onClose={onClose} ariaLabel="Connect Gmail account" maxWidth="max-w-lg">
         <div className="flex items-center justify-between border-b border-slate-200 p-4">
           <Typography variant="h3">{t('modal.title')}</Typography>
           <button
             onClick={onClose}
-            className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            aria-label="Close"
+            className="min-h-11 min-w-11 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
           >
             <svg
               className="h-5 w-5"
@@ -403,7 +404,6 @@ function GmailConnectModal({
             </div>
           </form>
         </div>
-      </div>
-    </div>
+    </ResponsiveDialog>
   );
 }

@@ -7,6 +7,9 @@ import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/cn';
 import Typography from '@/components/Typography';
 import ConnectionStatus from '@/components/ConnectionStatus';
+import InstallPrompt from '@/components/InstallPrompt';
+import UpdatePrompt from '@/components/UpdatePrompt';
+import PushPermissionPrompt from '@/components/PushPermissionPrompt';
 import NotificationBell from '@/components/NotificationBell';
 import SearchTrigger from '@/components/SearchTrigger';
 import CommandPalette from '@/components/CommandPalette';
@@ -159,6 +162,15 @@ export default function AppShell({ user, children }: AppShellProps) {
       {/* Connection status banner (offline / degraded mode) */}
       <ConnectionStatus />
 
+      {/* PWA install prompt (session-gated) */}
+      <InstallPrompt />
+
+      {/* Service worker update banner */}
+      <UpdatePrompt />
+
+      {/* Contextual push notification prompt */}
+      <PushPermissionPrompt />
+
       {/* Mobile bottom tab bar */}
       <nav
         className="fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-200 bg-white md:hidden"
@@ -169,10 +181,10 @@ export default function AppShell({ user, children }: AppShellProps) {
             key={item.href}
             href={item.href}
             className={cn(
-              'flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-medium transition-colors',
+              'flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors motion-reduce:transition-none',
               isActive(item.href)
                 ? 'text-accent-600'
-                : 'text-slate-400 hover:text-slate-600',
+                : 'text-slate-500 hover:text-slate-700',
             )}
           >
             {item.icon}

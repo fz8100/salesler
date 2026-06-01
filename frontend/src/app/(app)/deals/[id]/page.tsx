@@ -9,6 +9,7 @@ import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
 import Input from '@/components/Input';
+import ResponsiveDialog from '@/components/ResponsiveDialog';
 import DealTimeline from './DealTimeline';
 import VoiceMemoList from './VoiceMemoList';
 import DraftFollowupModal from './DraftFollowupModal';
@@ -535,8 +536,8 @@ export default function DealDetailPage() {
 
       {/* Not a Deal Modal */}
       {showNotDealModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">
+        <ResponsiveDialog open onClose={() => setShowNotDealModal(false)} ariaLabel="Mark as not a deal" maxWidth="max-w-sm">
+          <div className="p-6">
             <Typography variant="h3" className="mb-2">{t('ai.notADealModal.title')}</Typography>
             <Typography variant="bodySm" className="mb-4 text-slate-500">
               {t('ai.notADealModal.description')}
@@ -562,13 +563,13 @@ export default function DealDetailPage() {
               </Button>
             </div>
           </div>
-        </div>
+        </ResponsiveDialog>
       )}
 
       {/* Won/Lost Modal */}
       {showWonLost && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">
+        <ResponsiveDialog open onClose={() => setShowWonLost(null)} ariaLabel="Close deal" maxWidth="max-w-sm">
+          <div className="p-6">
             <Typography variant="h3" className="mb-4">
               {showWonLost === 'won' ? t('wonLostModal.wonTitle') : t('wonLostModal.lostTitle')}
             </Typography>
@@ -595,7 +596,7 @@ export default function DealDetailPage() {
               </Button>
             </div>
           </div>
-        </div>
+        </ResponsiveDialog>
       )}
 
       {/* AI Draft Follow-up Modal */}

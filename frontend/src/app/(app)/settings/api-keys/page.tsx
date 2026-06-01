@@ -192,63 +192,65 @@ export default function ApiKeysPage() {
       {/* Key list */}
       {keys.length > 0 ? (
         <Card className="overflow-hidden">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-slate-100 bg-slate-50">
-                <th className="px-4 py-3">
-                  <Typography variant="label">{t('list.name')}</Typography>
-                </th>
-                <th className="px-4 py-3">
-                  <Typography variant="label">{t('list.key')}</Typography>
-                </th>
-                <th className="px-4 py-3">
-                  <Typography variant="label">{t('list.created')}</Typography>
-                </th>
-                <th className="px-4 py-3">
-                  <Typography variant="label">{t('list.lastUsed')}</Typography>
-                </th>
-                <th className="px-4 py-3">
-                  <Typography variant="label">{t('list.actions')}</Typography>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {keys.map((key) => (
-                <tr key={key.keyId} className="border-b border-slate-50">
-                  <td className="px-4 py-3">
-                    <Typography variant="bodySm" className="font-medium">
-                      {key.name}
-                    </Typography>
-                  </td>
-                  <td className="px-4 py-3">
-                    <Typography variant="code">{key.prefix}...</Typography>
-                  </td>
-                  <td className="px-4 py-3">
-                    <Typography variant="bodySm" className="text-slate-500">
-                      {new Date(key.createdAt).toLocaleDateString()}
-                    </Typography>
-                  </td>
-                  <td className="px-4 py-3">
-                    <Typography variant="bodySm" className="text-slate-500">
-                      {key.lastUsedAt
-                        ? new Date(key.lastUsedAt).toLocaleDateString()
-                        : t('list.never')}
-                    </Typography>
-                  </td>
-                  <td className="px-4 py-3">
-                    <Button
-                      variant="danger"
-                      size="sm"
-                      onClick={() => handleRevoke(key.keyId)}
-                      loading={revoking === key.keyId}
-                    >
-                      {t('list.revoke')}
-                    </Button>
-                  </td>
+          {/* Desktop table */}
+          <div className="hidden overflow-x-auto md:block">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-100 bg-slate-50">
+                  <th className="px-4 py-3"><Typography variant="label">{t('list.name')}</Typography></th>
+                  <th className="px-4 py-3"><Typography variant="label">{t('list.key')}</Typography></th>
+                  <th className="px-4 py-3"><Typography variant="label">{t('list.created')}</Typography></th>
+                  <th className="px-4 py-3"><Typography variant="label">{t('list.lastUsed')}</Typography></th>
+                  <th className="px-4 py-3"><Typography variant="label">{t('list.actions')}</Typography></th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {keys.map((key) => (
+                  <tr key={key.keyId} className="border-b border-slate-50">
+                    <td className="px-4 py-3">
+                      <Typography variant="bodySm" className="font-medium">{key.name}</Typography>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Typography variant="code">{key.prefix}...</Typography>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Typography variant="bodySm" className="text-slate-500">{new Date(key.createdAt).toLocaleDateString()}</Typography>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Typography variant="bodySm" className="text-slate-500">
+                        {key.lastUsedAt ? new Date(key.lastUsedAt).toLocaleDateString() : t('list.never')}
+                      </Typography>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Button variant="danger" size="sm" onClick={() => handleRevoke(key.keyId)} loading={revoking === key.keyId}>
+                        {t('list.revoke')}
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {/* Mobile card list */}
+          <ul className="divide-y divide-slate-100 md:hidden">
+            {keys.map((key) => (
+              <li key={key.keyId} className="px-4 py-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <Typography variant="bodySm" className="font-medium">{key.name}</Typography>
+                    <Typography variant="code" className="mt-0.5 text-xs">{key.prefix}...</Typography>
+                  </div>
+                  <Button variant="danger" size="sm" onClick={() => handleRevoke(key.keyId)} loading={revoking === key.keyId}>
+                    {t('list.revoke')}
+                  </Button>
+                </div>
+                <Typography variant="bodyXs" className="mt-1 text-slate-400">
+                  {new Date(key.createdAt).toLocaleDateString()}
+                  {key.lastUsedAt ? ` · ${new Date(key.lastUsedAt).toLocaleDateString()}` : ''}
+                </Typography>
+              </li>
+            ))}
+          </ul>
         </Card>
       ) : (
         <Card className="p-6">

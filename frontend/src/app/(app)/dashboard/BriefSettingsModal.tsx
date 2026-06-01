@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
 import Typography from '@/components/Typography';
+import ResponsiveDialog from '@/components/ResponsiveDialog';
 import { apiClient } from '@/lib/apiClient';
 
 interface Props {
@@ -43,11 +44,11 @@ export default function BriefSettingsModal({ onClose }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
+    <ResponsiveDialog open onClose={onClose} ariaLabel="Brief settings">
+      <div className="p-6">
         <div className="flex items-center justify-between">
           <Typography variant="h3">{t('title')}</Typography>
-          <button onClick={onClose} className="rounded p-1 text-slate-400 hover:text-slate-600">
+          <button onClick={onClose} aria-label="Close" className="min-h-11 min-w-11 rounded p-1 text-slate-400 hover:text-slate-600">
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -110,6 +111,6 @@ export default function BriefSettingsModal({ onClose }: Props) {
           </div>
         </div>
       </div>
-    </div>
+    </ResponsiveDialog>
   );
 }

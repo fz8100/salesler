@@ -8,6 +8,8 @@ import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
 import Card from '@/components/Card';
+import ContactList from './ContactList';
+import CompanyList from './CompanyList';
 import NewContactModal from './NewContactModal';
 
 interface Contact {
@@ -181,7 +183,7 @@ export default function ContactsPage() {
         </Card>
       )}
 
-      {/* People table */}
+      {/* People view */}
       {!loading && isPeople && contacts.length === 0 && (
         <Card className="p-12 text-center">
           <Typography variant="h3" className="text-slate-400">
@@ -199,80 +201,24 @@ export default function ContactsPage() {
       )}
 
       {!loading && isPeople && contacts.length > 0 && (
-        <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-100 bg-slate-50">
-                  <th className="px-4 py-3"><Typography variant="label">{t('columns.name')}</Typography></th>
-                  <th className="px-4 py-3"><Typography variant="label">{t('columns.email')}</Typography></th>
-                  <th className="hidden px-4 py-3 md:table-cell"><Typography variant="label">{t('columns.company')}</Typography></th>
-                  <th className="hidden px-4 py-3 lg:table-cell"><Typography variant="label">{t('columns.phone')}</Typography></th>
-                  <th className="hidden px-4 py-3 lg:table-cell"><Typography variant="label">{t('columns.tags')}</Typography></th>
-                  <th className="hidden px-4 py-3 xl:table-cell"><Typography variant="label">{t('columns.added')}</Typography></th>
-                </tr>
-              </thead>
-              <tbody>
-                {contacts.map((contact) => (
-                  <tr
-                    key={contact.contactId}
-                    className="cursor-pointer border-b border-slate-50 transition-colors hover:bg-slate-50"
-                    onClick={() => router.push(`/contacts/${contact.contactId}`)}
-                  >
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-100 text-xs font-medium text-accent-700">
-                          {(contact.firstName?.[0] ?? '').toUpperCase()}
-                          {(contact.lastName?.[0] ?? '').toUpperCase()}
-                        </div>
-                        <Typography variant="bodySm" as="span" className="font-medium">{contact.displayName}</Typography>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3"><Typography variant="bodySm" className="text-slate-600">{contact.email}</Typography></td>
-                    <td className="hidden px-4 py-3 md:table-cell">
-                      <Typography variant="bodySm" className="text-slate-600">{contact.companyName || '-'}</Typography>
-                    </td>
-                    <td className="hidden px-4 py-3 lg:table-cell">
-                      <Typography variant="bodySm" className="text-slate-500">{contact.phone || '-'}</Typography>
-                    </td>
-                    <td className="hidden px-4 py-3 lg:table-cell">
-                      <div className="flex flex-wrap gap-1">
-                        {contact.tags.slice(0, 3).map((tag) => (
-                          <Typography
-                            key={tag}
-                            variant="bodyXs"
-                            as="span"
-                            className="inline-block rounded-full bg-slate-100 px-2 py-0.5 text-slate-600"
-                          >
-                            {tag}
-                          </Typography>
-                        ))}
-                        {contact.tags.length > 3 && (
-                          <Typography variant="bodyXs" as="span" className="text-slate-400">
-                            +{contact.tags.length - 3}
-                          </Typography>
-                        )}
-                      </div>
-                    </td>
-                    <td className="hidden px-4 py-3 xl:table-cell">
-                      <Typography variant="bodySm" className="text-slate-500">{new Date(contact.createdAt).toLocaleDateString()}</Typography>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {cursor && (
-            <div className="border-t border-slate-100 p-3 text-center">
-              <Button variant="ghost" size="sm" loading={loadingMore} onClick={handleLoadMore}>
-                {t('loadMore')}
-              </Button>
-            </div>
-          )}
-        </Card>
+        <ContactList
+          contacts={contacts}
+          cursor={cursor}
+          loadingMore={loadingMore}
+          onLoadMore={handleLoadMore}
+          columns={{
+            name: t('columns.name'),
+            email: t('columns.email'),
+            company: t('columns.company'),
+            phone: t('columns.phone'),
+            tags: t('columns.tags'),
+            added: t('columns.added'),
+          }}
+          loadMoreLabel={t('loadMore')}
+        />
       )}
 
-      {/* Companies table */}
+      {/* Companies view */}
       {!loading && !isPeople && companies.length === 0 && (
         <Card className="p-12 text-center">
           <Typography variant="h3" className="text-slate-400">
@@ -290,71 +236,21 @@ export default function ContactsPage() {
       )}
 
       {!loading && !isPeople && companies.length > 0 && (
-        <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-100 bg-slate-50">
-                  <th className="px-4 py-3"><Typography variant="label">{t('columns.name')}</Typography></th>
-                  <th className="px-4 py-3"><Typography variant="label">{t('columns.domain')}</Typography></th>
-                  <th className="hidden px-4 py-3 md:table-cell"><Typography variant="label">{t('columns.industry')}</Typography></th>
-                  <th className="hidden px-4 py-3 lg:table-cell"><Typography variant="label">{t('columns.people')}</Typography></th>
-                  <th className="hidden px-4 py-3 lg:table-cell"><Typography variant="label">{t('columns.tags')}</Typography></th>
-                  <th className="hidden px-4 py-3 xl:table-cell"><Typography variant="label">{t('columns.added')}</Typography></th>
-                </tr>
-              </thead>
-              <tbody>
-                {companies.map((company) => (
-                  <tr
-                    key={company.companyId}
-                    className="cursor-pointer border-b border-slate-50 transition-colors hover:bg-slate-50"
-                    onClick={() => router.push(`/contacts/${company.companyId}`)}
-                  >
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-xs font-medium text-blue-700">
-                          {(company.name[0] ?? '').toUpperCase()}
-                        </div>
-                        <Typography variant="bodySm" as="span" className="font-medium">{company.name}</Typography>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3"><Typography variant="bodySm" className="text-slate-600">{company.domain || '-'}</Typography></td>
-                    <td className="hidden px-4 py-3 md:table-cell">
-                      <Typography variant="bodySm" className="text-slate-600">{company.industry || '-'}</Typography>
-                    </td>
-                    <td className="hidden px-4 py-3 lg:table-cell">
-                      <Typography variant="bodySm" className="text-slate-500">{company.peopleCount}</Typography>
-                    </td>
-                    <td className="hidden px-4 py-3 lg:table-cell">
-                      <div className="flex flex-wrap gap-1">
-                        {company.tags.slice(0, 3).map((tag) => (
-                          <Typography
-                            key={tag}
-                            variant="bodyXs"
-                            as="span"
-                            className="inline-block rounded-full bg-slate-100 px-2 py-0.5 text-slate-600"
-                          >
-                            {tag}
-                          </Typography>
-                        ))}
-                      </div>
-                    </td>
-                    <td className="hidden px-4 py-3 xl:table-cell">
-                      <Typography variant="bodySm" className="text-slate-500">{new Date(company.createdAt).toLocaleDateString()}</Typography>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {cursor && (
-            <div className="border-t border-slate-100 p-3 text-center">
-              <Button variant="ghost" size="sm" loading={loadingMore} onClick={handleLoadMore}>
-                {t('loadMore')}
-              </Button>
-            </div>
-          )}
-        </Card>
+        <CompanyList
+          companies={companies}
+          cursor={cursor}
+          loadingMore={loadingMore}
+          onLoadMore={handleLoadMore}
+          columns={{
+            name: t('columns.name'),
+            domain: t('columns.domain'),
+            industry: t('columns.industry'),
+            people: t('columns.people'),
+            tags: t('columns.tags'),
+            added: t('columns.added'),
+          }}
+          loadMoreLabel={t('loadMore')}
+        />
       )}
 
       {/* New Contact / Company Modal */}

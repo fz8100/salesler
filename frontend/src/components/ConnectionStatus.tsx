@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import Typography from '@/components/Typography';
 import { addRealtimeStatusListener, type RealtimeStatus } from '@/hooks/useRealtime';
 
@@ -9,6 +10,7 @@ import { addRealtimeStatusListener, type RealtimeStatus } from '@/hooks/useRealt
  * Renders nothing when fully connected and online.
  */
 export default function ConnectionStatus() {
+  const t = useTranslations('realtime');
   const [browserOnline, setBrowserOnline] = useState(true);
   const [wsStatus, setWsStatus] = useState<RealtimeStatus>('connected');
 
@@ -34,15 +36,15 @@ export default function ConnectionStatus() {
 
   if (!isOffline && !isDegraded && !isReconnecting) return null;
 
-  let message = 'Reconnecting…';
-  if (isOffline) message = 'You\'re offline';
-  if (isDegraded) message = 'Connection lost. Reload to reconnect.';
+  let message = t('reconnecting');
+  if (isOffline) message = t('offline');
+  if (isDegraded) message = t('degraded');
 
   return (
     <aside
       role="status"
       aria-live="polite"
-      className="fixed bottom-4 right-4 z-50 rounded border border-amber-300 bg-amber-100 px-3 py-2 shadow-md"
+      className="fixed bottom-20 right-4 z-50 rounded border border-amber-300 bg-amber-100 px-3 py-2 shadow-md md:bottom-4"
     >
       <Typography variant="caption" className="text-amber-800">
         {message}

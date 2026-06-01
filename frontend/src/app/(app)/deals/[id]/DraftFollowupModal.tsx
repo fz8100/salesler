@@ -8,6 +8,7 @@ import { useRealtime, type RealtimeMessage } from '@/hooks/useRealtime';
 import { cn } from '@/lib/cn';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
+import ResponsiveDialog from '@/components/ResponsiveDialog';
 
 interface DraftFollowupModalProps {
   dealId?: string;
@@ -214,14 +215,15 @@ export default function DraftFollowupModal({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="flex w-full max-w-2xl flex-col rounded-xl bg-white shadow-xl">
+    <ResponsiveDialog open onClose={handleClose} ariaLabel="Draft follow-up email" maxWidth="max-w-2xl">
+      <div className="flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
           <Typography variant="h3">{t('modal.title')}</Typography>
           <button
             onClick={handleClose}
-            className="rounded p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+            aria-label="Close"
+            className="min-h-11 min-w-11 rounded p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
           >
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
@@ -419,6 +421,6 @@ export default function DraftFollowupModal({
           )}
         </div>
       </div>
-    </div>
+    </ResponsiveDialog>
   );
 }

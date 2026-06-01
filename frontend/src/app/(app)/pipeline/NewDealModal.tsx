@@ -9,6 +9,7 @@ import { apiClient } from '@/lib/apiClient';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
+import ResponsiveDialog from '@/components/ResponsiveDialog';
 import type { PipelineStage } from './page';
 
 const schema = z.object({
@@ -31,6 +32,7 @@ interface NewDealModalProps {
 
 export default function NewDealModal({ stages, onClose, onSuccess }: NewDealModalProps) {
   const t = useTranslations('pipeline.newModal');
+  const tc = useTranslations('common.actions');
   const [error, setError] = useState('');
 
   const nonTerminalStages = stages.filter((s) => !s.isTerminal);
@@ -49,6 +51,8 @@ export default function NewDealModal({ stages, onClose, onSuccess }: NewDealModa
     setError('');
     try {
       await apiClient.post('/deals', data);
+      // Trigger contextual push notification prompt after first deal creation
+      window.dispatchEvent(new Event('salesler:push-prompt'));
       onSuccess();
     } catch {
       setError(t('errors.generic'));
@@ -56,13 +60,13 @@ export default function NewDealModal({ stages, onClose, onSuccess }: NewDealModa
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-md rounded-xl bg-white shadow-xl">
+    <ResponsiveDialog open onClose={onClose} ariaLabel={t('title')}>
         <div className="flex items-center justify-between border-b border-slate-200 p-4">
           <Typography variant="h3">{t('title')}</Typography>
           <button
             onClick={onClose}
-            className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            aria-label={tc('close')}
+            className="min-h-11 min-w-11 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
           >
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
@@ -150,14 +154,13 @@ export default function NewDealModal({ stages, onClose, onSuccess }: NewDealModa
 
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="secondary" type="button" onClick={onClose}>
-              Cancel
+              {tc('cancel')}
             </Button>
             <Button type="submit" loading={isSubmitting}>
               {isSubmitting ? t('submitting') : t('submit')}
             </Button>
           </div>
         </form>
-      </div>
-    </div>
+    </ResponsiveDialog>
   );
 }
