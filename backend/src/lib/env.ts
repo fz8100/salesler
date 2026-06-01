@@ -21,6 +21,8 @@ const schema = z.object({
   DODO_WEBHOOK_SECRET: z.string().min(1),
   DEEPGRAM_API_KEY: z.string().min(1),
   SLACK_SIGNING_SECRET: z.string().min(1).optional(),
+  SLACK_CLIENT_ID: z.string().transform((v) => v || undefined).optional(),
+  SLACK_CLIENT_SECRET: z.string().transform((v) => v || undefined).optional(),
   GOOGLE_OAUTH_CLIENT_ID: z.string().transform((v) => v || undefined).optional(),
   GOOGLE_OAUTH_CLIENT_SECRET: z.string().transform((v) => v || undefined).optional(),
 

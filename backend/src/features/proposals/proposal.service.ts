@@ -4,6 +4,7 @@ import { logger } from '@/lib/logger';
 import { NotFoundError, ValidationError, ConflictError } from '@/lib/errors';
 import { publishEvent, publishRealtimeEvent } from '@/lib/eventbridge';
 import { REALTIME_EVENTS } from '@/constants/realtimeEvents';
+import { notifySlack } from '@/features/slack/slack.notify';
 import { env } from '@/lib/env';
 import { sesService } from '@/lib/ses';
 import { proposalRepository } from './proposal.repository';
@@ -520,6 +521,18 @@ export const proposalService = {
       logger.warn('Failed to broadcast proposal viewed event', { err, proposalId: share.proposalId }),
     );
 
+    // Notify Slack on first view (status transition to 'viewed')
+    if (newStatus !== proposal.status) {
+      notifySlack({
+        workspaceId: share.workspaceId,
+        event: 'proposal_viewed',
+        dealName: proposal.dealName ?? proposal.title,
+        contactName: proposal.contactName,
+      }).catch((err) =>
+        logger.warn('Failed to send Slack proposal viewed notification', { err, proposalId: share.proposalId }),
+      );
+    }
+
     logger.info('Proposal view event recorded', {
       proposalId: share.proposalId,
       workspaceId: share.workspaceId,
@@ -598,6 +611,16 @@ export const proposalService = {
         err,
         proposalId: share.proposalId,
       }),
+    );
+
+    notifySlack({
+      workspaceId: share.workspaceId,
+      event: 'proposal_signed',
+      dealName: proposal.dealName ?? proposal.title,
+      contactName: proposal.contactName,
+      extra: { 'Signed by': `${input.name} (${input.email})` },
+    }).catch((err) =>
+      logger.warn('Failed to send Slack proposal signed notification', { err, proposalId: share.proposalId }),
     );
 
     logger.info('Proposal accepted', {

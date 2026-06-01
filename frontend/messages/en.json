@@ -624,9 +624,44 @@
         "errors": {
           "connectionFailed": "Could not connect to Gmail. Check your email and app password.",
           "alreadyConnected": "This Gmail account is already connected.",
+          "accountLimit": "Account limit reached. Upgrade your plan to connect more Gmail accounts.",
           "generic": "Something went wrong. Please try again."
         },
+        "testSuccess": "Connected — found {count} messages in your inbox",
+        "testButton": "Test Connection",
+        "cancelButton": "Cancel",
         "security": "Your credentials are encrypted and never shared with third parties."
+      },
+      "slack": {
+        "title": "Slack",
+        "description": "Capture DMs and channel messages as sales activity. Post deal notifications.",
+        "connectButton": "Connect Slack",
+        "disconnectButton": "Disconnect",
+        "cancel": "Cancel",
+        "confirmDisconnectButton": "Confirm Disconnect",
+        "confirmDisconnect": "Disconnect Slack? Channel monitoring will stop and credentials will be removed.",
+        "connected": "Connected",
+        "statusError": "Connection error",
+        "lastSync": "Last sync: {time}",
+        "teamName": "Workspace: {name}",
+        "channelsMonitored": "{count} channels monitored",
+        "channelsTitle": "Channels",
+        "channelsDescription": "Toggle monitoring for each channel. Slack Connect channels are auto-monitored.",
+        "notificationChannel": "Notification channel",
+        "notificationChannelDescription": "Select a channel to receive deal notifications.",
+        "notificationChannelNone": "None",
+        "noChannels": "No channels found",
+        "monitoring": "Monitoring",
+        "slackConnect": "Slack Connect",
+        "upgradeTitle": "Slack Integration",
+        "upgradeDescription": "Capture Slack messages as sales activity. Upgrade to Solo or higher to connect.",
+        "upgradeCta": "Upgrade plan",
+        "notConfigured": "Slack integration is not configured. Contact your administrator.",
+        "ownerOnly": "Only workspace owners can manage the Slack integration.",
+        "errors": {
+          "generic": "Something went wrong. Please try again."
+        },
+        "security": "Bot and user tokens are encrypted and never shared with third parties."
       },
       "calendar": {
         "title": "Google Calendar",

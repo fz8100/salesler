@@ -47,7 +47,9 @@ export interface ActivityRecord {
     | 'proposal_viewed'
     | 'proposal_signed'
     | 'status_changed'
-    | 'meeting_scheduled';
+    | 'meeting_scheduled'
+    | 'slack_received'
+    | 'slack_sent';
   title: string;
   description?: string;
   metadata?: Record<string, unknown>;

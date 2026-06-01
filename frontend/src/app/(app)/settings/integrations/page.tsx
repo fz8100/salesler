@@ -11,6 +11,7 @@ import Button from '@/components/Button';
 import Input from '@/components/Input';
 import Card from '@/components/Card';
 import CalendarIntegration from './CalendarIntegration';
+import SlackIntegration from './SlackIntegration';
 
 interface GmailIntegration {
   workspaceId: string;
@@ -174,17 +175,9 @@ export default function IntegrationsPage() {
         <CalendarIntegration />
       </div>
 
-      {/* Placeholder cards for future integrations */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <IntegrationPlaceholder
-          name="Slack"
-          description="Capture DMs and channel mentions as sales activity."
-          icon={
-            <svg className="h-6 w-6 text-purple-500" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M6 15a2 2 0 01-2 2 2 2 0 01-2-2 2 2 0 012-2h2v2zm1 0a2 2 0 012-2 2 2 0 012 2v5a2 2 0 01-2 2 2 2 0 01-2-2v-5zm2-8a2 2 0 01-2-2 2 2 0 012-2 2 2 0 012 2v2H9zm0 1a2 2 0 012 2 2 2 0 01-2 2H4a2 2 0 01-2-2 2 2 0 012-2h5zm8 2a2 2 0 012-2 2 2 0 012 2 2 2 0 01-2 2h-2v-2zm-1 0a2 2 0 01-2 2 2 2 0 01-2-2V5a2 2 0 012-2 2 2 0 012 2v5zm-2 8a2 2 0 012 2 2 2 0 01-2 2 2 2 0 01-2-2v-2h2zm0-1a2 2 0 01-2-2 2 2 0 012-2h5a2 2 0 012 2 2 2 0 01-2 2h-5z" />
-            </svg>
-          }
-        />
+      {/* Slack */}
+      <div className="mb-6">
+        <SlackIntegration />
       </div>
 
       {/* Connect Modal */}
@@ -198,37 +191,6 @@ export default function IntegrationsPage() {
         />
       )}
     </section>
-  );
-}
-
-function IntegrationPlaceholder({
-  name,
-  description,
-  icon,
-}: {
-  name: string;
-  description: string;
-  icon: React.ReactNode;
-}) {
-  return (
-    <Card className="p-4 opacity-60">
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-50">
-          {icon}
-        </div>
-        <div>
-          <Typography variant="bodyMd" className="font-medium">
-            {name}
-          </Typography>
-          <Typography variant="bodySm" className="text-slate-500">
-            {description}
-          </Typography>
-        </div>
-      </div>
-      <Typography variant="bodySm" className="mt-3 italic text-slate-400">
-        Coming soon
-      </Typography>
-    </Card>
   );
 }
 
@@ -292,7 +254,7 @@ function GmailConnectModal({
       if (status === 409) {
         setError(t('errors.alreadyConnected'));
       } else if (status === 402) {
-        setError('Account limit reached. Upgrade your plan to connect more Gmail accounts.');
+        setError(t('errors.accountLimit'));
       } else if (status === 502) {
         setError(t('errors.connectionFailed'));
       } else {
@@ -380,8 +342,7 @@ function GmailConnectModal({
               {testResult?.success && (
                 <div className="mb-3 rounded border border-emerald-200 bg-emerald-50 p-3">
                   <Typography variant="bodySm" className="text-emerald-700">
-                    Connected — found {testResult.messagesFound?.toLocaleString() ?? 0} messages in
-                    your inbox
+                    {t('testSuccess', { count: testResult.messagesFound?.toLocaleString() ?? '0' })}
                   </Typography>
                 </div>
               )}
@@ -428,7 +389,7 @@ function GmailConnectModal({
 
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="secondary" type="button" onClick={onClose} disabled={isSubmitting}>
-                Cancel
+                {t('cancelButton')}
               </Button>
               {testResult?.success ? (
                 <Button type="button" onClick={handleConnect} loading={connecting}>
@@ -436,7 +397,7 @@ function GmailConnectModal({
                 </Button>
               ) : (
                 <Button type="submit" loading={testing}>
-                  {testing ? t('modal.testingConnection') : 'Test Connection'}
+                  {testing ? t('modal.testingConnection') : t('testButton')}
                 </Button>
               )}
             </div>

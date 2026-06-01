@@ -34,6 +34,9 @@ export const REALTIME_EVENTS = {
 
   BRIEF_READY: 'brief.ready',
   REMINDER_CREATED: 'reminder.created',
+
+  SLACK_MESSAGE_RECEIVED: 'slack.message_received',
+  SLACK_CONNECTED: 'slack.connected',
 } as const;
 
 export type RealtimeEventType = (typeof REALTIME_EVENTS)[keyof typeof REALTIME_EVENTS];

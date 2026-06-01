@@ -3,6 +3,7 @@ import { logger } from '@/lib/logger';
 import { NotFoundError, AuthorizationError, ConflictError } from '@/lib/errors';
 import { publishRealtimeEvent } from '@/lib/eventbridge';
 import { REALTIME_EVENTS } from '@/constants/realtimeEvents';
+import { notifySlack } from '@/features/slack/slack.notify';
 import { dealRepository } from './deal.repository';
 import { activityRepository } from './activity.repository';
 import { stagesRepository } from './stages.repository';
@@ -255,6 +256,15 @@ export const dealService = {
         stageName: terminalStage.name,
       },
     }).catch((err) => logger.warn('Failed to publish deal close realtime event', { err, dealId }));
+
+    notifySlack({
+      workspaceId: ctx.workspaceId,
+      event: input.result === 'won' ? 'deal_won' : 'deal_lost',
+      dealName: existing.name,
+      contactName: existing.contactName,
+      value: existing.value,
+      extra: input.reason ? { Reason: input.reason } : undefined,
+    }).catch((err) => logger.warn('Failed to send Slack deal close notification', { err, dealId }));
 
     logger.info('Deal closed', { dealId, result: input.result, workspaceId: ctx.workspaceId });
   },
