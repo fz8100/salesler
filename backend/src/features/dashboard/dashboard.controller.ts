@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import { ok } from '@/lib/response';
 import { dashboardService } from './dashboard.service';
-import { snoozeSchema, preferencesUpdateSchema, attentionQuerySchema } from './dashboard.schemas';
+import { snoozeSchema, preferencesUpdateSchema, attentionQuerySchema, activityQuerySchema } from './dashboard.schemas';
 
 export const dashboardController = {
   // ─── Brief ───
@@ -101,6 +101,29 @@ export const dashboardController = {
       const input = preferencesUpdateSchema.parse(req.body);
       const prefs = await dashboardService.updatePreferences(req.auth, input);
       ok(res, prefs);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  // ─── Stats ───
+
+  async getStats(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const stats = await dashboardService.getStats(req.auth);
+      ok(res, stats);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  // ─── Activity ───
+
+  async getActivity(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const query = activityQuerySchema.parse(req.query);
+      const activity = await dashboardService.getActivity(req.auth, query.limit);
+      ok(res, activity);
     } catch (err) {
       next(err);
     }

@@ -9,10 +9,14 @@ import { dashboardRepository } from './dashboard.repository';
 import { scoreDeals } from './attention.scorer';
 import { getAiReasons } from './attention.reasons';
 import { generateBriefForUser } from './brief.generator';
+import { computeStats, fetchActivity } from './dashboard.stats';
 import type { AuthContext } from '@/features/auth/auth.types';
 import type { AttentionCard, BriefRecord, ReminderRecord, BriefPreferences } from './dashboard.types';
 import type { SnoozeInput, PreferencesUpdateInput } from './dashboard.schemas';
 import type { ActivityRecord } from '@/features/deals/deal.types';
+import type { DashboardStats, ActivityItem } from './dashboard.stats';
+
+export type { DashboardStats, ActivityItem };
 
 export const dashboardService = {
   // ─── Brief ───
@@ -251,5 +255,17 @@ export const dashboardService = {
       briefEnabled: user?.briefEnabled ?? input.briefEnabled ?? true,
       briefHour: user?.briefHour ?? input.briefHour ?? 6,
     };
+  },
+
+  // ─── Stats ───
+
+  async getStats(ctx: AuthContext): Promise<DashboardStats> {
+    return computeStats(ctx);
+  },
+
+  // ─── Activity ───
+
+  async getActivity(ctx: AuthContext, limit: number): Promise<ActivityItem[]> {
+    return fetchActivity(ctx, limit);
   },
 };

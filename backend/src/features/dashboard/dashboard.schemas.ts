@@ -14,6 +14,11 @@ export const attentionQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(10).default(5),
 });
 
+export const activityQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(50).default(15),
+});
+
 export type SnoozeInput = z.infer<typeof snoozeSchema>;
 export type PreferencesUpdateInput = z.infer<typeof preferencesUpdateSchema>;
 export type AttentionQueryInput = z.infer<typeof attentionQuerySchema>;
+export type ActivityQueryInput = z.infer<typeof activityQuerySchema>;

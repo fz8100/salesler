@@ -1260,6 +1260,36 @@
       "cancel": "Cancel",
       "error": "Could not load calendar events",
       "retry": "Try again"
+    },
+    "greeting": {
+      "morning": "Good morning, {name}",
+      "afternoon": "Good afternoon, {name}",
+      "evening": "Good evening, {name}",
+      "date": "{date}"
+    },
+    "stats": {
+      "title": "Pipeline Snapshot",
+      "totalValue": "Total Pipeline",
+      "totalValueChange": "{change}% vs last week",
+      "dealsThisWeek": "New Deals",
+      "dealsThisWeekSub": "this week",
+      "proposalsSent": "Proposals Sent",
+      "proposalsSentSub": "last 7 days",
+      "winRate": "Win Rate",
+      "winRateSub": "{count} deals in 30d",
+      "error": "Could not load stats",
+      "retry": "Try again"
+    },
+    "activity": {
+      "title": "Recent Activity",
+      "empty": "No recent activity",
+      "error": "Could not load activity",
+      "retry": "Try again",
+      "viewAll": "View all"
+    },
+    "quickActions": {
+      "voiceMemo": "Voice memo",
+      "newDeal": "New deal"
     }
   }
 }

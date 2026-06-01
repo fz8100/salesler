@@ -22,3 +22,9 @@ dashboardRouter.post('/reminders/:id/dismiss', dashboardController.dismissRemind
 // Preferences
 dashboardRouter.get('/preferences', dashboardController.getPreferences);
 dashboardRouter.patch('/preferences', dashboardController.updatePreferences);
+
+// Stats
+dashboardRouter.get('/stats', dashboardController.getStats);
+
+// Activity
+dashboardRouter.get('/activity', dashboardController.getActivity);
