@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { key: 'brandVoice', href: '/settings/brand-voice' },
   { key: 'team', href: '/settings/team' },
   { key: 'integrations', href: '/settings/integrations' },
+  { key: 'apiKeys', href: '/settings/api-keys' },
   { key: 'billing', href: '/settings/billing' },
   { key: 'notifications', href: '/settings/notifications' },
   { key: 'auditLog', href: '/settings/audit-log' },

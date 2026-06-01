@@ -1,12 +1,20 @@
+import { createHash } from 'node:crypto';
 import type { Request, Response, NextFunction } from 'express';
 import { verifyJwt } from '@/lib/jwt';
 import { AuthenticationError } from '@/lib/errors';
+import { apiKeyService } from '@/features/apiKeys/apiKey.service';
+import { apiKeyRepository } from '@/features/apiKeys/apiKey.repository';
 import type { AuthContext } from '@/features/auth/auth.types';
+import type { Tier } from '@/constants';
 
 declare module 'express-serve-static-core' {
   interface Request {
     auth: AuthContext;
   }
+}
+
+function hashToken(raw: string): string {
+  return createHash('sha256').update(raw).digest('hex');
 }
 
 export async function authenticate(req: Request, _res: Response, next: NextFunction) {
@@ -15,16 +23,39 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
     if (!header?.startsWith('Bearer ')) throw new AuthenticationError();
 
     const token = header.slice(7);
-    const claims = verifyJwt(token);
 
-    req.auth = {
-      userId: claims.sub,
-      workspaceId: claims.ws,
-      role: claims.role,
-      tier: claims.tier,
-      sessionId: claims.sid,
-      isSuperAdmin: claims.sa === true,
-    };
+    if (token.startsWith('apikey_')) {
+      // API key auth path — resolve via service layer
+      const hash = hashToken(token);
+      const apiKey = await apiKeyService.resolveFromHash(hash);
+
+      req.auth = {
+        userId: apiKey.createdBy,
+        workspaceId: apiKey.workspaceId,
+        role: 'member',
+        tier: apiKey.tier as Tier,
+        sessionId: `apikey_${apiKey.keyId}`,
+        isSuperAdmin: false,
+        scopes: apiKey.scopes,
+      };
+
+      // Fire-and-forget lastUsedAt update
+      apiKeyRepository
+        .updateLastUsed(apiKey.workspaceId, apiKey.keyId, new Date().toISOString())
+        .catch(() => {});
+    } else {
+      // JWT auth path (existing)
+      const claims = verifyJwt(token);
+
+      req.auth = {
+        userId: claims.sub,
+        workspaceId: claims.ws,
+        role: claims.role,
+        tier: claims.tier,
+        sessionId: claims.sid,
+        isSuperAdmin: claims.sa === true,
+      };
+    }
     next();
   } catch (err) {
     next(err);

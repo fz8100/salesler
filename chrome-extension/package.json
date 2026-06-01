@@ -1,0 +1,14 @@
+{
+  "name": "salesler-extension",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --watch",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "esbuild": "^0.21.0",
+    "typescript": "^5.4.0",
+    "@types/chrome": "^0.0.268"
+  }
+}

@@ -682,6 +682,49 @@
         "security": "We only request read-only access to your calendar. Your data stays private."
       }
     },
+    "apiKeys": {
+      "title": "API Keys",
+      "description": "Create API keys for the Chrome extension and third-party integrations.",
+      "createButton": "Create API key",
+      "createModal": {
+        "title": "Create API Key",
+        "nameLabel": "Key name",
+        "namePlaceholder": "e.g. Chrome Extension",
+        "submit": "Create",
+        "submitting": "Creating...",
+        "cancel": "Cancel"
+      },
+      "created": {
+        "title": "API key created",
+        "warning": "Copy this key now. It won't be shown again.",
+        "copy": "Copy",
+        "copied": "Copied!",
+        "done": "Done"
+      },
+      "list": {
+        "name": "Name",
+        "key": "Key",
+        "created": "Created",
+        "lastUsed": "Last used",
+        "never": "Never",
+        "actions": "Actions",
+        "revoke": "Revoke",
+        "confirmRevoke": "Revoke this API key? Any integrations using it will stop working.",
+        "empty": "No API keys yet. Create one to connect the Chrome extension."
+      },
+      "extension": {
+        "title": "Chrome Extension",
+        "description": "Save contacts and deals from LinkedIn and Gmail with one click.",
+        "step1": "Install the Chrome extension",
+        "step2": "Create an API key above",
+        "step3": "Paste the key in the extension popup"
+      },
+      "errors": {
+        "generic": "Something went wrong. Please try again.",
+        "loadFailed": "Could not load API keys",
+        "retry": "Try again"
+      }
+    },
     "billing": {
       "title": "Billing",
       "currentPlan": {

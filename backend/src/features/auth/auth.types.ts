@@ -7,6 +7,7 @@ export interface AuthContext {
   tier: Tier;
   sessionId: string;
   isSuperAdmin: boolean;
+  scopes?: string[]; // present only for API key auth
 }
 
 export interface UserRecord {

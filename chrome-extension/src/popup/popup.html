@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=360" />
+  <title>Salesler</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Login Section -->
+    <section id="login-section">
+      <div class="header">
+        <h1>Salesler</h1>
+        <p class="subtitle">Connect your account to get started</p>
+      </div>
+      <div class="form-group">
+        <label for="api-url">API URL</label>
+        <input id="api-url" type="url" placeholder="https://api.salesler.io" />
+      </div>
+      <div class="form-group">
+        <label for="api-key">API Key</label>
+        <input id="api-key" type="password" placeholder="apikey_..." />
+      </div>
+      <div id="login-error" class="error" hidden></div>
+      <button id="login-btn" class="btn btn-primary">Connect</button>
+    </section>
+
+    <!-- Main Section -->
+    <section id="main-section" hidden>
+      <div class="header">
+        <div class="header-row">
+          <h1>Salesler</h1>
+          <button id="logout-btn" class="btn btn-ghost btn-sm">Logout</button>
+        </div>
+      </div>
+
+      <!-- Page context -->
+      <div id="page-context" class="context-card" hidden>
+        <div id="context-icon" class="context-icon"></div>
+        <div>
+          <div id="context-label" class="context-label"></div>
+          <div id="context-detail" class="context-detail"></div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div id="actions" class="actions" hidden>
+        <button id="save-contact-btn" class="btn btn-primary" hidden>
+          Save as Contact
+        </button>
+        <button id="save-deal-btn" class="btn btn-primary" hidden>
+          Save as Deal
+        </button>
+      </div>
+
+      <!-- Manual entry fallback -->
+      <div id="manual-section" class="manual-section">
+        <p class="section-label">Manual Entry</p>
+        <div class="form-group">
+          <label for="manual-name">Name</label>
+          <input id="manual-name" type="text" placeholder="John Doe" />
+        </div>
+        <div class="form-group">
+          <label for="manual-email">Email</label>
+          <input id="manual-email" type="email" placeholder="john@example.com" />
+        </div>
+        <button id="manual-save-btn" class="btn btn-secondary btn-sm">
+          Save Contact
+        </button>
+      </div>
+
+      <!-- Status -->
+      <div id="status" class="status" hidden></div>
+    </section>
+  </div>
+  <script src="popup.js" type="module"></script>
+</body>
+</html>
