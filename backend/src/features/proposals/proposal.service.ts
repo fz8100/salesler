@@ -9,6 +9,8 @@ import { dispatchNotification } from '@/features/notifications/notification.disp
 import { membershipRepository } from '@/features/workspaces/membership.repository';
 import { env } from '@/lib/env';
 import { sesService } from '@/lib/ses';
+import { auditLog } from '@/features/audit/audit.service';
+import type { AuthContext } from '@/features/auth/auth.types';
 import { proposalRepository } from './proposal.repository';
 import { proposalGenerationService } from '@/features/ai/proposalGeneration.service';
 import { quotaService } from '@/features/ai/quota.service';
@@ -90,6 +92,13 @@ export const proposalService = {
       workspaceId,
       proposalId,
     });
+
+    auditLog(ctx as unknown as AuthContext, {
+      eventType: 'proposal.created',
+      entityType: 'proposal',
+      entityId: proposalId,
+      metadata: { proposalTitle: input.title, source: 'ai' },
+    }).catch((err) => logger.warn('Failed to write audit log', { err }));
 
     logger.info('Proposal created, generation queued', { proposalId, workspaceId });
     return proposal;
@@ -298,6 +307,13 @@ export const proposalService = {
         }),
       );
 
+    auditLog(ctx as unknown as AuthContext, {
+      eventType: 'proposal.sent',
+      entityType: 'proposal',
+      entityId: proposalId,
+      metadata: { proposalTitle: proposal.title, recipientEmail: input.recipientEmail },
+    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+
     logger.info('Proposal sent', {
       proposalId,
       workspaceId: ctx.workspaceId,
@@ -407,6 +423,13 @@ export const proposalService = {
     }
 
     await proposalRepository.delete(ctx.workspaceId, proposal.SK);
+
+    auditLog(ctx as unknown as AuthContext, {
+      eventType: 'proposal.deleted',
+      entityType: 'proposal',
+      entityId: proposalId,
+      metadata: { proposalTitle: proposal.title },
+    }).catch((err) => logger.warn('Failed to write audit log', { err }));
 
     logger.info('Proposal deleted', { proposalId, workspaceId: ctx.workspaceId });
   },

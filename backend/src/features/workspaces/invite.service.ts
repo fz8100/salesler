@@ -11,6 +11,7 @@ import {
   ValidationError,
 } from '@/lib/errors';
 import { TIER_LIMITS } from '@/constants';
+import { auditLog } from '@/features/audit/audit.service';
 import { inviteRepository } from './invite.repository';
 import { membershipRepository } from './membership.repository';
 import { subscriptionRepository } from './subscription.repository';
@@ -123,6 +124,13 @@ export const inviteService = {
       subject: `${inviterName} invited you to ${workspaceName} on Salesler`,
       html,
     });
+
+    auditLog(ctx, {
+      eventType: 'member.invited',
+      entityType: 'invite',
+      entityId: inviteId,
+      metadata: { email: input.email, role: invite.role },
+    }).catch((err) => logger.warn('Failed to write audit log', { err }));
 
     logger.info('Invite created', { inviteId, workspaceId, email: input.email });
     return { invite, token };
@@ -237,6 +245,13 @@ export const inviteService = {
 
     const workspace = await workspaceRepository.getById(invite.workspaceId);
 
+    auditLog(ctx, {
+      eventType: 'member.joined',
+      entityType: 'member',
+      entityId: ctx.userId,
+      metadata: { role: invite.role, invitedBy: invite.invitedBy },
+    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+
     logger.info('Invite accepted', {
       inviteId: invite.inviteId,
       workspaceId: invite.workspaceId,
@@ -282,6 +297,14 @@ export const inviteService = {
     }
 
     await inviteRepository.cancel(workspaceId, inviteId);
+
+    auditLog(ctx, {
+      eventType: 'member.invite_cancelled',
+      entityType: 'invite',
+      entityId: inviteId,
+      metadata: { email: invite.email },
+    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+
     logger.info('Invite cancelled', { inviteId, workspaceId });
   },
 
@@ -356,6 +379,17 @@ export const inviteService = {
     const { sessionRepository } = await import('@/features/auth/session.repository');
     await sessionRepository.revokeAllForUser(targetUserId);
 
+    const removedUser = await userRepository.getById(targetUserId);
+    auditLog(ctx, {
+      eventType: 'member.removed',
+      entityType: 'member',
+      entityId: targetUserId,
+      metadata: {
+        removedUserName: removedUser?.name,
+        removedUserEmail: removedUser?.email,
+      },
+    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+
     logger.info('Member removed', { workspaceId, removedUserId: targetUserId });
   },
 
@@ -387,6 +421,19 @@ export const inviteService = {
     }
 
     await membershipRepository.updateRole(workspaceId, targetUserId, role);
+
+    const targetUser = await userRepository.getById(targetUserId);
+    auditLog(ctx, {
+      eventType: 'member.role_changed',
+      entityType: 'member',
+      entityId: targetUserId,
+      metadata: {
+        targetUserName: targetUser?.name,
+        oldRole: targetMembership.role,
+        newRole: role,
+      },
+    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+
     logger.info('Member role updated', { workspaceId, targetUserId, role });
   },
 };

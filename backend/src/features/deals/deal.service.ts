@@ -3,6 +3,7 @@ import { logger } from '@/lib/logger';
 import { NotFoundError, AuthorizationError, ConflictError } from '@/lib/errors';
 import { publishRealtimeEvent } from '@/lib/eventbridge';
 import { REALTIME_EVENTS } from '@/constants/realtimeEvents';
+import { auditLog } from '@/features/audit/audit.service';
 import { notifySlack } from '@/features/slack/slack.notify';
 import { dispatchNotification } from '@/features/notifications/notification.dispatcher';
 import { membershipRepository } from '@/features/workspaces/membership.repository';
@@ -89,6 +90,13 @@ export const dealService = {
         status: deal.status,
       },
     }).catch((err) => logger.warn('Failed to publish deal.created realtime event', { err, dealId }));
+
+    auditLog(ctx, {
+      eventType: 'deal.created',
+      entityType: 'deal',
+      entityId: dealId,
+      metadata: { dealName: input.name, value: input.value, source: 'manual' },
+    }).catch((err) => logger.warn('Failed to write audit log', { err }));
 
     logger.info('Deal created', { dealId, workspaceId: ctx.workspaceId });
     return deal;
@@ -199,6 +207,21 @@ export const dealService = {
       oldStageName: existing.stageName,
     }).catch((err) => logger.warn('Failed to publish deal update realtime event', { err, dealId }));
 
+    const auditEventType = (input.stage && input.stage !== existing.stage)
+      ? 'deal.stage_changed'
+      : 'deal.updated';
+    auditLog(ctx, {
+      eventType: auditEventType,
+      entityType: 'deal',
+      entityId: dealId,
+      metadata: {
+        dealName: input.name ?? existing.name,
+        ...(input.stage && input.stage !== existing.stage
+          ? { oldStage: existing.stageName, newStage: updates.stageName }
+          : {}),
+      },
+    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+
     logger.info('Deal updated', { dealId, workspaceId: ctx.workspaceId });
   },
 
@@ -285,6 +308,13 @@ export const dealService = {
       }).catch((err) => logger.warn('Failed to dispatch deal close notification', { err, dealId }));
     }).catch((err) => logger.warn('Failed to list members for deal close notification', { err, dealId }));
 
+    auditLog(ctx, {
+      eventType: 'deal.updated',
+      entityType: 'deal',
+      entityId: dealId,
+      metadata: { dealName: existing.name, result: input.result, reason: input.reason, value: existing.value },
+    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+
     logger.info('Deal closed', { dealId, result: input.result, workspaceId: ctx.workspaceId });
   },
 
@@ -301,6 +331,13 @@ export const dealService = {
       dealId,
       workspaceId: ctx.workspaceId,
     }).catch((err) => logger.warn('Failed to publish deal.deleted realtime event', { err, dealId }));
+
+    auditLog(ctx, {
+      eventType: 'deal.deleted',
+      entityType: 'deal',
+      entityId: dealId,
+      metadata: { dealName: existing.name, value: existing.value },
+    }).catch((err) => logger.warn('Failed to write audit log', { err }));
 
     logger.info('Deal soft-deleted', { dealId, workspaceId: ctx.workspaceId });
   },
@@ -397,6 +434,14 @@ export const dealService = {
     updatedStages.sort((a, b) => a.order - b.order);
 
     await stagesRepository.save(ctx.workspaceId, updatedStages);
+
+    auditLog(ctx, {
+      eventType: 'stage.created',
+      entityType: 'stage',
+      entityId: newStage.id,
+      metadata: { stageName: input.name },
+    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+
     logger.info('Stage created', { stageId: newStage.id, workspaceId: ctx.workspaceId });
     return newStage;
   },
@@ -455,6 +500,14 @@ export const dealService = {
     });
 
     await stagesRepository.save(ctx.workspaceId, updatedStages);
+
+    auditLog(ctx, {
+      eventType: 'stage.deleted',
+      entityType: 'stage',
+      entityId: stageId,
+      metadata: { stageName: stage.name },
+    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+
     logger.info('Stage deleted', { stageId, workspaceId: ctx.workspaceId });
   },
 

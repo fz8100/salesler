@@ -65,7 +65,7 @@ When working locally, paths in this file are relative to repo root.
 
 Check off as you complete. Update the "Currently on" pointer.
 
-**Currently on:** Sprint 21
+**Currently on:** Sprint 23
 
 - [x] **Sprint 0** — Repo Init & AWS Resources
 - [x] **Sprint 1** — Backend Infrastructure (lib/, Express skeleton, deploy pipeline)
@@ -89,12 +89,12 @@ Check off as you complete. Update the "Currently on" pointer.
 - [x] **Sprint 18** — Slack Integration (Feature 11)
 - [x] **Sprint 19** — Notifications (Feature 26)
 - [x] **Sprint 20** — Billing & Subscriptions (Feature 25) - refer dodopayments implmentation in my other saas - C:\Saas\opsler
-- [ ] **Sprint 21** — Search & Filters (Feature 30)
-- [ ] **Sprint 22** — Audit Logging (Feature 29)
+- [x] **Sprint 21** — Search & Filters (Feature 30)
+- [x] **Sprint 22** — Audit Logging (Feature 29)
 - [ ] **Sprint 23** — Dashboard (Screen 08)
 - [ ] **Sprint 24** — Chrome Extension (Feature 12)
 - [ ] **Sprint 25** — PWA & Mobile Polish (Feature 28)
-- [ ] **Sprint 26** — Superadmin Portal (Feature 31 — spec to be written)
+- [ ] **Sprint 26** — Superadmin Portal (Feature 31)
 - [ ] **Sprint 27** — Testing & QA Pass (all features)
 - [ ] **Sprint 28** — Launch Prep
 
@@ -1944,9 +1944,9 @@ If a generated screen feels:
 
 **Sprint exit checklist:**
 
-- [ ] ⌘K opens command palette
-- [ ] Search returns matching entities across types
-- [ ] Conventional commit: `feat(search): universal search`
+- [x] ⌘K opens command palette
+- [x] Search returns matching entities across types
+- [x] Conventional commit: `feat(search): universal search`
 
 ---
 
@@ -1983,10 +1983,10 @@ If a generated screen feels:
 
 **Sprint exit checklist:**
 
-- [ ] Every critical action produces an audit log entry
-- [ ] Audit log viewable in UI with filters
-- [ ] Tier-based retention works
-- [ ] Conventional commit: `feat(audit): audit logging`
+- [x] Every critical action produces an audit log entry
+- [x] Audit log viewable in UI with filters
+- [x] Tier-based retention works
+- [x] Conventional commit: `feat(audit): audit logging`
 
 ---
 

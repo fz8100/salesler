@@ -1,6 +1,7 @@
 import { ulid } from 'ulid';
 import { logger } from '@/lib/logger';
 import { NotFoundError } from '@/lib/errors';
+import { auditLog } from '@/features/audit/audit.service';
 import { contactRepository } from './contact.repository';
 import { companyRepository } from './company.repository';
 import type { AuthContext } from '@/features/auth/auth.types';
@@ -57,6 +58,13 @@ export const contactService = {
     };
 
     await contactRepository.create(contact);
+    auditLog(ctx, {
+      eventType: 'contact.created',
+      entityType: 'contact',
+      entityId: contactId,
+      metadata: { contactName: displayName, source: 'manual' },
+    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+
     logger.info('Contact created', { contactId, workspaceId: ctx.workspaceId });
     return contact;
   },
@@ -108,6 +116,13 @@ export const contactService = {
       updatedAt: new Date().toISOString(),
     });
 
+    auditLog(ctx, {
+      eventType: 'contact.updated',
+      entityType: 'contact',
+      entityId: contactId,
+      metadata: { contactName: displayName },
+    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+
     logger.info('Contact updated', { contactId, workspaceId: ctx.workspaceId });
   },
 
@@ -118,6 +133,14 @@ export const contactService = {
     }
 
     await contactRepository.softDelete(ctx.workspaceId, contactId);
+
+    auditLog(ctx, {
+      eventType: 'contact.deleted',
+      entityType: 'contact',
+      entityId: contactId,
+      metadata: { contactName: existing.displayName },
+    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+
     logger.info('Contact soft-deleted', { contactId, workspaceId: ctx.workspaceId });
   },
 

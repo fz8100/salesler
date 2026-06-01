@@ -3,6 +3,7 @@ import { env } from '@/lib/env';
 import { signAccessToken } from '@/lib/jwt';
 import { logger } from '@/lib/logger';
 import { AuthorizationError, NotFoundError } from '@/lib/errors';
+import { auditLog } from '@/features/audit/audit.service';
 import { workspaceRepository } from './workspace.repository';
 import { membershipRepository } from './membership.repository';
 import { subscriptionRepository } from './subscription.repository';
@@ -40,6 +41,13 @@ export const workspaceService = {
       createdAt: now,
     });
 
+    auditLog(ctx, {
+      eventType: 'workspace.created',
+      entityType: 'workspace',
+      entityId: workspaceId,
+      metadata: { workspaceName: input.name.trim() },
+    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+
     logger.info('Workspace created', { workspaceId, userId: ctx.userId });
     return workspace;
   },
@@ -65,6 +73,13 @@ export const workspaceService = {
       updatedAt: new Date().toISOString(),
     });
 
+    auditLog(ctx, {
+      eventType: 'workspace.settings_updated',
+      entityType: 'workspace',
+      entityId: workspaceId,
+      metadata: { fieldsChanged: Object.keys(input) },
+    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+
     logger.info('Workspace updated', { workspaceId, userId: ctx.userId });
   },
 
@@ -79,6 +94,14 @@ export const workspaceService = {
       deletedAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     });
+
+    const wsRecord = await workspaceRepository.getById(workspaceId);
+    auditLog(ctx, {
+      eventType: 'workspace.deleted',
+      entityType: 'workspace',
+      entityId: workspaceId,
+      metadata: { workspaceName: wsRecord?.name },
+    }).catch((err) => logger.warn('Failed to write audit log', { err }));
 
     logger.info('Workspace soft-deleted', { workspaceId, userId: ctx.userId });
   },

@@ -22,6 +22,7 @@ import { slackRouter } from './routes/slack.routes';
 import { billingRouter } from './routes/billing.routes';
 import { notificationRouter } from './routes/notification.routes';
 import { searchRouter } from './routes/search.routes';
+import { auditRouter } from './routes/audit.routes';
 import { errorHandler } from './middleware/errorHandler';
 import { requestLogger } from './middleware/requestLogger';
 import { env } from '@/lib/env';
@@ -68,6 +69,7 @@ export function createApp(): Express {
   app.use('/billing', billingRouter);
   app.use('/notifications', notificationRouter);
   app.use('/search', searchRouter);
+  app.use('/audit-logs', auditRouter);
   // app.use('/inbox', inboxRouter);
   // app.use('/settings', settingsRouter);
   // app.use('/admin', adminRouter);

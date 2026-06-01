@@ -926,6 +926,77 @@
           "generic": "Something went wrong. Please try again."
         }
       }
+    },
+    "auditLog": {
+      "title": "Audit Log",
+      "description": "Review all actions taken in your workspace.",
+      "upgradeTitle": "Audit Log",
+      "upgradeDescription": "Audit logs are available on the Team plan. Upgrade to track every action in your workspace.",
+      "upgradeCta": "Upgrade to Team",
+      "ownerOnly": "Only workspace owners can view audit logs.",
+      "filters": {
+        "userLabel": "User",
+        "userAll": "All users",
+        "eventTypeLabel": "Event type",
+        "eventTypeAll": "All events",
+        "entityTypeLabel": "Entity type",
+        "entityTypeAll": "All entities"
+      },
+      "columns": {
+        "timestamp": "Timestamp",
+        "user": "User",
+        "action": "Action",
+        "ip": "IP / Device"
+      },
+      "empty": "No audit logs found",
+      "emptyFiltered": "No logs match the current filters.",
+      "export": "Export CSV",
+      "exporting": "Exporting...",
+      "loadMore": "Load more",
+      "loading": "Loading audit logs...",
+      "tableLabel": "Audit log entries",
+      "retry": "Try again",
+      "eventTypes": {
+        "auth.login": "Sign in",
+        "auth.logout": "Sign out",
+        "auth.password_changed": "Password changed",
+        "auth.password_reset_completed": "Password reset",
+        "auth.session_revoked": "Session revoked",
+        "deal.created": "Deal created",
+        "deal.updated": "Deal updated",
+        "deal.stage_changed": "Deal stage changed",
+        "deal.deleted": "Deal deleted",
+        "contact.created": "Contact created",
+        "contact.updated": "Contact updated",
+        "contact.deleted": "Contact deleted",
+        "proposal.created": "Proposal created",
+        "proposal.sent": "Proposal sent",
+        "proposal.deleted": "Proposal deleted",
+        "member.invited": "Member invited",
+        "member.joined": "Member joined",
+        "member.removed": "Member removed",
+        "member.role_changed": "Role changed",
+        "member.invite_cancelled": "Invite cancelled",
+        "workspace.created": "Workspace created",
+        "workspace.deleted": "Workspace deleted",
+        "workspace.settings_updated": "Settings updated",
+        "integration.connected": "Integration connected",
+        "integration.disconnected": "Integration disconnected",
+        "billing.tier_changed": "Plan changed",
+        "billing.cancelled": "Subscription cancelled"
+      },
+      "entityTypes": {
+        "deal": "Deal",
+        "contact": "Contact",
+        "proposal": "Proposal",
+        "member": "Member",
+        "invite": "Invite",
+        "workspace": "Workspace",
+        "integration": "Integration"
+      },
+      "errors": {
+        "generic": "Something went wrong. Please try again."
+      }
     }
   },
   "invite": {

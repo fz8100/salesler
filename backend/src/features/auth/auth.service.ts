@@ -6,6 +6,7 @@ import { signAccessToken } from '@/lib/jwt';
 import { checkRateLimit } from '@/lib/rateLimit';
 import { logger } from '@/lib/logger';
 import { AuthenticationError, AppError } from '@/lib/errors';
+import { auditLog } from '@/features/audit/audit.service';
 import { userRepository } from './auth.repository';
 import { sessionRepository } from './session.repository';
 import { bootstrapWorkspace, getWorkspaceInfoForUser } from './workspace.bootstrap';
@@ -203,6 +204,28 @@ export const authService = {
 
   async logout(userId: string, sessionId: string): Promise<void> {
     await sessionRepository.revoke(userId, sessionId);
+
+    const user = await userRepository.getById(userId);
+    if (user?.lastWorkspaceId) {
+      const wsInfo = await getWorkspaceInfoForUser(userId, user.lastWorkspaceId);
+      if (wsInfo) {
+        auditLog(
+          {
+            userId,
+            workspaceId: wsInfo.workspaceId,
+            role: wsInfo.role,
+            tier: wsInfo.tier,
+            sessionId,
+            isSuperAdmin: env.SUPERADMIN_USER_IDS.includes(userId),
+          },
+          {
+            eventType: 'auth.logout',
+            userName: user.name,
+            userEmail: user.email,
+          },
+        ).catch((err) => logger.warn('Failed to write audit log', { err }));
+      }
+    }
   },
 
   async forgotPassword(email: string, ipAddress: string): Promise<void> {
@@ -233,6 +256,28 @@ export const authService = {
         resetUrl: `${env.APP_URL}/reset-password?token=${resetToken}&u=${user.userId}`,
       }),
     });
+
+    if (user.lastWorkspaceId) {
+      const wsInfo = await getWorkspaceInfoForUser(user.userId, user.lastWorkspaceId);
+      if (wsInfo) {
+        auditLog(
+          {
+            userId: user.userId,
+            workspaceId: wsInfo.workspaceId,
+            role: wsInfo.role,
+            tier: wsInfo.tier,
+            sessionId: '',
+            isSuperAdmin: false,
+          },
+          {
+            eventType: 'auth.password_reset_requested',
+            metadata: { email: user.email },
+            userName: user.name,
+            userEmail: user.email,
+          },
+        ).catch((err) => logger.warn('Failed to write audit log', { err }));
+      }
+    }
 
     logger.info('Password reset requested', { userId: user.userId });
   },
@@ -269,6 +314,27 @@ export const authService = {
 
     // Invalidate all sessions — security requirement
     await sessionRepository.revokeAllForUser(userId);
+
+    if (user.lastWorkspaceId) {
+      const wsInfo = await getWorkspaceInfoForUser(userId, user.lastWorkspaceId);
+      if (wsInfo) {
+        auditLog(
+          {
+            userId,
+            workspaceId: wsInfo.workspaceId,
+            role: wsInfo.role,
+            tier: wsInfo.tier,
+            sessionId: '',
+            isSuperAdmin: env.SUPERADMIN_USER_IDS.includes(userId),
+          },
+          {
+            eventType: 'auth.password_reset_completed',
+            userName: user.name,
+            userEmail: user.email,
+          },
+        ).catch((err) => logger.warn('Failed to write audit log', { err }));
+      }
+    }
 
     logger.info('Password reset completed', { userId });
   },
@@ -400,6 +466,24 @@ async function buildLoginResult(
     sid: sessionId,
     ...(isSuperAdmin ? { sa: true as const } : {}),
   });
+
+  auditLog(
+    {
+      userId: user.userId,
+      workspaceId: wsInfo.workspaceId,
+      role: wsInfo.role,
+      tier: wsInfo.tier,
+      sessionId,
+      isSuperAdmin,
+    },
+    {
+      eventType: 'auth.login',
+      ipAddress,
+      userAgent,
+      userName: user.name,
+      userEmail: user.email,
+    },
+  ).catch((err) => logger.warn('Failed to write audit log', { err }));
 
   logger.info('User logged in', { userId: user.userId, workspaceId: wsInfo.workspaceId });
 
