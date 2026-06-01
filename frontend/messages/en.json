@@ -1351,5 +1351,150 @@
       "voiceMemo": "Voice memo",
       "newDeal": "New deal"
     }
+  },
+  "admin": {
+    "nav": {
+      "title": "Admin",
+      "backToApp": "Back to App",
+      "overview": "Overview",
+      "workspaces": "Workspaces",
+      "users": "Users",
+      "audit": "Audit Log",
+      "settings": "Settings"
+    },
+    "overview": {
+      "title": "Admin Overview",
+      "totalWorkspaces": "Total Workspaces",
+      "activeWorkspaces": "Active",
+      "suspendedWorkspaces": "Suspended",
+      "totalUsers": "Total Users",
+      "verifiedUsers": "Verified",
+      "unverifiedUsers": "Unverified",
+      "lockedUsers": "Locked",
+      "mrrEstimate": "MRR Estimate",
+      "recentSignups": "Recent Signups",
+      "recentActivity": "Recent Activity",
+      "pendingIssues": "Pending Issues",
+      "noPendingIssues": "No pending issues",
+      "noRecentActivity": "No recent activity",
+      "tierBreakdown": "By Tier"
+    },
+    "workspaces": {
+      "title": "Workspaces",
+      "searchPlaceholder": "Search by name or ID...",
+      "columns": {
+        "name": "Workspace",
+        "owner": "Owner",
+        "tier": "Tier",
+        "status": "Status",
+        "members": "Members",
+        "created": "Created"
+      },
+      "empty": "No workspaces found",
+      "loadMore": "Load more",
+      "filterAll": "All",
+      "filterTier": "Tier",
+      "filterStatus": "Status",
+      "active": "Active",
+      "suspended": "Suspended"
+    },
+    "workspaceDetail": {
+      "members": "Members",
+      "recentAudit": "Recent Audit Log",
+      "suspend": "Suspend Workspace",
+      "unsuspend": "Unsuspend Workspace",
+      "suspendReason": "Reason for suspension",
+      "suspendedAt": "Suspended at",
+      "suspendedBy": "Suspended by",
+      "suspendReason_label": "Reason",
+      "confirmSuspend": "This will prevent all members from accessing the workspace.",
+      "confirmUnsuspend": "This will restore access for all members.",
+      "noAudit": "No audit log entries",
+      "active": "Active",
+      "suspended": "Suspended"
+    },
+    "users": {
+      "title": "Users",
+      "searchPlaceholder": "Search by email, name, or ID...",
+      "columns": {
+        "name": "Name",
+        "email": "Email",
+        "verified": "Verified",
+        "status": "Status",
+        "workspaces": "Workspaces",
+        "created": "Created"
+      },
+      "empty": "No users found",
+      "loadMore": "Load more",
+      "filterAll": "All",
+      "filterVerified": "Verified",
+      "filterUnverified": "Unverified",
+      "filterLocked": "Locked",
+      "active": "Active",
+      "locked": "Locked",
+      "superadmin": "Superadmin",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "userDetail": {
+      "workspaces": "Workspaces",
+      "loginHistory": "Login History",
+      "recentAudit": "Recent Audit Log",
+      "lock": "Lock Account",
+      "unlock": "Unlock Account",
+      "forceReset": "Force Password Reset",
+      "resendVerify": "Resend Verification",
+      "lockReason": "Reason for locking",
+      "confirmLock": "This will prevent the user from logging in.",
+      "confirmUnlock": "This will restore the user's ability to log in.",
+      "confirmReset": "This will send a password reset email and revoke all sessions.",
+      "confirmResend": "This will send a new verification email.",
+      "locked": "Locked",
+      "superadmin": "Superadmin",
+      "verified": "Verified",
+      "unverified": "Unverified",
+      "noWorkspaces": "No workspaces",
+      "noLoginHistory": "No login history",
+      "noAudit": "No audit log entries"
+    },
+    "audit": {
+      "title": "Global Audit Log",
+      "searchPlaceholder": "Filter by workspace ID...",
+      "columns": {
+        "timestamp": "Timestamp",
+        "user": "User",
+        "workspace": "Workspace",
+        "event": "Event",
+        "description": "Description"
+      },
+      "empty": "No audit entries found",
+      "loadMore": "Load more",
+      "filterType": "Event Type",
+      "filterAll": "All types"
+    },
+    "settings": {
+      "title": "Admin Settings",
+      "superadmins": "Superadmin Users",
+      "superadminsNote": "Managed via SUPERADMIN_USER_IDS environment variable. Redeploy to update.",
+      "system": "System Information",
+      "stage": "Stage",
+      "gitSha": "Git SHA",
+      "health": "Health Checks",
+      "healthy": "Healthy",
+      "unhealthy": "Unhealthy"
+    },
+    "reauth": {
+      "title": "Confirm Your Password",
+      "description": "Re-enter your password to perform this action.",
+      "passwordLabel": "Password",
+      "confirm": "Confirm",
+      "confirming": "Confirming...",
+      "wrongPassword": "Incorrect password. Please try again."
+    },
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "loadFailed": "Could not load data",
+      "alreadyVerified": "User is already verified"
+    }
   }
 }

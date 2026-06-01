@@ -65,7 +65,7 @@ When working locally, paths in this file are relative to repo root.
 
 Check off as you complete. Update the "Currently on" pointer.
 
-**Currently on:** Sprint 26
+**Currently on:** Sprint 27
 
 - [x] **Sprint 0** — Repo Init & AWS Resources
 - [x] **Sprint 1** — Backend Infrastructure (lib/, Express skeleton, deploy pipeline)
@@ -94,7 +94,7 @@ Check off as you complete. Update the "Currently on" pointer.
 - [x] **Sprint 23** — Dashboard (Screen 08)
 - [x] **Sprint 24** — Chrome Extension (Feature 12)
 - [x] **Sprint 25** — PWA & Mobile Polish (Feature 28)
-- [ ] **Sprint 26** — Superadmin Portal (Feature 31)
+- [x] **Sprint 26** — Superadmin Portal (Feature 31)
 - [ ] **Sprint 27** — Testing & QA Pass (all features)
 - [ ] **Sprint 28** — Launch Prep
 
@@ -2164,10 +2164,10 @@ If a generated screen feels:
 
 **Sprint exit checklist:**
 
-- [ ] Superadmin can view all workspaces + users
-- [ ] Non-superadmin gets 403 on any `/admin/*` route
-- [ ] All admin write actions require password re-auth
-- [ ] All admin actions audit-logged
+- [x] Superadmin can view all workspaces + users
+- [x] Non-superadmin gets 403 on any `/admin/*` route
+- [x] All admin write actions require password re-auth
+- [x] All admin actions audit-logged
 - [ ] Conventional commit: `feat(admin): superadmin portal v1`
 
 ---

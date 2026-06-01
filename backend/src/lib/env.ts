@@ -35,6 +35,8 @@ const schema = z.object({
     .transform(s => s.split(',').filter(Boolean))
     .pipe(z.array(z.string())),
 
+  GIT_SHA: z.string().optional().default('unknown'),
+
   APP_URL: z.string().url(),
   API_URL: z.string().url(),
   ADMIN_URL: z.string().url().optional(),

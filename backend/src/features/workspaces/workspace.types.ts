@@ -20,6 +20,9 @@ export interface WorkspaceRecord {
   logoUrl?: string;
   emailSignature?: string;
   brandVoice?: BrandVoice;
+  suspendedAt?: string;
+  suspendedBy?: string;
+  suspendReason?: string;
   createdAt: string;
   updatedAt: string;
   deletedAt?: string;

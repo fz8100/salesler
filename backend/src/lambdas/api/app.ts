@@ -24,6 +24,7 @@ import { notificationRouter } from './routes/notification.routes';
 import { searchRouter } from './routes/search.routes';
 import { auditRouter } from './routes/audit.routes';
 import { apiKeyRouter } from './routes/apiKey.routes';
+import { adminRouter } from './routes/admin.routes';
 import { errorHandler } from './middleware/errorHandler';
 import { requestLogger } from './middleware/requestLogger';
 import { env } from '@/lib/env';
@@ -72,9 +73,7 @@ export function createApp(): Express {
   app.use('/search', searchRouter);
   app.use('/audit-logs', auditRouter);
   app.use('/api-keys', apiKeyRouter);
-  // app.use('/inbox', inboxRouter);
-  // app.use('/settings', settingsRouter);
-  // app.use('/admin', adminRouter);
+  app.use('/admin', adminRouter);
 
   app.use(errorHandler);
   return app;

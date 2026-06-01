@@ -11,6 +11,7 @@ import { userRepository } from './auth.repository';
 import { sessionRepository } from './session.repository';
 import { bootstrapWorkspace, getWorkspaceInfoForUser } from './workspace.bootstrap';
 import { sesService } from '@/lib/ses';
+import { checkSuperadminDevice } from '@/features/admin/admin-device.service';
 import type { LoginResult, RefreshResult, AuthContext } from './auth.types';
 import type { SignupInput, LoginInput } from './auth.schemas';
 
@@ -486,6 +487,16 @@ async function buildLoginResult(
   ).catch((err) => logger.warn('Failed to write audit log', { err }));
 
   logger.info('User logged in', { userId: user.userId, workspaceId: wsInfo.workspaceId });
+
+  // Superadmin new-device check (fire-and-forget)
+  if (isSuperAdmin) {
+    checkSuperadminDevice(
+      { userId: user.userId, workspaceId: wsInfo.workspaceId, role: wsInfo.role, tier: wsInfo.tier, sessionId, isSuperAdmin },
+      { userId: user.userId, name: user.name, email: user.email },
+      ipAddress,
+      userAgent,
+    ).catch((err) => logger.warn('Superadmin device check failed', { err }));
+  }
 
   return {
     accessToken,
