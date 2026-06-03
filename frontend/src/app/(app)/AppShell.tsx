@@ -51,10 +51,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   const userName = user?.name ?? '';
 
-  const [collapsed, setCollapsed] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    return localStorage.getItem('sidebar-collapsed') === 'true';
-  });
+  const [collapsed, setCollapsed] = useState(false);
+
+  // Sync from localStorage after hydration to avoid server/client mismatch
+  useEffect(() => {
+    setCollapsed(localStorage.getItem('sidebar-collapsed') === 'true');
+  }, []);
 
   const togglePalette = useCallback(() => setPaletteOpen((prev) => !prev), []);
   const closePalette = useCallback(() => setPaletteOpen(false), []);
