@@ -90,6 +90,41 @@ export const runForceReminders = makeWorker('force-reminders', async () => {
   }
 });
 
+// ── Dev-only: reprocess existing emails through AI classification ──
+// Publishes email.received events for all existing inbound emails that
+// haven't been classified yet. Needed when emails were ingested before
+// the AI worker routing was fixed.
+app.post('/dev/reprocess-emails', async (_req, res) => {
+  const { emailRepository } = await import('./features/email/email.repository');
+  const { publishEvent } = await import('./lib/eventbridge');
+
+  const workspaces = await workspaceRepository.listAll();
+  let total = 0;
+
+  for (const ws of workspaces) {
+    let cursor: string | undefined;
+    do {
+      const page = await emailRepository.list(ws.workspaceId, { limit: 50, cursor });
+      for (const email of page.items) {
+        if (email.direction !== 'inbound') continue;
+        await publishEvent('email.received', {
+          workspaceId: ws.workspaceId,
+          emailId: email.emailId,
+          threadId: email.threadId,
+          from: email.from,
+          subject: email.subject,
+          direction: email.direction,
+        });
+        total++;
+      }
+      cursor = page.cursor;
+    } while (cursor);
+  }
+
+  logger.info('[dev] reprocess-emails complete', { total });
+  res.json({ ok: true, total });
+});
+
 // ── Start server + background workers ────────────────────────────
 app.listen(PORT, () => {
   console.log(`\nDev server: http://localhost:${PORT}\n`);

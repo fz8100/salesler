@@ -33,20 +33,30 @@ export const emailRepository = {
   },
 
   async getById(workspaceId: string, emailId: string): Promise<EmailWithSK | null> {
-    const result = await ddb.send(
-      new QueryCommand({
-        TableName: TABLE,
-        KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
-        FilterExpression: 'emailId = :eid',
-        ExpressionAttributeValues: {
-          ':pk': `WS#${workspaceId}`,
-          ':prefix': 'EMAIL#',
-          ':eid': emailId,
-        },
-        Limit: 1,
-      }),
-    );
-    return (result.Items?.[0] as EmailWithSK) ?? null;
+    // DynamoDB Limit is applied BEFORE FilterExpression, so Limit: 1 with
+    // a filter would only check the first scanned item. We must scan all
+    // EMAIL# items and let the filter find the match.
+    let lastKey: Record<string, unknown> | undefined;
+    do {
+      const result = await ddb.send(
+        new QueryCommand({
+          TableName: TABLE,
+          KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
+          FilterExpression: 'emailId = :eid',
+          ExpressionAttributeValues: {
+            ':pk': `WS#${workspaceId}`,
+            ':prefix': 'EMAIL#',
+            ':eid': emailId,
+          },
+          ...(lastKey ? { ExclusiveStartKey: lastKey } : {}),
+        }),
+      );
+      if (result.Items && result.Items.length > 0) {
+        return result.Items[0] as EmailWithSK;
+      }
+      lastKey = result.LastEvaluatedKey;
+    } while (lastKey);
+    return null;
   },
 
   async existsByMessageId(workspaceId: string, messageId: string): Promise<boolean> {
