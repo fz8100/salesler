@@ -946,7 +946,7 @@ export default function NewProposalPage() {
           {t('new.title')}
         </Typography>
         <Typography variant="bodySm" className="mb-8 text-slate-500">
-          {t('new.stepOf').replace('{step}', String(step))}
+          {t('new.stepOf', { step })}
         </Typography>
 
         <Card className="p-8">
