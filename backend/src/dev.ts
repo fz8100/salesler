@@ -36,8 +36,9 @@ localEventBus.on(
       detail,
     } as EventBridgeEvent<string, unknown>;
 
-    // Route email events to the email worker; everything else to AI worker
-    if (detailType.startsWith('email.')) {
+    // Route email.send to the email worker; everything else (including
+    // email.received which needs AI classification) to the AI worker.
+    if (detailType === 'email.send') {
       import('./lambdas/email-worker/index').then(({ handler: emailHandler }) =>
         emailHandler(event as never).catch((err: unknown) => {
           logger.error('[dev] email-worker failed', err instanceof Error ? err : new Error(String(err)));
