@@ -24,6 +24,7 @@ import RecentActivityFeed from './RecentActivityFeed';
 import FloatingActions from './FloatingActions';
 
 const ACTIVITY_LIMIT = 15;
+const EMPTY_ACTIVITIES: ActivityItem[] = [];
 
 function getGreetingKey(hour: number): 'morning' | 'afternoon' | 'evening' {
   if (hour < 12) return 'morning';
@@ -53,7 +54,7 @@ export default function DashboardClient() {
     refetch: refetchStats,
   } = useGetStatsQuery();
   const {
-    data: activityData = [],
+    data: activityData = EMPTY_ACTIVITIES,
     isLoading: activityLoading,
     isError: activityError,
     refetch: refetchActivity,
