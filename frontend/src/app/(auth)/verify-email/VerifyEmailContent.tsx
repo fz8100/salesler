@@ -1,75 +1,66 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { apiClient } from '@/lib/apiClient';
+import Link from 'next/link';
+import { useVerifyEmailQuery } from '@/store/api/authApi';
 import Typography from '@/components/Typography';
+import { CheckCircle, XCircle, Loader2 } from 'lucide-react';
 
 export default function VerifyEmailContent() {
   const t = useTranslations('auth.verifyEmail');
   const searchParams = useSearchParams();
   const router = useRouter();
-  const token = searchParams.get('token');
-  const userId = searchParams.get('u');
+  const token = searchParams.get('token') ?? '';
+  const userId = searchParams.get('u') ?? '';
 
-  const [status, setStatus] = useState<'verifying' | 'success' | 'error'>('verifying');
-  const attempted = useRef(false);
+  const { isLoading, isSuccess, isError } = useVerifyEmailQuery(
+    { token, userId },
+    { skip: !token || !userId },
+  );
 
   useEffect(() => {
-    if (attempted.current || !token || !userId) {
-      if (!token || !userId) setStatus('error');
-      return;
+    if (isSuccess) {
+      const timer = setTimeout(() => router.push('/login?verified=true'), 2000);
+      return () => clearTimeout(timer);
     }
-    attempted.current = true;
+  }, [isSuccess, router]);
 
-    apiClient
-      .get(`/auth/verify-email?token=${encodeURIComponent(token)}&u=${encodeURIComponent(userId)}`)
-      .then(() => {
-        setStatus('success');
-        setTimeout(() => router.push('/login?verified=true'), 2000);
-      })
-      .catch(() => {
-        setStatus('error');
-      });
-  }, [token, userId, router]);
+  const status = isLoading ? 'verifying' : isSuccess ? 'success' : 'error';
 
   return (
     <section className="text-center space-y-4">
       {status === 'verifying' && (
-        <>
-          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-accent-500 border-t-transparent" />
-          <Typography variant="bodyMd">{t('verifying')}</Typography>
-        </>
+        <div className="animate-fade-in-up">
+          <Loader2 className="mx-auto h-10 w-10 text-accent-500 animate-spin" />
+          <Typography variant="bodyMd" className="mt-4">{t('verifying')}</Typography>
+        </div>
       )}
 
       {status === 'success' && (
-        <>
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent-100">
-            <svg className="h-6 w-6 text-accent-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-            </svg>
+        <div className="animate-fade-in-up">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-accent-100">
+            <CheckCircle className="h-7 w-7 text-accent-600" />
           </div>
-          <Typography variant="h3" className="text-accent-600">
+          <Typography variant="h3" className="mt-3 text-accent-600">
             {t('success')}
           </Typography>
-        </>
+        </div>
       )}
 
       {status === 'error' && (
-        <>
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-100">
-            <svg className="h-6 w-6 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
+        <div className="animate-fade-in-up">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-red-100">
+            <XCircle className="h-7 w-7 text-red-600" />
           </div>
-          <Typography variant="bodyMd" className="text-red-600">
+          <Typography variant="bodyMd" className="mt-3 text-red-600">
             {t('error')}
           </Typography>
-          <a href="/login" className="text-sm text-accent-600 hover:text-accent-700">
+          <Link href="/login" className="mt-2 inline-block text-sm font-medium text-accent-600 hover:text-accent-700 transition-colors">
             {t('resend')}
-          </a>
-        </>
+          </Link>
+        </div>
       )}
     </section>
   );

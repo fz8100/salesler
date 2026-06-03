@@ -2,7 +2,18 @@
 
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
-import { apiClient } from '@/lib/apiClient';
+import {
+  Mic,
+  Loader2,
+  AlertTriangle,
+  Square,
+  XCircle,
+} from 'lucide-react';
+import {
+  useGetVoiceUsageQuery,
+  useStartVoiceUploadMutation,
+  useFinalizeVoiceUploadMutation,
+} from '@/store/api/dealsApi';
 import Button from '@/components/Button';
 import Typography from '@/components/Typography';
 
@@ -13,18 +24,12 @@ interface VoiceRecorderProps {
 
 type RecordingState = 'idle' | 'recording' | 'uploading' | 'error' | 'tierLimit';
 
-interface UsageInfo {
-  minutesUsed: number;
-  monthlyLimit: number;
-}
-
 export default function VoiceRecorder({ dealId, onRecordingComplete }: VoiceRecorderProps) {
   const t = useTranslations('voice.recorder');
 
   const [state, setState] = useState<RecordingState>('idle');
   const [elapsed, setElapsed] = useState(0);
   const [errorMsg, setErrorMsg] = useState('');
-  const [usage, setUsage] = useState<UsageInfo | null>(null);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -32,13 +37,11 @@ export default function VoiceRecorder({ dealId, onRecordingComplete }: VoiceReco
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const startTimeRef = useRef<number>(0);
 
-  // Fetch usage on mount
-  useEffect(() => {
-    apiClient
-      .get<{ minutesUsed: number; monthlyLimit: number }>('/voice/usage')
-      .then((data) => setUsage({ minutesUsed: data.minutesUsed, monthlyLimit: data.monthlyLimit }))
-      .catch(() => { /* silently handle — non-critical */ });
-  }, []);
+  const { data: usageData } = useGetVoiceUsageQuery();
+  const [startVoiceUpload] = useStartVoiceUploadMutation();
+  const [finalizeVoiceUpload] = useFinalizeVoiceUploadMutation();
+
+  const usage = usageData ?? null;
 
   // Cleanup on unmount
   useEffect(() => {
@@ -56,11 +59,15 @@ export default function VoiceRecorder({ dealId, onRecordingComplete }: VoiceReco
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
 
-      const mediaRecorder = new MediaRecorder(stream, {
-        mimeType: MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
-          ? 'audio/webm;codecs=opus'
-          : 'audio/webm',
-      });
+      // H-9: Detect supported MIME type — fall back to audio/mp4 for Safari
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? 'audio/webm;codecs=opus'
+        : MediaRecorder.isTypeSupported('audio/webm')
+          ? 'audio/webm'
+          : MediaRecorder.isTypeSupported('audio/mp4')
+            ? 'audio/mp4'
+            : '';
+      const mediaRecorder = new MediaRecorder(stream, mimeType ? { mimeType } : {});
       mediaRecorderRef.current = mediaRecorder;
       chunksRef.current = [];
 
@@ -116,27 +123,26 @@ export default function VoiceRecorder({ dealId, onRecordingComplete }: VoiceReco
 
     try {
       // 1. Request upload URL from backend
-      const { memoId, uploadUrl, audioS3Key } = await apiClient.post<{
-        memoId: string;
-        uploadUrl: string;
-        audioS3Key: string;
-      }>('/voice/start', { dealId });
+      const { memoId, uploadUrl, audioS3Key } = await startVoiceUpload({ dealId }).unwrap();
 
-      // 2. Upload audio to S3
-      const blob = new Blob(chunksRef.current, { type: 'audio/webm' });
+      // 2. Upload audio to S3 (direct upload — stays as raw fetch)
+      // H-10: Use actual MIME type from MediaRecorder instead of hardcoded audio/webm
+      const actualMimeType = mediaRecorderRef.current?.mimeType || 'audio/webm';
+      const blob = new Blob(chunksRef.current, { type: actualMimeType });
 
       await fetch(uploadUrl, {
         method: 'PUT',
-        headers: { 'Content-Type': 'audio/webm' },
+        headers: { 'Content-Type': actualMimeType },
         body: blob,
       });
 
-      // 3. Finalize — triggers async processing
-      await apiClient.post(`/voice/${memoId}/finalize`, {
+      // 3. Finalize -- triggers async processing
+      await finalizeVoiceUpload({
+        memoId,
         audioS3Key,
         durationSeconds,
         dealId,
-      });
+      }).unwrap();
 
       setState('idle');
       setElapsed(0);
@@ -150,7 +156,7 @@ export default function VoiceRecorder({ dealId, onRecordingComplete }: VoiceReco
         setState('error');
       }
     }
-  }, [dealId, onRecordingComplete, t]);
+  }, [dealId, onRecordingComplete, t, startVoiceUpload, finalizeVoiceUpload]);
 
   const formatTime = (seconds: number) => {
     const m = Math.floor(seconds / 60);
@@ -160,11 +166,14 @@ export default function VoiceRecorder({ dealId, onRecordingComplete }: VoiceReco
 
   if (state === 'tierLimit') {
     return (
-      <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
-        <Typography variant="bodySm" className="text-amber-700">
-          {t('upgradeRequired')}
-        </Typography>
-        <Button variant="secondary" size="sm" className="mt-2" onClick={() => setState('idle')}>
+      <div className="rounded-xl border-2 border-amber-200 bg-amber-50 p-3">
+        <div className="flex items-center gap-2">
+          <AlertTriangle className="h-4 w-4 text-amber-500" />
+          <Typography variant="bodySm" className="text-amber-700">
+            {t('upgradeRequired')}
+          </Typography>
+        </div>
+        <Button variant="secondary" size="sm" className="mt-2 transition-all duration-200" onClick={() => setState('idle')}>
           {t('dismiss')}
         </Button>
       </div>
@@ -173,11 +182,14 @@ export default function VoiceRecorder({ dealId, onRecordingComplete }: VoiceReco
 
   if (state === 'error') {
     return (
-      <div className="rounded-lg border border-red-200 bg-red-50 p-3">
-        <Typography variant="bodySm" className="text-red-700">
-          {errorMsg}
-        </Typography>
-        <Button variant="secondary" size="sm" className="mt-2" onClick={() => setState('idle')}>
+      <div className="rounded-xl border-2 border-red-200 bg-red-50 p-3">
+        <div className="flex items-center gap-2">
+          <XCircle className="h-4 w-4 text-red-500" />
+          <Typography variant="bodySm" className="text-red-700">
+            {errorMsg}
+          </Typography>
+        </div>
+        <Button variant="secondary" size="sm" className="mt-2 transition-all duration-200" onClick={() => setState('idle')}>
           {t('dismiss')}
         </Button>
       </div>
@@ -186,11 +198,8 @@ export default function VoiceRecorder({ dealId, onRecordingComplete }: VoiceReco
 
   if (state === 'uploading') {
     return (
-      <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
-        <svg className="h-5 w-5 animate-spin text-accent-500" viewBox="0 0 24 24" fill="none">
-          <circle cx="12" cy="12" r="10" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
-          <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-        </svg>
+      <div className="flex items-center gap-3 rounded-xl border-2 border-slate-200 bg-slate-50 p-3">
+        <Loader2 className="h-5 w-5 animate-spin text-accent-500" />
         <Typography variant="bodySm" className="text-slate-600">
           {t('uploading')}
         </Typography>
@@ -200,8 +209,10 @@ export default function VoiceRecorder({ dealId, onRecordingComplete }: VoiceReco
 
   if (state === 'recording') {
     return (
-      <div className="flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-3">
-        <div className="h-3 w-3 animate-pulse rounded-full bg-red-500" />
+      <div className="flex items-center gap-3 rounded-xl border-2 border-red-200 bg-red-50 p-3">
+        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-red-500 animate-pulse">
+          <Mic className="h-3 w-3 text-white" />
+        </div>
         <Typography variant="bodySm" className="font-medium text-red-700">
           {formatTime(elapsed)}
         </Typography>
@@ -210,7 +221,8 @@ export default function VoiceRecorder({ dealId, onRecordingComplete }: VoiceReco
             {usage.minutesUsed}/{usage.monthlyLimit} min
           </Typography>
         )}
-        <Button variant="danger" size="sm" onClick={stopAndUpload}>
+        <Button variant="danger" size="sm" onClick={stopAndUpload} className="transition-all duration-200">
+          <Square className="h-3.5 w-3.5" />
           {t('stop')}
         </Button>
       </div>
@@ -218,10 +230,8 @@ export default function VoiceRecorder({ dealId, onRecordingComplete }: VoiceReco
   }
 
   return (
-    <Button variant="secondary" size="sm" onClick={startRecording}>
-      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M12 18.75a6 6 0 0 0 6-6v-1.5m-6 7.5a6 6 0 0 1-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 0 1-3-3V4.5a3 3 0 1 1 6 0v8.25a3 3 0 0 1-3 3Z" />
-      </svg>
+    <Button variant="secondary" size="sm" onClick={startRecording} className="border-2 transition-all duration-200">
+      <Mic className="h-4 w-4" />
       {t('start')}
     </Button>
   );

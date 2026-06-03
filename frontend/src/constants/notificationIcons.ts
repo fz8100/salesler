@@ -1,4 +1,5 @@
-/** SVG path + color pairs for each notification type icon */
+/* eslint-disable no-restricted-syntax */
+/** SVG path + color pairs for each notification type icon — hex colors required for inline styles */
 
 interface NotificationIcon {
   path: string;

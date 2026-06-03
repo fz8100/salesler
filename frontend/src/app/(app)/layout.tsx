@@ -6,5 +6,5 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const session = await getServerSession();
   if (!session) redirect('/login');
 
-  return <AppShell user={session.user}>{children}</AppShell>;
+  return <AppShell>{children}</AppShell>;
 }

@@ -1,0 +1,147 @@
+import { createApi } from '@reduxjs/toolkit/query/react';
+import { saleslerBaseQuery } from '../baseQuery';
+
+export interface BriefData {
+  narrative: string;
+  priorityDeals: { dealId: string; name: string; reason: string }[];
+  wins: { dealId: string; name: string; value: number }[];
+  totalOpenDeals: number;
+  totalOpenValue: number;
+  regenerateCount: number;
+  generatedAt: string;
+}
+
+export interface AttentionCard {
+  dealId: string;
+  dealName: string;
+  value: number;
+  stage: string;
+  stageName: string;
+  score: number;
+  factors: string[];
+  aiReason?: string;
+}
+
+export interface Reminder {
+  reminderId: string;
+  dealId: string;
+  dealName: string;
+  dealValue: number;
+  type: 'stale_deal' | 'proposal_no_reply' | 'high_value_stalled';
+  title: string;
+  description: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface DashboardStats {
+  totalPipelineValue: number;
+  totalPipelineChange: number;
+  dealsThisWeek: number;
+  proposalsSent7d: number;
+  winRate30d: number;
+  winRateSampleSize: number;
+}
+
+export interface ActivityItem {
+  id: string;
+  eventType: string;
+  description: string;
+  entityType?: string;
+  entityId?: string;
+  userName?: string;
+  timestamp: string;
+}
+
+export interface DashboardPreferences {
+  timezone: string;
+  briefEnabled: boolean;
+  briefHour: number;
+}
+
+export const dashboardApi = createApi({
+  reducerPath: 'dashboardApi',
+  baseQuery: saleslerBaseQuery,
+  tagTypes: ['Brief', 'Attention', 'Reminders', 'Stats', 'Activity', 'DashboardPreferences'],
+  endpoints: (builder) => ({
+    getBrief: builder.query<BriefData, void>({
+      query: () => ({ url: '/dashboard/brief' }),
+      providesTags: ['Brief'],
+    }),
+    getAttention: builder.query<AttentionCard[], { limit?: number }>({
+      query: ({ limit = 5 }) => ({ url: '/dashboard/attention', params: { limit } }),
+      providesTags: ['Attention'],
+    }),
+    getReminders: builder.query<Reminder[], void>({
+      query: () => ({ url: '/dashboard/reminders' }),
+      providesTags: ['Reminders'],
+    }),
+    getStats: builder.query<DashboardStats, void>({
+      query: () => ({ url: '/dashboard/stats' }),
+      providesTags: ['Stats'],
+    }),
+    getActivity: builder.query<ActivityItem[], { limit?: number }>({
+      query: ({ limit = 15 }) => ({ url: '/dashboard/activity', params: { limit } }),
+      providesTags: ['Activity'],
+    }),
+    getPreferences: builder.query<DashboardPreferences, void>({
+      query: () => ({ url: '/dashboard/preferences' }),
+      providesTags: ['DashboardPreferences'],
+    }),
+    updatePreferences: builder.mutation<DashboardPreferences, Partial<DashboardPreferences>>({
+      query: (body) => ({ url: '/dashboard/preferences', method: 'PATCH', body }),
+      invalidatesTags: ['DashboardPreferences'],
+    }),
+    regenerateBrief: builder.mutation<void, void>({
+      query: () => ({ url: '/dashboard/brief/regenerate', method: 'POST', body: {} }),
+      invalidatesTags: ['Brief', 'Reminders', 'Attention'],
+    }),
+    snoozeReminder: builder.mutation<void, { reminderId: string; duration: number }>({
+      query: ({ reminderId, duration }) => ({
+        url: `/dashboard/reminders/${reminderId}/snooze`,
+        method: 'POST',
+        body: { duration },
+      }),
+      invalidatesTags: ['Reminders'],
+    }),
+    dismissReminder: builder.mutation<void, { reminderId: string }>({
+      query: ({ reminderId }) => ({
+        url: `/dashboard/reminders/${reminderId}/dismiss`,
+        method: 'POST',
+        body: {},
+      }),
+      invalidatesTags: ['Reminders'],
+    }),
+    snoozeAttention: builder.mutation<void, { dealId: string }>({
+      query: ({ dealId }) => ({
+        url: `/dashboard/attention/${dealId}/snooze`,
+        method: 'POST',
+        body: {},
+      }),
+      invalidatesTags: ['Attention'],
+    }),
+    dismissAttention: builder.mutation<void, { dealId: string }>({
+      query: ({ dealId }) => ({
+        url: `/dashboard/attention/${dealId}/dismiss`,
+        method: 'POST',
+        body: {},
+      }),
+      invalidatesTags: ['Attention'],
+    }),
+  }),
+});
+
+export const {
+  useGetBriefQuery,
+  useGetAttentionQuery,
+  useGetRemindersQuery,
+  useGetStatsQuery,
+  useGetActivityQuery,
+  useGetPreferencesQuery,
+  useUpdatePreferencesMutation,
+  useRegenerateBriefMutation,
+  useSnoozeReminderMutation,
+  useDismissReminderMutation,
+  useSnoozeAttentionMutation,
+  useDismissAttentionMutation,
+} = dashboardApi;

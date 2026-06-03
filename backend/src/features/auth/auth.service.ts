@@ -1,5 +1,5 @@
 import argon2 from 'argon2';
-import { randomBytes, createHash } from 'node:crypto';
+import { randomBytes, createHash, randomInt } from 'node:crypto';
 import { ulid } from 'ulid';
 import { env } from '@/lib/env';
 import { signAccessToken } from '@/lib/jwt';
@@ -22,7 +22,7 @@ const ARGON2_OPTS = {
   parallelism: 1,
 } as const;
 
-const LOCKOUT_THRESHOLD = 10;
+const LOCKOUT_THRESHOLD = 5;
 const LOCKOUT_WINDOW_MS = 15 * 60 * 1000;
 const LOCKOUT_DURATION_MS = 15 * 60 * 1000;
 const REFRESH_TOKEN_DAYS = 30;
@@ -52,7 +52,7 @@ export const authService = {
     const existing = await userRepository.getByEmail(email);
     if (existing) {
       // Do not reveal email existence — same response time
-      await sleep(50 + Math.random() * 100);
+      await sleep(randomInt(200, 450));
       return;
     }
 
@@ -88,7 +88,7 @@ export const authService = {
       subject: 'Verify your email for Salesler',
       html: sesService.templates.verifyEmail({
         name: input.name.trim(),
-        verifyUrl: `${env.APP_URL}/verify-email?token=${verifyToken}&u=${userId}`,
+        verifyUrl: `${env.APP_URL}/verify-email?token=${verifyToken}`,
       }),
     });
 
@@ -101,12 +101,12 @@ export const authService = {
     userAgent: string,
   ): Promise<LoginResult> {
     await checkRateLimit(`login:${ipAddress}`, 5, 900);
-
     const email = input.email.toLowerCase().trim();
+    await checkRateLimit(`login:email:${email}`, 5, 900);
     const user = await userRepository.getByEmail(email);
 
     if (!user) {
-      await sleep(50 + Math.random() * 100);
+      await sleep(randomInt(200, 450));
       throw new AuthenticationError('Invalid email or password');
     }
 
@@ -118,7 +118,7 @@ export const authService = {
     const valid = await argon2.verify(user.passwordHash, input.password);
     if (!valid) {
       await handleFailedLogin(user.userId, user.failedLoginWindowStart);
-      await sleep(50 + Math.random() * 100);
+      await sleep(randomInt(200, 450));
       throw new AuthenticationError('Invalid email or password');
     }
 
@@ -132,7 +132,7 @@ export const authService = {
     }
 
     const isSuperAdmin =
-      env.SUPERADMIN_USER_IDS.includes(user.userId) || user.isSuperAdmin === true;
+      env.SUPERADMIN_USER_IDS.includes(user.userId);
 
     const wsInfo = await getWorkspaceInfoForUser(user.userId, user.lastWorkspaceId);
     if (!wsInfo) {
@@ -150,29 +150,46 @@ export const authService = {
 
   async refresh(refreshTokenRaw: string): Promise<RefreshResult> {
     const hash = hashToken(refreshTokenRaw);
-    const session = await sessionRepository.getByRefreshTokenHash(hash);
+    let session = await sessionRepository.getByRefreshTokenHash(hash);
 
-    if (!session) throw new AuthenticationError();
+    // Token reuse detection: if the current hash is not found, check if it
+    // matches a previousRefreshTokenHash — indicating a replayed old token.
+    if (!session) {
+      // Check if this is a reused (already-rotated) token
+      const reusedPointer = await sessionRepository.getByPreviousTokenHash(hash);
+      if (reusedPointer) {
+        // Revoke ALL sessions for this user — this is a stolen token replay
+        await sessionRepository.revokeAllForUser(reusedPointer.userId);
+        logger.warn('Token reuse detected — all sessions revoked for user', {
+          sessionId: reusedPointer.sessionId,
+          userId: reusedPointer.userId,
+        });
+      }
+      throw new AuthenticationError();
+    }
+
     if (session.revokedAt) throw new AuthenticationError();
     if (session.expiresAt < Math.floor(Date.now() / 1000)) {
       throw new AuthenticationError();
     }
 
-    // Rotation detection: if this hash was recently rotated, it's a replay
-    if (session.lastRotatedAt && session.lastRotatedAt > Date.now() - 5_000) {
-      await sessionRepository.revoke(session.userId, session.sessionId);
-      logger.warn('Token reuse detected', { sessionId: session.sessionId, userId: session.userId });
-      throw new AuthenticationError();
-    }
-
     const { raw: newRefresh, hash: newHash } = generateRefreshToken();
-    await sessionRepository.rotateRefreshToken(session.userId, session.sessionId, newHash);
+    try {
+      await sessionRepository.rotateRefreshToken(session.userId, session.sessionId, newHash, hash);
+    } catch (err) {
+      // ConditionalCheckFailedException means another concurrent refresh beat us.
+      // The current token is now stale — caller should retry with the new cookie.
+      if ((err as { name?: string }).name === 'ConditionalCheckFailedException') {
+        throw new AuthenticationError();
+      }
+      throw err;
+    }
 
     const user = await userRepository.getById(session.userId);
     if (!user) throw new AuthenticationError();
 
     const isSuperAdmin =
-      env.SUPERADMIN_USER_IDS.includes(user.userId) || user.isSuperAdmin === true;
+      env.SUPERADMIN_USER_IDS.includes(user.userId);
     const wsInfo = await getWorkspaceInfoForUser(user.userId, user.lastWorkspaceId);
     if (!wsInfo) throw new AuthenticationError();
 
@@ -230,13 +247,16 @@ export const authService = {
   },
 
   async forgotPassword(email: string, ipAddress: string): Promise<void> {
+    const start = Date.now();
+
     await checkRateLimit(`forgot:${email}`, 3, 3600);
     await checkRateLimit(`forgot:${ipAddress}`, 10, 3600);
 
     const user = await userRepository.getByEmail(email.toLowerCase().trim());
     if (!user) {
-      // Don't reveal email existence — same delay
-      await sleep(50 + Math.random() * 100);
+      // Don't reveal email existence — normalize timing
+      const elapsed = Date.now() - start;
+      if (elapsed < 300) await sleep(300 - elapsed);
       return;
     }
 
@@ -254,7 +274,7 @@ export const authService = {
       subject: 'Reset your Salesler password',
       html: sesService.templates.resetPassword({
         name: user.name,
-        resetUrl: `${env.APP_URL}/reset-password?token=${resetToken}&u=${user.userId}`,
+        resetUrl: `${env.APP_URL}/reset-password?token=${resetToken}`,
       }),
     });
 
@@ -280,18 +300,24 @@ export const authService = {
       }
     }
 
+    // Normalize timing to prevent user enumeration via response time
+    const elapsed = Date.now() - start;
+    if (elapsed < 300) await sleep(300 - elapsed);
+
     logger.info('Password reset requested', { userId: user.userId });
   },
 
   async resetPassword(
     token: string,
-    userId: string,
     newPassword: string,
   ): Promise<void> {
-    const user = await userRepository.getById(userId);
+    const hash = hashToken(token);
+    const user = await userRepository.getByResetTokenHash(hash);
     if (!user) throw new AuthenticationError('Invalid or expired reset link');
 
-    if (!user.resetTokenHash || !user.resetTokenExpiresAt) {
+    await checkRateLimit(`reset:${user.userId}`, 5, 900);
+
+    if (!user.resetTokenExpiresAt) {
       throw new AuthenticationError('Invalid or expired reset link');
     }
 
@@ -299,12 +325,13 @@ export const authService = {
       throw new AuthenticationError('Reset link has expired');
     }
 
-    const hash = hashToken(token);
-    if (hash !== user.resetTokenHash) {
-      throw new AuthenticationError('Invalid or expired reset link');
+    // Verify email is verified before allowing password reset
+    if (!user.emailVerified) {
+      throw new AuthenticationError('Email must be verified before resetting password');
     }
 
     const passwordHash = await argon2.hash(newPassword, ARGON2_OPTS);
+    const userId = user.userId;
 
     await userRepository.update(userId, {
       passwordHash,
@@ -340,11 +367,12 @@ export const authService = {
     logger.info('Password reset completed', { userId });
   },
 
-  async verifyEmail(token: string, userId: string): Promise<void> {
-    const user = await userRepository.getById(userId);
+  async verifyEmail(token: string): Promise<void> {
+    const hash = hashToken(token);
+    const user = await userRepository.getByVerifyTokenHash(hash);
     if (!user) throw new AuthenticationError('Invalid verification link');
 
-    if (!user.verifyTokenHash || !user.verifyTokenExpiresAt) {
+    if (!user.verifyTokenExpiresAt) {
       throw new AuthenticationError('Invalid verification link');
     }
 
@@ -352,12 +380,7 @@ export const authService = {
       throw new AuthenticationError('Verification link has expired');
     }
 
-    const hash = hashToken(token);
-    if (hash !== user.verifyTokenHash) {
-      throw new AuthenticationError('Invalid verification link');
-    }
-
-    await userRepository.update(userId, {
+    await userRepository.update(user.userId, {
       emailVerified: true,
       verifyTokenHash: null,
       verifyTokenExpiresAt: null,
@@ -371,7 +394,35 @@ export const authService = {
       html: sesService.templates.welcome({ name: user.name }),
     });
 
-    logger.info('Email verified', { userId });
+    logger.info('Email verified', { userId: user.userId });
+  },
+
+  async resendVerification(email: string): Promise<void> {
+    const user = await userRepository.getByEmail(email.toLowerCase().trim());
+    if (!user || user.emailVerified) {
+      // Always return success to prevent email enumeration
+      return;
+    }
+
+    const verifyToken = randomBytes(32).toString('hex');
+    const verifyTokenHash = hashToken(verifyToken);
+
+    await userRepository.update(user.userId, {
+      verifyTokenHash,
+      verifyTokenExpiresAt: Date.now() + VERIFY_TOKEN_HOURS * 3600 * 1000,
+      updatedAt: new Date().toISOString(),
+    });
+
+    await sesService.sendEmail({
+      to: user.email,
+      subject: 'Verify your email for Salesler',
+      html: sesService.templates.verifyEmail({
+        name: user.name,
+        verifyUrl: `${env.APP_URL}/verify-email?token=${verifyToken}`,
+      }),
+    });
+
+    logger.info('Verification email resent', { userId: user.userId });
   },
 
   async confirmPassword(ctx: AuthContext, password: string): Promise<void> {
@@ -396,7 +447,7 @@ export const authService = {
     if (!user) return null;
 
     const isSuperAdmin =
-      env.SUPERADMIN_USER_IDS.includes(user.userId) || user.isSuperAdmin === true;
+      env.SUPERADMIN_USER_IDS.includes(user.userId);
     const wsInfo = await getWorkspaceInfoForUser(user.userId, user.lastWorkspaceId);
 
     return {

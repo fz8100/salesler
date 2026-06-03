@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { WifiOff } from 'lucide-react';
 import Typography from '@/components/Typography';
 
 export default function OfflinePage() {
@@ -8,7 +9,10 @@ export default function OfflinePage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center p-6">
-      <article className="max-w-md text-center">
+      <article className="animate-fade-in-up max-w-md text-center">
+        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-slate-100">
+          <WifiOff className="h-8 w-8 text-slate-400" />
+        </div>
         <Typography variant="h1" className="mb-2">
           {t('title')}
         </Typography>
@@ -18,7 +22,7 @@ export default function OfflinePage() {
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="rounded-lg bg-emerald-500 px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-600 active:bg-emerald-700"
+          className="rounded-lg bg-gradient-to-r from-accent-500 to-accent-600 px-6 py-2.5 text-sm font-medium text-white transition-all duration-200 hover:from-accent-600 hover:to-accent-700 active:scale-95 shadow-sm hover:shadow-md"
         >
           {t('retry')}
         </button>

@@ -1,6 +1,9 @@
+import { randomBytes, createHash } from 'node:crypto';
+import { PutCommand, GetCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
 import { logger } from '@/lib/logger';
 import { encrypt, decrypt } from '@/lib/crypto';
 import { NotFoundError, ExternalServiceError, ValidationError } from '@/lib/errors';
+import { ddb, TABLE } from '@/lib/ddb';
 import { integrationRepository } from '@/features/integrations/integration.repository';
 import { dealRepository } from '@/features/deals/deal.repository';
 import { calendarRepository } from './calendar.repository';
@@ -25,45 +28,89 @@ import { env } from '@/lib/env';
 const STATE_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes
 
 export const calendarService = {
-  getAuthUrl(ctx: AuthContext): string {
-    const state = encrypt(
-      JSON.stringify({
-        workspaceId: ctx.workspaceId,
-        userId: ctx.userId,
-        ts: Date.now(),
-        redirectTo: `${env.APP_URL}/settings/integrations`,
+  async getAuthUrl(ctx: AuthContext, redirectTo?: string): Promise<string> {
+    const safeRedirect =
+      redirectTo && redirectTo.startsWith(env.APP_URL)
+        ? redirectTo
+        : `${env.APP_URL}/settings/integrations`;
+
+    // Generate PKCE code_verifier + code_challenge
+    const codeVerifier = randomBytes(32).toString('base64url');
+    const codeChallenge = createHash('sha256')
+      .update(codeVerifier)
+      .digest('base64url');
+
+    // Generate cryptographically random state nonce
+    const state = randomBytes(32).toString('hex');
+    const expiresAt = Date.now() + STATE_EXPIRY_MS;
+
+    // Store state in DDB with TTL for server-side validation
+    await ddb.send(
+      new PutCommand({
+        TableName: TABLE,
+        Item: {
+          PK: `OAUTH_STATE#${state}`,
+          SK: `OAUTH_STATE#${state}`,
+          workspaceId: ctx.workspaceId,
+          userId: ctx.userId,
+          codeVerifier,
+          redirectTo: safeRedirect,
+          expiresAt,
+          ttl: Math.floor(expiresAt / 1000),
+        },
       }),
     );
-    return buildAuthUrl(state);
+
+    return buildAuthUrl(state, {
+      codeChallenge,
+      codeChallengeMethod: 'S256',
+    });
   },
 
   async handleCallback(
     code: string,
-    encryptedState: string,
+    stateParam: string,
   ): Promise<{ redirectTo: string }> {
-    let state: {
-      workspaceId: string;
-      userId: string;
-      ts: number;
-      redirectTo: string;
-    };
+    // Look up the state nonce from DDB
+    const stateKey = `OAUTH_STATE#${stateParam}`;
+    const { Item: stateRecord } = await ddb.send(
+      new GetCommand({
+        TableName: TABLE,
+        Key: { PK: stateKey, SK: stateKey },
+      }),
+    );
 
-    try {
-      state = JSON.parse(decrypt(encryptedState));
-    } catch {
+    if (!stateRecord) {
       throw new ValidationError('Invalid or tampered OAuth state');
     }
 
-    if (Date.now() - state.ts > STATE_EXPIRY_MS) {
+    // Delete the state nonce immediately (single-use)
+    await ddb.send(
+      new DeleteCommand({
+        TableName: TABLE,
+        Key: { PK: stateKey, SK: stateKey },
+      }),
+    );
+
+    // Verify expiry
+    if (Date.now() > stateRecord.expiresAt) {
       throw new ValidationError('OAuth state expired — please try again');
     }
+
+    const state = {
+      workspaceId: stateRecord.workspaceId as string,
+      userId: stateRecord.userId as string,
+      codeVerifier: stateRecord.codeVerifier as string,
+      redirectTo: stateRecord.redirectTo as string,
+    };
 
     const redirectTo =
       state.redirectTo && state.redirectTo.startsWith(env.APP_URL)
         ? state.redirectTo
         : `${env.APP_URL}/settings/integrations`;
 
-    const tokenResponse = await exchangeCode(code);
+    // Exchange code with PKCE code_verifier
+    const tokenResponse = await exchangeCode(code, state.codeVerifier);
 
     if (!tokenResponse.refresh_token) {
       throw new ValidationError(
@@ -238,6 +285,11 @@ export const calendarService = {
       throw new NotFoundError('Calendar event not found');
     }
 
+    // M-39: Verify the calendar event belongs to the caller's workspace
+    if (event.workspaceId !== ctx.workspaceId) {
+      throw new ValidationError('Calendar event does not belong to this workspace');
+    }
+
     const date = event.start.slice(0, 10);
     await calendarRepository.linkDeal(
       ctx.workspaceId,
@@ -263,6 +315,11 @@ export const calendarService = {
     );
     if (!event) {
       throw new NotFoundError('Calendar event not found');
+    }
+
+    // M-39: Verify the calendar event belongs to the caller's workspace
+    if (event.workspaceId !== ctx.workspaceId) {
+      throw new ValidationError('Calendar event does not belong to this workspace');
     }
 
     const date = event.start.slice(0, 10);
@@ -296,5 +353,13 @@ async function findUserIntegration(ctx: AuthContext): Promise<IntegrationRecord>
 async function ensureFreshToken(
   credentials: CalendarCredentials,
 ): Promise<{ accessToken: string }> {
-  return refreshAccessToken(credentials.refreshToken);
+  // Reuse stored access token if it's still valid (with 60s buffer)
+  if (credentials.accessToken && credentials.expiresAt > Date.now() + 60 * 1000) {
+    return { accessToken: credentials.accessToken };
+  }
+  const refreshed = await refreshAccessToken(credentials.refreshToken);
+  // Store for later reuse
+  credentials.accessToken = refreshed.accessToken;
+  credentials.expiresAt = refreshed.expiresAt;
+  return { accessToken: refreshed.accessToken };
 }

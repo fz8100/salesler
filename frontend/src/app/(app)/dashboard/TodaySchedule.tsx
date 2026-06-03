@@ -1,12 +1,19 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { apiClient } from '@/lib/apiClient';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
-import Card from '@/components/Card';
+import Card, { CardHeader, CardTitle, CardContent } from '@/components/Card';
+import EmptyState from '@/components/EmptyState';
+import {
+  useGetCalendarStatusQuery,
+  useGetCalendarEventsQuery,
+  useLazyGetCalendarAuthUrlQuery,
+  useUnlinkCalendarEventMutation,
+} from '@/store/api/integrationsApi';
+import { Calendar, Clock } from 'lucide-react';
 
 interface CalendarAttendee {
   email: string;
@@ -27,159 +34,163 @@ interface CalendarEvent {
   isSalesRelevant?: boolean;
 }
 
-interface CalendarStatus {
-  connected: boolean;
-}
-
 export default function TodaySchedule() {
   const t = useTranslations('dashboard.schedule');
-  const [events, setEvents] = useState<CalendarEvent[]>([]);
-  const [connected, setConnected] = useState<boolean | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
 
-  const loadData = useCallback(async () => {
-    setError(false);
-    try {
-      const status = await apiClient.get<CalendarStatus>('/calendar/status');
-      setConnected(status.connected);
+  const today = new Date().toLocaleDateString('en-CA');
+  const from = `${today}T00:00:00`;
+  const to = `${today}T23:59:59`;
 
-      if (status.connected) {
-        const today = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in local tz
-        const data = await apiClient.get<{ events: CalendarEvent[] }>(
-          `/calendar/events?date=${today}`,
-        );
-        setEvents(data.events);
-      }
-    } catch {
-      setError(true);
-      setConnected(false);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const {
+    data: statusData,
+    isLoading: statusLoading,
+    isError: statusError,
+    refetch: refetchStatus,
+  } = useGetCalendarStatusQuery();
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  const connected = statusData?.connected ?? false;
+
+  const {
+    data: eventsData,
+    isLoading: eventsLoading,
+    refetch: refetchEvents,
+  } = useGetCalendarEventsQuery({ from, to }, { skip: !connected });
+
+  const [fetchAuthUrl] = useLazyGetCalendarAuthUrlQuery();
+
+  const loading = statusLoading || (connected && eventsLoading);
+  const error = statusError;
+
+  // Map API event shape to local interface
+  const events: CalendarEvent[] = (eventsData?.events ?? []).map((e) => ({
+    eventId: e.eventId,
+    title: e.title,
+    start: e.startAt,
+    end: e.endAt,
+    allDay: false,
+    attendees: (e.attendees ?? []).map((a) => ({
+      email: a.email,
+      displayName: a.name,
+      responseStatus: 'accepted',
+    })),
+    linkedDealId: e.dealId,
+    linkSource: e.dealId ? 'auto' : 'none',
+  }));
 
   const handleConnect = async () => {
     try {
-      const data = await apiClient.get<{ url: string }>('/calendar/auth-url');
+      const data = await fetchAuthUrl({}).unwrap();
       window.location.href = data.url;
     } catch {
-      setError(true);
+      // error is surfaced via refetch on next load
     }
+  };
+
+  const handleRetry = () => {
+    refetchStatus();
+    if (connected) refetchEvents();
   };
 
   if (loading) {
     return (
-      <Card>
-        <div className="p-4">
-          <Typography variant="h4">{t('title')}</Typography>
-          <div className="mt-3 space-y-2">
-            <div className="h-10 animate-pulse rounded bg-slate-100" />
-            <div className="h-10 animate-pulse rounded bg-slate-100" />
+      <Card padding="none">
+        <CardHeader>
+          <CardTitle>{t('title')}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-2">
+            <div className="h-10 animate-shimmer rounded-lg" />
+            <div className="h-10 animate-shimmer rounded-lg" />
           </div>
-        </div>
+        </CardContent>
       </Card>
     );
   }
 
   if (error) {
     return (
-      <Card>
-        <div className="p-4">
-          <Typography variant="h4">{t('title')}</Typography>
-          <Typography variant="bodySm" className="mt-2 text-amber-600">
+      <Card padding="none">
+        <CardHeader>
+          <CardTitle>{t('title')}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Typography variant="bodySm" className="text-amber-600">
             {t('error')}
           </Typography>
-          <Button size="sm" variant="secondary" className="mt-2" onClick={loadData}>
+          <Button size="sm" variant="outline" className="mt-2" onClick={handleRetry}>
             {t('retry')}
           </Button>
-        </div>
+        </CardContent>
       </Card>
     );
   }
 
   if (!connected) {
     return (
-      <Card>
-        <div className="p-4">
-          <Typography variant="h4">{t('title')}</Typography>
-          <Typography variant="bodySm" className="mt-2 text-slate-500">
+      <Card padding="none">
+        <CardHeader>
+          <CardTitle>{t('title')}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Typography variant="bodySm" className="text-slate-500">
             {t('connectCta')}
           </Typography>
           <Button size="sm" className="mt-3" onClick={handleConnect}>
             {t('connectButton')}
           </Button>
-        </div>
+        </CardContent>
       </Card>
     );
   }
 
   return (
-    <Card>
-      <div className="p-4">
-        <Typography variant="h4">{t('title')}</Typography>
-
-        {events.length === 0 && (
-          <Typography variant="bodySm" className="mt-3 text-slate-400">
-            {t('empty')}
-          </Typography>
-        )}
-
-        {events.length > 0 && (
-          <div className="mt-3 space-y-2">
+    <Card padding="none">
+      <CardHeader>
+        <CardTitle>{t('title')}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        {events.length === 0 ? (
+          <EmptyState
+            icon={<Calendar className="h-6 w-6" />}
+            title={t('empty')}
+          />
+        ) : (
+          <div className="space-y-2">
             {events.map((event) => (
-              <EventRow
-                key={event.eventId}
-                event={event}
-                onUpdate={loadData}
-              />
+              <EventRow key={event.eventId} event={event} onUpdate={refetchEvents} />
             ))}
           </div>
         )}
-      </div>
+      </CardContent>
     </Card>
   );
 }
 
-function EventRow({
-  event,
-  onUpdate,
-}: {
-  event: CalendarEvent;
-  onUpdate: () => void;
-}) {
+function EventRow({ event, onUpdate }: { event: CalendarEvent; onUpdate: () => void }) {
   const t = useTranslations('dashboard.schedule');
-  const [unlinking, setUnlinking] = useState(false);
+  const [unlinkEvent, { isLoading: unlinking }] = useUnlinkCalendarEventMutation();
 
   const timeStr = event.allDay
     ? t('allDay')
     : `${formatTime(event.start)} – ${formatTime(event.end)}`;
 
   const handleUnlink = async () => {
-    setUnlinking(true);
     try {
-      await apiClient.post(`/calendar/events/${event.eventId}/unlink`);
+      await unlinkEvent(event.eventId).unwrap();
       onUpdate();
     } catch {
       // Error will show on refresh
-    } finally {
-      setUnlinking(false);
     }
   };
 
-  const attendeeNames = event.attendees
-    .slice(0, 3)
-    .map((a) => a.displayName ?? a.email)
-    .join(', ');
   const extraCount = event.attendees.length - 3;
 
   return (
-    <div className="rounded-lg border border-slate-200 p-3">
+    <div className="rounded-xl border border-slate-200 p-3 hover:bg-slate-50 transition-colors duration-200">
       <div className="flex items-start gap-3">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg icon-bg-blue">
+          <Clock className="h-4 w-4" />
+        </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <Typography variant="bodySm" className="shrink-0 text-slate-500">
@@ -191,16 +202,20 @@ function EventRow({
           </div>
 
           {event.attendees.length > 0 && (
-            <Typography variant="bodyXs" className="mt-0.5 text-slate-400">
-              {attendeeNames}
-              {extraCount > 0 ? ` +${extraCount}` : ''}
-            </Typography>
-          )}
-
-          {event.location && (
-            <Typography variant="bodyXs" className="mt-0.5 text-slate-400">
-              {event.location}
-            </Typography>
+            <div className="mt-1 flex items-center gap-1">
+              {event.attendees.slice(0, 3).map((a, i) => (
+                <span
+                  key={i}
+                  className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-200 text-[9px] font-medium text-slate-600"
+                  title={a.displayName ?? a.email}
+                >
+                  {(a.displayName ?? a.email).charAt(0).toUpperCase()}
+                </span>
+              ))}
+              {extraCount > 0 && (
+                <span className="text-xs text-slate-400">+{extraCount}</span>
+              )}
+            </div>
           )}
 
           {event.linkedDealId && (
@@ -209,18 +224,14 @@ function EventRow({
                 href={`/deals/${event.linkedDealId}`}
                 className="text-xs text-accent-600 hover:underline"
               >
-                <Typography variant="bodyXs" as="span" className="text-accent-600">
-                  {t('linkedTo')} &rarr;
-                </Typography>
+                {t('linkedTo')} &rarr;
               </Link>
               <button
                 onClick={handleUnlink}
                 disabled={unlinking}
-                className="text-xs text-slate-400 hover:text-slate-600"
+                className="text-xs text-slate-400 hover:text-slate-600 transition-colors"
               >
-                <Typography variant="bodyXs" as="span">
-                  {t('unlinkDeal')}
-                </Typography>
+                {t('unlinkDeal')}
               </button>
             </div>
           )}

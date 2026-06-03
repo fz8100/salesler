@@ -3,13 +3,15 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { apiClient } from '@/lib/apiClient';
+import { useResetPasswordMutation } from '@/store/api/authApi';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
+import { Lock, CheckCircle, AlertCircle } from 'lucide-react';
 
 const schema = z
   .object({
@@ -32,11 +34,12 @@ export default function ResetPasswordForm() {
 
   const [serverError, setServerError] = useState('');
   const [success, setSuccess] = useState(false);
+  const [resetPassword, { isLoading }] = useResetPasswordMutation();
 
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<FormData>({ resolver: zodResolver(schema) });
 
   useEffect(() => {
@@ -49,17 +52,19 @@ export default function ResetPasswordForm() {
   if (!token || !userId) {
     return (
       <section className="text-center space-y-4">
+        <AlertCircle className="mx-auto h-10 w-10 text-red-400" />
         <Typography variant="h3">{t('invalidLink')}</Typography>
-        <a href="/forgot-password" className="text-sm text-accent-600 hover:text-accent-700">
+        <Link href="/forgot-password" className="text-sm font-medium text-accent-600 hover:text-accent-700 transition-colors">
           {t('requestNew')}
-        </a>
+        </Link>
       </section>
     );
   }
 
   if (success) {
     return (
-      <section className="text-center space-y-4">
+      <section className="text-center space-y-4 animate-fade-in-up">
+        <CheckCircle className="mx-auto h-10 w-10 text-accent-500" />
         <Typography variant="h3" className="text-accent-600">
           {t('success')}
         </Typography>
@@ -70,11 +75,7 @@ export default function ResetPasswordForm() {
   const onSubmit = async (data: FormData) => {
     setServerError('');
     try {
-      await apiClient.post('/auth/reset-password', {
-        token,
-        userId,
-        password: data.password,
-      });
+      await resetPassword({ token, userId, password: data.password }).unwrap();
       setSuccess(true);
     } catch {
       setServerError(t('errors.generic'));
@@ -90,53 +91,37 @@ export default function ResetPasswordForm() {
         </Typography>
       </header>
 
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+      <form onSubmit={handleSubmit(onSubmit)} method="post" noValidate className="space-y-4">
         {serverError && (
-          <div role="alert" className="rounded border border-red-200 bg-red-50 p-3">
+          <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3">
             <Typography variant="bodySm" className="text-red-600">
               {serverError}
             </Typography>
           </div>
         )}
 
-        <fieldset className="space-y-1">
-          <Typography as="label" variant="label" htmlFor="password">
-            {t('fields.password')}
-          </Typography>
-          <Input
-            id="password"
-            type="password"
-            autoComplete="new-password"
-            error={!!errors.password}
-            {...register('password')}
-          />
-          {errors.password && (
-            <Typography variant="bodyXs" role="alert" className="text-red-500">
-              {errors.password.message}
-            </Typography>
-          )}
-        </fieldset>
+        <Input
+          id="password"
+          type="password"
+          autoComplete="new-password"
+          label={t('fields.password')}
+          leftIcon={<Lock className="h-4 w-4" />}
+          error={errors.password?.message}
+          {...register('password')}
+        />
 
-        <fieldset className="space-y-1">
-          <Typography as="label" variant="label" htmlFor="confirmPassword">
-            {t('fields.confirmPassword')}
-          </Typography>
-          <Input
-            id="confirmPassword"
-            type="password"
-            autoComplete="new-password"
-            error={!!errors.confirmPassword}
-            {...register('confirmPassword')}
-          />
-          {errors.confirmPassword && (
-            <Typography variant="bodyXs" role="alert" className="text-red-500">
-              {errors.confirmPassword.message}
-            </Typography>
-          )}
-        </fieldset>
+        <Input
+          id="confirmPassword"
+          type="password"
+          autoComplete="new-password"
+          label={t('fields.confirmPassword')}
+          leftIcon={<Lock className="h-4 w-4" />}
+          error={errors.confirmPassword?.message}
+          {...register('confirmPassword')}
+        />
 
-        <Button type="submit" loading={isSubmitting} className="w-full">
-          {isSubmitting ? t('submitting') : t('submit')}
+        <Button type="submit" loading={isLoading} className="w-full">
+          {isLoading ? t('submitting') : t('submit')}
         </Button>
       </form>
     </section>

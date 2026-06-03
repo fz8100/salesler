@@ -68,17 +68,23 @@ async function syncIntegration(integration: IntegrationRecord): Promise<void> {
     decrypt(integration.encryptedCredentials),
   );
 
-  // Refresh access token if expired
+  // Only refresh access token when expired; otherwise reuse the stored one.
   let accessToken: string;
   if (!ensureValidToken(credentials)) {
     const refreshed = await refreshAccessToken(credentials.refreshToken);
     accessToken = refreshed.accessToken;
+    credentials.accessToken = refreshed.accessToken;
     credentials.expiresAt = refreshed.expiresAt;
   } else {
-    // Token still valid — need a fresh one anyway since we don't store it
-    const refreshed = await refreshAccessToken(credentials.refreshToken);
-    accessToken = refreshed.accessToken;
-    credentials.expiresAt = refreshed.expiresAt;
+    // Token still valid — reuse stored access token
+    accessToken = credentials.accessToken ?? '';
+    if (!accessToken) {
+      // No stored token despite valid expiry — refresh once
+      const refreshed = await refreshAccessToken(credentials.refreshToken);
+      accessToken = refreshed.accessToken;
+      credentials.accessToken = refreshed.accessToken;
+      credentials.expiresAt = refreshed.expiresAt;
+    }
   }
 
   const calendarIds =

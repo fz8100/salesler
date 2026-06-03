@@ -3,12 +3,18 @@ import { env } from '@/lib/env';
 import { dodoClient } from '@/lib/dodo';
 import { NotFoundError, ValidationError, ExternalServiceError } from '@/lib/errors';
 import { billingRepository } from './billing.repository';
+import { membershipRepository } from '@/features/workspaces/membership.repository';
+import { userRepository } from '@/features/auth/auth.repository';
 import { PLANS, getPlanAmount } from './plans';
 import type { BillingCycle } from './billing.types';
 
 export const billingService = {
   async getSubscription(workspaceId: string) {
     const sub = await billingRepository.getSubscription(workspaceId);
+
+    // L-22: Query actual member count instead of hardcoded/assumed values
+    const actualMemberCount = await membershipRepository.countMembers(workspaceId);
+
     if (!sub) {
       // Free tier — no subscription record
       return {
@@ -18,7 +24,7 @@ export const billingService = {
         currentPeriodStart: null,
         currentPeriodEnd: null,
         cancelAtPeriodEnd: false,
-        seats: { included: 1, used: 1, addOns: 0, addOnPricePerSeat: 0 },
+        seats: { included: 1, used: actualMemberCount, addOns: 0, addOnPricePerSeat: 0 },
         amount: 0,
         currency: 'USD',
         nextChargeAt: null,
@@ -36,7 +42,7 @@ export const billingService = {
       cancelAtPeriodEnd: sub.cancelAtPeriodEnd,
       seats: {
         included: sub.seatsIncluded,
-        used: sub.seatsIncluded + sub.seatsAddOn,
+        used: actualMemberCount,
         addOns: sub.seatsAddOn,
         addOnPricePerSeat: sub.tier === 'team' ? PLANS.team.seatAddonMonthly : 0,
       },
@@ -53,9 +59,11 @@ export const billingService = {
     userId: string,
     tier: Exclude<Tier, 'free'>,
     billingCycle: BillingCycle,
-    email: string,
-    name: string,
   ) {
+    const user = await userRepository.getById(userId);
+    const email = user?.email ?? '';
+    const name = user?.name ?? '';
+
     const plan = PLANS[tier];
     const productId = billingCycle === 'annual'
       ? plan.dodoProductId.annual
@@ -90,9 +98,12 @@ export const billingService = {
     }
 
     try {
-      // Dodo customer portal URL — construct from customer ID
-      const portalUrl = `https://checkout.dodopayments.com/customer-portal?customer_id=${sub.dodoCustomerId}`;
-      return { portalUrl };
+      // Use Dodo SDK to create a signed, time-limited portal session
+      const portal = await dodoClient.customers.customerPortal.create(
+        sub.dodoCustomerId,
+        { return_url: `${env.APP_URL}/settings/billing` },
+      );
+      return { portalUrl: portal.link ?? '' };
     } catch (err) {
       throw new ExternalServiceError('dodo', err);
     }
@@ -108,17 +119,22 @@ export const billingService = {
       throw new NotFoundError('No active subscription');
     }
 
+    // H-32: Local-first update — write to DDB before calling Dodo API, rollback on failure
+    await billingRepository.updateSubscription(workspaceId, {
+      cancelAtPeriodEnd: true,
+    });
+
     try {
       await dodoClient.subscriptions.update(sub.dodoSubscriptionId, {
         status: 'cancelled',
       });
     } catch (err) {
+      // Rollback local change on Dodo API failure
+      await billingRepository.updateSubscription(workspaceId, {
+        cancelAtPeriodEnd: false,
+      });
       throw new ExternalServiceError('dodo', err);
     }
-
-    await billingRepository.updateSubscription(workspaceId, {
-      cancelAtPeriodEnd: true,
-    });
 
     return {
       cancelAtPeriodEnd: true,
@@ -135,18 +151,27 @@ export const billingService = {
       throw new ValidationError('Subscription is not canceled');
     }
 
-    try {
-      await dodoClient.subscriptions.update(sub.dodoSubscriptionId, {
-        status: 'active',
-      });
-    } catch (err) {
-      throw new ExternalServiceError('dodo', err);
-    }
+    // H-32: Local-first update — write to DDB before calling Dodo API, rollback on failure
+    const previousStatus = sub.status;
+    const previousCancelAtPeriodEnd = sub.cancelAtPeriodEnd;
 
     await billingRepository.updateSubscription(workspaceId, {
       cancelAtPeriodEnd: false,
       status: 'active',
     });
+
+    try {
+      await dodoClient.subscriptions.update(sub.dodoSubscriptionId, {
+        status: 'active',
+      });
+    } catch (err) {
+      // Rollback local change on Dodo API failure
+      await billingRepository.updateSubscription(workspaceId, {
+        cancelAtPeriodEnd: previousCancelAtPeriodEnd,
+        status: previousStatus,
+      });
+      throw new ExternalServiceError('dodo', err);
+    }
 
     return {
       tier: sub.tier,
@@ -166,6 +191,16 @@ export const billingService = {
       ? plan.dodoProductId.annual
       : plan.dodoProductId.monthly;
 
+    // H-32: Local-first update — write to DDB before calling Dodo API, rollback on failure
+    const previousBillingCycle = sub.billingCycle;
+    const previousAmount = sub.amount;
+    const newAmount = getPlanAmount(sub.tier as Exclude<Tier, 'free'>, newCycle);
+
+    await billingRepository.updateSubscription(workspaceId, {
+      billingCycle: newCycle,
+      amount: newAmount,
+    });
+
     try {
       await dodoClient.subscriptions.changePlan(sub.dodoSubscriptionId, {
         product_id: productId,
@@ -173,14 +208,13 @@ export const billingService = {
         proration_billing_mode: 'prorated_immediately',
       });
     } catch (err) {
+      // Rollback local change on Dodo API failure
+      await billingRepository.updateSubscription(workspaceId, {
+        billingCycle: previousBillingCycle,
+        amount: previousAmount,
+      });
       throw new ExternalServiceError('dodo', err);
     }
-
-    const newAmount = getPlanAmount(sub.tier as Exclude<Tier, 'free'>, newCycle);
-    await billingRepository.updateSubscription(workspaceId, {
-      billingCycle: newCycle,
-      amount: newAmount,
-    });
 
     return {
       billingCycle: newCycle,

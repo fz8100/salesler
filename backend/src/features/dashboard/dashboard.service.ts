@@ -1,4 +1,5 @@
 import { TIER_LIMITS } from '@/constants';
+import { env } from '@/lib/env';
 import { TierLimitError, NotFoundError, ValidationError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { dealRepository } from '@/features/deals/deal.repository';
@@ -54,14 +55,18 @@ export const dashboardService = {
   // ─── Attention ───
 
   async getAttentionCards(ctx: AuthContext, limit: number): Promise<AttentionCard[]> {
-    // Get open deals
-    const { items: allDeals } = await dealRepository.list(ctx.workspaceId, { limit: 200 });
+    // Parallelize independent DDB reads (H-15)
+    const [{ items: allDeals }, dismissals, { items: proposals }] = await Promise.all([
+      dealRepository.list(ctx.workspaceId, { limit: 200 }),
+      dashboardRepository.listDismissals(ctx.workspaceId, ctx.userId),
+      proposalRepository.list(ctx.workspaceId, { limit: 200 }),
+    ]);
+
     const openDeals = allDeals.filter((d) => d.status === 'open' && !d.deletedAt && !d.userArchived);
 
     if (openDeals.length === 0) return [];
 
-    // Get dismissals/snoozes
-    const dismissals = await dashboardRepository.listDismissals(ctx.workspaceId, ctx.userId);
+    // Filter out dismissed/snoozed deals
     const now = new Date().toISOString();
     const activeDismissals = new Set(
       dismissals
@@ -75,15 +80,14 @@ export const dashboardService = {
 
     const filteredDeals = openDeals.filter((d) => !activeDismissals.has(d.dealId));
 
-    // Get activities for each deal
-    const activitiesMap = new Map<string, ActivityRecord[]>();
-    for (const deal of filteredDeals.slice(0, 20)) {
-      const { items } = await activityRepository.listByDeal(ctx.workspaceId, deal.dealId, { limit: 5 });
-      activitiesMap.set(deal.dealId, items);
-    }
-
-    // Get proposals
-    const { items: proposals } = await proposalRepository.list(ctx.workspaceId, { limit: 200 });
+    // Get activities for each deal in parallel
+    const activityEntries = await Promise.all(
+      filteredDeals.slice(0, 20).map(async (deal) => {
+        const { items } = await activityRepository.listByDeal(ctx.workspaceId, deal.dealId, { limit: 5 });
+        return [deal.dealId, items] as const;
+      }),
+    );
+    const activitiesMap = new Map<string, ActivityRecord[]>(activityEntries);
     const proposalInfos = proposals.map((p) => ({
       dealId: p.dealId ?? '',
       status: p.status,
@@ -121,7 +125,8 @@ export const dashboardService = {
         }
       } catch (err) {
         logger.error('AI attention reasoning failed', { error: err });
-        // Continue without AI reasons
+        // H-42: Re-throw in non-production so devs notice failures immediately
+        if (env.STAGE !== 'prod') throw err;
       }
     }
 

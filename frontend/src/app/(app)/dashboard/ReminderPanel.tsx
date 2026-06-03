@@ -3,10 +3,13 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import Card from '@/components/Card';
+import Card, { CardHeader, CardTitle, CardContent } from '@/components/Card';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
-import { apiClient } from '@/lib/apiClient';
+import Badge from '@/components/Badge';
+import EmptyState from '@/components/EmptyState';
+import { useSnoozeReminderMutation, useDismissReminderMutation } from '@/store/api/dashboardApi';
+import { Clock, FileText, DollarSign, BellRing } from 'lucide-react';
 
 interface Reminder {
   reminderId: string;
@@ -26,47 +29,62 @@ interface Props {
   onUpdate: () => void;
 }
 
-const TYPE_ICONS: Record<string, string> = {
-  stale_deal: '⏰',
-  proposal_no_reply: '📨',
-  high_value_stalled: '💰',
+const TYPE_CONFIG: Record<string, { icon: React.ReactNode; color: string }> = {
+  stale_deal: { icon: <Clock className="h-4 w-4" />, color: 'border-l-amber-400' },
+  proposal_no_reply: { icon: <FileText className="h-4 w-4" />, color: 'border-l-blue-400' },
+  high_value_stalled: { icon: <DollarSign className="h-4 w-4" />, color: 'border-l-rose-400' },
+};
+
+const SNOOZE_DURATION_DAYS: Record<'1d' | '3d' | '1w', number> = {
+  '1d': 1,
+  '3d': 3,
+  '1w': 7,
 };
 
 export default function ReminderPanel({ reminders, tier, onUpdate }: Props) {
   const t = useTranslations('dashboard.reminders');
   const router = useRouter();
   const [snoozeOpen, setSnoozeOpen] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  const [snoozeReminder] = useSnoozeReminderMutation();
+  const [dismissReminder] = useDismissReminderMutation();
 
   if (tier === 'free') {
     return (
-      <Card variant="ambient" className="p-6">
-        <Typography variant="h3">{t('upgradeTitle')}</Typography>
-        <Typography variant="bodySm" className="mt-2 text-slate-500">
-          {t('upgradeDescription')}
-        </Typography>
-        <Button variant="primary" size="sm" className="mt-4" onClick={() => window.location.href = '/settings'}>
-          {t('upgradeCta')}
-        </Button>
+      <Card padding="none">
+        <CardHeader><CardTitle>{t('upgradeTitle')}</CardTitle></CardHeader>
+        <CardContent>
+          <Typography variant="bodySm" className="text-slate-500">
+            {t('upgradeDescription')}
+          </Typography>
+          <Button variant="primary" size="sm" className="mt-4" onClick={() => router.push('/settings')}>
+            {t('upgradeCta')}
+          </Button>
+        </CardContent>
       </Card>
     );
   }
 
   const handleSnooze = async (reminderId: string, duration: '1d' | '3d' | '1w') => {
+    setError('');
     try {
-      await apiClient.post(`/dashboard/reminders/${reminderId}/snooze`, { duration });
+      await snoozeReminder({ reminderId, duration: SNOOZE_DURATION_DAYS[duration] }).unwrap();
       setSnoozeOpen(null);
       onUpdate();
     } catch {
-      // handled
+      // M-7: Show error message instead of silently swallowing
+      setError(t('snoozeError'));
     }
   };
 
   const handleDismiss = async (reminderId: string) => {
+    setError('');
     try {
-      await apiClient.post(`/dashboard/reminders/${reminderId}/dismiss`);
+      await dismissReminder({ reminderId }).unwrap();
       onUpdate();
     } catch {
-      // handled
+      // M-7: Show error message instead of silently swallowing
+      setError(t('dismissError'));
     }
   };
 
@@ -77,78 +95,79 @@ export default function ReminderPanel({ reminders, tier, onUpdate }: Props) {
   };
 
   return (
-    <Card variant="ambient" className="p-6">
-      <Typography variant="h3">{t('title')}</Typography>
-
-      {reminders.length === 0 ? (
-        <Typography variant="bodySm" className="mt-4 text-slate-400">
-          {t('empty')}
-        </Typography>
-      ) : (
-        <div className="mt-4 space-y-3">
-          {reminders.map((reminder) => (
-            <div
-              key={reminder.reminderId}
-              className="rounded-lg border border-slate-100 p-3"
-            >
-              <div className="flex items-start gap-2">
-                <span className="text-lg">{TYPE_ICONS[reminder.type] ?? '🔔'}</span>
-                <div className="min-w-0 flex-1">
-                  <button
-                    className="text-left text-sm font-medium text-blue-600 hover:underline"
-                    onClick={() => router.push(`/deals/${reminder.dealId}`)}
-                  >
-                    {reminder.dealName}
-                  </button>
-                  <Typography variant="caption" className="mt-0.5 text-slate-600">
-                    {reminder.description}
-                  </Typography>
-                  <Typography variant="caption" className="mt-1 text-slate-400">
-                    {getAge(reminder.createdAt)}
-                  </Typography>
-                </div>
-              </div>
-
-              <div className="mt-2 flex items-center gap-2">
-                <div className="relative">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setSnoozeOpen(snoozeOpen === reminder.reminderId ? null : reminder.reminderId)}
-                  >
-                    {t('snooze')}
-                  </Button>
-                  {snoozeOpen === reminder.reminderId && (
-                    <div className="absolute left-0 top-full z-10 mt-1 rounded-lg border border-slate-200 bg-white p-2 shadow-lg">
+    <Card padding="none">
+      <CardHeader><CardTitle>{t('title')}</CardTitle></CardHeader>
+      <CardContent>
+        {error && (
+          <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2">
+            <Typography variant="bodyXs" className="text-red-600">{error}</Typography>
+          </div>
+        )}
+        {reminders.length === 0 ? (
+          <EmptyState icon={<BellRing className="h-6 w-6" />} title={t('empty')} />
+        ) : (
+          <div className="space-y-3">
+            {reminders.map((reminder) => {
+              const config = TYPE_CONFIG[reminder.type] ?? TYPE_CONFIG.stale_deal;
+              return (
+                <div
+                  key={reminder.reminderId}
+                  className={`rounded-xl border border-slate-100 border-l-4 p-3 ${config.color} hover:bg-slate-50 transition-colors duration-200`}
+                >
+                  <div className="flex items-start gap-2">
+                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg icon-bg-amber">
+                      {config.icon}
+                    </span>
+                    <div className="min-w-0 flex-1">
                       <button
-                        className="block w-full rounded px-3 py-1 text-left text-sm hover:bg-slate-50"
-                        onClick={() => handleSnooze(reminder.reminderId, '1d')}
+                        className="text-left text-sm font-medium text-accent-600 hover:text-accent-700 transition-colors"
+                        onClick={() => router.push(`/deals/${reminder.dealId}`)}
                       >
-                        {t('snooze1d')}
+                        {reminder.dealName}
                       </button>
-                      <button
-                        className="block w-full rounded px-3 py-1 text-left text-sm hover:bg-slate-50"
-                        onClick={() => handleSnooze(reminder.reminderId, '3d')}
-                      >
-                        {t('snooze3d')}
-                      </button>
-                      <button
-                        className="block w-full rounded px-3 py-1 text-left text-sm hover:bg-slate-50"
-                        onClick={() => handleSnooze(reminder.reminderId, '1w')}
-                      >
-                        {t('snooze1w')}
-                      </button>
+                      <Typography variant="caption" className="mt-0.5 text-slate-600">
+                        {reminder.description}
+                      </Typography>
+                      <Typography variant="caption" className="mt-1 text-slate-400">
+                        {getAge(reminder.createdAt)}
+                      </Typography>
                     </div>
-                  )}
+                    <Badge variant="default" size="sm">{reminder.type.replace(/_/g, ' ')}</Badge>
+                  </div>
+
+                  <div className="mt-2 flex items-center gap-2 pl-9">
+                    <div className="relative">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setSnoozeOpen(snoozeOpen === reminder.reminderId ? null : reminder.reminderId)}
+                      >
+                        {t('snooze')}
+                      </Button>
+                      {snoozeOpen === reminder.reminderId && (
+                        <div className="absolute left-0 top-full z-10 mt-1 rounded-xl border-2 border-slate-200 bg-white p-2 shadow-lg animate-scale-in">
+                          {(['1d', '3d', '1w'] as const).map((d) => (
+                            <button
+                              key={d}
+                              className="block w-full rounded-lg px-3 py-1.5 text-left text-sm hover:bg-slate-50 transition-colors"
+                              onClick={() => handleSnooze(reminder.reminderId, d)}
+                            >
+                              {t(`snooze${d}`)}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <Button variant="ghost" size="sm" onClick={() => handleDismiss(reminder.reminderId)}>
+                      {t('dismiss')}
+                    </Button>
+                  </div>
                 </div>
-                <Button variant="ghost" size="sm" onClick={() => handleDismiss(reminder.reminderId)}>
-                  {t('dismiss')}
-                </Button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+              );
+            })}
+          </div>
+        )}
+      </CardContent>
     </Card>
   );
 }

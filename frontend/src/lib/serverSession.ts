@@ -1,51 +1,66 @@
 import { cookies } from 'next/headers';
 
-interface ServerUser {
-  id: string;
-  email: string;
-  name: string;
-  workspaceId: string;
-  role: string;
-  tier: string;
-  isSuperAdmin: boolean;
-  emailVerified: boolean;
+interface ServerSession {
+  user: { name: string };
 }
 
-interface ServerSession {
-  user: ServerUser;
+interface ValidatedServerSession {
+  user: { name: string; isSuperAdmin: boolean };
 }
 
 /**
- * Server-side session check for layouts and server components.
- * Calls /auth/me using the refresh token cookie to verify the session.
- * Returns null if not authenticated.
+ * Server-side session guard for layouts.
+ *
+ * Only checks that the refresh_token cookie exists — it does NOT call the
+ * backend or rotate the token. Rotating the token server-side (via fetch)
+ * would issue a new Set-Cookie that Next.js cannot forward to the browser
+ * from a server component, leaving the browser with a stale token and
+ * logging the user out on the next client-side refresh.
+ *
+ * The actual session is bootstrapped client-side by SessionBootstrap, which
+ * calls /auth/refresh in the browser so the rotated cookie is stored properly.
  */
 export async function getServerSession(): Promise<ServerSession | null> {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-  if (!apiUrl) return null;
+  const cookieStore = await cookies();
+  const hasSession = !!cookieStore.get('refresh_token')?.value;
+  if (!hasSession) return null;
+  // Return a placeholder — SessionBootstrap will populate the real user
+  // (name, tier, etc.) once it runs refreshAccessToken() client-side.
+  return { user: { name: '' } };
+}
 
+/**
+ * Validated server-side session that calls the backend /auth/me endpoint
+ * to verify the user's identity and roles. Used for admin layout protection
+ * where cookie-only checks are insufficient.
+ */
+export async function getServerSessionWithValidation(): Promise<ValidatedServerSession | null> {
   const cookieStore = await cookies();
   const refreshToken = cookieStore.get('refresh_token')?.value;
   if (!refreshToken) return null;
 
   try {
-    // First refresh to get an access token
-    const refreshRes = await fetch(`${apiUrl}/auth/refresh`, {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? '';
+    const res = await fetch(`${apiUrl}/auth/refresh`, {
       method: 'POST',
-      headers: { Cookie: `refresh_token=${refreshToken}` },
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: `refresh_token=${refreshToken}`,
+      },
       cache: 'no-store',
     });
 
-    if (!refreshRes.ok) return null;
+    if (!res.ok) return null;
 
-    const refreshJson = (await refreshRes.json()) as {
-      success: boolean;
-      data?: { accessToken: string; user: ServerUser };
+    const data = await res.json();
+    if (!data?.success || !data?.data?.user) return null;
+
+    return {
+      user: {
+        name: data.data.user.name ?? '',
+        isSuperAdmin: data.data.user.isSuperAdmin === true,
+      },
     };
-
-    if (!refreshJson.success || !refreshJson.data) return null;
-
-    return { user: refreshJson.data.user };
   } catch {
     return null;
   }

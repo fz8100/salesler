@@ -1,31 +1,21 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { apiClient } from '@/lib/apiClient';
+import {
+  useGetAdminWorkspaceQuery,
+  useSuspendWorkspaceMutation,
+  useUnsuspendWorkspaceMutation,
+} from '@/store/api/adminApi';
 import Typography from '@/components/Typography';
 import Card from '@/components/Card';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
+import Badge from '@/components/Badge';
 import ReAuthModal from '@/components/ReAuthModal';
 
-interface WorkspaceDetail {
-  workspace: {
-    workspaceId: string;
-    name: string;
-    tier: string;
-    status: 'active' | 'suspended';
-    suspendedAt?: string;
-    suspendedBy?: string;
-    suspendReason?: string;
-    createdAt: string;
-  };
-  owner: { userId: string; email: string; name: string };
-  members: { userId: string; email: string; name: string; role: string; createdAt: string }[];
-  recentAudit: { auditLogId: string; eventType: string; humanDescription?: string; timestamp: string }[];
-}
 
 type ModalAction = 'suspend' | 'unsuspend' | null;
 
@@ -34,45 +24,29 @@ export default function AdminWorkspaceDetailPage() {
   const te = useTranslations('admin.errors');
   const params = useParams<{ id: string }>();
 
-  const [data, setData] = useState<WorkspaceDetail | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const { data, isLoading: loading, isError: error } = useGetAdminWorkspaceQuery(params.id);
+
+  const [suspendWorkspace] = useSuspendWorkspaceMutation();
+  const [unsuspendWorkspace] = useUnsuspendWorkspaceMutation();
+
   const [modalAction, setModalAction] = useState<ModalAction>(null);
   const [reason, setReason] = useState('');
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setError(false);
-    try {
-      const res = await apiClient.get<WorkspaceDetail>(`/admin/workspaces/${params.id}`);
-      setData(res);
-    } catch {
-      setError(true);
-    } finally {
-      setLoading(false);
-    }
-  }, [params.id]);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
-
   const handleAction = async (password: string) => {
     if (modalAction === 'suspend') {
-      await apiClient.post(`/admin/workspaces/${params.id}/suspend`, { password, reason });
+      await suspendWorkspace({ id: params.id, password, reason }).unwrap();
     } else if (modalAction === 'unsuspend') {
-      await apiClient.post(`/admin/workspaces/${params.id}/unsuspend`, { password });
+      await unsuspendWorkspace({ id: params.id, password }).unwrap();
     }
     setModalAction(null);
     setReason('');
-    loadData();
   };
 
   if (loading) {
     return (
       <section className="space-y-4 p-6">
-        <div className="h-8 w-64 animate-pulse rounded bg-slate-200" />
-        <div className="h-40 animate-pulse rounded-xl bg-slate-200" />
+        <div className="h-8 w-64 animate-shimmer rounded-xl bg-slate-200" />
+        <div className="h-40 animate-shimmer rounded-xl bg-slate-200" />
       </section>
     );
   }
@@ -85,7 +59,23 @@ export default function AdminWorkspaceDetailPage() {
     );
   }
 
-  const ws = data.workspace;
+  const detail = data as unknown as {
+    workspace: {
+      workspaceId: string;
+      name: string;
+      tier: string;
+      status: 'active' | 'suspended';
+      suspendedAt?: string;
+      suspendedBy?: string;
+      suspendReason?: string;
+      createdAt: string;
+    };
+    owner: { userId: string; email: string; name: string };
+    members: { userId: string; email: string; name: string; role: string; createdAt: string }[];
+    recentAudit: { auditLogId: string; eventType: string; humanDescription?: string; timestamp: string }[];
+  };
+
+  const ws = detail.workspace;
   const isSuspended = ws.status === 'suspended';
 
   return (
@@ -95,32 +85,22 @@ export default function AdminWorkspaceDetailPage() {
         <div>
           <Typography variant="h1">{ws.name}</Typography>
           <Typography variant="bodySm" className="text-slate-500">
-            {ws.workspaceId} &middot; {data.owner.email}
+            {ws.workspaceId} &middot; {detail.owner.email}
           </Typography>
         </div>
         <div className="flex gap-2">
-          <Typography
-            variant="bodyXs"
-            as="span"
-            className="rounded-full bg-slate-100 px-3 py-1 capitalize"
-          >
-            {ws.tier}
-          </Typography>
-          <Typography
-            variant="bodyXs"
-            as="span"
-            className={`rounded-full px-3 py-1 ${
-              isSuspended ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'
-            }`}
-          >
-            {isSuspended ? t('suspended') : t('active')}
-          </Typography>
+          <Badge variant="info">{ws.tier}</Badge>
+          {isSuspended ? (
+            <Badge variant="danger">{t('suspended')}</Badge>
+          ) : (
+            <Badge variant="success">{t('active')}</Badge>
+          )}
         </div>
       </div>
 
       {/* Suspend Info */}
       {isSuspended && ws.suspendedAt && (
-        <Card className="border-red-200 bg-red-50 p-4">
+        <Card className="border-2 border-red-200 rounded-xl bg-red-50 p-4">
           <Typography variant="bodySm" className="text-red-700">
             {t('suspendedAt')}: {new Date(ws.suspendedAt).toLocaleString()}
           </Typography>
@@ -148,10 +128,8 @@ export default function AdminWorkspaceDetailPage() {
       {/* Suspend reason input */}
       {modalAction === 'suspend' && (
         <div className="max-w-md">
-          <Typography variant="label" as="label" className="mb-1 block">
-            {t('suspendReason')}
-          </Typography>
           <Input
+            label={t('suspendReason')}
             value={reason}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setReason(e.target.value)}
           />
@@ -162,14 +140,14 @@ export default function AdminWorkspaceDetailPage() {
       )}
 
       {/* Members */}
-      <Card className="overflow-hidden">
-        <div className="border-b border-slate-100 bg-slate-50 px-4 py-3">
+      <Card className="overflow-hidden rounded-xl">
+        <div className="rounded-t-xl border-b border-slate-100 bg-slate-50 px-4 py-3">
           <Typography variant="h4">{t('members')}</Typography>
         </div>
         <table className="w-full text-left text-sm">
           <tbody>
-            {data.members.map((m) => (
-              <tr key={m.userId} className="border-b border-slate-50">
+            {detail.members.map((m) => (
+              <tr key={m.userId} className="border-b border-slate-50 transition-all duration-200 hover:bg-slate-50">
                 <td className="px-4 py-2">
                   <Link href={`/admin/users/${m.userId}`} className="text-accent-600 hover:underline">
                     <Typography variant="bodySm" as="span">{m.name || m.email}</Typography>
@@ -179,9 +157,7 @@ export default function AdminWorkspaceDetailPage() {
                   <Typography variant="bodySm" className="text-slate-500">{m.email}</Typography>
                 </td>
                 <td className="px-4 py-2">
-                  <Typography variant="bodyXs" as="span" className="rounded bg-slate-100 px-2 py-0.5 capitalize">
-                    {m.role}
-                  </Typography>
+                  <Badge variant="default" size="sm">{m.role}</Badge>
                 </td>
               </tr>
             ))}
@@ -190,18 +166,18 @@ export default function AdminWorkspaceDetailPage() {
       </Card>
 
       {/* Recent Audit */}
-      <Card className="overflow-hidden">
-        <div className="border-b border-slate-100 bg-slate-50 px-4 py-3">
+      <Card className="overflow-hidden rounded-xl">
+        <div className="rounded-t-xl border-b border-slate-100 bg-slate-50 px-4 py-3">
           <Typography variant="h4">{t('recentAudit')}</Typography>
         </div>
-        {data.recentAudit.length === 0 ? (
+        {detail.recentAudit.length === 0 ? (
           <div className="p-4 text-center">
             <Typography variant="bodySm" className="text-slate-400">{t('noAudit')}</Typography>
           </div>
         ) : (
           <ul className="divide-y divide-slate-50">
-            {data.recentAudit.slice(0, 20).map((entry) => (
-              <li key={entry.auditLogId} className="px-4 py-2">
+            {detail.recentAudit.slice(0, 20).map((entry) => (
+              <li key={entry.auditLogId} className="px-4 py-2 transition-all duration-200 hover:bg-slate-50">
                 <div className="flex items-center justify-between">
                   <Typography variant="bodySm">
                     {entry.humanDescription ?? entry.eventType}

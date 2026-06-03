@@ -2,11 +2,12 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { CheckCircle, X } from 'lucide-react';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
 import { cn } from '@/lib/cn';
-import { apiClient } from '@/lib/apiClient';
+import { useCreateCheckoutMutation } from '@/store/api/settingsApi';
 
 interface PlanComparisonProps {
   currentTier: string;
@@ -32,19 +33,18 @@ export default function PlanComparison({ currentTier, isOwner }: PlanComparisonP
   const [cycle, setCycle] = useState<'monthly' | 'annual'>('monthly');
   const [upgrading, setUpgrading] = useState<string | null>(null);
 
+  const [createCheckout] = useCreateCheckoutMutation();
+
   const handleUpgrade = async (tier: string) => {
     if (!isOwner || tier === 'free' || tier === currentTier) return;
     setUpgrading(tier);
     try {
-      const res = await apiClient.post<{ checkoutUrl: string }>('/billing/checkout', {
-        tier,
-        billingCycle: cycle,
-      });
+      const res = await createCheckout({ tier, billingCycle: cycle }).unwrap();
       if (res.checkoutUrl) {
         window.location.href = res.checkoutUrl;
       }
     } catch {
-      // Error handled by apiClient
+      // Silent - RTK will handle error state
     } finally {
       setUpgrading(null);
     }
@@ -57,8 +57,14 @@ export default function PlanComparison({ currentTier, isOwner }: PlanComparisonP
   };
 
   const renderFeatureValue = (value: string) => {
-    if (value === 'unlimited' || value === 'included' || value === 'notIncluded') {
-      return t(`values.${value}`);
+    if (value === 'included') {
+      return <CheckCircle className="mx-auto h-5 w-5 text-emerald-500" />;
+    }
+    if (value === 'notIncluded') {
+      return <X className="mx-auto h-5 w-5 text-slate-300" />;
+    }
+    if (value === 'unlimited') {
+      return t('values.unlimited');
     }
     return value;
   };
@@ -71,11 +77,11 @@ export default function PlanComparison({ currentTier, isOwner }: PlanComparisonP
       <div className="p-6">
         <div className="flex items-center justify-between">
           <Typography variant="h4">{t('title')}</Typography>
-          <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
+          <div className="flex items-center gap-1 rounded-xl bg-slate-100 p-1">
             <button
               onClick={() => setCycle('monthly')}
               className={cn(
-                'rounded-md px-3 py-1 text-sm transition-colors',
+                'rounded-lg px-3 py-1 text-sm transition-all duration-200 active:scale-95',
                 cycle === 'monthly' ? 'bg-white font-medium shadow-sm' : 'text-slate-600',
               )}
             >
@@ -84,7 +90,7 @@ export default function PlanComparison({ currentTier, isOwner }: PlanComparisonP
             <button
               onClick={() => setCycle('annual')}
               className={cn(
-                'rounded-md px-3 py-1 text-sm transition-colors',
+                'rounded-lg px-3 py-1 text-sm transition-all duration-200 active:scale-95',
                 cycle === 'annual' ? 'bg-white font-medium shadow-sm' : 'text-slate-600',
               )}
             >
@@ -100,10 +106,10 @@ export default function PlanComparison({ currentTier, isOwner }: PlanComparisonP
               <tr className="border-b border-slate-200">
                 <th className="pb-3 pr-4 text-slate-500 font-normal" />
                 {TIERS.map((tier) => (
-                  <th key={tier} className={cn('pb-3 px-3 text-center', tier === currentTier && 'bg-accent-50 rounded-t-lg')}>
+                  <th key={tier} className={cn('pb-3 px-3 text-center', tier === currentTier && 'bg-accent-50 rounded-t-xl border-2 border-b-0 border-accent-500')}>
                     <Typography variant="h5">{t(`${tier}.name`)}</Typography>
                     <div className="mt-1">
-                      <span className="text-lg font-bold">{getPrice(tier)}</span>
+                      <span className="text-lg font-bold tabular-nums">{getPrice(tier)}</span>
                       {tier !== 'free' && (
                         <span className="text-slate-500 text-xs">{t('perMonth')}</span>
                       )}
@@ -137,7 +143,7 @@ export default function PlanComparison({ currentTier, isOwner }: PlanComparisonP
                   const isCurrent = tier === currentTier;
                   const isUpgrade = tierIdx > currentOrder;
                   return (
-                    <td key={tier} className={cn('px-3 pt-4 pb-2 text-center', isCurrent && 'bg-accent-50 rounded-b-lg')}>
+                    <td key={tier} className={cn('px-3 pt-4 pb-2 text-center', isCurrent && 'bg-accent-50 rounded-b-xl border-2 border-t-0 border-accent-500')}>
                       {isCurrent ? (
                         <Typography variant="bodySm" className="font-medium text-accent-600">
                           {t('current')}
@@ -145,6 +151,7 @@ export default function PlanComparison({ currentTier, isOwner }: PlanComparisonP
                       ) : isUpgrade && isOwner ? (
                         <Button
                           size="sm"
+                          className="active:scale-95"
                           onClick={() => handleUpgrade(tier)}
                           loading={upgrading === tier}
                         >

@@ -19,6 +19,7 @@ const schema = z.object({
   ANTHROPIC_API_KEY: z.string().startsWith('sk-ant-'),
   DODO_API_KEY: z.string().min(1),
   DODO_WEBHOOK_SECRET: z.string().min(1),
+  DODO_BUSINESS_ID: z.string().min(1).optional(),
   DEEPGRAM_API_KEY: z.string().min(1),
   SLACK_SIGNING_SECRET: z.string().min(1).optional(),
   SLACK_CLIENT_ID: z.string().transform((v) => v || undefined).optional(),
@@ -40,6 +41,10 @@ const schema = z.object({
   APP_URL: z.string().url(),
   API_URL: z.string().url(),
   ADMIN_URL: z.string().url().optional(),
+
+  FROM_EMAIL: z.string().email().optional(),
+
+  PORT: z.coerce.number().default(3001),
 });
 
 export const env = schema.parse(process.env);

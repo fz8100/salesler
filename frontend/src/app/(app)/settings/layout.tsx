@@ -5,16 +5,26 @@ import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import Typography from '@/components/Typography';
 import { cn } from '@/lib/cn';
+import {
+  Building2,
+  Paintbrush,
+  Users,
+  Plug,
+  Key,
+  CreditCard,
+  Bell,
+  ScrollText,
+} from 'lucide-react';
 
 const NAV_ITEMS = [
-  { key: 'workspace', href: '/settings/workspace' },
-  { key: 'brandVoice', href: '/settings/brand-voice' },
-  { key: 'team', href: '/settings/team' },
-  { key: 'integrations', href: '/settings/integrations' },
-  { key: 'apiKeys', href: '/settings/api-keys' },
-  { key: 'billing', href: '/settings/billing' },
-  { key: 'notifications', href: '/settings/notifications' },
-  { key: 'auditLog', href: '/settings/audit-log' },
+  { key: 'workspace', href: '/settings/workspace', icon: <Building2 className="h-4 w-4" /> },
+  { key: 'brandVoice', href: '/settings/brand-voice', icon: <Paintbrush className="h-4 w-4" /> },
+  { key: 'team', href: '/settings/team', icon: <Users className="h-4 w-4" /> },
+  { key: 'integrations', href: '/settings/integrations', icon: <Plug className="h-4 w-4" /> },
+  { key: 'apiKeys', href: '/settings/api-keys', icon: <Key className="h-4 w-4" /> },
+  { key: 'billing', href: '/settings/billing', icon: <CreditCard className="h-4 w-4" /> },
+  { key: 'notifications', href: '/settings/notifications', icon: <Bell className="h-4 w-4" /> },
+  { key: 'auditLog', href: '/settings/audit-log', icon: <ScrollText className="h-4 w-4" /> },
 ] as const;
 
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {
@@ -25,26 +35,32 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
     <div className="flex flex-1">
       {/* Settings sub-nav — desktop sidebar */}
       <nav
-        className="hidden w-52 flex-col border-r border-slate-200 bg-white p-4 md:flex"
+        className="hidden w-56 flex-col border-r border-slate-100 bg-white p-4 md:flex"
         aria-label="Settings"
       >
-        <Typography variant="h4" className="mb-4 px-2">
+        <Typography variant="h3" className="mb-4 px-2 border-b border-slate-100 pb-3">
           {t('title')}
         </Typography>
         <ul className="space-y-1">
-          {NAV_ITEMS.map(({ key, href }) => {
+          {NAV_ITEMS.map(({ key, href, icon }) => {
             const active = pathname === href;
             return (
               <li key={key}>
                 <Link
                   href={href}
                   className={cn(
-                    'block rounded-lg px-3 py-2 text-sm transition-colors',
+                    'group relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors duration-200',
                     active
                       ? 'bg-accent-50 font-medium text-accent-700'
                       : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
                   )}
                 >
+                  {active && (
+                    <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-accent-500" />
+                  )}
+                  <span className={cn(active ? 'text-accent-600' : 'text-slate-400 group-hover:text-slate-600')}>
+                    {icon}
+                  </span>
                   {t(`${key}.title`)}
                 </Link>
               </li>
@@ -53,22 +69,23 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
         </ul>
       </nav>
 
-      {/* Settings sub-nav — mobile top scroll */}
+      {/* Settings sub-nav — mobile horizontal pills */}
       <div className="flex flex-1 flex-col">
-        <nav className="flex gap-1 border-b border-slate-200 bg-white px-4 py-2 md:hidden">
-          {NAV_ITEMS.map(({ key, href }) => {
+        <nav className="flex gap-1 overflow-x-auto scrollbar-hide border-b border-slate-200 bg-white px-4 py-2 md:hidden">
+          {NAV_ITEMS.map(({ key, href, icon }) => {
             const active = pathname === href;
             return (
               <Link
                 key={key}
                 href={href}
                 className={cn(
-                  'rounded-lg px-3 py-1.5 text-sm transition-colors',
+                  'flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm transition-colors duration-200',
                   active
-                    ? 'bg-accent-50 font-medium text-accent-700'
+                    ? 'bg-white text-accent-600 shadow-sm font-medium'
                     : 'text-slate-600 hover:bg-slate-50',
                 )}
               >
+                {icon}
                 {t(`${key}.title`)}
               </Link>
             );

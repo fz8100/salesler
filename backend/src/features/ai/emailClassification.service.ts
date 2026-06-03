@@ -52,6 +52,8 @@ async function getStoredClassification(
   const result = await ddb.send(
     new GetCommand({
       TableName: TABLE,
+      // M-12: PK = WS#<workspaceId>, SK = CLASSIFICATION#<emailMessageId>
+      // '#' delimits entity prefix from ID to support begins_with() queries
       Key: { PK: `WS#${workspaceId}`, SK: `CLASSIFICATION#${emailMessageId}` },
     }),
   );
@@ -68,6 +70,7 @@ async function storeClassification(
   // 90 day TTL
   const expiresAt = Math.floor(now.getTime() / 1000) + 90 * 24 * 3600;
 
+  // PK = WS#<workspaceId>, SK = CLASSIFICATION#<emailMessageId>
   const item: StoredClassification & { PK: string; SK: string } = {
     PK: `WS#${workspaceId}`,
     SK: `CLASSIFICATION#${emailMessageId}`,
@@ -132,11 +135,16 @@ export const emailClassificationService = {
       };
     }
 
-    const fromDomain = input.from.split('@')[1]?.toLowerCase() ?? '';
+    // M-45: Strip angle brackets before splitting on '@'.
+    // The `from` field may be "Name <email@example.com>" — extract just the email part.
+    const fromEmail = input.from.includes('<')
+      ? (input.from.match(/<([^>]+)>/)?.[1] ?? input.from)
+      : input.from;
+    const fromDomain = fromEmail.split('@')[1]?.toLowerCase() ?? '';
     const userDomain = input.integrationEmail.split('@')[1]?.toLowerCase() ?? '';
 
     // Skip patterns — no AI call, no cost
-    const { skip, reason } = shouldSkipClassification(input.from, fromDomain, userDomain);
+    const { skip, reason } = shouldSkipClassification(fromEmail, fromDomain, userDomain);
     if (skip) {
       logger.info('Email classification skipped', {
         workspaceId: input.workspaceId,
@@ -248,6 +256,8 @@ export const emailClassificationService = {
       new PutCommand({
         TableName: TABLE,
         Item: {
+          // PK = WS#<workspaceId>, SK = FEEDBACK#<timestamp>#<ulid>
+          // The timestamp+ulid combo provides chronological ordering and uniqueness
           PK: `WS#${opts.workspaceId}`,
           SK: `FEEDBACK#${now.toISOString()}#${id}`,
           emailMessageId: opts.emailMessageId,

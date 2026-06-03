@@ -1,4 +1,5 @@
 import { env } from '@/lib/env';
+import { logger } from '@/lib/logger';
 import { NotFoundError } from '@/lib/errors';
 import { auditLog } from '@/features/audit/audit.service';
 import { userRepository } from '@/features/auth/auth.repository';
@@ -102,7 +103,7 @@ export const adminService = {
     );
 
     const { items: recentAudit } = await adminRepository.listGlobalAudit({ limit: 50, workspace: workspaceId });
-    auditLog(ctx, { eventType: 'admin.workspace_viewed', entityType: 'workspace', entityId: workspaceId, metadata: { actorType: 'superadmin' } }).catch(() => {});
+    auditLog(ctx, { eventType: 'admin.workspace_viewed', entityType: 'workspace', entityId: workspaceId, metadata: { actorType: 'superadmin' } }).catch((err) => logger.warn('Failed to write audit log', { error: (err as Error).message }));
 
     return {
       workspace: {
@@ -154,10 +155,18 @@ export const adminService = {
       }),
     );
 
-    const { items: recentAudit } = await adminRepository.listGlobalAudit({ limit: 100, workspace: user.lastWorkspaceId });
-    const loginHistory = recentAudit.filter((e) => e.eventType.startsWith('auth.') && e.userId === userId);
+    // Fetch audit logs across all user workspaces (not just lastWorkspaceId)
+    const workspaceIds = memberships.map((m) => m.workspaceId);
+    const auditResults = await Promise.all(
+      workspaceIds.map((wsId) => adminRepository.listGlobalAudit({ limit: 100, workspace: wsId })),
+    );
+    const allAuditItems = auditResults.flatMap((r) => r.items);
+    // Sort by timestamp descending and deduplicate
+    allAuditItems.sort((a, b) => (b.timestamp > a.timestamp ? 1 : b.timestamp < a.timestamp ? -1 : 0));
+    const recentAudit = allAuditItems.filter((e) => e.userId === userId).slice(0, 100);
+    const loginHistory = allAuditItems.filter((e) => e.eventType.startsWith('auth.') && e.userId === userId).slice(0, 30);
 
-    auditLog(ctx, { eventType: 'admin.user_viewed', entityType: 'user', entityId: userId, metadata: { actorType: 'superadmin' } }).catch(() => {});
+    auditLog(ctx, { eventType: 'admin.user_viewed', entityType: 'user', entityId: userId, metadata: { actorType: 'superadmin' } }).catch((err) => logger.warn('Failed to write audit log', { error: (err as Error).message }));
 
     return {
       user: {
@@ -167,8 +176,8 @@ export const adminService = {
         createdAt: user.createdAt, lastWorkspaceId: user.lastWorkspaceId,
       },
       workspaces: wsDetails,
-      loginHistory: loginHistory.slice(0, 30),
-      recentAudit: recentAudit.filter((e) => e.userId === userId).slice(0, 100),
+      loginHistory,
+      recentAudit,
     };
   },
 
@@ -185,7 +194,7 @@ export const adminService = {
     ctx: AuthContext,
     opts: { limit: number; cursor?: string; type?: string; workspace?: string; actor?: string; from?: string; to?: string },
   ) {
-    auditLog(ctx, { eventType: 'admin.audit_searched', metadata: { actorType: 'superadmin', type: opts.type, workspace: opts.workspace, actor: opts.actor } }).catch(() => {});
+    auditLog(ctx, { eventType: 'admin.audit_searched', metadata: { actorType: 'superadmin', type: opts.type, workspace: opts.workspace, actor: opts.actor } }).catch((err) => logger.warn('Failed to write audit log', { error: (err as Error).message }));
     return adminRepository.listGlobalAudit(opts);
   },
 
@@ -205,7 +214,9 @@ export const adminService = {
     try {
       await adminRepository.getDailyAggregates(1);
       results.ddb = 'ok';
-    } catch { /* keep error */ }
+    } catch (err) {
+      logger.error('Admin health check DDB failed', { error: (err as Error).message });
+    }
     results.eventbridge = 'ok';
     results.ses = 'ok';
     // Anthropic key presence check (actual API ping deferred)

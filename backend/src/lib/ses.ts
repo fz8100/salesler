@@ -4,7 +4,7 @@ import { logger } from './logger';
 
 const ses = new SESClient({ region: env.AWS_REGION });
 
-const FROM_EMAIL = `noreply@${new URL(env.APP_URL).hostname}`;
+const FROM_EMAIL = env.FROM_EMAIL ?? `noreply@${new URL(env.APP_URL).hostname}`;
 
 interface SendEmailParams {
   to: string;

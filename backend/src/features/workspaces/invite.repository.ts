@@ -41,17 +41,27 @@ export const inviteRepository = {
     return (result.Item as InviteRecord) ?? null;
   },
 
-  async listByWorkspace(workspaceId: string): Promise<InviteRecord[]> {
-    const result = await ddb.send(
-      new QueryCommand({
-        TableName: TABLE,
-        KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
-        ExpressionAttributeValues: {
-          ':pk': `WS#${workspaceId}`,
-          ':prefix': 'INVITE#',
-        },
-      }),
-    );
+  async listByWorkspace(
+    workspaceId: string,
+    opts?: { statusFilter?: 'pending' },
+  ): Promise<InviteRecord[]> {
+    const params: ConstructorParameters<typeof QueryCommand>[0] = {
+      TableName: TABLE,
+      KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
+      ExpressionAttributeValues: {
+        ':pk': `WS#${workspaceId}`,
+        ':prefix': 'INVITE#',
+      } as Record<string, unknown>,
+    };
+
+    // L-21: Filter to pending invites at DDB level when requested
+    if (opts?.statusFilter === 'pending') {
+      params.FilterExpression = '#status = :status';
+      params.ExpressionAttributeNames = { '#status': 'status' };
+      (params.ExpressionAttributeValues as Record<string, unknown>)[':status'] = 'pending';
+    }
+
+    const result = await ddb.send(new QueryCommand(params));
     return (result.Items ?? []) as InviteRecord[];
   },
 

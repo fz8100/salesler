@@ -50,7 +50,5 @@ export const SKIP_SENDER_PATTERNS = [
   /^alerts?@/i,
   /^support@/i,
   /^help@/i,
-  /^info@/i,
-  /^hello@/i,
-  /^team@/i,
+  // Removed info@, hello@, team@ — these are often real business contacts
 ];

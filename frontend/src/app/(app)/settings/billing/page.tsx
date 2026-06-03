@@ -1,75 +1,62 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import { apiClient } from '@/lib/apiClient';
+import { refreshAccessToken } from '@/lib/authClient';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { hydrateAuth } from '@/store/slices/authSlice';
+import {
+  useGetSubscriptionQuery,
+  useReactivateSubscriptionMutation,
+  useGetBillingPortalMutation,
+} from '@/store/api/settingsApi';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
-import { cn } from '@/lib/cn';
+import Badge from '@/components/Badge';
 import PlanComparison from './PlanComparison';
 import InvoiceList from './InvoiceList';
 import CancelSection from './CancelSection';
 
-interface Subscription {
-  tier: string;
-  status: string;
-  billingCycle: string | null;
-  currentPeriodStart: string | null;
-  currentPeriodEnd: string | null;
-  cancelAtPeriodEnd: boolean;
-  seats: { included: number; used: number; addOns: number; addOnPricePerSeat: number };
-  amount: number;
-  currency: string;
-  nextChargeAt: string | null;
-  nextChargeAmount: number;
-  paymentMethod: null;
-}
-
 export default function BillingPage() {
   const t = useTranslations('settings.billing');
   const searchParams = useSearchParams();
-  const [sub, setSub] = useState<Subscription | null>(null);
-  const [loading, setLoading] = useState(true);
   const [showSuccess, setShowSuccess] = useState(false);
   const [showCancel, setShowCancel] = useState(false);
-  const [reactivating, setReactivating] = useState(false);
 
-  const load = useCallback(async () => {
-    try {
-      const res = await apiClient.get<Subscription>('/billing/subscription');
-      setSub(res);
-    } catch {
-      // Shown via empty state
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const dispatch = useAppDispatch();
+  const user = useAppSelector((state) => state.auth.user);
+  const { data: sub, isLoading: loading, refetch } = useGetSubscriptionQuery();
+  const [reactivateSubscription, { isLoading: reactivating }] = useReactivateSubscriptionMutation();
+  const [getBillingPortal] = useGetBillingPortalMutation();
 
   useEffect(() => {
-    load();
     if (searchParams.get('success') === 'true') {
       setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 5000);
+      // Refresh the access token so the user gets the updated tier
+      // immediately after payment — no logout/login required.
+      // refreshAccessToken() writes to localStorage, then hydrateAuth()
+      // syncs Redux state from localStorage.
+      void refreshAccessToken().then(() => {
+        dispatch(hydrateAuth());
+        refetch();
+      });
     }
-  }, [load, searchParams]);
+  }, [searchParams, refetch, dispatch]);
 
   const handleReactivate = async () => {
-    setReactivating(true);
     try {
-      await apiClient.post('/billing/reactivate');
-      await load();
+      await reactivateSubscription().unwrap();
     } catch {
-      // apiClient handles error display
-    } finally {
-      setReactivating(false);
+      // Silent - RTK will handle error state
     }
   };
 
   const handlePortal = async () => {
     try {
-      const res = await apiClient.post<{ portalUrl: string }>('/billing/portal');
+      const res = await getBillingPortal().unwrap();
       if (res.portalUrl) window.open(res.portalUrl, '_blank');
     } catch {
       // silent
@@ -97,8 +84,8 @@ export default function BillingPage() {
       <section>
         <Typography variant="h2" className="mb-6">{t('title')}</Typography>
         <div className="space-y-4">
-          <div className="h-40 animate-pulse rounded-lg bg-slate-100" />
-          <div className="h-64 animate-pulse rounded-lg bg-slate-100" />
+          <div className="h-40 animate-shimmer rounded-xl bg-slate-100" />
+          <div className="h-64 animate-shimmer rounded-xl bg-slate-100" />
         </div>
       </section>
     );
@@ -106,11 +93,27 @@ export default function BillingPage() {
 
   if (!sub) return null;
 
-  const isFree = sub.tier === 'free';
-  const isPastDue = sub.status === 'past_due';
-  const isCanceled = sub.cancelAtPeriodEnd;
-  const planName = sub.tier.charAt(0).toUpperCase() + sub.tier.slice(1);
-  const isOwner = true;
+  // The RTK Subscription type is minimal; we cast to access billing fields from actual API
+  const subAny = sub as unknown as {
+    tier: string;
+    status: string;
+    billingCycle: string | null;
+    currentPeriodStart: string | null;
+    currentPeriodEnd: string | null;
+    cancelAtPeriodEnd: boolean;
+    seats: { included: number; used: number; addOns: number; addOnPricePerSeat: number };
+    amount: number;
+    currency: string;
+    nextChargeAt: string | null;
+    nextChargeAmount: number;
+    paymentMethod: null;
+  };
+
+  const isFree = subAny.tier === 'free';
+  const isPastDue = subAny.status === 'past_due';
+  const isCanceled = subAny.cancelAtPeriodEnd;
+  const planName = subAny.tier.charAt(0).toUpperCase() + subAny.tier.slice(1);
+  const isOwner = user?.role === 'owner';
 
   const STATUS_KEY_MAP: Record<string, string> = {
     active: 'Active',
@@ -121,12 +124,21 @@ export default function BillingPage() {
     incomplete: 'Active',
   };
 
+  const STATUS_BADGE_MAP: Record<string, 'success' | 'danger' | 'default' | 'info' | 'warning'> = {
+    active: 'success',
+    past_due: 'danger',
+    canceled: 'default',
+    trialing: 'info',
+    paused: 'warning',
+    incomplete: 'success',
+  };
+
   return (
     <section>
       <Typography variant="h2" className="mb-6">{t('title')}</Typography>
 
       {showSuccess && (
-        <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3">
+        <div className="mb-4 rounded-xl border-2 border-emerald-200 bg-emerald-50 p-3">
           <Typography variant="bodySm" className="text-emerald-700">
             {t('success', { plan: planName })}
           </Typography>
@@ -139,19 +151,15 @@ export default function BillingPage() {
           <div className="flex items-start justify-between">
             <div>
               <Typography variant="h3">{planName}</Typography>
-              <span className={cn(
-                'mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium',
-                sub.status === 'active' && 'bg-emerald-50 text-emerald-700',
-                isPastDue && 'bg-red-50 text-red-700',
-                sub.status === 'canceled' && 'bg-slate-100 text-slate-600',
-                sub.status === 'trialing' && 'bg-blue-50 text-blue-700',
-                sub.status === 'paused' && 'bg-amber-50 text-amber-700',
-              )}>
-                {t(`currentPlan.status${STATUS_KEY_MAP[sub.status] ?? 'Active'}` as never)}
-              </span>
+              <Badge
+                variant={STATUS_BADGE_MAP[subAny.status] ?? 'success'}
+                className="mt-1"
+              >
+                {t(`currentPlan.status${STATUS_KEY_MAP[subAny.status] ?? 'Active'}` as never)}
+              </Badge>
             </div>
             {!isFree && (
-              <Button variant="secondary" size="sm" onClick={handlePortal}>
+              <Button variant="secondary" size="sm" className="active:scale-95" onClick={handlePortal}>
                 {t('currentPlan.manageSub')}
               </Button>
             )}
@@ -160,14 +168,14 @@ export default function BillingPage() {
           {!isFree && (
             <div className="mt-3">
               <Typography variant="bodyLg" className="font-bold">
-                {formatPrice(sub.amount, sub.currency)}
+                <span className="tabular-nums">{formatPrice(subAny.amount, subAny.currency)}</span>
                 <span className="text-sm font-normal text-slate-500">
-                  {sub.billingCycle === 'annual'
+                  {subAny.billingCycle === 'annual'
                     ? t('currentPlan.perYear')
                     : t('currentPlan.perMonth')}
                 </span>
               </Typography>
-              {sub.billingCycle === 'annual' && (
+              {subAny.billingCycle === 'annual' && (
                 <Typography variant="bodyXs" className="text-slate-500">
                   {t('currentPlan.billedAnnually')}
                 </Typography>
@@ -175,37 +183,37 @@ export default function BillingPage() {
             </div>
           )}
 
-          {sub.seats.addOns > 0 && (
+          {subAny.seats?.addOns > 0 && (
             <Typography variant="bodySm" className="mt-2 text-slate-600">
-              {t('currentPlan.seats', { used: sub.seats.used, total: sub.seats.included + sub.seats.addOns })}
+              {t('currentPlan.seats', { used: subAny.seats.used, total: subAny.seats.included + subAny.seats.addOns })}
             </Typography>
           )}
 
-          {!isFree && sub.nextChargeAt && !isCanceled && (
+          {!isFree && subAny.nextChargeAt && !isCanceled && (
             <Typography variant="bodySm" className="mt-2 text-slate-500">
-              {t('currentPlan.renewsOn', { date: formatDate(sub.nextChargeAt) })}
+              {t('currentPlan.renewsOn', { date: formatDate(subAny.nextChargeAt) })}
             </Typography>
           )}
 
           {isPastDue && (
-            <div className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3">
+            <div className="mt-3 rounded-xl border-2 border-red-200 bg-red-50 p-3">
               <Typography variant="bodySm" className="text-red-700">
                 {t('currentPlan.pastDueWarning')}
               </Typography>
-              <Button variant="danger" size="sm" className="mt-2" onClick={handlePortal}>
+              <Button variant="danger" size="sm" className="mt-2 active:scale-95" onClick={handlePortal}>
                 {t('currentPlan.updatePayment')}
               </Button>
             </div>
           )}
 
-          {isCanceled && sub.currentPeriodEnd && (
-            <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
+          {isCanceled && subAny.currentPeriodEnd && (
+            <div className="mt-3 rounded-xl border-2 border-amber-200 bg-amber-50 p-3">
               <Typography variant="bodySm" className="text-amber-700">
-                {t('currentPlan.endsOn', { date: formatDate(sub.currentPeriodEnd) })}
+                {t('currentPlan.endsOn', { date: formatDate(subAny.currentPeriodEnd) })}
               </Typography>
               <Button
                 size="sm"
-                className="mt-2"
+                className="mt-2 active:scale-95"
                 onClick={handleReactivate}
                 loading={reactivating}
               >
@@ -219,7 +227,7 @@ export default function BillingPage() {
               <Typography variant="bodySm" className="mb-2 text-slate-500">
                 {t('plans.free.description')}
               </Typography>
-              <Button size="sm" onClick={() => document.getElementById('plan-comparison')?.scrollIntoView({ behavior: 'smooth' })}>
+              <Button size="sm" className="active:scale-95" onClick={() => document.getElementById('plan-comparison')?.scrollIntoView({ behavior: 'smooth' })}>
                 {t('currentPlan.upgrade')}
               </Button>
             </div>
@@ -227,17 +235,17 @@ export default function BillingPage() {
         </div>
       </Card>
 
-      <PlanComparison currentTier={sub.tier} isOwner={isOwner} />
+      <PlanComparison currentTier={subAny.tier} isOwner={isOwner} />
 
       {!isFree && <InvoiceList />}
 
       {!isFree && !isCanceled && isOwner && (
         <CancelSection
           planName={planName}
-          periodEnd={sub.currentPeriodEnd}
+          periodEnd={subAny.currentPeriodEnd}
           show={showCancel}
           onToggle={() => setShowCancel(!showCancel)}
-          onCanceled={load}
+          onCanceled={() => refetch()}
         />
       )}
     </section>

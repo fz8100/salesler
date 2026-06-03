@@ -8,10 +8,13 @@ import {
 } from '@aws-sdk/client-apigatewaymanagementapi';
 import { env } from '@/lib/env';
 import { logger } from '@/lib/logger';
+import { verifyJwt } from '@/lib/jwt';
 import { wsReplayService } from '@/features/realtime/replay.service';
+import { UpdateCommand } from '@aws-sdk/lib-dynamodb';
 
 const ClientMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('ping') }),
+  z.object({ type: z.literal('auth'), token: z.string() }),
   z.object({ type: z.literal('subscribe'), channels: z.array(z.string()).max(20) }),
   z.object({ type: z.literal('unsubscribe'), channels: z.array(z.string()).max(20) }),
   z.object({ type: z.literal('replay'), since: z.string().datetime() }),
@@ -46,6 +49,38 @@ export const handler: APIGatewayProxyWebsocketHandlerV2 = async (event) => {
     const conn = connResult.Item as ConnMeta & { PK: string; SK: string };
 
     switch (parsed.type) {
+      case 'auth': {
+        // Authenticate a connection that was opened without a query-param token
+        try {
+          const claims = verifyJwt(parsed.token);
+          const expiresAt = Math.floor(Date.now() / 1000) + 24 * 3600;
+          await ddb.send(
+            new UpdateCommand({
+              TableName: TABLE,
+              Key: { PK: `CONN#${connectionId}`, SK: 'META' },
+              UpdateExpression: 'SET userId = :uid, workspaceId = :ws, isSuperAdmin = :sa, authenticated = :auth, expiresAt = :exp',
+              ExpressionAttributeValues: {
+                ':uid': claims.sub,
+                ':ws': claims.ws,
+                ':sa': claims.sa === true,
+                ':auth': true,
+                ':exp': expiresAt,
+              },
+            }),
+          );
+          await wsClient.send(
+            new PostToConnectionCommand({
+              ConnectionId: connectionId,
+              Data: Buffer.from(JSON.stringify({ type: 'authenticated' })),
+            }),
+          );
+        } catch (err) {
+          logger.warn('WS auth message failed', { connectionId, err });
+          return { statusCode: 401, body: 'Invalid token' };
+        }
+        break;
+      }
+
       case 'ping': {
         await wsClient.send(
           new PostToConnectionCommand({
@@ -57,7 +92,10 @@ export const handler: APIGatewayProxyWebsocketHandlerV2 = async (event) => {
       }
 
       case 'subscribe': {
-        const authorized = parsed.channels.filter((ch) => isAuthorized(ch, conn));
+        const authChecks = await Promise.all(
+          parsed.channels.map(async (ch) => ({ ch, ok: await isAuthorized(ch, conn) })),
+        );
+        const authorized = authChecks.filter((r) => r.ok).map((r) => r.ch);
         if (authorized.length === 0) break;
 
         const expiresAt = Math.floor(Date.now() / 1000) + 24 * 3600;
@@ -146,7 +184,7 @@ export const handler: APIGatewayProxyWebsocketHandlerV2 = async (event) => {
  * Server-side authorization for channel subscriptions.
  * Server is the truth — never trust client-supplied channel targets blindly.
  */
-function isAuthorized(channel: string, conn: ConnMeta): boolean {
+async function isAuthorized(channel: string, conn: ConnMeta): Promise<boolean> {
   const colonIdx = channel.indexOf(':');
   if (colonIdx === -1) return false;
   const type = channel.slice(0, colonIdx);
@@ -155,8 +193,21 @@ function isAuthorized(channel: string, conn: ConnMeta): boolean {
   if (type === 'workspace') return id === conn.workspaceId;
   if (type === 'user') return id === conn.userId;
   if (type === 'admin') return conn.isSuperAdmin === true;
-  // deal/proposal channels: must belong to the same workspace (enforced on broadcast too)
-  if (type === 'deal' || type === 'proposal' || type === 'inbox') return Boolean(conn.workspaceId);
+
+  // deal/proposal/inbox channels: verify resource belongs to the user's workspace
+  if (type === 'deal' || type === 'proposal' || type === 'inbox') {
+    if (!conn.workspaceId) return false;
+    // Verify resource's workspaceId matches the connection's workspaceId
+    const resourceResult = await ddb.send(
+      new GetCommand({
+        TableName: TABLE,
+        Key: { PK: `WS#${conn.workspaceId}`, SK: `${type.toUpperCase()}#${id}` },
+        ProjectionExpression: 'workspaceId',
+      }),
+    );
+    // If the resource exists in the workspace partition, it belongs to this workspace
+    return !!resourceResult.Item;
+  }
   return false;
 }
 

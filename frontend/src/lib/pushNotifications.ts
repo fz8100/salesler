@@ -1,5 +1,4 @@
 import { env } from './env';
-import { apiClient } from './apiClient';
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -16,11 +15,21 @@ export function isPushSupported(): boolean {
   return 'serviceWorker' in navigator && 'PushManager' in window;
 }
 
-export async function subscribeToPush(): Promise<boolean> {
-  if (!isPushSupported()) return false;
+export interface PushSubscriptionPayload {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+}
+
+/**
+ * Requests push permission and subscribes via the browser PushManager.
+ * Returns the subscription payload to be sent to the API, or null if
+ * push is unsupported or the user denied permission.
+ */
+export async function getBrowserPushSubscription(): Promise<PushSubscriptionPayload | null> {
+  if (!isPushSupported()) return null;
 
   const permission = await Notification.requestPermission();
-  if (permission !== 'granted') return false;
+  if (permission !== 'granted') return null;
 
   const registration = await navigator.serviceWorker.ready;
   const subscription = await registration.pushManager.subscribe({
@@ -29,15 +38,13 @@ export async function subscribeToPush(): Promise<boolean> {
   });
 
   const json = subscription.toJSON();
-  await apiClient.post('/notifications/push/subscribe', {
-    endpoint: json.endpoint,
+  return {
+    endpoint: json.endpoint ?? '',
     keys: {
       p256dh: json.keys?.p256dh ?? '',
       auth: json.keys?.auth ?? '',
     },
-  });
-
-  return true;
+  };
 }
 
 export async function getPushPermissionState(): Promise<

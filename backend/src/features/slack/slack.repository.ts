@@ -10,6 +10,14 @@ import type { SlackChannelRecord, SlackMessageRecord } from './slack.types';
 
 const NINETY_DAYS_S = 90 * 24 * 60 * 60;
 
+/**
+ * DynamoDB key patterns for Slack data:
+ *   PK: WS#<workspaceId>  SK: SLACK_CHANNEL#<channelId>  — channel metadata per workspace
+ *   PK: WS#<workspaceId>  SK: SLACK_MSG#<ts>             — individual Slack messages (90-day TTL)
+ *
+ * '#' separates the entity prefix from the ID, enabling begins_with() queries
+ * (e.g. begins_with(SK, 'SLACK_CHANNEL#') to list all channels in a workspace).
+ */
 export const slackRepository = {
   // ── Channels ──────────────────────────────────────────
 

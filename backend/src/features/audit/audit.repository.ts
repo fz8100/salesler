@@ -55,16 +55,52 @@ export const auditRepository = {
       values[':eid'] = opts.entityId;
     }
 
+    const hasFilter = filterParts.length > 0;
+
+    if (hasFilter) {
+      // FilterExpression + Limit: paginate to get accurate count (M-31)
+      const params = {
+        TableName: TABLE,
+        KeyConditionExpression: 'PK = :pk',
+        FilterExpression: filterParts.join(' AND '),
+        ExpressionAttributeNames: names,
+        ExpressionAttributeValues: values,
+        ScanIndexForward: false,
+      };
+
+      const accumulated: AuditLogEntry[] = [];
+      let exclusiveStartKey: Record<string, unknown> | undefined = opts.cursor
+        ? JSON.parse(Buffer.from(opts.cursor, 'base64url').toString())
+        : undefined;
+
+      while (accumulated.length < limit) {
+        const result = await ddb.send(
+          new QueryCommand({
+            ...params,
+            Limit: 200,
+            ExclusiveStartKey: exclusiveStartKey,
+          }),
+        );
+        accumulated.push(
+          ...((result.Items ?? []).map((item) => stripDdbFields(item) as AuditLogEntry)),
+        );
+        exclusiveStartKey = result.LastEvaluatedKey as Record<string, unknown> | undefined;
+        if (!exclusiveStartKey) break;
+      }
+
+      const items = accumulated.slice(0, limit);
+      const nextCursor = exclusiveStartKey
+        ? Buffer.from(JSON.stringify(exclusiveStartKey)).toString('base64url')
+        : undefined;
+
+      return { items, cursor: nextCursor };
+    }
+
+    // No FilterExpression — single query is sufficient
     const result = await ddb.send(
       new QueryCommand({
         TableName: TABLE,
         KeyConditionExpression: 'PK = :pk',
-        ...(filterParts.length > 0
-          ? {
-              FilterExpression: filterParts.join(' AND '),
-              ExpressionAttributeNames: names,
-            }
-          : {}),
         ExpressionAttributeValues: values,
         Limit: limit,
         ScanIndexForward: false,

@@ -1,12 +1,17 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
-import { apiClient } from '@/lib/apiClient';
+import {
+  useGetPreferencesQuery,
+  useUpdatePreferencesMutation,
+  useSubscribePushMutation,
+} from '@/store/api/notificationsApi';
 import Typography from '@/components/Typography';
 import Card from '@/components/Card';
 import Button from '@/components/Button';
-import { isPushSupported, subscribeToPush, getPushPermissionState } from '@/lib/pushNotifications';
+import ToggleSwitch from '@/components/ToggleSwitch';
+import { isPushSupported, getBrowserPushSubscription, getPushPermissionState } from '@/lib/pushNotifications';
 import PreferenceGrid from './PreferenceGrid';
 
 interface ChannelPref {
@@ -37,39 +42,46 @@ const CRITICAL_TYPES = new Set(['billing_failure', 'security_alert']);
 export default function NotificationPreferencesPage() {
   const t = useTranslations('settings.notifications');
   const tp = useTranslations('settings.notifications.preferences');
+
+  const { data: rawPrefs, isLoading: loading } = useGetPreferencesQuery();
+  const [updatePreferences, { isLoading: saving }] = useUpdatePreferencesMutation();
+
   const [prefs, setPrefs] = useState<Preferences | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [pushState, setPushState] = useState<string>('default');
 
-  const load = useCallback(async () => {
-    try {
-      const res = await apiClient.get<Preferences>('/notifications/preferences');
-      setPrefs(res);
-    } catch {
-      // Empty state
-    } finally {
-      setLoading(false);
+  // Sync fetched prefs into local state
+  useEffect(() => {
+    if (rawPrefs && !prefs) {
+      // Map RTK prefs shape to local shape
+      const mapped: Preferences = {
+        preferences: rawPrefs.preferences as unknown as Record<string, ChannelPref>,
+        quietHours: rawPrefs.quietHours
+          ? {
+              enabled: rawPrefs.quietHours.enabled,
+              startHour: parseInt(String(rawPrefs.quietHours.from ?? '0'), 10),
+              endHour: parseInt(String(rawPrefs.quietHours.to ?? '8'), 10),
+              timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            }
+          : { enabled: false, startHour: 22, endHour: 8, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+        sound: rawPrefs.sound,
+      };
+      setPrefs(mapped);
     }
-  }, []);
+  }, [rawPrefs, prefs]);
 
   useEffect(() => {
-    load();
     getPushPermissionState().then(setPushState);
-  }, [load]);
+  }, []);
 
   const save = async (updated: Preferences) => {
-    setSaving(true);
     setSaved(false);
     try {
-      await apiClient.patch('/notifications/preferences', updated);
+      await updatePreferences(updated as never).unwrap();
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     } catch {
       // Silently fail
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -119,10 +131,16 @@ export default function NotificationPreferencesPage() {
     save(updated);
   };
 
+  const [subscribePush] = useSubscribePushMutation();
+
   const handleEnablePush = async () => {
-    const result = await subscribeToPush();
-    if (result) setPushState('granted');
-    else setPushState(await getPushPermissionState());
+    const payload = await getBrowserPushSubscription();
+    if (payload) {
+      await subscribePush(payload).unwrap();
+      setPushState('granted');
+    } else {
+      setPushState(await getPushPermissionState());
+    }
   };
 
   if (loading) {
@@ -130,8 +148,8 @@ export default function NotificationPreferencesPage() {
       <section>
         <Typography variant="h2" className="mb-6">{t('title')}</Typography>
         <div className="space-y-4">
-          <div className="h-32 animate-pulse rounded-lg bg-slate-100" />
-          <div className="h-32 animate-pulse rounded-lg bg-slate-100" />
+          <div className="h-32 animate-shimmer rounded-xl bg-slate-100" />
+          <div className="h-32 animate-shimmer rounded-xl bg-slate-100" />
         </div>
       </section>
     );
@@ -180,10 +198,11 @@ export default function NotificationPreferencesPage() {
                 {tp('quietHours.description')}
               </Typography>
             </div>
-            <label className="relative inline-flex cursor-pointer items-center">
-              <input type="checkbox" className="peer sr-only" checked={prefs.quietHours.enabled} onChange={toggleQuietHours} />
-              <div className="h-5 w-9 rounded-full bg-slate-300 after:absolute after:left-[2px] after:top-[2px] after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-accent-500 peer-checked:after:translate-x-4" />
-            </label>
+            <ToggleSwitch
+              checked={prefs.quietHours.enabled}
+              onChange={toggleQuietHours}
+              size="sm"
+            />
           </div>
           {prefs.quietHours.enabled && (
             <div className="mt-3 grid grid-cols-3 gap-3">
@@ -192,7 +211,7 @@ export default function NotificationPreferencesPage() {
                 <select
                   value={prefs.quietHours.startHour}
                   onChange={(e) => setQuietHoursField('startHour', Number(e.target.value))}
-                  className="w-full rounded border border-slate-200 px-2 py-1.5 text-sm"
+                  className="h-12 min-h-[48px] w-full rounded-lg border-2 border-slate-300 px-2 py-1.5 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
                 >
                   {Array.from({ length: 24 }, (_, h) => (
                     <option key={h} value={h}>{`${h.toString().padStart(2, '0')}:00`}</option>
@@ -204,7 +223,7 @@ export default function NotificationPreferencesPage() {
                 <select
                   value={prefs.quietHours.endHour}
                   onChange={(e) => setQuietHoursField('endHour', Number(e.target.value))}
-                  className="w-full rounded border border-slate-200 px-2 py-1.5 text-sm"
+                  className="h-12 min-h-[48px] w-full rounded-lg border-2 border-slate-300 px-2 py-1.5 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
                 >
                   {Array.from({ length: 24 }, (_, h) => (
                     <option key={h} value={h}>{`${h.toString().padStart(2, '0')}:00`}</option>
@@ -216,7 +235,7 @@ export default function NotificationPreferencesPage() {
                 <select
                   value={prefs.quietHours.timezone}
                   onChange={(e) => setTimezone(e.target.value)}
-                  className="w-full rounded border border-slate-200 px-2 py-1.5 text-sm"
+                  className="h-12 min-h-[48px] w-full rounded-lg border-2 border-slate-300 px-2 py-1.5 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
                 >
                   <option value={Intl.DateTimeFormat().resolvedOptions().timeZone}>
                     {Intl.DateTimeFormat().resolvedOptions().timeZone}
@@ -238,10 +257,11 @@ export default function NotificationPreferencesPage() {
                 {tp('sound.description')}
               </Typography>
             </div>
-            <label className="relative inline-flex cursor-pointer items-center">
-              <input type="checkbox" className="peer sr-only" checked={prefs.sound} onChange={toggleSound} />
-              <div className="h-5 w-9 rounded-full bg-slate-300 after:absolute after:left-[2px] after:top-[2px] after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-accent-500 peer-checked:after:translate-x-4" />
-            </label>
+            <ToggleSwitch
+              checked={prefs.sound}
+              onChange={toggleSound}
+              size="sm"
+            />
           </div>
         </div>
       </Card>
@@ -270,7 +290,7 @@ export default function NotificationPreferencesPage() {
               </Typography>
             )}
             {pushState === 'default' && isPushSupported() && (
-              <Button size="sm" onClick={handleEnablePush} loading={saving}>
+              <Button size="sm" className="active:scale-95" onClick={handleEnablePush} loading={saving}>
                 {tp('push.enable')}
               </Button>
             )}

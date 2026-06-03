@@ -1,4 +1,4 @@
-import { PutCommand, GetCommand, UpdateCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
+import { PutCommand, GetCommand, UpdateCommand, QueryCommand, ScanCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, TABLE } from '@/lib/ddb';
 import type { UserRecord } from './auth.types';
 
@@ -125,5 +125,31 @@ export const userRepository = {
         UpdateExpression: 'REMOVE failedLoginAttempts, failedLoginWindowStart, lockedUntil',
       }),
     );
+  },
+
+  /** Look up a user by their hashed verify token. Used for token-only email verification. */
+  async getByVerifyTokenHash(tokenHash: string): Promise<UserRecord | null> {
+    const result = await ddb.send(
+      new ScanCommand({
+        TableName: TABLE,
+        FilterExpression: 'SK = :sk AND begins_with(PK, :pkp) AND verifyTokenHash = :th',
+        ExpressionAttributeValues: { ':sk': 'PROFILE', ':pkp': 'USER#', ':th': tokenHash },
+        Limit: 500,
+      }),
+    );
+    return (result.Items?.[0] as UserRecord) ?? null;
+  },
+
+  /** Look up a user by their hashed reset token. Used for token-only password reset. */
+  async getByResetTokenHash(tokenHash: string): Promise<UserRecord | null> {
+    const result = await ddb.send(
+      new ScanCommand({
+        TableName: TABLE,
+        FilterExpression: 'SK = :sk AND begins_with(PK, :pkp) AND resetTokenHash = :th',
+        ExpressionAttributeValues: { ':sk': 'PROFILE', ':pkp': 'USER#', ':th': tokenHash },
+        Limit: 500,
+      }),
+    );
+    return (result.Items?.[0] as UserRecord) ?? null;
   },
 };

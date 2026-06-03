@@ -5,6 +5,14 @@ import { dealController } from '@/features/deals/deal.controller';
 export const dealRouter = Router();
 dealRouter.use(authenticate);
 
+// Pipeline stages — must be registered before /:id parametric routes
+// so that /stages/* is not swallowed by /:id with id='stages'
+dealRouter.get('/stages/list', dealController.getStages);
+dealRouter.post('/stages', dealController.createStage);
+dealRouter.patch('/stages/:stageId', dealController.updateStage);
+dealRouter.delete('/stages/:stageId', dealController.deleteStage);
+dealRouter.post('/stages/reorder', dealController.reorderStages);
+
 // Deals CRUD
 dealRouter.get('/', dealController.listDeals);
 dealRouter.post('/', dealController.createDeal);
@@ -18,10 +26,3 @@ dealRouter.get('/:id/provenance', dealController.getProvenance);
 // Deal activities
 dealRouter.get('/:id/activities', dealController.listActivities);
 dealRouter.post('/:id/activities/note', dealController.addNote);
-
-// Pipeline stages
-dealRouter.get('/stages/list', dealController.getStages);
-dealRouter.post('/stages', dealController.createStage);
-dealRouter.patch('/stages/:stageId', dealController.updateStage);
-dealRouter.delete('/stages/:stageId', dealController.deleteStage);
-dealRouter.post('/stages/reorder', dealController.reorderStages);

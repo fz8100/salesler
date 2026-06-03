@@ -66,7 +66,7 @@ function mapCompany(company: CompanyRecord): SearchResultItem {
     type: 'company',
     title: company.name,
     subtitle: company.domain || '',
-    url: `/contacts/companies/${company.companyId}`,
+    url: `/contacts/${company.companyId}`,
   };
 }
 

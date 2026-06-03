@@ -13,7 +13,11 @@ import {
 } from '@dnd-kit/core';
 import { useDroppable } from '@dnd-kit/core';
 import { useDraggable } from '@dnd-kit/core';
+import { GripVertical, User } from 'lucide-react';
 import Typography from '@/components/Typography';
+import Badge from '@/components/Badge';
+import Card, { CardContent } from '@/components/Card';
+import EmptyState from '@/components/EmptyState';
 import type { Deal, PipelineStage } from './page';
 
 interface KanbanBoardProps {
@@ -21,7 +25,9 @@ interface KanbanBoardProps {
   stages: PipelineStage[];
   onStageChange: (dealId: string, newStageId: string) => void;
   onDealClick: (dealId: string) => void;
+  onTerminalDrop?: (dealId: string, terminalType: 'won' | 'lost') => void;
   formatValue: (cents: number) => string;
+  emptyColumnLabel?: string;
 }
 
 export default function KanbanBoard({
@@ -29,7 +35,9 @@ export default function KanbanBoard({
   stages,
   onStageChange,
   onDealClick,
+  onTerminalDrop,
   formatValue,
+  emptyColumnLabel,
 }: KanbanBoardProps) {
   const [activeDeal, setActiveDeal] = useState<Deal | null>(null);
 
@@ -51,6 +59,14 @@ export default function KanbanBoard({
     const targetStageId = over.id as string;
     const deal = deals.find((d) => d.dealId === dealId);
     if (!deal || deal.stage === targetStageId) return;
+
+    // If the target stage is terminal (won/lost), show the modal instead of
+    // calling the update API directly — terminal moves require a reason.
+    const targetStage = stages.find((s) => s.id === targetStageId);
+    if (targetStage?.isTerminal && onTerminalDrop) {
+      onTerminalDrop(dealId, targetStage.terminalType as 'won' | 'lost');
+      return;
+    }
 
     onStageChange(dealId, targetStageId);
   };
@@ -75,6 +91,7 @@ export default function KanbanBoard({
               totalValue={totalValue}
               formatValue={formatValue}
               onDealClick={onDealClick}
+              emptyColumnLabel={emptyColumnLabel}
             />
           );
         })}
@@ -95,20 +112,22 @@ function KanbanColumn({
   totalValue,
   formatValue,
   onDealClick,
+  emptyColumnLabel,
 }: {
   stage: PipelineStage;
   deals: Deal[];
   totalValue: number;
   formatValue: (cents: number) => string;
   onDealClick: (dealId: string) => void;
+  emptyColumnLabel?: string;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage.id });
 
   return (
     <div
       ref={setNodeRef}
-      className={`flex w-72 flex-shrink-0 flex-col rounded-lg border transition-colors ${
-        isOver ? 'border-accent-300 bg-accent-50/50' : 'border-slate-200 bg-slate-50'
+      className={`flex w-72 flex-shrink-0 flex-col rounded-xl border-2 transition-all duration-200 ${
+        isOver ? 'border-accent-400 bg-accent-50/50 shadow-md' : 'border-slate-200 bg-slate-50'
       }`}
     >
       {/* Column header */}
@@ -116,9 +135,9 @@ function KanbanColumn({
         <div className="flex items-center gap-2">
           <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: stage.color }} />
           <Typography variant="h5" as="span" className="text-slate-700">{stage.name}</Typography>
-          <Typography variant="bodyXs" as="span" className="rounded-full bg-slate-200 px-1.5 py-0.5 font-medium text-slate-600">
+          <Badge variant="default" size="sm">
             {deals.length}
-          </Typography>
+          </Badge>
         </div>
         <Typography variant="bodyXs" as="span" className="font-medium text-slate-500">{formatValue(totalValue)}</Typography>
       </div>
@@ -134,9 +153,10 @@ function KanbanColumn({
           />
         ))}
         {deals.length === 0 && (
-          <div className="py-8 text-center">
-            <Typography variant="bodyXs" className="text-slate-400">No deals here yet</Typography>
-          </div>
+          <EmptyState
+            title={emptyColumnLabel ?? 'No deals here yet'}
+            className="py-6"
+          />
         )}
       </div>
     </div>
@@ -168,7 +188,7 @@ function DraggableDealCard({
           onClick();
         }
       }}
-      className={isDragging ? 'opacity-30' : ''}
+      className={`transition-all duration-200 ${isDragging ? 'opacity-30 scale-95' : ''}`}
     >
       <DealCard deal={deal} formatValue={formatValue} />
     </div>
@@ -185,29 +205,37 @@ function DealCard({
   isDragOverlay?: boolean;
 }) {
   return (
-    <div
-      className={`cursor-pointer rounded-lg border border-slate-200 bg-white p-3 transition-shadow hover:shadow-sm ${
-        isDragOverlay ? 'shadow-lg' : ''
+    <Card
+      variant={isDragOverlay ? 'raised' : 'ambient'}
+      hover={!isDragOverlay}
+      padding="none"
+      className={`cursor-pointer rounded-xl border-2 border-slate-200 transition-all duration-200 ${
+        isDragOverlay ? 'shadow-lg rotate-2' : ''
       }`}
     >
-      <Typography variant="bodySm" className="font-medium text-slate-900">{deal.name}</Typography>
-      {deal.companyName && (
-        <Typography variant="bodyXs" className="mt-0.5 text-slate-500">{deal.companyName}</Typography>
-      )}
-      <div className="mt-2 flex items-center justify-between">
-        <Typography variant="bodySm" as="span" className="font-semibold text-slate-700">
-          {formatValue(deal.value)}
-        </Typography>
-        <Typography variant="bodyXs" as="span" className="text-slate-400">{deal.daysInStage}d</Typography>
-      </div>
-      {deal.contactName && (
-        <div className="mt-1.5 flex items-center gap-1.5">
-          <div className="flex h-5 w-5 items-center justify-center rounded-full bg-accent-100 text-[8px] font-medium text-accent-700">
-            {deal.contactName[0]?.toUpperCase()}
-          </div>
-          <Typography variant="bodyXs" as="span" className="text-slate-500">{deal.contactName}</Typography>
+      <CardContent className="p-3">
+        <div className="flex items-start justify-between gap-2">
+          <Typography variant="bodySm" className="font-medium text-slate-900">{deal.name}</Typography>
+          <GripVertical className="h-4 w-4 flex-shrink-0 text-slate-300" />
         </div>
-      )}
-    </div>
+        {deal.companyName && (
+          <Typography variant="bodyXs" className="mt-0.5 text-slate-500">{deal.companyName}</Typography>
+        )}
+        <div className="mt-2 flex items-center justify-between">
+          <Typography variant="bodySm" as="span" className="font-semibold text-slate-700">
+            {formatValue(deal.value)}
+          </Typography>
+          <Badge variant="default" size="sm">{deal.daysInStage}d</Badge>
+        </div>
+        {deal.contactName && (
+          <div className="mt-1.5 flex items-center gap-1.5">
+            <div className="flex h-5 w-5 items-center justify-center rounded-full bg-accent-100">
+              <User className="h-3 w-3 text-accent-700" />
+            </div>
+            <Typography variant="bodyXs" as="span" className="text-slate-500">{deal.contactName}</Typography>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }

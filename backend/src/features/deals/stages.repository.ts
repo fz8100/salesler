@@ -40,15 +40,38 @@ export const stagesRepository = {
     );
   },
 
+  // L-14: Use conditional write to prevent duplicate stage creation from concurrent requests.
   async ensureDefaults(workspaceId: string): Promise<PipelineStagesRecord> {
     const existing = await this.get(workspaceId);
     if (existing.stages.length > 0) return existing;
 
-    await this.save(workspaceId, DEFAULT_STAGES);
+    const now = new Date().toISOString();
+    try {
+      await ddb.send(
+        new PutCommand({
+          TableName: TABLE,
+          Item: {
+            PK: `WS#${workspaceId}`,
+            SK: 'SETTING#pipeline_stages',
+            workspaceId,
+            stages: DEFAULT_STAGES,
+            updatedAt: now,
+          },
+          ConditionExpression: 'attribute_not_exists(PK)',
+        }),
+      );
+    } catch (err) {
+      // If another concurrent request already created the record, just return it
+      if ((err as { name?: string }).name === 'ConditionalCheckFailedException') {
+        return this.get(workspaceId);
+      }
+      throw err;
+    }
+
     return {
       workspaceId,
       stages: DEFAULT_STAGES,
-      updatedAt: new Date().toISOString(),
+      updatedAt: now,
     };
   },
 };

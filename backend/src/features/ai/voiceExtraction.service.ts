@@ -1,9 +1,25 @@
+import { z } from 'zod';
 import { anthropic, MODELS } from '@/lib/ai';
 import { logger } from '@/lib/logger';
 import { recordUsage } from './usage.service';
 import { VOICE_EXTRACTION_SYSTEM_PROMPT } from './voiceExtraction.prompts';
 import { dealRepository } from '@/features/deals/deal.repository';
 import type { VoiceInsights } from '@/features/voice/voice.types';
+
+const VoiceInsightsSchema = z.object({
+  actionItems: z.array(z.object({
+    text: z.string(),
+    dueHint: z.string().optional(),
+  })),
+  dealUpdates: z.object({
+    stage: z.string().optional(),
+    value: z.number().optional(),
+    blockers: z.string().optional(),
+    notes: z.string(),
+  }),
+  sentiment: z.enum(['positive', 'neutral', 'concerning']),
+  suggestedNextStep: z.string(),
+});
 
 export const voiceExtractionService = {
   async extractInsights(
@@ -61,7 +77,7 @@ export const voiceExtractionService = {
       },
     }).catch((err) => logger.warn('Failed to record voice extraction AI usage', { err }));
 
-    const parsed = JSON.parse(firstBlock.text.trim()) as VoiceInsights;
+    const parsed: VoiceInsights = VoiceInsightsSchema.parse(JSON.parse(firstBlock.text.trim()));
     return parsed;
   },
 };

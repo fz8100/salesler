@@ -1,6 +1,7 @@
 import { ulid } from 'ulid';
 import { publishEvent } from '@/lib/eventbridge';
 import { logger } from '@/lib/logger';
+import { AuthorizationError } from '@/lib/errors';
 import { AUDIT_TTL_SECONDS, isCriticalEvent } from './audit.types';
 import { auditRepository } from './audit.repository';
 import { describeAuditEvent } from './audit.descriptions';
@@ -84,6 +85,9 @@ export const auditService = {
       entityId?: string;
     },
   ) {
+    if (ctx.role !== 'owner') {
+      throw new AuthorizationError('Owner role required to view audit logs');
+    }
     return auditRepository.list(ctx.workspaceId, opts);
   },
 

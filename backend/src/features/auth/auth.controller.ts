@@ -8,6 +8,7 @@ import {
   forgotPasswordSchema,
   resetPasswordSchema,
   verifyEmailSchema,
+  resendVerificationSchema,
 } from './auth.schemas';
 
 function buildRefreshCookieOpts() {
@@ -15,7 +16,7 @@ function buildRefreshCookieOpts() {
     httpOnly: true,
     secure: env.STAGE !== 'dev',
     sameSite: 'lax' as const,
-    path: '/auth',
+    path: '/',
     maxAge: 30 * 24 * 3600 * 1000,
     domain:
       env.STAGE === 'dev'
@@ -84,7 +85,7 @@ export const authController = {
   async logout(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       await authService.logout(req.auth.userId, req.auth.sessionId);
-      res.clearCookie('refresh_token', { path: '/auth' });
+      res.clearCookie('refresh_token', buildRefreshCookieOpts());
       ok(res, { message: 'Logged out' });
     } catch (err) {
       next(err);
@@ -103,8 +104,8 @@ export const authController = {
 
   async resetPassword(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const { token, userId, password } = resetPasswordSchema.parse(req.body);
-      await authService.resetPassword(token, userId, password);
+      const { token, password } = resetPasswordSchema.parse(req.body);
+      await authService.resetPassword(token, password);
       ok(res, { message: 'Password updated. You can now sign in.' });
     } catch (err) {
       next(err);
@@ -113,9 +114,19 @@ export const authController = {
 
   async verifyEmail(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const { token, u: userId } = verifyEmailSchema.parse(req.query);
-      await authService.verifyEmail(token, userId);
+      const { token } = verifyEmailSchema.parse(req.body);
+      await authService.verifyEmail(token);
       ok(res, { message: 'Email verified' });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async resendVerification(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { email } = resendVerificationSchema.parse(req.body);
+      await authService.resendVerification(email);
+      ok(res, { message: 'If that email exists and is unverified, we sent a new verification link' });
     } catch (err) {
       next(err);
     }

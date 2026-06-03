@@ -36,31 +36,44 @@ export const contactRepository = {
   ): Promise<{ items: ContactRecord[]; cursor?: string }> {
     const limit = opts.limit ?? 50;
 
-    const result = await ddb.send(
-      new QueryCommand({
-        TableName: TABLE,
-        KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
-        FilterExpression: opts.search
-          ? 'contains(#search, :q) AND attribute_not_exists(deletedAt)'
-          : 'attribute_not_exists(deletedAt)',
-        ExpressionAttributeValues: {
-          ':pk': `WS#${workspaceId}`,
-          ':prefix': 'CONTACT#',
-          ...(opts.search ? { ':q': opts.search.toLowerCase() } : {}),
-        },
-        ...(opts.search
-          ? { ExpressionAttributeNames: { '#search': '_search' } }
-          : {}),
-        Limit: limit,
-        ...(opts.cursor
-          ? { ExclusiveStartKey: JSON.parse(Buffer.from(opts.cursor, 'base64url').toString()) }
-          : {}),
-      }),
-    );
+    // FilterExpression + Limit: paginate to get accurate count (M-16)
+    const params = {
+      TableName: TABLE,
+      KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
+      FilterExpression: opts.search
+        ? 'contains(#search, :q) AND attribute_not_exists(deletedAt)'
+        : 'attribute_not_exists(deletedAt)',
+      ExpressionAttributeValues: {
+        ':pk': `WS#${workspaceId}`,
+        ':prefix': 'CONTACT#',
+        ...(opts.search ? { ':q': opts.search.toLowerCase() } : {}),
+      },
+      ...(opts.search
+        ? { ExpressionAttributeNames: { '#search': '_search' } }
+        : {}),
+    };
 
-    const items = (result.Items ?? []) as ContactRecord[];
-    const nextCursor = result.LastEvaluatedKey
-      ? Buffer.from(JSON.stringify(result.LastEvaluatedKey)).toString('base64url')
+    const accumulated: ContactRecord[] = [];
+    let exclusiveStartKey: Record<string, unknown> | undefined = opts.cursor
+      ? JSON.parse(Buffer.from(opts.cursor, 'base64url').toString())
+      : undefined;
+
+    while (accumulated.length < limit) {
+      const result = await ddb.send(
+        new QueryCommand({
+          ...params,
+          Limit: 200,
+          ExclusiveStartKey: exclusiveStartKey,
+        }),
+      );
+      accumulated.push(...((result.Items ?? []) as ContactRecord[]));
+      exclusiveStartKey = result.LastEvaluatedKey as Record<string, unknown> | undefined;
+      if (!exclusiveStartKey) break;
+    }
+
+    const items = accumulated.slice(0, limit);
+    const nextCursor = exclusiveStartKey
+      ? Buffer.from(JSON.stringify(exclusiveStartKey)).toString('base64url')
       : undefined;
 
     return { items, cursor: nextCursor };
@@ -116,21 +129,35 @@ export const contactRepository = {
 
   // Find a contact by email address (partition Query + filter — no full-table scan)
   async findByEmail(workspaceId: string, email: string): Promise<ContactRecord | null> {
-    const result = await ddb.send(
-      new QueryCommand({
-        TableName: TABLE,
-        KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
-        FilterExpression: '#email = :email AND attribute_not_exists(deletedAt)',
-        ExpressionAttributeNames: { '#email': 'email' },
-        ExpressionAttributeValues: {
-          ':pk': `WS#${workspaceId}`,
-          ':prefix': 'CONTACT#',
-          ':email': email.toLowerCase(),
-        },
-        Limit: 1,
-      }),
-    );
-    return (result.Items?.[0] as ContactRecord) ?? null;
+    // FilterExpression + Limit: paginate to find the matching item (M-16)
+    const params = {
+      TableName: TABLE,
+      KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
+      FilterExpression: '#email = :email AND attribute_not_exists(deletedAt)',
+      ExpressionAttributeNames: { '#email': 'email' },
+      ExpressionAttributeValues: {
+        ':pk': `WS#${workspaceId}`,
+        ':prefix': 'CONTACT#',
+        ':email': email.toLowerCase(),
+      },
+    };
+
+    let exclusiveStartKey: Record<string, unknown> | undefined;
+    while (true) {
+      const result = await ddb.send(
+        new QueryCommand({
+          ...params,
+          Limit: 200,
+          ExclusiveStartKey: exclusiveStartKey,
+        }),
+      );
+      if (result.Items && result.Items.length > 0) {
+        return result.Items[0] as ContactRecord;
+      }
+      exclusiveStartKey = result.LastEvaluatedKey as Record<string, unknown> | undefined;
+      if (!exclusiveStartKey) break;
+    }
+    return null;
   },
 
   async softDelete(workspaceId: string, contactId: string): Promise<void> {

@@ -6,40 +6,39 @@ import Button from '@/components/Button';
 import Input from '@/components/Input';
 import Typography from '@/components/Typography';
 import ResponsiveDialog from '@/components/ResponsiveDialog';
-import { apiClient } from '@/lib/apiClient';
+import FormField from '@/components/FormField';
+import ToggleSwitch from '@/components/ToggleSwitch';
+import { useGetPreferencesQuery, useUpdatePreferencesMutation } from '@/store/api/dashboardApi';
+import type { DashboardPreferences } from '@/store/api/dashboardApi';
+import { X } from 'lucide-react';
 
 interface Props {
   onClose: () => void;
 }
 
-interface Preferences {
-  timezone: string;
-  briefEnabled: boolean;
-  briefHour: number;
-}
-
 export default function BriefSettingsModal({ onClose }: Props) {
   const t = useTranslations('dashboard.settings');
   const tCommon = useTranslations('common.actions');
-  const [prefs, setPrefs] = useState<Preferences>({ timezone: 'UTC', briefEnabled: true, briefHour: 6 });
-  const [saving, setSaving] = useState(false);
+  const [prefs, setPrefs] = useState<DashboardPreferences>({ timezone: 'UTC', briefEnabled: true, briefHour: 6 });
   const [saved, setSaved] = useState(false);
 
+  const { data: fetchedPrefs } = useGetPreferencesQuery();
+  const [updatePreferences, { isLoading: saving }] = useUpdatePreferencesMutation();
+
   useEffect(() => {
-    apiClient.get<Preferences>('/dashboard/preferences').then(setPrefs).catch(() => {});
-  }, []);
+    if (fetchedPrefs) {
+      setPrefs(fetchedPrefs);
+    }
+  }, [fetchedPrefs]);
 
   const handleSave = async () => {
-    setSaving(true);
     setSaved(false);
     try {
-      const updated = await apiClient.patch<Preferences>('/dashboard/preferences', prefs);
+      const updated = await updatePreferences(prefs).unwrap();
       setPrefs(updated);
       setSaved(true);
     } catch {
       // handled
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -48,29 +47,24 @@ export default function BriefSettingsModal({ onClose }: Props) {
       <div className="p-6">
         <div className="flex items-center justify-between">
           <Typography variant="h3">{t('title')}</Typography>
-          <button onClick={onClose} aria-label="Close" className="min-h-11 min-w-11 rounded p-1 text-slate-400 hover:text-slate-600">
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
+          <button onClick={onClose} aria-label="Close" className="min-h-11 min-w-11 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors">
+            <X className="h-5 w-5" />
           </button>
         </div>
 
         <div className="mt-6 space-y-4">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">{t('timezone')}</label>
-            <Input
-              value={prefs.timezone}
-              onChange={(e) => setPrefs({ ...prefs, timezone: e.target.value })}
-              placeholder="America/New_York"
-            />
-          </div>
+          <Input
+            label={t('timezone')}
+            value={prefs.timezone}
+            onChange={(e) => setPrefs({ ...prefs, timezone: e.target.value })}
+            placeholder="America/New_York"
+          />
 
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">{t('briefHour')}</label>
+          <FormField label={t('briefHour')}>
             <select
               value={prefs.briefHour}
               onChange={(e) => setPrefs({ ...prefs, briefHour: parseInt(e.target.value) })}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="w-full h-12 min-h-[48px] rounded-lg border-2 border-slate-300 px-3 text-sm focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none transition-all duration-200"
             >
               {Array.from({ length: 24 }, (_, i) => (
                 <option key={i} value={i}>
@@ -78,29 +72,21 @@ export default function BriefSettingsModal({ onClose }: Props) {
                 </option>
               ))}
             </select>
-          </div>
+          </FormField>
 
-          <div className="flex items-center gap-3">
-            <input
-              type="checkbox"
-              id="briefEnabled"
-              checked={prefs.briefEnabled}
-              onChange={(e) => setPrefs({ ...prefs, briefEnabled: e.target.checked })}
-              className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-            />
-            <label htmlFor="briefEnabled" className="text-sm text-slate-700">
-              {t('enabled')}
-            </label>
-          </div>
+          <ToggleSwitch
+            checked={prefs.briefEnabled}
+            onChange={(checked) => setPrefs({ ...prefs, briefEnabled: checked })}
+            label={t('enabled')}
+          />
         </div>
 
         <div className="mt-6 flex items-center justify-between">
-          {saved && (
+          {saved ? (
             <Typography variant="caption" className="text-green-600">
               {t('saved')}
             </Typography>
-          )}
-          {!saved && <span />}
+          ) : <span />}
           <div className="flex gap-2">
             <Button variant="ghost" size="sm" onClick={onClose}>
               {tCommon('cancel')}

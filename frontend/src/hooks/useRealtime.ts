@@ -65,7 +65,9 @@ export function useRealtime(
       if (!wsUrl) return; // WS not configured (e.g. local dev without WS stack)
 
       const lastSeenAt = sessionStorage.getItem('ws:lastSeenAt');
-      const url = `${wsUrl}?token=${token}`;
+      // Do NOT pass token as query param (it leaks into logs/proxy headers).
+      // Send it as the first message after connection opens.
+      const url = wsUrl;
 
       emitStatus('connecting');
 
@@ -73,6 +75,10 @@ export function useRealtime(
 
       ws.onopen = () => {
         reconnectAttempt = 0;
+
+        // Authenticate by sending token as the first message
+        ws?.send(JSON.stringify({ type: 'auth', token }));
+
         emitStatus('connected');
 
         // Subscribe to requested channels

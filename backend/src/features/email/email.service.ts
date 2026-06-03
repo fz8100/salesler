@@ -41,11 +41,20 @@ function extractSnippet(text: string, maxLen = 200): string {
     .slice(0, maxLen);
 }
 
+// TODO [M-18]: Replace this homegrown MIME parser with the `mailparser` library.
+// Install: `npm install mailparser` + `npm install -D @types/mailparser`
+// Usage:  import { simpleParser } from 'mailparser';
+//         const parsed = await simpleParser(source);
+//         return { text: parsed.text, html: parsed.html };
+// The regex-based approach below fails on:
+//   - Nested multipart boundaries (e.g., multipart/alternative inside multipart/mixed)
+//   - Content-Transfer-Encoding (base64, quoted-printable) — decoded text is garbled
+//   - Non-UTF-8 charsets
+//   - Emails with attachments preceding the text parts
 function parseBodyFromSource(source: Buffer): { text?: string; html?: string } {
   const raw = source.toString('utf8');
 
   // Simple extraction — look for text/plain and text/html parts
-  // For production, a proper MIME parser (like mailparser) should be used
   const textMatch = raw.match(/Content-Type:\s*text\/plain[^]*?\r?\n\r?\n([^]*?)(?=\r?\n--|\r?\n\.\r?\n|$)/i);
   const htmlMatch = raw.match(/Content-Type:\s*text\/html[^]*?\r?\n\r?\n([^]*?)(?=\r?\n--|\r?\n\.\r?\n|$)/i);
 
@@ -76,6 +85,7 @@ export const emailService = {
       .filter((a): a is string => !!a);
 
     // Extract References header from source
+    // TODO [M-18]: With mailparser, use `parsed.references` instead of regex extraction
     const sourceStr = message.source.toString('utf8');
     const referencesMatch = sourceStr.match(/^References:\s*(.+)$/im);
     const references = referencesMatch?.[1]?.trim();

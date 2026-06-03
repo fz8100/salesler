@@ -1,57 +1,27 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
-import { apiClient } from '@/lib/apiClient';
+import { useGetSystemInfoQuery, useGetSystemHealthQuery } from '@/store/api/adminApi';
 import Typography from '@/components/Typography';
 import Card from '@/components/Card';
-
-interface SystemInfo {
-  superadmins: { userId: string; email: string }[];
-  stage: string;
-  gitSha: string;
-}
-
-interface HealthCheck {
-  ddb: 'ok' | 'error';
-  eventbridge: 'ok' | 'error';
-  ses: 'ok' | 'error';
-  anthropic: 'ok' | 'error';
-}
+import Badge from '@/components/Badge';
+import { Shield, Settings } from 'lucide-react';
 
 export default function AdminSettingsPage() {
   const t = useTranslations('admin.settings');
   const te = useTranslations('admin.errors');
 
-  const [systemInfo, setSystemInfo] = useState<SystemInfo | null>(null);
-  const [health, setHealth] = useState<HealthCheck | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const { data: systemInfo, isLoading: infoLoading, isError: infoError } = useGetSystemInfoQuery();
+  const { data: health, isLoading: healthLoading, isError: healthError } = useGetSystemHealthQuery();
 
-  const loadData = useCallback(async () => {
-    try {
-      const [info, h] = await Promise.all([
-        apiClient.get<SystemInfo>('/admin/system/superadmins'),
-        apiClient.get<HealthCheck>('/admin/system/health'),
-      ]);
-      setSystemInfo(info);
-      setHealth(h);
-    } catch {
-      setError(true);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  const loading = infoLoading || healthLoading;
+  const error = infoError || healthError;
 
   if (loading) {
     return (
       <section className="space-y-4 p-6">
-        <div className="h-8 w-48 animate-pulse rounded bg-slate-200" />
-        <div className="h-32 animate-pulse rounded-xl bg-slate-200" />
+        <div className="h-8 w-48 animate-shimmer rounded-xl bg-slate-200" />
+        <div className="h-32 animate-shimmer rounded-xl bg-slate-200" />
       </section>
     );
   }
@@ -72,11 +42,14 @@ export default function AdminSettingsPage() {
 
       {/* Superadmins */}
       {systemInfo && (
-        <Card className="p-4">
-          <Typography variant="h4" className="mb-3">{t('superadmins')}</Typography>
+        <Card className="rounded-xl p-4">
+          <div className="mb-3 flex items-center gap-2">
+            <Shield className="h-5 w-5 text-slate-500" />
+            <Typography variant="h4">{t('superadmins')}</Typography>
+          </div>
           <ul className="space-y-2">
             {systemInfo.superadmins.map((sa) => (
-              <li key={sa.userId} className="flex items-center justify-between rounded bg-slate-50 px-3 py-2">
+              <li key={sa.userId} className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 transition-all duration-200">
                 <Typography variant="bodySm">{sa.email}</Typography>
                 <Typography variant="bodyXs" className="text-slate-400">{sa.userId}</Typography>
               </li>
@@ -90,8 +63,11 @@ export default function AdminSettingsPage() {
 
       {/* System Info */}
       {systemInfo && (
-        <Card className="p-4">
-          <Typography variant="h4" className="mb-3">{t('system')}</Typography>
+        <Card className="rounded-xl p-4">
+          <div className="mb-3 flex items-center gap-2">
+            <Settings className="h-5 w-5 text-slate-500" />
+            <Typography variant="h4">{t('system')}</Typography>
+          </div>
           <dl className="space-y-2">
             <div className="flex justify-between">
               <Typography variant="label" as="dt">{t('stage')}</Typography>
@@ -107,21 +83,17 @@ export default function AdminSettingsPage() {
 
       {/* Health Checks */}
       {health && (
-        <Card className="p-4">
+        <Card className="rounded-xl p-4">
           <Typography variant="h4" className="mb-3">{t('health')}</Typography>
           <dl className="space-y-2">
             {(Object.entries(health) as [string, string][]).map(([service, status]) => (
               <div key={service} className="flex items-center justify-between">
                 <Typography variant="label" as="dt" className="uppercase">{service}</Typography>
-                <Typography
-                  variant="bodyXs"
-                  as="dd"
-                  className={`rounded-full px-2 py-0.5 ${
-                    status === 'ok' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
-                  }`}
-                >
-                  {status === 'ok' ? t('healthy') : t('unhealthy')}
-                </Typography>
+                {status === 'ok' ? (
+                  <Badge variant="success">{t('healthy')}</Badge>
+                ) : (
+                  <Badge variant="danger">{t('unhealthy')}</Badge>
+                )}
               </div>
             ))}
           </dl>

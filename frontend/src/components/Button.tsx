@@ -2,7 +2,7 @@ import { cn } from '@/lib/cn';
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
+  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'success' | 'warning';
   size?: 'sm' | 'md' | 'lg';
   loading?: boolean;
   iconLeft?: ReactNode;
@@ -28,21 +28,28 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
       ref={ref}
       disabled={disabled || loading}
       className={cn(
-        'inline-flex items-center justify-center gap-2 font-medium rounded transition-colors',
-        'disabled:opacity-50 disabled:cursor-not-allowed',
-        'focus-visible:outline-2 focus-visible:outline-accent-500 focus-visible:outline-offset-2',
+        'inline-flex items-center justify-center gap-2 font-medium rounded-lg transition-all duration-200',
+        'disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100',
+        'focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:outline-none',
+        'active:scale-95',
         // Variants
         variant === 'primary' &&
-          'bg-accent-500 text-white hover:bg-accent-600 active:bg-accent-700',
+          'bg-gradient-to-r from-accent-500 to-accent-600 text-white shadow-sm hover:shadow-md hover:from-accent-600 hover:to-accent-700',
         variant === 'secondary' &&
-          'bg-white text-slate-900 border border-slate-300 hover:bg-slate-50 active:bg-slate-100',
+          'bg-white text-accent-700 border-2 border-accent-300 hover:border-accent-400 hover:bg-accent-50 shadow-sm hover:shadow-md',
+        variant === 'outline' &&
+          'bg-white text-slate-700 border-2 border-slate-300 hover:border-slate-400 hover:bg-slate-50',
         variant === 'ghost' &&
           'text-slate-700 hover:bg-slate-100 active:bg-slate-200',
         variant === 'danger' &&
-          'bg-red-500 text-white hover:bg-red-600 active:bg-red-700',
+          'bg-gradient-to-r from-red-500 to-red-600 text-white shadow-sm hover:shadow-md hover:from-red-600 hover:to-red-700',
+        variant === 'success' &&
+          'bg-gradient-to-r from-emerald-500 to-emerald-600 text-white shadow-sm hover:shadow-md hover:from-emerald-600 hover:to-emerald-700',
+        variant === 'warning' &&
+          'bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-sm hover:shadow-md hover:from-amber-600 hover:to-amber-700',
         // Sizes
-        size === 'sm' && 'h-8 px-3 text-sm',
-        size === 'md' && 'h-10 px-4 text-sm',
+        size === 'sm' && 'h-8 min-h-[44px] px-3 text-sm sm:min-h-0',
+        size === 'md' && 'h-10 min-h-[44px] px-4 text-sm sm:min-h-0',
         size === 'lg' && 'h-12 px-5 text-base',
         className,
       )}

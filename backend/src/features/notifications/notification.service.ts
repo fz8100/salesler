@@ -22,17 +22,12 @@ export const notificationService = {
     nextCursor: string | null;
   }> {
     const [result, unreadCount] = await Promise.all([
-      notificationRepository.list(ctx.userId, opts),
-      notificationRepository.getUnreadCount(ctx.userId),
+      notificationRepository.list(ctx.userId, { ...opts, workspaceId: ctx.workspaceId }),
+      notificationRepository.getUnreadCount(ctx.userId, ctx.workspaceId),
     ]);
 
-    // Filter to current workspace
-    const filtered = result.items.filter(
-      (n) => n.workspaceId === ctx.workspaceId,
-    );
-
     return {
-      notifications: filtered,
+      notifications: result.items,
       unreadCount,
       nextCursor: result.nextCursor,
     };
@@ -142,7 +137,7 @@ export const notificationService = {
   },
 
   async getUnreadCount(ctx: AuthContext): Promise<{ count: number }> {
-    const count = await notificationRepository.getUnreadCount(ctx.userId);
+    const count = await notificationRepository.getUnreadCount(ctx.userId, ctx.workspaceId);
     return { count };
   },
 };

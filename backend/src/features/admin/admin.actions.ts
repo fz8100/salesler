@@ -87,7 +87,7 @@ export const adminActions = {
       subject: 'Password reset required — Salesler',
       html: sesService.templates.resetPassword({
         name: user.name,
-        resetUrl: `${env.APP_URL}/reset-password?token=${resetToken}&u=${userId}`,
+        resetUrl: `${env.APP_URL}/reset-password?token=${resetToken}`,
       }),
     });
 
@@ -120,7 +120,7 @@ export const adminActions = {
       subject: 'Verify your email for Salesler',
       html: sesService.templates.verifyEmail({
         name: user.name,
-        verifyUrl: `${env.APP_URL}/verify-email?token=${verifyToken}&u=${userId}`,
+        verifyUrl: `${env.APP_URL}/verify-email?token=${verifyToken}`,
       }),
     });
 

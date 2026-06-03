@@ -3,10 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "dev": "tsx watch src/dev.ts",
     "build": "tsc --noEmit",
     "lint": "eslint src scripts --ext .ts",
     "format": "prettier --write 'src/**/*.ts' 'scripts/**/*.ts'",
     "format:check": "prettier --check 'src/**/*.ts' 'scripts/**/*.ts'",
+    "set-tier": "ts-node -r tsconfig-paths/register scripts/set-tier.ts",
     "create-table:dev": "ts-node -r tsconfig-paths/register scripts/create-table.ts dev",
     "create-table:prod": "ts-node -r tsconfig-paths/register scripts/create-table.ts prod",
     "deploy:dev": "serverless deploy --stage dev",
@@ -52,8 +54,10 @@
     "prettier": "^3.3.2",
     "serverless": "^3.38.0",
     "serverless-esbuild": "^1.52.1",
+    "dotenv": "^16.4.5",
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
+    "tsx": "^4.19.0",
     "typescript": "^5.5.2"
   }
 }

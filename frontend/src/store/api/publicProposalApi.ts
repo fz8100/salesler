@@ -1,0 +1,39 @@
+import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+
+interface SignProposalArgs {
+  token: string;
+  name: string;
+  email: string;
+  jobTitle?: string;
+  signatureBase64: string;
+}
+
+interface DeclineProposalArgs {
+  token: string;
+  reason?: string;
+}
+
+export const publicProposalApi = createApi({
+  reducerPath: 'publicProposalApi',
+  baseQuery: fetchBaseQuery({
+    baseUrl: process.env.NEXT_PUBLIC_API_URL ?? '',
+  }),
+  endpoints: (builder) => ({
+    signProposal: builder.mutation<void, SignProposalArgs>({
+      query: ({ token, ...body }) => ({
+        url: `/p/${token}/sign`,
+        method: 'POST',
+        body,
+      }),
+    }),
+    declineProposal: builder.mutation<void, DeclineProposalArgs>({
+      query: ({ token, ...body }) => ({
+        url: `/p/${token}/decline`,
+        method: 'POST',
+        body: { reason: body.reason || undefined },
+      }),
+    }),
+  }),
+});
+
+export const { useSignProposalMutation, useDeclineProposalMutation } = publicProposalApi;

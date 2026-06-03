@@ -194,7 +194,7 @@ export const followupDraftService = {
       if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
         draftText += event.delta.text;
         if (onDelta) {
-          await onDelta(event.delta.text).catch(() => {});
+          await onDelta(event.delta.text).catch((err) => logger.warn('Failed to deliver streaming delta', { error: (err as Error).message }));
         }
       }
     }

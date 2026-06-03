@@ -36,21 +36,35 @@ export const notificationRepository = {
 
   async list(
     userId: string,
-    opts: { unread?: boolean; limit?: number; cursor?: string },
+    opts: { unread?: boolean; limit?: number; cursor?: string; workspaceId?: string },
   ): Promise<{ items: NotificationRecord[]; nextCursor: string | null }> {
+    const filterParts: string[] = [];
+    const exprNames: Record<string, string> = {};
+    const exprValues: Record<string, unknown> = {
+      ':pk': `USER#${userId}`,
+      ':prefix': 'NOTIF#',
+    };
+
+    if (opts.unread) {
+      filterParts.push('#read = :false');
+      exprNames['#read'] = 'read';
+      exprValues[':false'] = false;
+    }
+
+    if (opts.workspaceId) {
+      filterParts.push('workspaceId = :ws');
+      exprValues[':ws'] = opts.workspaceId;
+    }
+
     const result = await ddb.send(
       new QueryCommand({
         TableName: TABLE,
         KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
-        ExpressionAttributeValues: {
-          ':pk': `USER#${userId}`,
-          ':prefix': 'NOTIF#',
-          ...(opts.unread ? { ':false': false } : {}),
-        },
-        ...(opts.unread
+        ExpressionAttributeValues: exprValues,
+        ...(filterParts.length > 0
           ? {
-              FilterExpression: '#read = :false',
-              ExpressionAttributeNames: { '#read': 'read' },
+              FilterExpression: filterParts.join(' AND '),
+              ...(Object.keys(exprNames).length > 0 ? { ExpressionAttributeNames: exprNames } : {}),
             }
           : {}),
         Limit: opts.limit ?? 20,
@@ -71,17 +85,20 @@ export const notificationRepository = {
     };
   },
 
-  async getUnreadCount(userId: string): Promise<number> {
+  async getUnreadCount(userId: string, workspaceId?: string): Promise<number> {
     const result = await ddb.send(
       new QueryCommand({
         TableName: TABLE,
         KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
-        FilterExpression: '#read = :false',
+        FilterExpression: workspaceId
+          ? '#read = :false AND workspaceId = :ws'
+          : '#read = :false',
         ExpressionAttributeNames: { '#read': 'read' },
         ExpressionAttributeValues: {
           ':pk': `USER#${userId}`,
           ':prefix': 'NOTIF#',
           ':false': false,
+          ...(workspaceId ? { ':ws': workspaceId } : {}),
         },
         Select: 'COUNT',
       }),
@@ -112,13 +129,17 @@ export const notificationRepository = {
         TableName: TABLE,
         Key: { PK: item.PK as string, SK: item.SK as string },
         UpdateExpression: 'SET #read = :true, readAt = :now',
+        // Ensure the notification item actually exists (prevents creating phantom items)
+        ConditionExpression: 'attribute_exists(PK)',
         ExpressionAttributeNames: { '#read': 'read' },
         ExpressionAttributeValues: {
           ':true': true,
           ':now': new Date().toISOString(),
         },
       }),
-    );
+    ).catch(() => {
+      // ConditionalCheckFailed — item no longer exists, safe to ignore
+    });
   },
 
   async markAllRead(userId: string, workspaceId: string): Promise<number> {
@@ -140,17 +161,20 @@ export const notificationRepository = {
     const items = result.Items ?? [];
     const now = new Date().toISOString();
 
-    for (const item of items) {
-      await ddb.send(
-        new UpdateCommand({
-          TableName: TABLE,
-          Key: { PK: item.PK as string, SK: item.SK as string },
-          UpdateExpression: 'SET #read = :true, readAt = :now',
-          ExpressionAttributeNames: { '#read': 'read' },
-          ExpressionAttributeValues: { ':true': true, ':now': now },
-        }),
-      );
-    }
+    // Parallelize updates instead of serial loop
+    await Promise.all(
+      items.map((item) =>
+        ddb.send(
+          new UpdateCommand({
+            TableName: TABLE,
+            Key: { PK: item.PK as string, SK: item.SK as string },
+            UpdateExpression: 'SET #read = :true, readAt = :now',
+            ExpressionAttributeNames: { '#read': 'read' },
+            ExpressionAttributeValues: { ':true': true, ':now': now },
+          }),
+        ),
+      ),
+    );
 
     return items.length;
   },

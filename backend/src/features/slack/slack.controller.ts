@@ -53,7 +53,7 @@ function verifySlackSignature(req: Request): boolean {
 export const slackController = {
   async getAuthUrl(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const url = slackService.getAuthUrl(req.auth);
+      const url = await slackService.getAuthUrl(req.auth);
       ok(res, { url });
     } catch (err) {
       next(err);

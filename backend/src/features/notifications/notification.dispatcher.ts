@@ -104,7 +104,8 @@ async function dispatchToUser(
   }
 
   // ── Push ──
-  if (channelPref.inApp || isCritical) {
+  const pushEnabled = (channelPref as { push?: boolean }).push !== false;
+  if ((pushEnabled && channelPref.inApp) || isCritical) {
     if (!inQuiet || isCritical) {
       pushService
         .sendToUser(userId, {

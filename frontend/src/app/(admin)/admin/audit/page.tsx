@@ -1,12 +1,15 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
-import { apiClient } from '@/lib/apiClient';
+import { useListAdminAuditQuery, useLazyListAdminAuditQuery } from '@/store/api/adminApi';
 import Typography from '@/components/Typography';
 import Card from '@/components/Card';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
+import Badge from '@/components/Badge';
+import EmptyState from '@/components/EmptyState';
+import { Search, Activity } from 'lucide-react';
 
 interface AuditEntry {
   auditLogId: string;
@@ -17,11 +20,6 @@ interface AuditEntry {
   eventType: string;
   humanDescription?: string;
   timestamp: string;
-}
-
-interface ListResponse {
-  items: AuditEntry[];
-  cursor?: string;
 }
 
 const EVENT_TYPES = [
@@ -36,37 +34,65 @@ export default function AdminAuditPage() {
   const t = useTranslations('admin.audit');
   const te = useTranslations('admin.errors');
 
-  const [items, setItems] = useState<AuditEntry[]>([]);
-  const [cursor, setCursor] = useState<string | undefined>();
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState(false);
   const [workspace, setWorkspace] = useState('');
+  const [debouncedWorkspace, setDebouncedWorkspace] = useState('');
   const [eventType, setEventType] = useState('');
+  const [accumulatedItems, setAccumulatedItems] = useState<AuditEntry[]>([]);
+  const [cursor, setCursor] = useState<string | undefined>();
+  const [loadingMore, setLoadingMore] = useState(false);
 
-  const loadData = useCallback(async (append = false, c?: string) => {
-    if (!append) setLoading(true);
-    else setLoadingMore(true);
-    setError(false);
+  // Debounce workspace filter
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedWorkspace(workspace);
+      setCursor(undefined);
+      setAccumulatedItems([]);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [workspace]);
+
+  // Reset accumulated items when eventType changes
+  useEffect(() => {
+    setCursor(undefined);
+    setAccumulatedItems([]);
+  }, [eventType]);
+
+  const { data, isLoading: loading, isError: error } = useListAdminAuditQuery({
+    workspace: debouncedWorkspace || undefined,
+    type: eventType || undefined,
+    limit: 50,
+  });
+
+  const [triggerLoadMore] = useLazyListAdminAuditQuery();
+
+  // Sync initial data into accumulated items
+  useEffect(() => {
+    if (data?.items) {
+      setAccumulatedItems(data.items as unknown as AuditEntry[]);
+      setCursor(data.cursor);
+    }
+  }, [data]);
+
+  const handleLoadMore = async () => {
+    if (!cursor || loadingMore) return;
+    setLoadingMore(true);
     try {
-      const params = new URLSearchParams({ limit: '50' });
-      if (workspace) params.set('workspace', workspace);
-      if (eventType) params.set('type', eventType);
-      if (c) params.set('cursor', c);
-      const res = await apiClient.get<ListResponse>(`/admin/audit?${params}`);
-      setItems(append ? (prev) => [...prev, ...res.items] : res.items);
-      setCursor(res.cursor);
+      const result = await triggerLoadMore({
+        workspace: debouncedWorkspace || undefined,
+        type: eventType || undefined,
+        cursor,
+        limit: 50,
+      }).unwrap();
+      setAccumulatedItems((prev) => [...prev, ...(result.items as unknown as AuditEntry[])]);
+      setCursor(result.cursor);
     } catch {
-      setError(true);
+      // Silently fail on load more
     } finally {
-      setLoading(false);
       setLoadingMore(false);
     }
-  }, [workspace, eventType]);
+  };
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  const items = accumulatedItems;
 
   return (
     <section className="space-y-4 p-6">
@@ -78,11 +104,12 @@ export default function AdminAuditPage() {
           value={workspace}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setWorkspace(e.target.value)}
           className="w-64"
+          leftIcon={<Search className="h-4 w-4" />}
         />
         <select
           value={eventType}
           onChange={(e) => setEventType(e.target.value)}
-          className="rounded border border-slate-300 bg-white px-3 py-2 text-sm"
+          className="h-12 min-h-[48px] rounded-lg border-2 border-slate-300 bg-white px-3 text-sm transition-all duration-200 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
           aria-label={t('filterType')}
         >
           <option value="">{t('filterAll')}</option>
@@ -93,7 +120,7 @@ export default function AdminAuditPage() {
       </div>
 
       {error && (
-        <Card className="p-6 text-center">
+        <Card className="rounded-xl border-2 border-red-200 p-6 text-center">
           <Typography variant="bodyMd" className="text-red-500" role="alert">{te('loadFailed')}</Typography>
         </Card>
       )}
@@ -101,15 +128,16 @@ export default function AdminAuditPage() {
       {loading ? (
         <div className="space-y-3">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-10 animate-pulse rounded bg-slate-100" />
+            <div key={i} className="h-10 animate-shimmer rounded-xl bg-slate-100" />
           ))}
         </div>
       ) : items.length === 0 ? (
-        <Card className="p-8 text-center">
-          <Typography variant="bodySm" className="text-slate-400">{t('empty')}</Typography>
-        </Card>
+        <EmptyState
+          icon={<Activity className="h-8 w-8" />}
+          title={t('empty')}
+        />
       ) : (
-        <Card className="overflow-hidden">
+        <Card className="overflow-hidden rounded-xl">
           {/* Desktop table */}
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm">
@@ -123,7 +151,7 @@ export default function AdminAuditPage() {
               </thead>
               <tbody>
                 {items.map((entry) => (
-                  <tr key={entry.auditLogId} className="border-b border-slate-50">
+                  <tr key={entry.auditLogId} className="border-b border-slate-50 transition-all duration-200 hover:bg-slate-50">
                     <td className="px-4 py-2">
                       <Typography variant="bodyXs" className="whitespace-nowrap text-slate-500">
                         {new Date(entry.timestamp).toLocaleString()}
@@ -133,9 +161,9 @@ export default function AdminAuditPage() {
                       <Typography variant="bodySm">{entry.userName ?? entry.userId}</Typography>
                     </td>
                     <td className="px-4 py-2">
-                      <Typography variant="bodyXs" as="span" className="rounded bg-slate-100 px-2 py-0.5">
+                      <Badge variant="default" size="sm">
                         {entry.eventType}
-                      </Typography>
+                      </Badge>
                     </td>
                     <td className="px-4 py-2">
                       <Typography variant="bodySm" className="text-slate-600">
@@ -151,11 +179,11 @@ export default function AdminAuditPage() {
           {/* Mobile list */}
           <ul className="divide-y divide-slate-100 md:hidden">
             {items.map((entry) => (
-              <li key={entry.auditLogId} className="px-4 py-3">
+              <li key={entry.auditLogId} className="px-4 py-3 transition-all duration-200 hover:bg-slate-50">
                 <div className="flex items-center justify-between">
-                  <Typography variant="bodyXs" as="span" className="rounded bg-slate-100 px-2 py-0.5">
+                  <Badge variant="default" size="sm">
                     {entry.eventType}
-                  </Typography>
+                  </Badge>
                   <Typography variant="bodyXs" className="text-slate-400">
                     {new Date(entry.timestamp).toLocaleString()}
                   </Typography>
@@ -169,7 +197,7 @@ export default function AdminAuditPage() {
 
           {cursor && (
             <div className="border-t border-slate-100 p-3 text-center">
-              <Button variant="ghost" size="sm" loading={loadingMore} onClick={() => loadData(true, cursor)}>
+              <Button variant="ghost" size="sm" loading={loadingMore} onClick={handleLoadMore}>
                 {t('loadMore')}
               </Button>
             </div>

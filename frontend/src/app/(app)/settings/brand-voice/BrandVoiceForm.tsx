@@ -2,7 +2,12 @@
 
 import { useState, useRef, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
-import { apiClient } from '@/lib/apiClient';
+import { AlertCircle, CheckCircle } from 'lucide-react';
+import {
+  useUpdateBrandVoiceMutation,
+  usePreviewBrandVoiceMutation,
+  useResetBrandVoiceMutation,
+} from '@/store/api/settingsApi';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
@@ -36,30 +41,30 @@ export default function BrandVoiceForm({ voice, onUpdate }: Props) {
   const [industry, setIndustry] = useState(voice?.industry ?? '');
   const [customerType, setCustomerType] = useState(voice?.customerType ?? '');
 
-  const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [preview, setPreview] = useState('');
   const [previewContext, setPreviewContext] = useState<string>('email');
-  const [previewing, setPreviewing] = useState(false);
   const [error, setError] = useState('');
+  const [confirmAction, setConfirmAction] = useState<string | null>(null);
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const [updateBrandVoice, { isLoading: saving }] = useUpdateBrandVoiceMutation();
+  const [previewBrandVoice, { isLoading: previewing }] = usePreviewBrandVoiceMutation();
+  const [resetBrandVoice] = useResetBrandVoiceMutation();
+
   const save = useCallback(async (fields: Partial<BrandVoiceData>) => {
-    setSaving(true);
     setSaved(false);
     setError('');
     try {
-      const res = await apiClient.patch<{ brandVoice: BrandVoiceData }>('/workspaces/brand-voice', fields);
-      onUpdate(res.brandVoice);
+      const res = await updateBrandVoice(fields as never).unwrap();
+      onUpdate(res.brandVoice as unknown as BrandVoiceData);
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     } catch {
       setError(t('errors.generic'));
-    } finally {
-      setSaving(false);
     }
-  }, [onUpdate, t]);
+  }, [updateBrandVoice, onUpdate, t]);
 
   const debouncedSave = useCallback((fields: Partial<BrandVoiceData>) => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -91,26 +96,25 @@ export default function BrandVoiceForm({ voice, onUpdate }: Props) {
   };
 
   const handlePreview = async () => {
-    setPreviewing(true);
     setPreview('');
     try {
-      const res = await apiClient.post<{ preview: string }>('/workspaces/brand-voice/preview', {
-        context: previewContext,
-      });
+      const res = await previewBrandVoice({ context: previewContext }).unwrap();
       setPreview(res.preview);
     } catch {
       setError(t('errors.generic'));
-    } finally {
-      setPreviewing(false);
     }
   };
 
-  const handleReset = async () => {
-    if (!window.confirm(t('resetConfirm'))) return;
+  const handleResetClick = () => {
+    setConfirmAction('reset');
+  };
+
+  const handleResetConfirm = async () => {
+    setConfirmAction(null);
     try {
-      const res = await apiClient.post<{ brandVoice: BrandVoiceData }>('/workspaces/brand-voice/reset');
+      const res = await resetBrandVoice().unwrap();
       const v = res.brandVoice;
-      onUpdate(v);
+      onUpdate(v as unknown as BrandVoiceData);
       setTone(v.tone);
       setDescription(v.description ?? '');
       setSamples(v.samples);
@@ -125,22 +129,23 @@ export default function BrandVoiceForm({ voice, onUpdate }: Props) {
   return (
     <div className="space-y-6">
       {error && (
-        <div role="alert" className="rounded border border-red-200 bg-red-50 p-3">
+        <div role="alert" className="flex items-center gap-2 rounded-xl border-2 border-red-200 bg-red-50 p-3">
+          <AlertCircle className="h-4 w-4 shrink-0 text-red-500" />
           <Typography variant="bodySm" className="text-red-600">{error}</Typography>
         </div>
       )}
 
       {/* Tone Selector */}
-      <Card className="space-y-3 p-6">
+      <Card className="space-y-3 rounded-xl p-6">
         <Typography variant="label">{t('toneLabel')}</Typography>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {TONES.map((toneOption) => (
             <button
               key={toneOption}
               onClick={() => handleToneChange(toneOption)}
-              className={`rounded-lg border px-3 py-2 text-left text-sm transition-colors ${
+              className={`rounded-xl border-2 px-3 py-2 text-left text-sm transition-all duration-200 active:scale-95 ${
                 tone === toneOption
-                  ? 'border-blue-500 bg-blue-50 text-blue-700'
+                  ? 'border-accent-500 bg-accent-50 text-accent-700'
                   : 'border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
               }`}
             >
@@ -156,7 +161,7 @@ export default function BrandVoiceForm({ voice, onUpdate }: Props) {
       </Card>
 
       {/* Description */}
-      <Card className="space-y-2 p-6">
+      <Card className="space-y-2 rounded-xl p-6">
         <Typography variant="label">{t('descriptionLabel')}</Typography>
         <textarea
           value={description}
@@ -165,7 +170,7 @@ export default function BrandVoiceForm({ voice, onUpdate }: Props) {
           placeholder={t('descriptionPlaceholder')}
           rows={3}
           aria-label={t('descriptionLabel')}
-          className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          className="w-full rounded-lg border-2 border-slate-200 px-3 py-2 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
         />
         <Typography variant="caption" className="text-slate-400">
           {t('descriptionHint', { count: description.length })}
@@ -173,7 +178,7 @@ export default function BrandVoiceForm({ voice, onUpdate }: Props) {
       </Card>
 
       {/* Sample Writing */}
-      <Card className="space-y-4 p-6">
+      <Card className="space-y-4 rounded-xl p-6">
         <div>
           <Typography variant="label">{t('samplesLabel')}</Typography>
           <Typography variant="caption" className="mt-1 block text-slate-500">
@@ -195,7 +200,7 @@ export default function BrandVoiceForm({ voice, onUpdate }: Props) {
               placeholder={t('samplePlaceholder')}
               rows={4}
               aria-label={`${t('samplesLabel')} ${i + 1}`}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="w-full rounded-lg border-2 border-slate-200 px-3 py-2 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
             />
             <Typography variant="caption" className="text-slate-400">
               {t('sampleHint', { count: sample.length })}
@@ -205,14 +210,14 @@ export default function BrandVoiceForm({ voice, onUpdate }: Props) {
       </Card>
 
       {/* Industry & Customer Type */}
-      <Card className="space-y-4 p-6">
+      <Card className="space-y-4 rounded-xl p-6">
         <div>
           <Typography variant="label">{t('industryLabel')}</Typography>
           <select
             value={industry}
             onChange={(e) => handleIndustryChange(e.target.value)}
             aria-label={t('industryLabel')}
-            className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="mt-1 w-full rounded-lg border-2 border-slate-200 px-3 py-2 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
           >
             <option value="">{t('industryPlaceholder')}</option>
             {INDUSTRIES.map((ind) => (
@@ -221,19 +226,18 @@ export default function BrandVoiceForm({ voice, onUpdate }: Props) {
           </select>
         </div>
         <div>
-          <Typography variant="label">{t('customerTypeLabel')}</Typography>
           <Input
+            label={t('customerTypeLabel')}
             value={customerType}
             onChange={(e) => setCustomerType(e.target.value)}
             onBlur={handleCustomerTypeBlur}
             placeholder={t('customerTypePlaceholder')}
-            className="mt-1"
           />
         </div>
       </Card>
 
       {/* Preview */}
-      <Card className="space-y-3 p-6">
+      <Card className="space-y-3 rounded-xl p-6">
         <div className="flex items-center justify-between">
           <Typography variant="label">{t('previewLabel')}</Typography>
           <div className="flex items-center gap-2">
@@ -241,19 +245,19 @@ export default function BrandVoiceForm({ voice, onUpdate }: Props) {
               value={previewContext}
               onChange={(e) => setPreviewContext(e.target.value)}
               aria-label={t('previewLabel')}
-              className="rounded-lg border border-slate-200 px-2 py-1 text-xs focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="rounded-lg border-2 border-slate-200 px-2 py-1 text-xs transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
             >
               {PREVIEW_CONTEXTS.map((ctx) => (
                 <option key={ctx} value={ctx}>{t(`previewContext.${ctx}`)}</option>
               ))}
             </select>
-            <Button variant="ghost" size="sm" onClick={handlePreview} loading={previewing}>
+            <Button variant="ghost" size="sm" onClick={handlePreview} loading={previewing} className="active:scale-95 transition-all duration-200">
               {t('previewButton')}
             </Button>
           </div>
         </div>
         {preview && (
-          <div className="rounded-lg bg-slate-50 p-4">
+          <div className="rounded-xl bg-slate-50 p-4">
             <Typography variant="bodySm" className="whitespace-pre-wrap text-slate-700">
               {preview}
             </Typography>
@@ -261,16 +265,36 @@ export default function BrandVoiceForm({ voice, onUpdate }: Props) {
         )}
       </Card>
 
+      {/* L-13: Inline reset confirmation */}
+      {confirmAction === 'reset' && (
+        <div className="flex items-center gap-3 rounded-xl border-2 border-amber-200 bg-amber-50 p-3">
+          <Typography variant="bodySm" className="text-amber-700">
+            {t('resetConfirm')}
+          </Typography>
+          <div className="ml-auto flex gap-2">
+            <Button variant="secondary" size="sm" onClick={() => setConfirmAction(null)}>
+              {tCommon('cancel')}
+            </Button>
+            <Button variant="danger" size="sm" onClick={handleResetConfirm}>
+              {t('resetButton')}
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* Actions */}
       <div className="flex items-center justify-between">
-        <Button variant="ghost" size="sm" onClick={handleReset}>
+        <Button variant="ghost" size="sm" onClick={handleResetClick} className="active:scale-95 transition-all duration-200">
           {t('resetButton')}
         </Button>
         <div className="flex items-center gap-3">
           {saved && (
-            <Typography variant="caption" className="text-green-600">
-              {t('saved')}
-            </Typography>
+            <div className="flex items-center gap-1">
+              <CheckCircle className="h-3.5 w-3.5 text-emerald-500" />
+              <Typography variant="caption" className="text-emerald-600">
+                {t('saved')}
+              </Typography>
+            </div>
           )}
           {saving && (
             <Typography variant="caption" className="text-slate-400">

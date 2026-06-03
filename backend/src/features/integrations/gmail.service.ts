@@ -8,6 +8,7 @@ import {
   ValidationError,
 } from '@/lib/errors';
 import { logger } from '@/lib/logger';
+import { checkRateLimit } from '@/lib/rateLimit';
 import { integrationRepository } from './integration.repository';
 import type { AuthContext } from '@/features/auth/auth.types';
 import type { GmailConnectInput } from './integration.schemas';
@@ -32,7 +33,11 @@ export const gmailService = {
   /**
    * Test IMAP connection without saving. Returns message count on success.
    */
-  async testConnection(input: GmailConnectInput): Promise<TestResult> {
+  async testConnection(input: GmailConnectInput, ctx?: AuthContext): Promise<TestResult> {
+    if (ctx?.workspaceId) {
+      await checkRateLimit(`testConn:${ctx.workspaceId}`, 10, 60);
+    }
+
     const client = new ImapFlow({
       host: 'imap.gmail.com',
       port: 993,

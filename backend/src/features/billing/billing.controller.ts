@@ -20,8 +20,6 @@ export const billingController = {
         req.auth.userId,
         body.tier,
         body.billingCycle,
-        '', // Email resolved from user in service if needed
-        '',
       );
       return ok(res, data);
     } catch (err) { return next(err); }

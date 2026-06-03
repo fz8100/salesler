@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { apiClient } from '@/lib/apiClient';
+import { useCancelSubscriptionMutation } from '@/store/api/settingsApi';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
@@ -21,25 +21,23 @@ export default function CancelSection({ planName, periodEnd, show, onToggle, onC
   const t = useTranslations('settings.billing.cancel');
   const [reason, setReason] = useState('');
   const [feedback, setFeedback] = useState('');
-  const [canceling, setCanceling] = useState(false);
+
+  const [cancelSubscription, { isLoading: canceling }] = useCancelSubscriptionMutation();
 
   const handleCancel = async () => {
-    setCanceling(true);
     try {
-      await apiClient.post('/billing/cancel', {
+      await cancelSubscription({
         reason: reason || 'other',
         feedback: feedback || undefined,
-      });
+      }).unwrap();
       onCanceled();
     } catch {
       // silent
-    } finally {
-      setCanceling(false);
     }
   };
 
   return (
-    <Card className="border-red-100">
+    <Card className="border-2 border-red-200 rounded-xl">
       <div className="p-6">
         <Typography variant="h5" className="text-slate-600">{t('title')}</Typography>
         <Typography variant="bodyXs" className="mt-1 text-slate-400">
@@ -48,13 +46,13 @@ export default function CancelSection({ planName, periodEnd, show, onToggle, onC
         {!show && (
           <button
             onClick={onToggle}
-            className="mt-3 text-sm text-red-500 hover:text-red-600 hover:underline"
+            className="mt-3 text-sm text-red-500 transition-all duration-200 hover:text-red-600 hover:underline active:scale-95"
           >
             {t('button')}
           </button>
         )}
         {show && (
-          <div className="mt-4 rounded-lg border border-slate-200 p-4">
+          <div className="mt-4 rounded-xl border-2 border-slate-200 p-4">
             <Typography variant="h5" className="mb-3">
               {t('modalTitle', { plan: planName })}
             </Typography>
@@ -80,7 +78,7 @@ export default function CancelSection({ planName, periodEnd, show, onToggle, onC
               value={feedback}
               onChange={(e) => setFeedback(e.target.value)}
               placeholder={t('feedbackPlaceholder')}
-              className="mb-3 w-full rounded border border-slate-200 p-2 text-sm"
+              className="mb-3 w-full rounded-xl border-2 border-slate-200 p-2 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
               rows={2}
             />
             {periodEnd && (
@@ -89,10 +87,10 @@ export default function CancelSection({ planName, periodEnd, show, onToggle, onC
               </Typography>
             )}
             <div className="flex gap-2">
-              <Button variant="danger" size="sm" onClick={handleCancel} loading={canceling}>
+              <Button variant="danger" size="sm" className="active:scale-95" onClick={handleCancel} loading={canceling}>
                 {canceling ? t('confirming') : t('confirm')}
               </Button>
-              <Button variant="secondary" size="sm" onClick={onToggle}>
+              <Button variant="secondary" size="sm" className="active:scale-95" onClick={onToggle}>
                 {t('keepSub')}
               </Button>
             </div>

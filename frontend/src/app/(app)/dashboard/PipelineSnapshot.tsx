@@ -2,6 +2,9 @@
 
 import { useTranslations } from 'next-intl';
 import Typography from '@/components/Typography';
+import StatCard from '@/components/StatCard';
+import Button from '@/components/Button';
+import { DollarSign, TrendingUp, FileText, Target } from 'lucide-react';
 
 interface DashboardStats {
   totalPipelineValue: number;
@@ -28,28 +31,6 @@ function formatCurrency(cents: number): string {
   }).format(cents / 100);
 }
 
-interface StatCardProps {
-  label: string;
-  value: string;
-  subtitle: string;
-}
-
-function StatCard({ label, value, subtitle }: StatCardProps) {
-  return (
-    <div className="rounded-card border border-slate-200 bg-white p-4">
-      <Typography variant="caption" className="text-slate-500">
-        {label}
-      </Typography>
-      <Typography variant="h2" className="mt-1">
-        {value}
-      </Typography>
-      <Typography variant="bodyXs" className="mt-0.5 text-slate-500">
-        {subtitle}
-      </Typography>
-    </div>
-  );
-}
-
 export default function PipelineSnapshot({ stats, loading, error, onRetry }: PipelineSnapshotProps) {
   const t = useTranslations('dashboard.stats');
 
@@ -57,15 +38,13 @@ export default function PipelineSnapshot({ stats, loading, error, onRetry }: Pip
     return (
       <section aria-label={t('title')}>
         <Typography variant="h3">{t('title')}</Typography>
-        <div className="mt-3 rounded-card border border-red-200 bg-red-50 p-4" role="alert">
+        <div className="mt-3 rounded-xl border-2 border-red-200 bg-red-50 p-4" role="alert">
           <Typography variant="bodySm" className="text-red-700">
             {t('error')}
           </Typography>
-          <button onClick={onRetry} className="mt-2 underline">
-            <Typography variant="bodySm" as="span" className="font-medium text-red-700">
-              {t('retry')}
-            </Typography>
-          </button>
+          <Button variant="danger" size="sm" onClick={onRetry} className="mt-2">
+            {t('retry')}
+          </Button>
         </div>
       </section>
     );
@@ -75,43 +54,46 @@ export default function PipelineSnapshot({ stats, loading, error, onRetry }: Pip
     return (
       <section aria-label={t('title')}>
         <Typography variant="h3">{t('title')}</Typography>
-        <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="mt-3 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-24 animate-pulse rounded-card bg-slate-100" />
+            <StatCard key={i} title="" value="" loading />
           ))}
         </div>
       </section>
     );
   }
 
-  const changePrefix = stats.totalPipelineChange > 0 ? '+' : '';
-  const changeText = t('totalValueChange', {
-    change: `${changePrefix}${stats.totalPipelineChange}`,
-  });
-
   return (
     <section aria-label={t('title')}>
       <Typography variant="h3">{t('title')}</Typography>
-      <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mt-3 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard
-          label={t('totalValue')}
+          title={t('totalValue')}
           value={formatCurrency(stats.totalPipelineValue)}
-          subtitle={changeText}
+          icon={<DollarSign className="h-6 w-6" />}
+          colorScheme="emerald"
+          trend={{
+            value: stats.totalPipelineChange,
+            label: t('totalValueChange', { change: `${stats.totalPipelineChange > 0 ? '+' : ''}${stats.totalPipelineChange}` }),
+          }}
         />
         <StatCard
-          label={t('dealsThisWeek')}
+          title={t('dealsThisWeek')}
           value={String(stats.dealsThisWeek)}
-          subtitle={t('dealsThisWeekSub')}
+          icon={<TrendingUp className="h-6 w-6" />}
+          colorScheme="blue"
         />
         <StatCard
-          label={t('proposalsSent')}
+          title={t('proposalsSent')}
           value={String(stats.proposalsSent7d)}
-          subtitle={t('proposalsSentSub')}
+          icon={<FileText className="h-6 w-6" />}
+          colorScheme="purple"
         />
         <StatCard
-          label={t('winRate')}
+          title={t('winRate')}
           value={`${stats.winRate30d}%`}
-          subtitle={t('winRateSub', { count: stats.winRateSampleSize })}
+          icon={<Target className="h-6 w-6" />}
+          colorScheme="amber"
         />
       </div>
     </section>

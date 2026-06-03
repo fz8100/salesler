@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
+import DOMPurify from 'dompurify';
+import { CheckCircle, Printer } from 'lucide-react';
+import { useSignProposalMutation, useDeclineProposalMutation } from '@/store/api/publicProposalApi';
 import type { PublicProposalData } from './page';
 
 // ---- Helpers ----
@@ -16,11 +19,12 @@ function formatCurrency(cents: number): string {
 }
 
 function renderMarkdown(text: string): string {
-  return text
+  const html = text
     .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.*?)\*/g, '<em>$1</em>')
     .replace(/\n\n/g, '</p><p class="mb-4">')
     .replace(/\n/g, '<br />');
+  return DOMPurify.sanitize(html);
 }
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? '';
@@ -73,6 +77,7 @@ function CanvasSignature({ onSignatureChange, onClear }: CanvasSignatureProps) {
       ctx.beginPath();
       ctx.moveTo(lastPos.current.x, lastPos.current.y);
       ctx.lineTo(pos.x, pos.y);
+      // eslint-disable-next-line no-restricted-syntax
       ctx.strokeStyle = '#1e293b';
       ctx.lineWidth = 2;
       ctx.lineCap = 'round';
@@ -160,7 +165,7 @@ function SignModal({ token, onClose, onAccepted }: SignModalProps) {
   const [hasSignature, setHasSignature] = useState(false);
   const [signatureDataUrl, setSignatureDataUrl] = useState('');
   const [agreed, setAgreed] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+  const [signProposal, { isLoading: submitting }] = useSignProposalMutation();
   const [error, setError] = useState('');
 
   const handleSignatureChange = (hasSig: boolean, dataUrl: string) => {
@@ -172,25 +177,18 @@ function SignModal({ token, onClose, onAccepted }: SignModalProps) {
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
-    setSubmitting(true);
     setError('');
     try {
-      const res = await fetch(`${apiUrl}/p/${token}/sign`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: name.trim(),
-          email: email.trim(),
-          jobTitle: jobTitle.trim() || undefined,
-          signatureBase64: signatureDataUrl,
-        }),
-      });
-      if (!res.ok) throw new Error();
+      await signProposal({
+        token,
+        name: name.trim(),
+        email: email.trim(),
+        jobTitle: jobTitle.trim() || undefined,
+        signatureBase64: signatureDataUrl,
+      }).unwrap();
       onAccepted();
     } catch {
       setError('Something went wrong. Please try again.');
-    } finally {
-      setSubmitting(false);
     }
   };
 
@@ -200,7 +198,7 @@ function SignModal({ token, onClose, onAccepted }: SignModalProps) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg rounded-t-2xl bg-white p-6 sm:rounded-2xl"
+        className="animate-scale-in w-full max-w-lg rounded-t-2xl bg-white p-6 sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <h3 className="mb-5 text-xl font-semibold text-slate-900">{t('signModal.title')}</h3>
@@ -222,7 +220,7 @@ function SignModal({ token, onClose, onAccepted }: SignModalProps) {
                 {t('signModal.name')} <span className="text-red-500">*</span>
               </label>
               <input
-                className="h-10 w-full rounded border border-slate-300 px-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                className="h-12 min-h-[48px] w-full rounded-lg border-2 border-slate-300 px-3 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
                 placeholder="Jane Smith"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -234,7 +232,7 @@ function SignModal({ token, onClose, onAccepted }: SignModalProps) {
               </label>
               <input
                 type="email"
-                className="h-10 w-full rounded border border-slate-300 px-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                className="h-12 min-h-[48px] w-full rounded-lg border-2 border-slate-300 px-3 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
                 placeholder="jane@company.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -247,7 +245,7 @@ function SignModal({ token, onClose, onAccepted }: SignModalProps) {
               {t('signModal.jobTitle')}
             </label>
             <input
-              className="h-10 w-full rounded border border-slate-300 px-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              className="h-12 min-h-[48px] w-full rounded-lg border-2 border-slate-300 px-3 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
               placeholder="Head of Marketing"
               value={jobTitle}
               onChange={(e) => setJobTitle(e.target.value)}
@@ -257,7 +255,7 @@ function SignModal({ token, onClose, onAccepted }: SignModalProps) {
           <label className="flex cursor-pointer items-start gap-3">
             <input
               type="checkbox"
-              className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-blue-600"
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-accent-600"
               checked={agreed}
               onChange={(e) => setAgreed(e.target.checked)}
             />
@@ -274,7 +272,7 @@ function SignModal({ token, onClose, onAccepted }: SignModalProps) {
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="rounded-lg border-2 border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition-all duration-200 hover:bg-slate-50 active:scale-95"
             >
               {t('signModal.cancel')}
             </button>
@@ -282,7 +280,7 @@ function SignModal({ token, onClose, onAccepted }: SignModalProps) {
               type="button"
               onClick={handleSubmit}
               disabled={!canSubmit || submitting}
-              className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-lg bg-gradient-to-r from-green-500 to-green-600 px-4 py-2 text-sm font-medium text-white transition-all duration-200 hover:from-green-600 hover:to-green-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting ? 'Signing...' : t('signModal.submit')}
             </button>
@@ -304,24 +302,19 @@ interface DeclineModalProps {
 function DeclineModal({ token, onClose, onDeclined }: DeclineModalProps) {
   const t = useTranslations('proposals.public');
   const [reason, setReason] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const [declineProposal, { isLoading: submitting }] = useDeclineProposalMutation();
   const [error, setError] = useState('');
 
   const handleDecline = async () => {
-    setSubmitting(true);
     setError('');
     try {
-      const res = await fetch(`${apiUrl}/p/${token}/decline`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reason: reason.trim() || undefined }),
-      });
-      if (!res.ok) throw new Error();
+      await declineProposal({
+        token,
+        reason: reason.trim() || undefined,
+      }).unwrap();
       onDeclined();
     } catch {
       setError('Something went wrong. Please try again.');
-    } finally {
-      setSubmitting(false);
     }
   };
 
@@ -331,7 +324,7 @@ function DeclineModal({ token, onClose, onDeclined }: DeclineModalProps) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-2xl bg-white p-6"
+        className="animate-scale-in w-full max-w-md rounded-2xl bg-white p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <h3 className="mb-1 text-xl font-semibold text-slate-900">{t('declineModal.title')}</h3>
@@ -343,7 +336,7 @@ function DeclineModal({ token, onClose, onDeclined }: DeclineModalProps) {
           </label>
           <textarea
             rows={3}
-            className="w-full rounded border border-slate-300 px-3 py-2 text-sm placeholder-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+            className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
             placeholder="Budget constraints, different direction..."
             value={reason}
             onChange={(e) => setReason(e.target.value)}
@@ -356,7 +349,7 @@ function DeclineModal({ token, onClose, onDeclined }: DeclineModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="rounded-lg border-2 border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition-all duration-200 hover:bg-slate-50 active:scale-95"
           >
             {t('declineModal.cancel')}
           </button>
@@ -364,7 +357,7 @@ function DeclineModal({ token, onClose, onDeclined }: DeclineModalProps) {
             type="button"
             onClick={handleDecline}
             disabled={submitting}
-            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition-all duration-200 hover:bg-red-700 active:scale-95 disabled:opacity-50"
           >
             {submitting ? 'Declining...' : t('declineModal.confirm')}
           </button>
@@ -380,7 +373,7 @@ function PricingTable({ pricing }: { pricing: PublicProposalData['pricing'] }) {
   const hasLineItems = pricing.lineItems && pricing.lineItems.length > 0;
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+    <div className="rounded-xl border-2 border-slate-200 bg-white overflow-hidden">
       {hasLineItems && (
         <table className="w-full text-sm">
           <thead>
@@ -456,7 +449,8 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
 
   // Heartbeat: send every 30s while page is active (F4)
   useEffect(() => {
-    if (!token || viewEventSent.current === false) return;
+    if (!token || fetchError) return;
+    if (data.status === 'accepted' || data.status === 'rejected') return;
     const interval = setInterval(async () => {
       try {
         await fetch(`${apiUrl}/p/${token}/view-event`, {
@@ -526,9 +520,7 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-green-50 p-8 text-center">
         <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
-          <svg className="h-8 w-8 text-green-600" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-          </svg>
+          <CheckCircle className="h-8 w-8 text-green-600" />
         </div>
         <h1 className="mb-2 text-2xl font-semibold text-slate-900">Proposal accepted!</h1>
         <p className="max-w-sm text-slate-600">
@@ -536,7 +528,7 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
         </p>
         {data.status === 'accepted' && (
           <button
-            className="mt-6 text-sm text-blue-600 underline"
+            className="mt-6 text-sm text-accent-600 underline"
             onClick={() => setSignState('idle')}
           >
             View proposal
@@ -553,7 +545,7 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
         <h1 className="mb-2 text-2xl font-semibold text-slate-900">Thanks for letting us know</h1>
         <p className="text-slate-500">The sender has been notified.</p>
         <button
-          className="mt-6 text-sm text-blue-600 underline"
+          className="mt-6 text-sm text-accent-600 underline"
           onClick={() => setSignState('idle')}
         >
           View proposal
@@ -587,11 +579,9 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
             </div>
             <button
               onClick={() => window.print()}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 print:hidden"
+              className="flex items-center gap-1.5 rounded-lg border-2 border-slate-200 px-3 py-1.5 text-sm text-slate-600 transition-all duration-200 hover:bg-slate-50 active:scale-95 print:hidden"
             >
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.056 48.056 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z" />
-              </svg>
+              <Printer className="h-4 w-4" />
               Print
             </button>
           </div>
@@ -640,7 +630,7 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
 
           {/* Accept / Decline section */}
           {canSign && signState === 'idle' && (
-            <div className="mt-12 rounded-2xl border border-slate-200 bg-white p-8 text-center print:hidden">
+            <div className="mt-12 rounded-2xl border-2 border-slate-200 bg-white p-8 text-center print:hidden">
               <h2 className="mb-2 text-xl font-semibold text-slate-900">Accept this proposal</h2>
               <p className="mb-6 text-sm text-slate-500">
                 Review the proposal above, then sign to accept.
@@ -648,13 +638,13 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
               <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
                 <button
                   onClick={() => setSignState('sign-modal')}
-                  className="w-full rounded-xl bg-green-600 px-6 py-3 text-base font-semibold text-white hover:bg-green-700 sm:w-auto"
+                  className="w-full rounded-xl bg-gradient-to-r from-green-500 to-green-600 px-6 py-3 text-base font-semibold text-white transition-all duration-200 hover:from-green-600 hover:to-green-700 active:scale-95 shadow-sm hover:shadow-md sm:w-auto"
                 >
                   {t('accept')}
                 </button>
                 <button
                   onClick={() => setSignState('decline-modal')}
-                  className="w-full rounded-xl border border-slate-300 px-6 py-3 text-base font-medium text-slate-700 hover:bg-slate-50 sm:w-auto"
+                  className="w-full rounded-xl border-2 border-slate-300 px-6 py-3 text-base font-medium text-slate-700 transition-all duration-200 hover:bg-slate-50 active:scale-95 sm:w-auto"
                 >
                   {t('decline')}
                 </button>

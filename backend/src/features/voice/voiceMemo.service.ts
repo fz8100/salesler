@@ -5,7 +5,7 @@ import { getSignedUploadUrl, getSignedDownloadUrl, deleteObject } from '@/lib/s3
 import { transcribeFromUrl } from '@/lib/deepgram';
 import { publishEvent } from '@/lib/eventbridge';
 import { logger } from '@/lib/logger';
-import { TierLimitError, NotFoundError } from '@/lib/errors';
+import { TierLimitError, NotFoundError, ValidationError } from '@/lib/errors';
 import { TIER_LIMITS } from '@/constants';
 import { voiceRepository } from './voice.repository';
 import { voiceExtractionService } from '@/features/ai/voiceExtraction.service';
@@ -13,6 +13,22 @@ import type { Tier } from '@/constants';
 import type { AuthContext } from '@/features/auth/auth.types';
 import type { VoiceMemoRecord, VoiceMemoEventDetail } from './voice.types';
 import type { StartRecordingInput, FinalizeRecordingInput, UpdateMemoInput } from './voice.schemas';
+
+// H-11: Maximum age (in ms) for a startRecording → finalizeRecording handoff.
+// If finalize is called more than 10 minutes after start, reject as stale/orphaned.
+const MAX_UPLOAD_AGE_MS = 10 * 60 * 1000;
+
+// H-11: In-memory map of memoId → uploadedAt timestamp.
+// Used to reject orphaned uploads that were started but never finalized promptly.
+// For multi-instance deployments, consider moving this to DDB or Redis.
+const pendingUploads = new Map<string, number>();
+
+// TODO [H-11]: Configure an S3 Lifecycle Policy on the `voice-memos/` prefix to
+// auto-delete objects older than 24 hours that are NOT referenced by a finalized
+// VoiceMemoRecord in DDB. This catches any uploads that slip through the 10-minute
+// client-side window (e.g., server restart between start and finalize).
+// Example rule: Expiration { Days: 1 } with prefix "voice-memos/" and a tag filter
+// for objects without a "finalized=true" tag, or use a nightly cleanup Lambda.
 
 function getCurrentYearMonth(): string {
   const d = new Date();
@@ -60,12 +76,28 @@ export const voiceMemoService = {
     const audioS3Key = `voice-memos/${ctx.workspaceId}/${memoId}.webm`;
     const uploadUrl = await getSignedUploadUrl(audioS3Key, 'audio/webm', 600);
 
+    // H-11: Track when the upload was initiated so finalizeRecording can reject stale uploads
+    pendingUploads.set(memoId, Date.now());
+
     logger.info('Voice memo recording started', { memoId, workspaceId: ctx.workspaceId });
     return { memoId, uploadUrl, audioS3Key };
   },
 
   async finalizeRecording(ctx: AuthContext, memoId: string, input: FinalizeRecordingInput): Promise<void> {
     await this.checkVoiceAccess(ctx.workspaceId);
+
+    // H-11: Verify the upload was started recently to prevent orphaned/stale uploads
+    const uploadedAt = pendingUploads.get(memoId);
+    pendingUploads.delete(memoId); // Clean up regardless of outcome
+    if (uploadedAt && Date.now() - uploadedAt > MAX_UPLOAD_AGE_MS) {
+      // Attempt to clean up the orphaned S3 object
+      await deleteObject(input.audioS3Key).catch((err) =>
+        logger.warn('Failed to delete orphaned voice memo from S3', { err, memoId }),
+      );
+      throw new ValidationError(
+        'Voice memo upload has expired. Please record again. Uploads must be finalized within 10 minutes.',
+      );
+    }
 
     // Check quota
     const tier = await getWorkspaceTier(ctx.workspaceId);

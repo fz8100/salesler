@@ -2,6 +2,7 @@ import { anthropic, MODELS } from '@/lib/ai';
 import { logger } from '@/lib/logger';
 import { AuthorizationError } from '@/lib/errors';
 import { recordUsage } from '@/features/ai/usage.service';
+import { auditLog } from '@/features/audit/audit.service';
 import { workspaceRepository } from './workspace.repository';
 import { membershipRepository } from './membership.repository';
 import type { AuthContext } from '@/features/auth/auth.types';
@@ -29,6 +30,9 @@ export const brandVoiceService = {
   async update(ctx: AuthContext, input: UpdateBrandVoiceInput): Promise<BrandVoice> {
     const membership = await membershipRepository.get(ctx.workspaceId, ctx.userId);
     if (!membership) throw new AuthorizationError();
+    if (membership.role !== 'owner') {
+      throw new AuthorizationError('Only workspace owners can update brand voice');
+    }
 
     // Tier check: free users cannot edit brand voice
     if (ctx.tier === 'free') {
@@ -56,6 +60,13 @@ export const brandVoiceService = {
       brandVoice: updated,
       updatedAt: new Date().toISOString(),
     });
+
+    auditLog(ctx, {
+      eventType: 'workspace.brand_voice_updated',
+      entityType: 'workspace',
+      entityId: ctx.workspaceId,
+      metadata: { tone: updated.tone },
+    }).catch((err) => logger.warn('Failed to write audit log', { err }));
 
     logger.info('Brand voice updated', { workspaceId: ctx.workspaceId, userId: ctx.userId });
     return updated;
@@ -116,6 +127,9 @@ export const brandVoiceService = {
   async reset(ctx: AuthContext): Promise<BrandVoice> {
     const membership = await membershipRepository.get(ctx.workspaceId, ctx.userId);
     if (!membership) throw new AuthorizationError();
+    if (membership.role !== 'owner') {
+      throw new AuthorizationError('Only workspace owners can reset brand voice');
+    }
 
     if (ctx.tier === 'free') {
       throw new AuthorizationError('Brand voice editing requires Solo plan or higher');
@@ -131,6 +145,13 @@ export const brandVoiceService = {
       updatedAt: new Date().toISOString(),
     });
 
+    auditLog(ctx, {
+      eventType: 'workspace.brand_voice_updated',
+      entityType: 'workspace',
+      entityId: ctx.workspaceId,
+      metadata: { action: 'reset' },
+    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+
     logger.info('Brand voice reset', { workspaceId: ctx.workspaceId, userId: ctx.userId });
     return defaults;
   },
@@ -145,21 +166,25 @@ export function buildBrandVoiceBlock(voice: BrandVoice | undefined): string {
 
   const lines: string[] = ['BRAND VOICE:', `- Tone: ${voice.tone}`];
 
+  // Sanitize user content before injecting into AI prompts (strip HTML, limit length)
+  const sanitize = (s: string, maxLen = 2000) =>
+    s.replace(/<[^>]*>/g, '').slice(0, maxLen);
+
   if (voice.description) {
-    lines.push(`- Description: ${voice.description}`);
+    lines.push(`- Description: ${sanitize(voice.description)}`);
   }
   if (voice.industry) {
-    lines.push(`- Industry: ${voice.industry}`);
+    lines.push(`- Industry: ${sanitize(voice.industry, 200)}`);
   }
   if (voice.customerType) {
-    lines.push(`- Target customer: ${voice.customerType}`);
+    lines.push(`- Target customer: ${sanitize(voice.customerType, 200)}`);
   }
 
   const filledSamples = voice.samples.filter((s) => s.trim().length > 0);
   if (filledSamples.length > 0) {
     lines.push('- Writing samples (mimic this style):');
     filledSamples.forEach((sample, i) => {
-      lines.push(`  Sample ${i + 1}: "${sample.slice(0, 2000)}"`);
+      lines.push(`  Sample ${i + 1}: "${sanitize(sample)}"`);
     });
   }
 

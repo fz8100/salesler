@@ -25,8 +25,13 @@ export async function detectForWorkspace(workspaceId: string): Promise<void> {
   const now = Date.now();
   const oneDayAgo = new Date(now - 24 * 60 * 60 * 1000).toISOString();
 
+  // Fetch all proposals once outside the loop to avoid N+1 queries (H-13)
+  const { items: allProposals } = await proposalRepository.list(workspaceId, { limit: 200 });
+
   for (const deal of openDeals) {
-    const ownerId = deal.ownerId ?? members[0]?.userId;
+    // L-15: Explicitly look up the workspace owner instead of assuming members[0]
+    const ownerMember = members.find((m) => m.role === 'owner');
+    const ownerId = deal.ownerId ?? ownerMember?.userId;
     if (!ownerId) continue;
 
     const lastActivityDate = deal.lastActivityAt ?? deal.createdAt;
@@ -48,8 +53,7 @@ export async function detectForWorkspace(workspaceId: string): Promise<void> {
     }
 
     // 2. Proposal no reply
-    const { items: proposals } = await proposalRepository.list(workspaceId, { limit: 200 });
-    const dealProposals = proposals.filter((p) => p.dealId === deal.dealId);
+    const dealProposals = allProposals.filter((p) => p.dealId === deal.dealId);
     for (const proposal of dealProposals) {
       if (proposal.status === 'viewed' && proposal.lastViewedAt) {
         const daysSinceViewed = Math.floor(

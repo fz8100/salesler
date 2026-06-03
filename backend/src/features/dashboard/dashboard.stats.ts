@@ -30,7 +30,12 @@ export interface ActivityItem {
 }
 
 export async function computeStats(ctx: AuthContext): Promise<DashboardStats> {
-  const { items: allDeals } = await dealRepository.list(ctx.workspaceId, { limit: FETCH_LIMIT });
+  // Parallelize independent DDB reads (H-15)
+  const [{ items: allDeals }, { items: proposals }] = await Promise.all([
+    dealRepository.list(ctx.workspaceId, { limit: FETCH_LIMIT }),
+    proposalRepository.list(ctx.workspaceId, { limit: FETCH_LIMIT }),
+  ]);
+
   const nonDeleted = allDeals.filter((d) => !d.deletedAt && !d.userArchived);
 
   const now = Date.now();
@@ -54,7 +59,6 @@ export async function computeStats(ctx: AuthContext): Promise<DashboardStats> {
   const winRate30d = winRateSampleSize > 0 ? Math.round((wonCount / winRateSampleSize) * 100) : 0;
 
   // Proposals sent in last 7 days
-  const { items: proposals } = await proposalRepository.list(ctx.workspaceId, { limit: FETCH_LIMIT });
   const proposalsSent7d = proposals.filter((p) => p.sentAt && p.sentAt >= sevenDaysAgo).length;
 
   // Pipeline change vs prior week

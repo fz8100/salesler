@@ -1,9 +1,9 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import Typography from '@/components/Typography';
+import Badge from '@/components/Badge';
 import Button from '@/components/Button';
-import Card from '@/components/Card';
+import Table, { type Column } from '@/components/Table';
 
 interface Contact {
   contactId: string;
@@ -33,12 +33,21 @@ interface ContactListProps {
   loadMoreLabel: string;
 }
 
+function AvatarInitials({ firstName, lastName }: { firstName?: string; lastName?: string }) {
+  const initials = `${(firstName?.[0] ?? '').toUpperCase()}${(lastName?.[0] ?? '').toUpperCase()}`;
+  return (
+    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-accent-400 to-accent-600 text-xs font-semibold text-white shadow-sm transition-all duration-200">
+      {initials}
+    </div>
+  );
+}
+
 export default function ContactList({
   contacts,
   cursor,
   loadingMore,
   onLoadMore,
-  columns,
+  columns: colLabels,
   loadMoreLabel,
 }: ContactListProps) {
   const router = useRouter();
@@ -47,90 +56,111 @@ export default function ContactList({
     router.push(`/contacts/${contactId}`);
   };
 
+  const tableColumns: Column<Contact>[] = [
+    {
+      header: colLabels.name,
+      accessor: 'displayName',
+      sortable: true,
+      render: (row) => (
+        <button
+          type="button"
+          className="flex items-center gap-3 transition-all duration-200 hover:opacity-80"
+          onClick={() => handleClick(row.contactId)}
+        >
+          <AvatarInitials firstName={row.firstName} lastName={row.lastName} />
+          <span className="text-sm font-medium text-slate-900">{row.displayName}</span>
+        </button>
+      ),
+    },
+    {
+      header: colLabels.email,
+      accessor: 'email',
+      sortable: true,
+      render: (row) => (
+        <span className="text-sm text-slate-600">{row.email}</span>
+      ),
+    },
+    {
+      header: colLabels.company,
+      accessor: 'companyName',
+      sortable: true,
+      render: (row) => (
+        <span className="text-sm text-slate-600">{row.companyName || '-'}</span>
+      ),
+    },
+    {
+      header: colLabels.phone,
+      accessor: 'phone',
+      className: 'hidden lg:table-cell',
+      render: (row) => (
+        <span className="text-sm text-slate-500">{row.phone || '-'}</span>
+      ),
+    },
+    {
+      header: colLabels.tags,
+      accessor: 'tags',
+      className: 'hidden lg:table-cell',
+      render: (row) => (
+        <div className="flex flex-wrap gap-1">
+          {row.tags.slice(0, 3).map((tag) => (
+            <Badge key={tag} size="sm" variant="default">
+              {tag}
+            </Badge>
+          ))}
+          {row.tags.length > 3 && (
+            <Badge size="sm" variant="info">
+              +{row.tags.length - 3}
+            </Badge>
+          )}
+        </div>
+      ),
+    },
+    {
+      header: colLabels.added,
+      accessor: 'createdAt',
+      sortable: true,
+      className: 'hidden xl:table-cell',
+      render: (row) => (
+        <span className="text-sm text-slate-500">
+          {new Date(row.createdAt).toLocaleDateString()}
+        </span>
+      ),
+    },
+  ];
+
   return (
-    <Card className="overflow-hidden">
-      {/* Desktop table (hidden on mobile) */}
-      <div className="hidden overflow-x-auto md:block">
-        <table className="w-full text-left text-sm">
-          <thead>
-            <tr className="border-b border-slate-100 bg-slate-50">
-              <th className="px-4 py-3"><Typography variant="label">{columns.name}</Typography></th>
-              <th className="px-4 py-3"><Typography variant="label">{columns.email}</Typography></th>
-              <th className="px-4 py-3"><Typography variant="label">{columns.company}</Typography></th>
-              <th className="hidden px-4 py-3 lg:table-cell"><Typography variant="label">{columns.phone}</Typography></th>
-              <th className="hidden px-4 py-3 lg:table-cell"><Typography variant="label">{columns.tags}</Typography></th>
-              <th className="hidden px-4 py-3 xl:table-cell"><Typography variant="label">{columns.added}</Typography></th>
-            </tr>
-          </thead>
-          <tbody>
-            {contacts.map((contact) => (
-              <tr
-                key={contact.contactId}
-                className="cursor-pointer border-b border-slate-50 transition-colors hover:bg-slate-50"
-                onClick={() => handleClick(contact.contactId)}
-              >
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-100 text-xs font-medium text-accent-700">
-                      {(contact.firstName?.[0] ?? '').toUpperCase()}
-                      {(contact.lastName?.[0] ?? '').toUpperCase()}
-                    </div>
-                    <Typography variant="bodySm" as="span" className="font-medium">{contact.displayName}</Typography>
-                  </div>
-                </td>
-                <td className="px-4 py-3"><Typography variant="bodySm" className="text-slate-600">{contact.email}</Typography></td>
-                <td className="px-4 py-3">
-                  <Typography variant="bodySm" className="text-slate-600">{contact.companyName || '-'}</Typography>
-                </td>
-                <td className="hidden px-4 py-3 lg:table-cell">
-                  <Typography variant="bodySm" className="text-slate-500">{contact.phone || '-'}</Typography>
-                </td>
-                <td className="hidden px-4 py-3 lg:table-cell">
-                  <div className="flex flex-wrap gap-1">
-                    {contact.tags.slice(0, 3).map((tag) => (
-                      <Typography key={tag} variant="bodyXs" as="span" className="inline-block rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">
-                        {tag}
-                      </Typography>
-                    ))}
-                    {contact.tags.length > 3 && (
-                      <Typography variant="bodyXs" as="span" className="text-slate-400">+{contact.tags.length - 3}</Typography>
-                    )}
-                  </div>
-                </td>
-                <td className="hidden px-4 py-3 xl:table-cell">
-                  <Typography variant="bodySm" className="text-slate-500">{new Date(contact.createdAt).toLocaleDateString()}</Typography>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <div>
+      {/* Desktop table */}
+      <div className="hidden md:block">
+        <Table<Contact>
+          columns={tableColumns}
+          data={contacts}
+          keyExtractor={(row) => row.contactId}
+        />
       </div>
 
-      {/* Mobile card list (visible on mobile only) */}
-      <ul className="divide-y divide-slate-100 md:hidden">
+      {/* Mobile card list */}
+      <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white shadow-ambient md:hidden">
         {contacts.map((contact) => (
           <li key={contact.contactId}>
             <button
               type="button"
-              className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50"
+              className="flex w-full items-start gap-3 px-4 py-3 text-left transition-all duration-200 hover:bg-slate-50"
               onClick={() => handleClick(contact.contactId)}
             >
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-100 text-sm font-medium text-accent-700">
-                {(contact.firstName?.[0] ?? '').toUpperCase()}
-                {(contact.lastName?.[0] ?? '').toUpperCase()}
-              </div>
+              <AvatarInitials firstName={contact.firstName} lastName={contact.lastName} />
               <div className="min-w-0 flex-1">
-                <Typography variant="bodySm" className="font-medium" truncate>
+                <p className="truncate text-sm font-medium text-slate-900">
                   {contact.displayName}
-                </Typography>
-                <Typography variant="bodyXs" className="text-slate-500" truncate>
+                </p>
+                <p className="truncate text-xs text-slate-500">
                   {contact.email}
-                </Typography>
-                {contact.companyName ? (
-                  <Typography variant="bodyXs" className="text-slate-400" truncate>
+                </p>
+                {contact.companyName && (
+                  <p className="truncate text-xs text-slate-400">
                     {contact.companyName}
-                  </Typography>
-                ) : null}
+                  </p>
+                )}
               </div>
             </button>
           </li>
@@ -138,12 +168,12 @@ export default function ContactList({
       </ul>
 
       {cursor && (
-        <div className="border-t border-slate-100 p-3 text-center">
+        <div className="mt-3 text-center">
           <Button variant="ghost" size="sm" loading={loadingMore} onClick={onLoadMore}>
             {loadMoreLabel}
           </Button>
         </div>
       )}
-    </Card>
+    </div>
   );
 }

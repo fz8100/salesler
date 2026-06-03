@@ -49,8 +49,8 @@ export const proposalService = {
   ): Promise<ProposalRecord> {
     const { workspaceId } = ctx;
 
-    // Check quota before creating (quotaService fetches tier from DDB internally)
-    await quotaService.checkProposalQuota(workspaceId);
+    // Atomically check quota and increment in one operation (prevents TOCTOU race)
+    await quotaService.checkAndIncrementProposalQuota(workspaceId);
 
     const proposalId = `prop_${ulid()}`;
     const now = new Date().toISOString();
@@ -82,9 +82,6 @@ export const proposalService = {
     };
 
     await proposalRepository.create(proposal);
-
-    // Increment quota count now that the proposal is created
-    await quotaService.incrementProposalCount(workspaceId);
 
     // Publish EventBridge event to trigger ai-worker generation
     // publishEvent derives Source as 'app.proposal' from the detailType prefix
@@ -266,8 +263,11 @@ export const proposalService = {
     const subject =
       input.subject ?? `Proposal: ${proposal.title}`;
 
-    const recipientLabel = input.recipientName
-      ? `Hi ${input.recipientName},`
+    const escapedName = input.recipientName
+      ? input.recipientName.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+      : '';
+    const recipientLabel = escapedName
+      ? `Hi ${escapedName},`
       : 'Hello,';
 
     const personalBlock = input.personalMessage
@@ -375,8 +375,8 @@ export const proposalService = {
       throw new NotFoundError('Proposal not found');
     }
 
-    // Check quota for new proposal
-    await quotaService.checkProposalQuota(ctx.workspaceId);
+    // Atomically check quota and increment (prevents TOCTOU race)
+    await quotaService.checkAndIncrementProposalQuota(ctx.workspaceId);
 
     const newProposalId = `prop_${ulid()}`;
     const now = new Date().toISOString();
@@ -403,7 +403,6 @@ export const proposalService = {
     };
 
     await proposalRepository.create(duplicate);
-    await quotaService.incrementProposalCount(ctx.workspaceId);
 
     logger.info('Proposal duplicated', {
       originalId: proposalId,
@@ -453,9 +452,9 @@ export const proposalService = {
   async suggestTitle(
     ctx: AuthCtx,
     opts: { dealId?: string; contactName?: string; brief?: string },
-  ): Promise<{ titles: string[] }> {
+  ): Promise<{ titles: string[]; suggestions: string[] }> {
     const titles = await proposalGenerationService.suggestTitle(ctx.workspaceId, opts);
-    return { titles };
+    return { titles, suggestions: titles };
   },
 
   // ─── Public: Get Proposal by Token ───

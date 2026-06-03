@@ -21,8 +21,8 @@ export async function generateBriefForUser(
 
   // Check existing brief
   const existing = await dashboardRepository.getBrief(workspaceId, userId, today);
-  if (existing && existing.regenerateCount === 0) {
-    return existing; // Already generated today
+  if (existing && (existing.regenerateCount === undefined || existing.regenerateCount === null)) {
+    return existing; // Already generated today — no regeneration counter set
   }
 
   // Gather data

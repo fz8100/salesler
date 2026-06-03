@@ -38,19 +38,34 @@ export const handler: EventBridgeHandler<string, BroadcastDetail, void> = async 
   );
 
   // 3. For each channel: query subscribers then fan out
+  // H-39: Collect all subscribers across channels, then deduplicate by connectionId
+  const allSubscribers: { connectionId: string; workspaceId: string; channel: string }[] = [];
   for (const channel of channels) {
     const subscribers = await getSubscribersForChannel(channel);
-    if (subscribers.length === 0) continue;
+    for (const sub of subscribers) {
+      allSubscribers.push({ ...sub, channel });
+    }
+  }
 
+  // Deduplicate by connectionId to prevent duplicate delivery when a user
+  // is subscribed to multiple channels that receive the same event
+  const seen = new Set<string>();
+  const uniqueSubscribers = allSubscribers.filter((sub) => {
+    if (seen.has(sub.connectionId)) return false;
+    seen.add(sub.connectionId);
+    return true;
+  });
+
+  if (uniqueSubscribers.length > 0) {
     const results = await Promise.allSettled(
-      subscribers.map((sub) => deliverToConnection(sub.connectionId, channel, message)),
+      uniqueSubscribers.map((sub) => deliverToConnection(sub.connectionId, sub.channel, message)),
     );
 
     const failed = results.filter((r) => r.status === 'rejected').length;
     if (failed > 0) {
       logger.warn('Broadcast partial failure', {
-        channel,
-        total: subscribers.length,
+        channels,
+        total: uniqueSubscribers.length,
         failed,
         eventType: payload.type,
       });

@@ -3,6 +3,11 @@
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import Typography from '@/components/Typography';
+import Card, { CardHeader, CardTitle, CardContent } from '@/components/Card';
+import Button from '@/components/Button';
+import EmptyState from '@/components/EmptyState';
+import { cn } from '@/lib/cn';
+import { DollarSign, User, FileText, ArrowRight, Bell, Activity } from 'lucide-react';
 
 interface ActivityItem {
   id: string;
@@ -27,12 +32,12 @@ const ENTITY_ROUTES: Record<string, string> = {
   proposal: '/proposals',
 };
 
-function getEventIcon(eventType: string): string {
-  if (eventType.startsWith('deal')) return '📊';
-  if (eventType.startsWith('contact')) return '👤';
-  if (eventType.startsWith('proposal')) return '📄';
-  if (eventType.startsWith('stage')) return '➡️';
-  return '🔔';
+function getEventIconConfig(eventType: string): { icon: React.ReactNode; bg: string } {
+  if (eventType.startsWith('deal')) return { icon: <DollarSign className="h-4 w-4" />, bg: 'icon-bg-emerald' };
+  if (eventType.startsWith('contact')) return { icon: <User className="h-4 w-4" />, bg: 'icon-bg-blue' };
+  if (eventType.startsWith('proposal')) return { icon: <FileText className="h-4 w-4" />, bg: 'icon-bg-purple' };
+  if (eventType.startsWith('stage')) return { icon: <ArrowRight className="h-4 w-4" />, bg: 'icon-bg-amber' };
+  return { icon: <Bell className="h-4 w-4" />, bg: 'icon-bg-blue' };
 }
 
 function formatTimeAgo(dateStr: string): string {
@@ -60,98 +65,97 @@ export default function RecentActivityFeed({
   const handleClick = (item: ActivityItem) => {
     if (item.entityType && item.entityId) {
       const basePath = ENTITY_ROUTES[item.entityType];
-      if (basePath) {
-        router.push(`${basePath}/${item.entityId}`);
-      }
+      if (basePath) router.push(`${basePath}/${item.entityId}`);
     }
   };
 
   if (error) {
     return (
-      <section aria-label={t('title')}>
-        <Typography variant="h3">{t('title')}</Typography>
-        <div className="mt-3 rounded-card border border-red-200 bg-red-50 p-4" role="alert">
-          <Typography variant="bodySm" className="text-red-700">
-            {t('error')}
-          </Typography>
-          <button onClick={onRetry} className="mt-2 underline">
-            <Typography variant="bodySm" as="span" className="font-medium text-red-700">
-              {t('retry')}
-            </Typography>
-          </button>
-        </div>
-      </section>
+      <Card padding="none">
+        <CardHeader><CardTitle>{t('title')}</CardTitle></CardHeader>
+        <CardContent>
+          <div className="rounded-xl border-2 border-red-200 bg-red-50 p-4" role="alert">
+            <Typography variant="bodySm" className="text-red-700">{t('error')}</Typography>
+            <Button variant="danger" size="sm" onClick={onRetry} className="mt-2">{t('retry')}</Button>
+          </div>
+        </CardContent>
+      </Card>
     );
   }
 
   if (loading) {
     return (
-      <section aria-label={t('title')}>
-        <Typography variant="h3">{t('title')}</Typography>
-        <div className="mt-3 space-y-3">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-12 animate-pulse rounded-lg bg-slate-100" />
-          ))}
-        </div>
-      </section>
+      <Card padding="none">
+        <CardHeader><CardTitle>{t('title')}</CardTitle></CardHeader>
+        <CardContent>
+          <div className="space-y-3">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="flex items-center gap-3">
+                <div className="h-8 w-8 animate-shimmer rounded-lg" />
+                <div className="flex-1 space-y-1.5">
+                  <div className="h-4 w-3/4 animate-shimmer rounded" />
+                  <div className="h-3 w-1/3 animate-shimmer rounded" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
     );
   }
 
   return (
-    <section aria-label={t('title')}>
-      <Typography variant="h3">{t('title')}</Typography>
-
-      {activities.length === 0 ? (
-        <div className="mt-3 rounded-card border border-slate-200 bg-white p-6 text-center">
-          <Typography variant="bodySm" className="text-slate-500">
-            {t('empty')}
-          </Typography>
-        </div>
-      ) : (
-        <>
-          <ul className="mt-3 space-y-1">
-            {activities.map((item) => {
-              const isClickable = !!(item.entityType && item.entityId && ENTITY_ROUTES[item.entityType]);
-              return (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    onClick={() => handleClick(item)}
-                    disabled={!isClickable}
-                    className={`flex w-full items-start gap-3 rounded-lg px-3 py-2 text-left ${
-                      isClickable ? 'cursor-pointer hover:bg-slate-50' : 'cursor-default'
-                    }`}
-                  >
-                    <span className="mt-0.5 flex-shrink-0 text-base" aria-hidden="true">
-                      {getEventIcon(item.eventType)}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <Typography variant="bodySm" className="text-slate-700" truncate>
-                        {item.description}
-                      </Typography>
-                      <Typography variant="bodyXs" className="text-slate-400">
-                        {formatTimeAgo(item.timestamp)}
-                        {item.userName ? ` · ${item.userName}` : ''}
-                      </Typography>
-                    </div>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          <div className="mt-2 text-center">
-            <button
-              type="button"
-              onClick={() => router.push('/settings/audit-log')}
-              className="inline-block"
-            >
-              <Typography variant="bodySm" as="span" className="text-blue-600 hover:underline">
+    <Card padding="none">
+      <CardHeader><CardTitle>{t('title')}</CardTitle></CardHeader>
+      <CardContent>
+        {activities.length === 0 ? (
+          <EmptyState icon={<Activity className="h-6 w-6" />} title={t('empty')} />
+        ) : (
+          <>
+            <ul className="space-y-1">
+              {activities.map((item) => {
+                const isClickable = !!(item.entityType && item.entityId && ENTITY_ROUTES[item.entityType]);
+                const { icon, bg } = getEventIconConfig(item.eventType);
+                return (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      onClick={() => handleClick(item)}
+                      disabled={!isClickable}
+                      className={cn(
+                        'flex w-full items-start gap-3 rounded-lg px-3 py-2 text-left transition-colors duration-200',
+                        isClickable ? 'cursor-pointer hover:bg-slate-50' : 'cursor-default',
+                      )}
+                    >
+                      <span className={cn('mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', bg)}>
+                        {icon}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <Typography variant="bodySm" className="text-slate-700" truncate>
+                          {item.description}
+                        </Typography>
+                        <Typography variant="bodyXs" className="text-slate-400">
+                          {formatTimeAgo(item.timestamp)}
+                          {item.userName ? ` · ${item.userName}` : ''}
+                        </Typography>
+                      </div>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="mt-2 text-center">
+              <button
+                type="button"
+                onClick={() => router.push('/settings/audit-log')}
+                className="text-sm font-medium text-accent-600 hover:underline transition-colors"
+              >
                 {t('viewAll')}
-              </Typography>
-            </button>
-          </div>
-        </>
-      )}
-    </section>
+              </button>
+            </div>
+          </>
+        )}
+      </CardContent>
+    </Card>
   );
 }

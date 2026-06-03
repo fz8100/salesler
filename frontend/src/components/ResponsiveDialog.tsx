@@ -7,19 +7,10 @@ interface ResponsiveDialogProps {
   open: boolean;
   onClose: () => void;
   children: ReactNode;
-  /** Max width for desktop centered dialog (default: max-w-md) */
   maxWidth?: string;
-  /** Accessible label for the dialog */
   ariaLabel: string;
 }
 
-/**
- * Responsive dialog container:
- * - Desktop (md+): centered modal with backdrop
- * - Mobile (<md): bottom sheet that slides up from bottom
- *
- * Handles focus trapping, Escape to close, and backdrop click.
- */
 export default function ResponsiveDialog({
   open,
   onClose,
@@ -29,7 +20,6 @@ export default function ResponsiveDialog({
 }: ResponsiveDialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
 
-  // Focus trap + Escape handler
   useEffect(() => {
     if (!open) return;
 
@@ -60,7 +50,6 @@ export default function ResponsiveDialog({
 
     document.addEventListener('keydown', handleKeyDown);
 
-    // Focus the first focusable element
     const timer = setTimeout(() => {
       const first = dialogRef.current?.querySelector<HTMLElement>(
         'button, [href], input, select, textarea',
@@ -68,7 +57,6 @@ export default function ResponsiveDialog({
       first?.focus();
     }, 50);
 
-    // Prevent body scroll
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
@@ -90,7 +78,7 @@ export default function ResponsiveDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 md:items-center md:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 animate-fade-in-down md:items-center md:p-4"
       onClick={handleBackdropClick}
       role="presentation"
     >
@@ -100,10 +88,8 @@ export default function ResponsiveDialog({
         aria-modal="true"
         aria-label={ariaLabel}
         className={cn(
-          // Mobile: bottom sheet (full width, rounded top, max 90vh)
-          'w-full animate-in slide-in-from-bottom rounded-t-2xl bg-white shadow-overlay',
+          'w-full animate-fade-in-up rounded-t-2xl bg-white shadow-overlay',
           'max-h-[90vh] overflow-y-auto',
-          // Desktop: centered dialog (constrained width, fully rounded)
           'md:rounded-xl',
           maxWidth,
         )}

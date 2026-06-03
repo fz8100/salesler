@@ -1,3 +1,5 @@
+import { randomBytes, createHash } from 'node:crypto';
+import { PutCommand, GetCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
 import { logger } from '@/lib/logger';
 import { encrypt, decrypt } from '@/lib/crypto';
 import { env } from '@/lib/env';
@@ -7,6 +9,7 @@ import {
   TierLimitError,
   AuthorizationError,
 } from '@/lib/errors';
+import { ddb, TABLE } from '@/lib/ddb';
 import { integrationRepository } from '@/features/integrations/integration.repository';
 import { slackRepository } from './slack.repository';
 import {
@@ -45,7 +48,7 @@ function requireTier(ctx: AuthContext): void {
 }
 
 export const slackService = {
-  getAuthUrl(ctx: AuthContext): string {
+  async getAuthUrl(ctx: AuthContext): Promise<string> {
     requireOwner(ctx);
     requireTier(ctx);
 
@@ -53,11 +56,30 @@ export const slackService = {
       throw new ValidationError('Slack integration is not configured');
     }
 
-    const state = encrypt(
-      JSON.stringify({
-        workspaceId: ctx.workspaceId,
-        userId: ctx.userId,
-        ts: Date.now(),
+    // Generate PKCE code_verifier + code_challenge (stored for future use if Slack adds PKCE support)
+    const codeVerifier = randomBytes(32).toString('base64url');
+    const codeChallenge = createHash('sha256')
+      .update(codeVerifier)
+      .digest('base64url');
+
+    // Generate cryptographically random state nonce for CSRF protection
+    const state = randomBytes(32).toString('hex');
+    const expiresAt = Date.now() + STATE_EXPIRY_MS;
+
+    // Store state in DDB with TTL for server-side validation
+    await ddb.send(
+      new PutCommand({
+        TableName: TABLE,
+        Item: {
+          PK: `OAUTH_STATE#${state}`,
+          SK: `OAUTH_STATE#${state}`,
+          workspaceId: ctx.workspaceId,
+          userId: ctx.userId,
+          codeVerifier,
+          codeChallenge,
+          expiresAt,
+          ttl: Math.floor(expiresAt / 1000),
+        },
       }),
     );
 
@@ -66,19 +88,38 @@ export const slackService = {
 
   async handleCallback(
     code: string,
-    encryptedState: string,
+    stateParam: string,
   ): Promise<{ redirectTo: string }> {
-    let state: { workspaceId: string; userId: string; ts: number };
+    // Look up the state nonce from DDB
+    const stateKey = `OAUTH_STATE#${stateParam}`;
+    const { Item: stateRecord } = await ddb.send(
+      new GetCommand({
+        TableName: TABLE,
+        Key: { PK: stateKey, SK: stateKey },
+      }),
+    );
 
-    try {
-      state = JSON.parse(decrypt(encryptedState));
-    } catch {
+    if (!stateRecord) {
       throw new ValidationError('Invalid or tampered OAuth state');
     }
 
-    if (Date.now() - state.ts > STATE_EXPIRY_MS) {
+    // Delete the state nonce immediately (single-use)
+    await ddb.send(
+      new DeleteCommand({
+        TableName: TABLE,
+        Key: { PK: stateKey, SK: stateKey },
+      }),
+    );
+
+    // Verify expiry
+    if (Date.now() > stateRecord.expiresAt) {
       throw new ValidationError('OAuth state expired — please try again');
     }
+
+    const state = {
+      workspaceId: stateRecord.workspaceId as string,
+      userId: stateRecord.userId as string,
+    };
 
     const oauthResponse = await exchangeOAuthCode(code);
 
@@ -215,6 +256,19 @@ export const slackService = {
     requireOwner(ctx);
     const integration = await findActiveIntegration(ctx.workspaceId);
 
+    // M-33: Verify the notification channelId belongs to this workspace
+    if (input.notificationChannelId) {
+      const channels = await slackRepository.listChannels(ctx.workspaceId);
+      const channelBelongsToWorkspace = channels.some(
+        (ch) => ch.channelId === input.notificationChannelId,
+      );
+      if (!channelBelongsToWorkspace) {
+        throw new ValidationError(
+          'Channel does not belong to this workspace\'s Slack integration',
+        );
+      }
+    }
+
     const credentials: SlackCredentials = JSON.parse(
       decrypt(integration.encryptedCredentials!),
     );
@@ -257,6 +311,17 @@ export const slackService = {
     const credentials: SlackCredentials = JSON.parse(
       decrypt(integration.encryptedCredentials!),
     );
+
+    // M-33: Verify the channelId belongs to this workspace's Slack integration
+    const channels = await slackRepository.listChannels(ctx.workspaceId);
+    const channelBelongsToWorkspace = channels.some(
+      (ch) => ch.channelId === input.channelId,
+    );
+    if (!channelBelongsToWorkspace) {
+      throw new ValidationError(
+        'Channel does not belong to this workspace\'s Slack integration',
+      );
+    }
 
     const result = await postMessage(
       credentials.botToken,

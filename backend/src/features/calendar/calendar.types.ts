@@ -28,7 +28,8 @@ export interface CalendarEventRecord {
 
 export interface CalendarCredentials {
   refreshToken: string;
-  expiresAt: number; // Unix ms — tracks last-known access token expiry
+  accessToken?: string; // Stored access token for reuse across sync runs
+  expiresAt: number; // Unix milliseconds — tracks last-known access token expiry
   selectedCalendarIds: string[];
   syncTokens: Record<string, string>; // calendarId -> syncToken
 }

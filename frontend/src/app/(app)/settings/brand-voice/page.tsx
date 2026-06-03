@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
-import { apiClient } from '@/lib/apiClient';
-import { getUser } from '@/lib/authClient';
+import { useRouter } from 'next/navigation';
+import { AlertCircle } from 'lucide-react';
+import { useAppSelector } from '@/store/hooks';
+import { useGetBrandVoiceQuery } from '@/store/api/settingsApi';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
@@ -21,35 +22,28 @@ interface BrandVoiceData {
 export default function BrandVoiceSettingsPage() {
   const t = useTranslations('settings.brandVoice');
   const tCommon = useTranslations('common');
-  const user = getUser();
+  const router = useRouter();
+  const user = useAppSelector((s) => s.auth.user);
   const canEdit = user?.tier !== 'free';
 
-  const [voice, setVoice] = useState<BrandVoiceData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
+  const { data: rawVoice, isLoading: loading, isError: loadError, refetch } = useGetBrandVoiceQuery();
 
-  const loadVoice = useCallback(async () => {
-    setLoadError(false);
-    setLoading(true);
-    try {
-      const data = await apiClient.get<BrandVoiceData>('/workspaces/brand-voice');
-      setVoice(data);
-    } catch {
-      setLoadError(true);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadVoice();
-  }, [loadVoice]);
+  const voice: BrandVoiceData | null = rawVoice
+    ? {
+        tone: rawVoice.tone,
+        description: rawVoice.description,
+        samples: rawVoice.samples,
+        industry: rawVoice.industry,
+        customerType: rawVoice.customerType,
+        lastUpdatedAt: rawVoice.lastUpdatedAt ?? '',
+      }
+    : null;
 
   if (loading) {
     return (
       <div className="max-w-2xl space-y-6">
-        <div className="h-8 w-48 animate-pulse rounded bg-slate-100" />
-        <div className="h-64 animate-pulse rounded-xl bg-slate-100" />
+        <div className="h-8 w-48 animate-shimmer rounded-xl bg-slate-100" />
+        <div className="h-64 animate-shimmer rounded-xl bg-slate-100" />
       </div>
     );
   }
@@ -58,10 +52,13 @@ export default function BrandVoiceSettingsPage() {
     return (
       <div className="max-w-2xl space-y-4" role="alert">
         <Typography variant="h2">{t('title')}</Typography>
-        <Typography variant="bodySm" className="text-red-600">
-          {t('errors.generic')}
-        </Typography>
-        <Button variant="ghost" size="sm" onClick={loadVoice}>
+        <div className="flex items-center gap-2 rounded-xl border-2 border-red-200 bg-red-50 p-3">
+          <AlertCircle className="h-4 w-4 shrink-0 text-red-500" />
+          <Typography variant="bodySm" className="text-red-600">
+            {t('errors.generic')}
+          </Typography>
+        </div>
+        <Button variant="ghost" size="sm" onClick={() => refetch()} className="active:scale-95 transition-all duration-200">
           {tCommon('actions.retry')}
         </Button>
       </div>
@@ -72,15 +69,15 @@ export default function BrandVoiceSettingsPage() {
     return (
       <div className="max-w-2xl space-y-6">
         <Typography variant="h2">{t('upgradeTitle')}</Typography>
-        <Card className="p-6">
+        <Card className="rounded-xl p-6">
           <Typography variant="bodySm" className="text-slate-500">
             {t('upgradeDescription')}
           </Typography>
           <Button
             variant="primary"
             size="sm"
-            className="mt-4"
-            onClick={() => { window.location.href = '/settings'; }}
+            className="mt-4 active:scale-95 transition-all duration-200"
+            onClick={() => router.push('/settings')}
           >
             {t('upgradeCta')}
           </Button>
@@ -97,7 +94,7 @@ export default function BrandVoiceSettingsPage() {
           {t('description')}
         </Typography>
       </div>
-      <BrandVoiceForm voice={voice} onUpdate={setVoice} />
+      <BrandVoiceForm voice={voice} onUpdate={() => {}} />
     </div>
   );
 }

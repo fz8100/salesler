@@ -5,7 +5,8 @@ import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { apiClient } from '@/lib/apiClient';
+import { X, AlertCircle } from 'lucide-react';
+import { useCreateDealMutation } from '@/store/api/dealsApi';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
@@ -34,6 +35,7 @@ export default function NewDealModal({ stages, onClose, onSuccess }: NewDealModa
   const t = useTranslations('pipeline.newModal');
   const tc = useTranslations('common.actions');
   const [error, setError] = useState('');
+  const [createDeal, { isLoading: creating }] = useCreateDealMutation();
 
   const nonTerminalStages = stages.filter((s) => !s.isTerminal);
   const defaultStage = nonTerminalStages[0]?.id ?? stages[0]?.id ?? '';
@@ -50,7 +52,7 @@ export default function NewDealModal({ stages, onClose, onSuccess }: NewDealModa
   const onSubmit = async (data: FormData) => {
     setError('');
     try {
-      await apiClient.post('/deals', data);
+      await createDeal(data).unwrap();
       // Trigger contextual push notification prompt after first deal creation
       window.dispatchEvent(new Event('salesler:push-prompt'));
       onSuccess();
@@ -66,49 +68,47 @@ export default function NewDealModal({ stages, onClose, onSuccess }: NewDealModa
           <button
             onClick={onClose}
             aria-label={tc('close')}
-            className="min-h-11 min-w-11 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            className="min-h-11 min-w-11 rounded-xl border-2 border-transparent p-1 text-slate-400 transition-all duration-200 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-600 active:scale-95"
           >
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-            </svg>
+            <X className="h-5 w-5" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-3 p-4">
           {error && (
-            <div role="alert" className="rounded border border-red-200 bg-red-50 p-3">
+            <div role="alert" className="flex items-center gap-2 rounded-xl border-2 border-red-200 bg-red-50 p-3 animate-scale-in">
+              <AlertCircle className="h-4 w-4 flex-shrink-0 text-red-500" />
               <Typography variant="bodySm" className="text-red-600">{error}</Typography>
             </div>
           )}
 
-          <div>
-            <Typography variant="label" as="label" htmlFor="name" className="mb-1 block">
-              {t('fields.name')}
-            </Typography>
-            <Input id="name" {...register('name')} error={!!errors.name} />
-          </div>
+          <Input
+            id="name"
+            label={t('fields.name')}
+            {...register('name')}
+            error={errors.name?.message || (errors.name ? t('fields.name') + ' is required' : undefined)}
+          />
 
           <div className="grid grid-cols-2 gap-3">
+            <Input
+              id="value"
+              label={t('fields.value')}
+              type="number"
+              min={0}
+              {...register('value', { valueAsNumber: true })}
+              error={errors.value?.message || (errors.value ? 'Invalid value' : undefined)}
+            />
             <div>
-              <Typography variant="label" as="label" htmlFor="value" className="mb-1 block">
-                {t('fields.value')}
-              </Typography>
-              <Input
-                id="value"
-                type="number"
-                min={0}
-                {...register('value', { valueAsNumber: true })}
-                error={!!errors.value}
-              />
-            </div>
-            <div>
-              <Typography variant="label" as="label" htmlFor="stage" className="mb-1 block">
+              <label
+                htmlFor="stage"
+                className="mb-1.5 block text-sm font-medium text-slate-700"
+              >
                 {t('fields.stage')}
-              </Typography>
+              </label>
               <select
                 id="stage"
                 {...register('stage')}
-                className="h-10 w-full rounded border border-slate-300 bg-white px-3 text-sm focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/20"
+                className="h-12 min-h-[48px] w-full rounded-lg border-2 border-slate-300 bg-white px-3 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:border-accent-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2"
               >
                 {nonTerminalStages.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -119,35 +119,36 @@ export default function NewDealModal({ stages, onClose, onSuccess }: NewDealModa
             </div>
           </div>
 
-          <div>
-            <Typography variant="label" as="label" htmlFor="contactName" className="mb-1 block">
-              {t('fields.contactName')}
-            </Typography>
-            <Input id="contactName" {...register('contactName')} />
-          </div>
+          <Input
+            id="contactName"
+            label={t('fields.contactName')}
+            {...register('contactName')}
+          />
+
+          <Input
+            id="companyName"
+            label={t('fields.companyName')}
+            {...register('companyName')}
+          />
+
+          <Input
+            id="closeDate"
+            label={t('fields.closeDate')}
+            type="date"
+            {...register('closeDate')}
+          />
 
           <div>
-            <Typography variant="label" as="label" htmlFor="companyName" className="mb-1 block">
-              {t('fields.companyName')}
-            </Typography>
-            <Input id="companyName" {...register('companyName')} />
-          </div>
-
-          <div>
-            <Typography variant="label" as="label" htmlFor="closeDate" className="mb-1 block">
-              {t('fields.closeDate')}
-            </Typography>
-            <Input id="closeDate" type="date" {...register('closeDate')} />
-          </div>
-
-          <div>
-            <Typography variant="label" as="label" htmlFor="dealNotes" className="mb-1 block">
+            <label
+              htmlFor="dealNotes"
+              className="mb-1.5 block text-sm font-medium text-slate-700"
+            >
               {t('fields.notes')}
-            </Typography>
+            </label>
             <textarea
               id="dealNotes"
               rows={2}
-              className="w-full rounded border border-slate-300 px-3 py-2 text-sm placeholder-slate-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/20"
+              className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus-visible:border-accent-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2"
               {...register('notes')}
             />
           </div>
@@ -156,8 +157,8 @@ export default function NewDealModal({ stages, onClose, onSuccess }: NewDealModa
             <Button variant="secondary" type="button" onClick={onClose}>
               {tc('cancel')}
             </Button>
-            <Button type="submit" loading={isSubmitting}>
-              {isSubmitting ? t('submitting') : t('submit')}
+            <Button type="submit" loading={isSubmitting || creating}>
+              {isSubmitting || creating ? t('submitting') : t('submit')}
             </Button>
           </div>
         </form>

@@ -77,51 +77,88 @@ export const proposalRepository = {
       values[':q'] = opts.search.toLowerCase();
     }
 
-    const result = await ddb.send(
-      new QueryCommand({
+    const hasFilter = filterParts.length > 0;
+    const fetchLimit = limit * 3; // over-fetch to account for filters + sort in app
+
+    let allItems: ProposalRecord[];
+    let lastEvaluatedKey: Record<string, unknown> | undefined;
+
+    if (hasFilter) {
+      // FilterExpression + Limit: paginate to get accurate count (M-31)
+      const params = {
         TableName: TABLE,
         KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
-        ...(filterParts.length > 0 ? { FilterExpression: filterParts.join(' AND ') } : {}),
+        FilterExpression: filterParts.join(' AND '),
         ExpressionAttributeValues: values,
-        ...(Object.keys(names).length > 0 ? { ExpressionAttributeNames: names } : {}),
-        Limit: limit * 3, // over-fetch to account for filters, then sort in app
-        ...(opts.cursor
-          ? {
-              ExclusiveStartKey: JSON.parse(
-                Buffer.from(opts.cursor, 'base64url').toString(),
-              ),
-            }
-          : {}),
-      }),
-    );
+        ExpressionAttributeNames: names,
+      };
 
-    let items = (result.Items ?? []) as ProposalRecord[];
+      const accumulated: ProposalRecord[] = [];
+      let exclusiveStartKey: Record<string, unknown> | undefined = opts.cursor
+        ? JSON.parse(Buffer.from(opts.cursor, 'base64url').toString())
+        : undefined;
+
+      while (accumulated.length < fetchLimit) {
+        const result = await ddb.send(
+          new QueryCommand({
+            ...params,
+            Limit: 200,
+            ExclusiveStartKey: exclusiveStartKey,
+          }),
+        );
+        accumulated.push(...((result.Items ?? []) as ProposalRecord[]));
+        exclusiveStartKey = result.LastEvaluatedKey as Record<string, unknown> | undefined;
+        if (!exclusiveStartKey) break;
+      }
+
+      allItems = accumulated;
+      lastEvaluatedKey = exclusiveStartKey;
+    } else {
+      // No FilterExpression — single query is sufficient
+      const result = await ddb.send(
+        new QueryCommand({
+          TableName: TABLE,
+          KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
+          ExpressionAttributeValues: values,
+          Limit: fetchLimit,
+          ...(opts.cursor
+            ? {
+                ExclusiveStartKey: JSON.parse(
+                  Buffer.from(opts.cursor, 'base64url').toString(),
+                ),
+              }
+            : {}),
+        }),
+      );
+      allItems = (result.Items ?? []) as ProposalRecord[];
+      lastEvaluatedKey = result.LastEvaluatedKey as Record<string, unknown> | undefined;
+    }
 
     // Sort in application layer — workspaces have small proposal counts
     if (opts.sort === 'oldest') {
-      items = items.sort(
+      allItems = allItems.sort(
         (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
       );
     } else if (opts.sort === 'activity') {
-      items = items.sort(
+      allItems = allItems.sort(
         (a, b) =>
           new Date(b.lastViewedAt ?? b.updatedAt).getTime() -
           new Date(a.lastViewedAt ?? a.updatedAt).getTime(),
       );
     } else if (opts.sort === 'value') {
-      items = items.sort((a, b) => b.pricing.totalCents - a.pricing.totalCents);
+      allItems = allItems.sort((a, b) => b.pricing.totalCents - a.pricing.totalCents);
     } else {
       // 'recent' — sort by updatedAt descending
-      items = items.sort(
+      allItems = allItems.sort(
         (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
       );
     }
 
     // Trim to requested limit
-    const trimmed = items.slice(0, limit);
+    const trimmed = allItems.slice(0, limit);
 
-    const nextCursor = result.LastEvaluatedKey
-      ? Buffer.from(JSON.stringify(result.LastEvaluatedKey)).toString('base64url')
+    const nextCursor = lastEvaluatedKey
+      ? Buffer.from(JSON.stringify(lastEvaluatedKey)).toString('base64url')
       : undefined;
 
     return { items: trimmed, cursor: nextCursor };

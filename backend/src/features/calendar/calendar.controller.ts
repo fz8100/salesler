@@ -1,7 +1,10 @@
 import type { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
+import { GetCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
 import { ok, noContent } from '@/lib/response';
 import { env } from '@/lib/env';
+import { logger } from '@/lib/logger';
+import { ddb, TABLE } from '@/lib/ddb';
 import { calendarService } from './calendar.service';
 import {
   configUpdateSchema,
@@ -22,7 +25,10 @@ const eventIdParamSchema = z.object({
 export const calendarController = {
   async getAuthUrl(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      const url = calendarService.getAuthUrl(req.auth);
+      const redirectTo = typeof req.query.redirectTo === 'string'
+        ? req.query.redirectTo
+        : undefined;
+      const url = await calendarService.getAuthUrl(req.auth, redirectTo);
       ok(res, { url });
     } catch (err) {
       next(err);
@@ -34,8 +40,35 @@ export const calendarController = {
       // Google sends error param when user denies consent
       const errorParam = req.query.error as string | undefined;
       if (errorParam) {
+        // Try to extract redirectTo from state nonce in DDB
+        let redirectBase = `${env.APP_URL}/settings/integrations`;
+        const stateParam = req.query.state as string | undefined;
+        if (stateParam) {
+          try {
+            const stateKey = `OAUTH_STATE#${stateParam}`;
+            const { Item } = await ddb.send(
+              new GetCommand({
+                TableName: TABLE,
+                Key: { PK: stateKey, SK: stateKey },
+              }),
+            );
+            if (Item?.redirectTo && (Item.redirectTo as string).startsWith(env.APP_URL)) {
+              redirectBase = Item.redirectTo as string;
+            }
+            // Clean up the consumed state nonce
+            await ddb.send(
+              new DeleteCommand({
+                TableName: TABLE,
+                Key: { PK: stateKey, SK: stateKey },
+              }),
+            );
+          } catch {
+            // State lookup failed, use default redirect
+          }
+        }
+        const separator = redirectBase.includes('?') ? '&' : '?';
         res.redirect(
-          `${env.APP_URL}/settings/integrations?error=${encodeURIComponent(errorParam)}`,
+          `${redirectBase}${separator}error=${encodeURIComponent(errorParam)}`,
         );
         return;
       }
@@ -52,6 +85,7 @@ export const calendarController = {
       );
       res.redirect(result.redirectTo);
     } catch (err) {
+      logger.error('Calendar OAuth callback failed', err instanceof Error ? err : new Error(String(err)));
       res.redirect(`${env.APP_URL}/settings/integrations?error=callback_failed`);
     }
   },

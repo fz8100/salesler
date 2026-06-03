@@ -1,9 +1,11 @@
 import { createHash } from 'node:crypto';
 import type { Request, Response, NextFunction } from 'express';
 import { verifyJwt } from '@/lib/jwt';
+import { logger } from '@/lib/logger';
 import { AuthenticationError } from '@/lib/errors';
 import { apiKeyService } from '@/features/apiKeys/apiKey.service';
 import { apiKeyRepository } from '@/features/apiKeys/apiKey.repository';
+import { membershipRepository } from '@/features/workspaces/membership.repository';
 import type { AuthContext } from '@/features/auth/auth.types';
 import type { Tier } from '@/constants';
 
@@ -29,10 +31,12 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
       const hash = hashToken(token);
       const apiKey = await apiKeyService.resolveFromHash(hash);
 
+      // Look up the API key creator's actual membership role
+      const membership = await membershipRepository.get(apiKey.workspaceId, apiKey.createdBy);
       req.auth = {
         userId: apiKey.createdBy,
         workspaceId: apiKey.workspaceId,
-        role: 'member',
+        role: membership?.role ?? 'member',
         tier: apiKey.tier as Tier,
         sessionId: `apikey_${apiKey.keyId}`,
         isSuperAdmin: false,
@@ -42,7 +46,7 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
       // Fire-and-forget lastUsedAt update
       apiKeyRepository
         .updateLastUsed(apiKey.workspaceId, apiKey.keyId, new Date().toISOString())
-        .catch(() => {});
+        .catch((err) => logger.warn('Failed to update API key lastUsedAt', { error: (err as Error).message }));
     } else {
       // JWT auth path (existing)
       const claims = verifyJwt(token);

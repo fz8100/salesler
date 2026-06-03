@@ -75,7 +75,7 @@ async function pollOne(integration: IntegrationRecord): Promise<void> {
       // Poll since last success, or last 24 hours for first run
       const since = integration.lastSuccessAt
         ? new Date(integration.lastSuccessAt)
-        : new Date(Date.now() - 30 * 24 * 3600 * 1000);
+        : new Date(Date.now() - 24 * 3600 * 1000);
 
       const uids = await client.search({ since });
 
@@ -89,8 +89,20 @@ async function pollOne(integration: IntegrationRecord): Promise<void> {
         return;
       }
 
+      // H-36: Cap IMAP fetch batch to prevent memory exhaustion on large mailboxes
+      const IMAP_BATCH_LIMIT = 100;
+      const batchUids = uids.slice(-IMAP_BATCH_LIMIT); // Take most recent UIDs
+      if (uids.length > IMAP_BATCH_LIMIT) {
+        logger.warn('IMAP UIDs capped', {
+          workspaceId: integration.workspaceId,
+          email: integration.email,
+          totalUids: uids.length,
+          batchSize: IMAP_BATCH_LIMIT,
+        });
+      }
+
       let ingested = 0;
-      for await (const message of client.fetch(uids, { envelope: true, source: true })) {
+      for await (const message of client.fetch(batchUids, { envelope: true, source: true })) {
         const result = await emailService.ingestEmail(
           integration.workspaceId,
           integration.email,

@@ -7,7 +7,7 @@ export const integrationController = {
   async testGmail(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const input = gmailConnectSchema.parse(req.body);
-      const result = await gmailService.testConnection(input);
+      const result = await gmailService.testConnection(input, req.auth);
       ok(res, result);
     } catch (err) {
       next(err);

@@ -2,12 +2,25 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
-import { apiClient } from '@/lib/apiClient';
-import { getUser } from '@/lib/authClient';
+import {
+  X,
+  AlertTriangle,
+  Copy,
+  Check,
+  Send,
+  RefreshCw,
+  MessageSquare,
+  Loader2,
+} from 'lucide-react';
+import { useAppSelector } from '@/store/hooks';
 import { useRealtime, type RealtimeMessage } from '@/hooks/useRealtime';
+import { useDraftFollowupMutation, useRefineFollowupMutation } from '@/store/api/dealsApi';
+import { useGetWorkspaceQuery } from '@/store/api/settingsApi';
+import { useSendEmailMutation } from '@/store/api/inboxApi';
 import { cn } from '@/lib/cn';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
+import Input from '@/components/Input';
 import ResponsiveDialog from '@/components/ResponsiveDialog';
 
 interface DraftFollowupModalProps {
@@ -28,15 +41,6 @@ type Tone = 'formal' | 'friendly' | 'casual';
 type Length = 'short' | 'medium' | 'long';
 type RefineAction = 'shorter' | 'longer' | 'formal' | 'casual' | 'address_objection';
 
-interface DraftResponse {
-  draftId: string;
-  status: string;
-}
-
-interface RefineResponse {
-  refinedText: string;
-}
-
 export default function DraftFollowupModal({
   dealId,
   threadId,
@@ -48,8 +52,15 @@ export default function DraftFollowupModal({
   onSent,
 }: DraftFollowupModalProps) {
   const t = useTranslations('followup');
-  const user = getUser();
+  const user = useAppSelector((s) => s.auth.user);
   const workspaceId = user?.workspaceId ?? '';
+
+  const { data: workspaceData } = useGetWorkspaceQuery(workspaceId, { skip: !workspaceId });
+  const [draftFollowup] = useDraftFollowupMutation();
+  const [refineFollowup] = useRefineFollowupMutation();
+  const [sendEmail] = useSendEmailMutation();
+
+  const emailSignature = workspaceData?.emailSignature ?? '';
 
   const [status, setStatus] = useState<GenerationStatus>('idle');
   const [draft, setDraft] = useState('');
@@ -64,15 +75,7 @@ export default function DraftFollowupModal({
   const [copied, setCopied] = useState(false);
   const [showObjectionInput, setShowObjectionInput] = useState(false);
   const [objectionText, setObjectionText] = useState('');
-  const [emailSignature, setEmailSignature] = useState('');
-
-  useEffect(() => {
-    if (!workspaceId) return;
-    apiClient
-      .get<{ emailSignature?: string }>(`/workspaces/${workspaceId}`)
-      .then((ws) => setEmailSignature(ws.emailSignature ?? ''))
-      .catch(() => {});
-  }, [workspaceId]);
+  const [confirmAction, setConfirmAction] = useState<string | null>(null);
 
   const startGeneration = useCallback(
     async (newTone: Tone, newLength: Length) => {
@@ -81,12 +84,12 @@ export default function DraftFollowupModal({
       setStreamComplete(false);
       setSendError('');
       try {
-        const res = await apiClient.post<DraftResponse>('/followup/draft', {
+        const res = await draftFollowup({
           dealId,
           threadId,
           tone: newTone,
           length: newLength,
-        });
+        }).unwrap();
         setDraftId(res.draftId);
       } catch (err) {
         if ((err as { status?: number }).status === 402) {
@@ -96,7 +99,7 @@ export default function DraftFollowupModal({
         }
       }
     },
-    [dealId, threadId],
+    [dealId, threadId, draftFollowup],
   );
 
   useEffect(() => {
@@ -112,6 +115,16 @@ export default function DraftFollowupModal({
     setLength(newLength);
     startGeneration(tone, newLength);
   };
+
+  // H-12: 60-second client-side timeout for AI generation.
+  // If the server/stream hasn't responded within 60s, surface an error so the user can retry.
+  useEffect(() => {
+    if (status !== 'loading') return;
+    const timer = setTimeout(() => {
+      setStatus('error');
+    }, 60_000);
+    return () => clearTimeout(timer);
+  }, [status]);
 
   useRealtime(
     workspaceId ? `workspace:${workspaceId}` : '',
@@ -138,7 +151,7 @@ export default function DraftFollowupModal({
   const handleRefine = async (action: RefineAction, objection?: string) => {
     setRefining(true);
     try {
-      const res = await apiClient.post<RefineResponse>('/followup/refine', {
+      const res = await refineFollowup({
         currentDraft: draft,
         action,
         objectionText: objection,
@@ -146,11 +159,11 @@ export default function DraftFollowupModal({
         threadId,
         tone,
         length,
-      });
+      }).unwrap();
       setDraft(res.refinedText);
       setGeneratedDraft(res.refinedText);
     } catch {
-      // Silent — draft stays as-is
+      // Silent -- draft stays as-is
     } finally {
       setRefining(false);
       setShowObjectionInput(false);
@@ -160,8 +173,14 @@ export default function DraftFollowupModal({
 
   const handleClose = () => {
     if (draft && draft !== generatedDraft) {
-      if (!window.confirm(t('modal.confirmClose'))) return;
+      setConfirmAction('close');
+      return;
     }
+    onClose();
+  };
+
+  const handleCloseConfirm = () => {
+    setConfirmAction(null);
     onClose();
   };
 
@@ -170,17 +189,27 @@ export default function DraftFollowupModal({
     setSending(true);
     setSendError('');
     try {
-      let body = draft.replace(/\n/g, '<br>');
+      let body = draft
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/\n/g, '<br>');
       if (emailSignature) {
-        body += '<br><br>--<br>' + emailSignature.replace(/\n/g, '<br>');
+        body += '<br><br>--<br>' + emailSignature
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/\n/g, '<br>');
       }
-      await apiClient.post('/email/send', {
+      await sendEmail({
         to: replyToEmail,
         subject: replySubject ?? '',
         html: body,
         fromEmail,
         inReplyTo,
-      });
+      }).unwrap();
       onSent?.();
       onClose();
     } catch {
@@ -223,11 +252,9 @@ export default function DraftFollowupModal({
           <button
             onClick={handleClose}
             aria-label="Close"
-            className="min-h-11 min-w-11 rounded p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+            className="min-h-11 min-w-11 rounded-lg border-2 border-transparent p-1.5 text-slate-400 transition-all duration-200 hover:border-slate-200 hover:bg-slate-100 hover:text-slate-600"
           >
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-            </svg>
+            <X className="h-5 w-5" />
           </button>
         </div>
 
@@ -245,10 +272,10 @@ export default function DraftFollowupModal({
                     key={item.value}
                     onClick={() => handleToneChange(item.value)}
                     className={cn(
-                      'rounded-full px-3 py-1 text-sm font-medium transition-colors',
+                      'rounded-full border-2 px-3 py-1 text-sm font-medium transition-all duration-200',
                       tone === item.value
-                        ? 'bg-violet-100 text-violet-700'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
+                        ? 'border-violet-300 bg-violet-100 text-violet-700'
+                        : 'border-transparent bg-slate-100 text-slate-600 hover:bg-slate-200',
                     )}
                   >
                     {item.label}
@@ -266,10 +293,10 @@ export default function DraftFollowupModal({
                     key={item.value}
                     onClick={() => handleLengthChange(item.value)}
                     className={cn(
-                      'rounded-full px-3 py-1 text-sm font-medium transition-colors',
+                      'rounded-full border-2 px-3 py-1 text-sm font-medium transition-all duration-200',
                       length === item.value
-                        ? 'bg-violet-100 text-violet-700'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
+                        ? 'border-violet-300 bg-violet-100 text-violet-700'
+                        : 'border-transparent bg-slate-100 text-slate-600 hover:bg-slate-200',
                     )}
                   >
                     {item.label}
@@ -282,9 +309,12 @@ export default function DraftFollowupModal({
           {/* Loading state */}
           {status === 'loading' && (
             <div className="space-y-2">
-              <Typography variant="bodySm" className="text-slate-500">
-                {t('modal.generating')}
-              </Typography>
+              <div className="flex items-center gap-2">
+                <Loader2 className="h-4 w-4 animate-spin text-violet-500" />
+                <Typography variant="bodySm" className="text-slate-500">
+                  {t('modal.generating')}
+                </Typography>
+              </div>
               <div className="space-y-2">
                 {Array.from({ length: 5 }).map((_, i) => (
                   <div
@@ -304,7 +334,7 @@ export default function DraftFollowupModal({
             <>
               <textarea
                 rows={8}
-                className="w-full resize-none rounded border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/20"
+                className="w-full resize-none rounded-xl border-2 border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 transition-all duration-200 hover:border-violet-400 focus-visible:border-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/20 focus-visible:ring-offset-2"
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
               />
@@ -320,6 +350,7 @@ export default function DraftFollowupModal({
                       loading={refining}
                       disabled={refining}
                       onClick={() => handleRefine(action.key)}
+                      className="transition-all duration-200"
                     >
                       {action.label}
                     </Button>
@@ -329,7 +360,9 @@ export default function DraftFollowupModal({
                     size="sm"
                     disabled={refining}
                     onClick={() => startGeneration(tone, length)}
+                    className="transition-all duration-200"
                   >
+                    <RefreshCw className="h-3.5 w-3.5" />
                     {t('actions.regenerate')}
                   </Button>
                   <Button
@@ -337,16 +370,17 @@ export default function DraftFollowupModal({
                     size="sm"
                     disabled={refining}
                     onClick={() => setShowObjectionInput((v) => !v)}
+                    className="transition-all duration-200"
                   >
+                    <MessageSquare className="h-3.5 w-3.5" />
                     {t('actions.addressObjection')}
                   </Button>
                 </div>
                 {showObjectionInput && (
                   <div className="mt-2 flex gap-2">
-                    <input
-                      type="text"
-                      className="flex-1 rounded border border-slate-300 px-3 py-1.5 text-sm placeholder-slate-400 focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/20"
+                    <Input
                       placeholder={t('actions.objectionPlaceholder')}
+                      leftIcon={<MessageSquare className="h-4 w-4" />}
                       value={objectionText}
                       onChange={(e) => setObjectionText(e.target.value)}
                       autoFocus
@@ -355,6 +389,7 @@ export default function DraftFollowupModal({
                       size="sm"
                       disabled={!objectionText.trim() || refining}
                       onClick={() => handleRefine('address_objection', objectionText)}
+                      className="transition-all duration-200"
                     >
                       {t('actions.objectionSubmit')}
                     </Button>
@@ -367,11 +402,12 @@ export default function DraftFollowupModal({
 
           {/* Error state */}
           {status === 'error' && (
-            <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-center">
+            <div className="rounded-xl border-2 border-red-200 bg-red-50 p-4 text-center">
               <Typography variant="bodySm" className="mb-3 text-red-600">
                 {t('error.title')}
               </Typography>
-              <Button variant="secondary" size="sm" onClick={() => startGeneration(tone, length)}>
+              <Button variant="secondary" size="sm" onClick={() => startGeneration(tone, length)} className="transition-all duration-200">
+                <RefreshCw className="h-3.5 w-3.5" />
                 {t('error.retry')}
               </Button>
             </div>
@@ -379,19 +415,28 @@ export default function DraftFollowupModal({
 
           {/* Tier limit state */}
           {status === 'tierLimit' && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-center">
-              <svg
-                className="mx-auto mb-2 h-6 w-6 text-amber-500"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={1.5}
-                stroke="currentColor"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
-              </svg>
+            <div className="rounded-xl border-2 border-amber-200 bg-amber-50 p-4 text-center">
+              <AlertTriangle className="mx-auto mb-2 h-6 w-6 text-amber-500" />
               <Typography variant="bodySm" className="text-amber-800">
                 {t('upgradeRequired')}
               </Typography>
+            </div>
+          )}
+
+          {/* L-13: Inline close confirmation */}
+          {confirmAction === 'close' && (
+            <div className="mt-3 flex items-center gap-3 rounded-xl border-2 border-amber-200 bg-amber-50 p-3">
+              <Typography variant="bodySm" className="text-amber-700">
+                {t('modal.confirmClose')}
+              </Typography>
+              <div className="ml-auto flex gap-2">
+                <Button variant="secondary" size="sm" onClick={() => setConfirmAction(null)}>
+                  {t('modal.confirmNo')}
+                </Button>
+                <Button variant="danger" size="sm" onClick={handleCloseConfirm}>
+                  {t('modal.confirmYes')}
+                </Button>
+              </div>
             </div>
           )}
 
@@ -404,16 +449,18 @@ export default function DraftFollowupModal({
 
         {/* Footer */}
         <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-6 py-4">
-          <Button variant="ghost" size="sm" onClick={handleClose}>
+          <Button variant="ghost" size="sm" onClick={handleClose} className="transition-all duration-200">
             {t('close')}
           </Button>
           {status === 'complete' && streamComplete && (
             <>
-              <Button variant="secondary" size="sm" onClick={handleCopy}>
+              <Button variant="secondary" size="sm" onClick={handleCopy} className="transition-all duration-200">
+                {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 {copied ? t('copied') : t('copy')}
               </Button>
               {replyToEmail && fromEmail && (
-                <Button size="sm" loading={sending} onClick={handleSend}>
+                <Button size="sm" loading={sending} onClick={handleSend} className="transition-all duration-200">
+                  <Send className="h-3.5 w-3.5" />
                   {t('send')}
                 </Button>
               )}

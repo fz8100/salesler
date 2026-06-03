@@ -1,6 +1,6 @@
 import { ddb, TABLE } from '@/lib/ddb';
 import { PutCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
-import { ulid } from 'ulid';
+import { ulid, encodeTime } from 'ulid';
 import { ApiGatewayManagementApiClient, PostToConnectionCommand } from '@aws-sdk/client-apigatewaymanagementapi';
 import { env } from '@/lib/env';
 import { logger } from '@/lib/logger';
@@ -49,14 +49,34 @@ export const wsReplayService = {
     workspaceId: string,
     connectionId: string,
     since: string,
+    userId?: string,
   ): Promise<void> {
     const wsClient = new ApiGatewayManagementApiClient({ endpoint: env.WS_API_ENDPOINT });
-    const channel = `workspace:${workspaceId}`;
+
+    // H-38: Replay both workspace and user channels
+    const channels = [`workspace:${workspaceId}`];
+    if (userId) {
+      channels.push(`user:${userId}`);
+    }
+
+    for (const channel of channels) {
+    await this._replayChannel(wsClient, channel, connectionId, since);
+    }
+
+    logger.info('WS replay complete', { connectionId, workspaceId, userId, channelsReplayed: channels });
+  },
+
+  async _replayChannel(
+    wsClient: ApiGatewayManagementApiClient,
+    channel: string,
+    connectionId: string,
+    since: string,
+  ): Promise<void> {
 
     // ULID is lexicographically comparable — convert since timestamp to a ULID prefix
     // We use the timestamp portion of the ULID (first 10 chars) to bound the query
     const sinceMs = new Date(since).getTime();
-    const sinceUlid = encodeTime(sinceMs);
+    const sinceUlid = encodeTime(sinceMs, 10);
 
     const result = await ddb.send(
       new QueryCommand({
@@ -102,21 +122,8 @@ export const wsReplayService = {
       }
     }
 
-    logger.info('WS replay complete', { connectionId, workspaceId, count: toReplay.length, hasMore });
+    logger.info('WS channel replay complete', { connectionId, channel, count: toReplay.length, hasMore });
   },
 };
 
-/**
- * Encode a timestamp (ms) into the first 10 chars of a ULID.
- * Used for range queries on ULID sort keys.
- */
-function encodeTime(ms: number): string {
-  const ENCODING = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-  let str = '';
-  let now = ms;
-  for (let i = 9; i >= 0; i--) {
-    str = ENCODING[now % 32]! + str;
-    now = Math.floor(now / 32);
-  }
-  return str;
-}
+// M-42: Manual encodeTime replaced with ulid library's encodeTime export

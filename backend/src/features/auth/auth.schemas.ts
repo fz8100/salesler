@@ -19,8 +19,7 @@ export const forgotPasswordSchema = z.object({
 });
 
 export const resetPasswordSchema = z.object({
-  token: z.string().min(1),
-  userId: z.string().min(1),
+  token: z.string().length(64).regex(/^[a-f0-9]+$/, 'Invalid token format'),
   password: z
     .string()
     .min(8, 'Password must be at least 8 characters')
@@ -28,8 +27,11 @@ export const resetPasswordSchema = z.object({
 });
 
 export const verifyEmailSchema = z.object({
-  token: z.string().min(1),
-  u: z.string().min(1),
+  token: z.string().length(64).regex(/^[a-f0-9]+$/, 'Invalid token format'),
+});
+
+export const resendVerificationSchema = z.object({
+  email: z.string().email('Invalid email address'),
 });
 
 export const confirmPasswordSchema = z.object({

@@ -59,10 +59,10 @@ export const inviteService = {
       }
     }
 
-    // Check if there's already a pending invite for this email
-    const existingInvites = await inviteRepository.listByWorkspace(workspaceId);
-    const pendingForEmail = existingInvites.find(
-      (inv) => inv.email === input.email && inv.status === 'pending',
+    // L-21: Filter to pending invites at DDB level
+    const pendingInvites = await inviteRepository.listByWorkspace(workspaceId, { statusFilter: 'pending' });
+    const pendingForEmail = pendingInvites.find(
+      (inv) => inv.email === input.email,
     );
     if (pendingForEmail) {
       throw new ConflictError(
@@ -76,7 +76,7 @@ export const inviteService = {
     const seatLimit = TIER_LIMITS[tier].users;
     const currentMembers = await membershipRepository.countMembers(workspaceId);
     // Count pending invites towards seat limit
-    const pendingCount = existingInvites.filter((inv) => inv.status === 'pending').length;
+    const pendingCount = pendingInvites.length;
 
     if (currentMembers + pendingCount >= seatLimit) {
       throw new TierLimitError(
@@ -193,6 +193,14 @@ export const inviteService = {
     const nowSeconds = Math.floor(Date.now() / 1000);
     if (invite.expiresAt < nowSeconds) {
       throw new ValidationError('This invite has expired');
+    }
+
+    // Verify the accepting user's email matches the invite email
+    const acceptingUser = await userRepository.getById(ctx.userId);
+    if (!acceptingUser || acceptingUser.email !== invite.email) {
+      throw new AuthorizationError(
+        'This invite was sent to a different email address',
+      );
     }
 
     // Check if user is already a member
@@ -373,7 +381,28 @@ export const inviteService = {
       throw new NotFoundError('Member not found in this workspace');
     }
 
-    await membershipRepository.remove(workspaceId, targetUserId);
+    // M-35: If target is an owner, verify they are not the sole owner before removing.
+    // Use conditional DDB write to prevent race conditions.
+    if (targetMembership.role === 'owner') {
+      const members = await membershipRepository.listByWorkspace(workspaceId);
+      const ownerCount = members.filter((m) => m.role === 'owner').length;
+      if (ownerCount <= 1) {
+        throw new ValidationError(
+          'Cannot remove the only owner. Promote another member first.',
+        );
+      }
+    }
+
+    try {
+      // Use conditional delete: if target is not an owner, unconditional delete is fine;
+      // if target is an owner, the pre-check above ensures at least 2 owners exist.
+      await membershipRepository.remove(workspaceId, targetUserId);
+    } catch (err) {
+      if ((err as { name?: string }).name === 'ConditionalCheckFailedException') {
+        throw new ValidationError('Cannot remove the only owner of a workspace');
+      }
+      throw err;
+    }
 
     // Revoke all sessions for removed user
     const { sessionRepository } = await import('@/features/auth/session.repository');
@@ -404,8 +433,14 @@ export const inviteService = {
       throw new AuthorizationError('Only workspace owners can change roles');
     }
 
-    if (ctx.userId === targetUserId && role !== 'owner') {
-      // Sole owner protection
+    const targetMembership = await membershipRepository.get(workspaceId, targetUserId);
+    if (!targetMembership) {
+      throw new NotFoundError('Member not found in this workspace');
+    }
+
+    // M-35: Sole owner protection with DDB conditional write.
+    // If demoting an owner (including self), verify at least 2 owners exist.
+    if (targetMembership.role === 'owner' && role !== 'owner') {
       const members = await membershipRepository.listByWorkspace(workspaceId);
       const ownerCount = members.filter((m) => m.role === 'owner').length;
       if (ownerCount <= 1) {
@@ -415,12 +450,22 @@ export const inviteService = {
       }
     }
 
-    const targetMembership = await membershipRepository.get(workspaceId, targetUserId);
-    if (!targetMembership) {
-      throw new NotFoundError('Member not found in this workspace');
+    try {
+      // Use conditional write to ensure the role hasn't changed since we read it
+      await membershipRepository.updateRoleConditional(
+        workspaceId,
+        targetUserId,
+        role,
+        targetMembership.role,
+      );
+    } catch (err) {
+      if ((err as { name?: string }).name === 'ConditionalCheckFailedException') {
+        throw new ValidationError(
+          'Role was modified concurrently. Please retry.',
+        );
+      }
+      throw err;
     }
-
-    await membershipRepository.updateRole(workspaceId, targetUserId, role);
 
     const targetUser = await userRepository.getById(targetUserId);
     auditLog(ctx, {

@@ -1,13 +1,16 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { apiClient } from '@/lib/apiClient';
+import { useListUsersQuery, useLazyListUsersQuery } from '@/store/api/adminApi';
 import Typography from '@/components/Typography';
 import Card from '@/components/Card';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
+import Badge from '@/components/Badge';
+import EmptyState from '@/components/EmptyState';
+import { Search, Users, CheckCircle, AlertTriangle } from 'lucide-react';
 
 interface UserItem {
   userId: string;
@@ -20,54 +23,81 @@ interface UserItem {
   createdAt: string;
 }
 
-interface ListResponse {
-  items: UserItem[];
-  cursor?: string;
-}
-
 export default function AdminUsersPage() {
   const t = useTranslations('admin.users');
   const te = useTranslations('admin.errors');
   const router = useRouter();
 
-  const [items, setItems] = useState<UserItem[]>([]);
-  const [cursor, setCursor] = useState<string | undefined>();
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState(false);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [filter, setFilter] = useState('');
+  const [accumulatedItems, setAccumulatedItems] = useState<UserItem[]>([]);
+  const [cursor, setCursor] = useState<string | undefined>();
+  const [loadingMore, setLoadingMore] = useState(false);
 
-  const loadData = useCallback(async (append = false, c?: string) => {
-    if (!append) setLoading(true);
-    else setLoadingMore(true);
-    setError(false);
+  // Debounce search input
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+      setCursor(undefined);
+      setAccumulatedItems([]);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  // Reset accumulated items when filter changes
+  useEffect(() => {
+    setCursor(undefined);
+    setAccumulatedItems([]);
+  }, [filter]);
+
+  const verifiedParam =
+    filter === 'verified' ? 'true' : filter === 'unverified' ? 'false' : undefined;
+  const lockedParam = filter === 'locked' ? 'true' : undefined;
+
+  const { data, isLoading: loading, isError: error } = useListUsersQuery({
+    q: debouncedSearch || undefined,
+    verified: verifiedParam,
+    locked: lockedParam,
+    limit: 50,
+  });
+
+  const [triggerLoadMore] = useLazyListUsersQuery();
+
+  // Sync initial data into accumulated items
+  useEffect(() => {
+    if (data?.items) {
+      setAccumulatedItems(data.items as unknown as UserItem[]);
+      setCursor(data.cursor);
+    }
+  }, [data]);
+
+  const handleLoadMore = async () => {
+    if (!cursor || loadingMore) return;
+    setLoadingMore(true);
     try {
-      const params = new URLSearchParams({ limit: '50' });
-      if (search) params.set('q', search);
-      if (filter === 'verified') params.set('verified', 'true');
-      if (filter === 'unverified') params.set('verified', 'false');
-      if (filter === 'locked') params.set('locked', 'true');
-      if (c) params.set('cursor', c);
-      const res = await apiClient.get<ListResponse>(`/admin/users?${params}`);
-      setItems(append ? (prev) => [...prev, ...res.items] : res.items);
-      setCursor(res.cursor);
+      const result = await triggerLoadMore({
+        q: debouncedSearch || undefined,
+        verified: verifiedParam,
+        locked: lockedParam,
+        cursor,
+        limit: 50,
+      }).unwrap();
+      setAccumulatedItems((prev) => [...prev, ...(result.items as unknown as UserItem[])]);
+      setCursor(result.cursor);
     } catch {
-      setError(true);
+      // Silently fail on load more
     } finally {
-      setLoading(false);
       setLoadingMore(false);
     }
-  }, [search, filter]);
+  };
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  const items = accumulatedItems;
 
   const statusBadge = (user: UserItem) => {
-    if (user.isLocked) return <Badge color="red">{t('locked')}</Badge>;
-    if (user.isSuperAdmin) return <Badge color="purple">{t('superadmin')}</Badge>;
-    return <Badge color="green">{t('active')}</Badge>;
+    if (user.isLocked) return <Badge variant="danger">{t('locked')}</Badge>;
+    if (user.isSuperAdmin) return <Badge variant="primary">{t('superadmin')}</Badge>;
+    return <Badge variant="success">{t('active')}</Badge>;
   };
 
   return (
@@ -80,11 +110,12 @@ export default function AdminUsersPage() {
           value={search}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearch(e.target.value)}
           className="w-64"
+          leftIcon={<Search className="h-4 w-4" />}
         />
         <select
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          className="rounded border border-slate-300 bg-white px-3 py-2 text-sm"
+          className="h-12 min-h-[48px] rounded-lg border-2 border-slate-300 bg-white px-3 text-sm transition-all duration-200 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
           aria-label={t('filterAll')}
         >
           <option value="">{t('filterAll')}</option>
@@ -95,7 +126,7 @@ export default function AdminUsersPage() {
       </div>
 
       {error && (
-        <Card className="p-6 text-center">
+        <Card className="rounded-xl border-2 border-red-200 p-6 text-center">
           <Typography variant="bodyMd" className="text-red-500" role="alert">{te('loadFailed')}</Typography>
         </Card>
       )}
@@ -103,15 +134,16 @@ export default function AdminUsersPage() {
       {loading ? (
         <div className="space-y-3">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-12 animate-pulse rounded bg-slate-100" />
+            <div key={i} className="h-12 animate-shimmer rounded-xl bg-slate-100" />
           ))}
         </div>
       ) : items.length === 0 ? (
-        <Card className="p-8 text-center">
-          <Typography variant="bodySm" className="text-slate-400">{t('empty')}</Typography>
-        </Card>
+        <EmptyState
+          icon={<Users className="h-8 w-8" />}
+          title={t('empty')}
+        />
       ) : (
-        <Card className="overflow-hidden">
+        <Card className="overflow-hidden rounded-xl">
           {/* Desktop table */}
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm">
@@ -131,7 +163,7 @@ export default function AdminUsersPage() {
                     key={user.userId}
                     role="link"
                     tabIndex={0}
-                    className="cursor-pointer border-b border-slate-50 transition-colors hover:bg-slate-50"
+                    className="cursor-pointer border-b border-slate-50 transition-all duration-200 hover:bg-slate-50"
                     onClick={() => router.push(`/admin/users/${user.userId}`)}
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); router.push(`/admin/users/${user.userId}`); } }}
                   >
@@ -143,9 +175,11 @@ export default function AdminUsersPage() {
                     </td>
                     <td className="px-4 py-3">{statusBadge(user)}</td>
                     <td className="px-4 py-3">
-                      <Typography variant="bodySm" className="text-slate-500">
-                        {user.emailVerified ? t('yes') : t('no')}
-                      </Typography>
+                      {user.emailVerified ? (
+                        <CheckCircle className="h-4 w-4 text-green-500" />
+                      ) : (
+                        <AlertTriangle className="h-4 w-4 text-amber-500" />
+                      )}
                     </td>
                     <td className="hidden px-4 py-3 lg:table-cell">
                       <Typography variant="bodySm" className="text-slate-500">{user.workspaceCount}</Typography>
@@ -168,7 +202,7 @@ export default function AdminUsersPage() {
                 key={user.userId}
                 role="link"
                 tabIndex={0}
-                className="cursor-pointer px-4 py-3 transition-colors hover:bg-slate-50"
+                className="cursor-pointer px-4 py-3 transition-all duration-200 hover:bg-slate-50"
                 onClick={() => router.push(`/admin/users/${user.userId}`)}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); router.push(`/admin/users/${user.userId}`); } }}
               >
@@ -183,7 +217,7 @@ export default function AdminUsersPage() {
 
           {cursor && (
             <div className="border-t border-slate-100 p-3 text-center">
-              <Button variant="ghost" size="sm" loading={loadingMore} onClick={() => loadData(true, cursor)}>
+              <Button variant="ghost" size="sm" loading={loadingMore} onClick={handleLoadMore}>
                 {t('loadMore')}
               </Button>
             </div>
@@ -191,19 +225,5 @@ export default function AdminUsersPage() {
         </Card>
       )}
     </section>
-  );
-}
-
-function Badge({ color, children }: { color: 'green' | 'red' | 'purple'; children: React.ReactNode }) {
-  const cls = {
-    green: 'bg-green-100 text-green-700',
-    red: 'bg-red-100 text-red-700',
-    purple: 'bg-purple-100 text-purple-700',
-  }[color];
-
-  return (
-    <Typography variant="bodyXs" as="span" className={`rounded-full px-2 py-0.5 ${cls}`}>
-      {children}
-    </Typography>
   );
 }

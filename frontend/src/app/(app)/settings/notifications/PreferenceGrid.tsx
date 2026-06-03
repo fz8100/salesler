@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import Typography from '@/components/Typography';
+import ToggleSwitch from '@/components/ToggleSwitch';
 
 interface ChannelPref {
   inApp: boolean;
@@ -50,13 +51,12 @@ export default function PreferenceGrid({
                 </Typography>
               )}
             </div>
-            <div className="text-center">
-              <input
-                type="checkbox"
+            <div className="flex justify-center">
+              <ToggleSwitch
+                size="sm"
                 checked={pref.inApp}
                 onChange={() => onToggleInApp(type)}
                 disabled={isCritical}
-                className="h-4 w-4 rounded border-slate-300 text-accent-500 focus:ring-accent-500 disabled:opacity-50"
               />
             </div>
             <div className="text-center">
@@ -64,7 +64,7 @@ export default function PreferenceGrid({
                 value={pref.email}
                 onChange={(e) => onSetEmail(type, e.target.value as 'realtime' | 'digest' | 'off')}
                 disabled={isCritical}
-                className="w-full rounded border border-slate-200 px-2 py-1 text-xs disabled:opacity-50"
+                className="w-full rounded-lg border-2 border-slate-200 px-2 py-1 text-xs transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none disabled:opacity-50"
               >
                 <option value="realtime">{tp('emailRealtime')}</option>
                 <option value="digest">{tp('emailDigest')}</option>

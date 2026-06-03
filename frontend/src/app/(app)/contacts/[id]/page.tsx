@@ -1,59 +1,51 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { apiClient } from '@/lib/apiClient';
+import {
+  ChevronLeft,
+  Mail,
+  Phone,
+  Briefcase,
+  Building2,
+  Globe,
+  Users,
+  Tag,
+  StickyNote,
+  CalendarDays,
+  RefreshCw,
+  Pencil,
+  Trash2,
+  CheckCircle,
+  AlertCircle,
+} from 'lucide-react';
+import {
+  useGetContactQuery,
+  useGetCompanyQuery,
+  useUpdateContactMutation,
+  useUpdateCompanyMutation,
+  useDeleteContactMutation,
+  useDeleteCompanyMutation,
+} from '@/store/api/contactsApi';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
 import Input from '@/components/Input';
-
-interface Contact {
-  contactId: string;
-  type: 'person';
-  firstName: string;
-  lastName: string;
-  displayName: string;
-  email: string;
-  phone?: string;
-  title?: string;
-  companyId?: string;
-  companyName?: string;
-  tags: string[];
-  notes?: string;
-  source: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-interface Company {
-  companyId: string;
-  name: string;
-  domain?: string;
-  website?: string;
-  industry?: string;
-  tags: string[];
-  notes?: string;
-  source: string;
-  peopleCount: number;
-  createdAt: string;
-  updatedAt: string;
-}
-
-type Entity = (Contact & { _kind: 'contact' }) | (Company & { _kind: 'company' });
+import Badge from '@/components/Badge';
+import Tabs from '@/components/Tabs';
 
 export default function ContactDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const t = useTranslations('contacts.detail');
 
-  const [entity, setEntity] = useState<Entity | null>(null);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState('');
+  const [activeTab, setActiveTab] = useState('deals');
+  const [confirmAction, setConfirmAction] = useState<string | null>(null);
 
   // Edit form state for contacts
   const [editFirstName, setEditFirstName] = useState('');
@@ -71,82 +63,85 @@ export default function ContactDetailPage() {
   const [editIndustry, setEditIndustry] = useState('');
   const [editCompanyNotes, setEditCompanyNotes] = useState('');
 
-  const loadEntity = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      // Try as contact first; if 404, try as company
-      try {
-        const contact = await apiClient.get<Contact>(`/contacts/${id}`);
-        setEntity({ ...contact, _kind: 'contact' });
-        return;
-      } catch (err: unknown) {
-        if (err && typeof err === 'object' && 'status' in err && (err as { status: number }).status === 404) {
-          const company = await apiClient.get<Company>(`/companies/${id}`);
-          setEntity({ ...company, _kind: 'company' });
-          return;
-        }
-        throw err;
-      }
-    } catch {
-      setError(t('errors.notFound'));
-    } finally {
-      setLoading(false);
-    }
-  }, [id, t]);
+  // H-21: Fetch both contact and company in parallel using both queries
+  // (avoids sequential waterfall when first query is a 404)
+  const {
+    data: contactData,
+    isLoading: contactLoading,
+    error: contactError,
+  } = useGetContactQuery(id);
 
-  useEffect(() => {
-    loadEntity();
-  }, [loadEntity]);
+  const {
+    data: companyData,
+    isLoading: companyLoading,
+  } = useGetCompanyQuery(id);
+
+  const contactHadError = !contactLoading && contactError != null;
+
+  const [updateContact] = useUpdateContactMutation();
+  const [updateCompany] = useUpdateCompanyMutation();
+  const [deleteContact] = useDeleteContactMutation();
+  const [deleteCompany] = useDeleteCompanyMutation();
+
+  const loading = contactLoading || companyLoading;
+
+  // Determine which entity we have
+  const isContact = !contactHadError && contactData != null;
+  const isCompany = contactHadError && companyData != null;
+  const notFound = !loading && !isContact && !isCompany;
 
   const startEditing = () => {
-    if (!entity) return;
-    if (entity._kind === 'contact') {
-      setEditFirstName(entity.firstName);
-      setEditLastName(entity.lastName);
-      setEditEmail(entity.email);
-      setEditPhone(entity.phone ?? '');
-      setEditTitle(entity.title ?? '');
-      setEditCompanyName(entity.companyName ?? '');
-      setEditNotes(entity.notes ?? '');
-    } else {
-      setEditName(entity.name);
-      setEditDomain(entity.domain ?? '');
-      setEditWebsite(entity.website ?? '');
-      setEditIndustry(entity.industry ?? '');
-      setEditCompanyNotes(entity.notes ?? '');
+    if (isContact && contactData) {
+      setEditFirstName(contactData.firstName);
+      setEditLastName(contactData.lastName);
+      setEditEmail(contactData.email);
+      setEditPhone(contactData.phone ?? '');
+      setEditTitle(contactData.title ?? '');
+      setEditCompanyName(contactData.companyName ?? '');
+      setEditNotes(contactData.notes ?? '');
+    } else if (isCompany && companyData) {
+      setEditName(companyData.name);
+      setEditDomain(companyData.domain ?? '');
+      setEditWebsite(companyData.website ?? '');
+      setEditIndustry(companyData.industry ?? '');
+      setEditCompanyNotes(companyData.notes ?? '');
     }
     setEditing(true);
   };
 
   const handleSave = async () => {
-    if (!entity) return;
     setSaving(true);
     setSaveSuccess('');
+    setError('');
     try {
-      if (entity._kind === 'contact') {
-        await apiClient.patch(`/contacts/${id}`, {
-          firstName: editFirstName,
-          lastName: editLastName,
-          email: editEmail,
-          phone: editPhone || undefined,
-          title: editTitle || undefined,
-          companyName: editCompanyName || undefined,
-          notes: editNotes || undefined,
-        });
+      if (isContact) {
+        await updateContact({
+          id,
+          body: {
+            firstName: editFirstName,
+            lastName: editLastName,
+            email: editEmail,
+            phone: editPhone || undefined,
+            title: editTitle || undefined,
+            companyName: editCompanyName || undefined,
+            notes: editNotes || undefined,
+          },
+        }).unwrap();
       } else {
-        await apiClient.patch(`/companies/${id}`, {
-          name: editName,
-          domain: editDomain || undefined,
-          website: editWebsite || undefined,
-          industry: editIndustry || undefined,
-          notes: editCompanyNotes || undefined,
-        });
+        await updateCompany({
+          id,
+          body: {
+            name: editName,
+            domain: editDomain || undefined,
+            website: editWebsite || undefined,
+            industry: editIndustry || undefined,
+            notes: editCompanyNotes || undefined,
+          },
+        }).unwrap();
       }
       setEditing(false);
       setSaveSuccess(t('saveSuccess'));
       setTimeout(() => setSaveSuccess(''), 3000);
-      loadEntity();
     } catch {
       setError(t('errors.generic'));
     } finally {
@@ -154,16 +149,17 @@ export default function ContactDetailPage() {
     }
   };
 
-  const handleDelete = async () => {
-    if (!entity) return;
-    const msg =
-      entity._kind === 'contact' ? t('confirmDelete') : t('confirmDeleteCompany');
-    if (!window.confirm(msg)) return;
+  const handleDeleteClick = () => {
+    setConfirmAction('delete');
+  };
+
+  const handleDeleteConfirm = async () => {
+    setConfirmAction(null);
     try {
-      if (entity._kind === 'contact') {
-        await apiClient.delete(`/contacts/${id}`);
+      if (isContact) {
+        await deleteContact(id).unwrap();
       } else {
-        await apiClient.delete(`/companies/${id}`);
+        await deleteCompany(id).unwrap();
       }
       router.push('/contacts');
     } catch {
@@ -174,56 +170,58 @@ export default function ContactDetailPage() {
   if (loading) {
     return (
       <section className="p-6">
-        <div className="h-6 w-32 animate-pulse rounded bg-slate-100" />
-        <div className="mt-6 h-48 animate-pulse rounded-xl bg-slate-100" />
-        <div className="mt-4 h-32 animate-pulse rounded-xl bg-slate-100" />
+        <div className="h-6 w-32 animate-shimmer rounded" />
+        <div className="mt-6 h-48 animate-shimmer rounded-xl" />
+        <div className="mt-4 h-32 animate-shimmer rounded-xl" />
       </section>
     );
   }
 
-  if (error && !entity) {
+  if (notFound) {
     return (
       <section className="p-6">
         <button
           onClick={() => router.push('/contacts')}
-          className="mb-4 flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700"
+          className="mb-4 flex items-center gap-1.5 text-sm text-slate-500 transition-all duration-200 hover:text-slate-700"
         >
-          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
-          </svg>
+          <ChevronLeft className="h-4 w-4" />
           {t('backToContacts')}
         </button>
-        <Card className="p-12 text-center">
-          <Typography variant="h3" className="text-slate-400">{error}</Typography>
+        <Card padding="lg" className="rounded-xl text-center">
+          <AlertCircle className="mx-auto mb-3 h-10 w-10 text-slate-300" />
+          <Typography variant="h3" className="text-slate-400">{t('errors.notFound')}</Typography>
         </Card>
       </section>
     );
   }
 
-  if (!entity) return null;
+  const entity = isContact ? contactData! : companyData!;
 
-  const isContact = entity._kind === 'contact';
+  const detailTabs = [
+    { label: t('sections.deals'), value: 'deals' },
+    { label: t('sections.activity'), value: 'activity' },
+  ];
 
   return (
     <section className="p-6">
       {/* Back button */}
       <button
         onClick={() => router.push('/contacts')}
-        className="mb-4 flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700"
+        className="mb-4 flex items-center gap-1.5 text-sm text-slate-500 transition-all duration-200 hover:text-slate-700"
       >
-        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
-        </svg>
+        <ChevronLeft className="h-4 w-4" />
         {t('backToContacts')}
       </button>
 
       {saveSuccess && (
-        <div className="mb-4 rounded border border-green-200 bg-green-50 p-3">
-          <Typography variant="bodySm" className="text-green-600">{saveSuccess}</Typography>
+        <div className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+          <CheckCircle className="h-4 w-4 shrink-0 text-emerald-500" />
+          <Typography variant="bodySm" className="text-emerald-600">{saveSuccess}</Typography>
         </div>
       )}
       {error && (
-        <div className="mb-4 rounded border border-red-200 bg-red-50 p-3">
+        <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3">
+          <AlertCircle className="h-4 w-4 shrink-0 text-red-500" />
           <Typography variant="bodySm" className="text-red-600">{error}</Typography>
         </div>
       )}
@@ -232,48 +230,58 @@ export default function ContactDetailPage() {
         {/* Main content */}
         <div className="lg:col-span-2">
           {/* Header card */}
-          <Card className="p-6">
+          <Card padding="lg" className="rounded-xl">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-4">
                 <div
-                  className={`flex h-14 w-14 items-center justify-center rounded-full text-lg font-semibold ${
+                  className={`flex h-14 w-14 items-center justify-center rounded-full text-lg font-semibold shadow-sm transition-all duration-200 ${
                     isContact
-                      ? 'bg-accent-100 text-accent-700'
-                      : 'bg-blue-100 text-blue-700'
+                      ? 'bg-gradient-to-br from-accent-400 to-accent-600 text-white'
+                      : 'bg-gradient-to-br from-blue-400 to-blue-600 text-white'
                   }`}
                 >
                   {isContact
-                    ? `${(entity.firstName[0] ?? '').toUpperCase()}${(entity.lastName?.[0] ?? '').toUpperCase()}`
-                    : (entity.name[0] ?? '').toUpperCase()}
+                    ? `${((contactData!.firstName[0]) ?? '').toUpperCase()}${((contactData!.lastName?.[0]) ?? '').toUpperCase()}`
+                    : (companyData!.name[0] ?? '').toUpperCase()}
                 </div>
                 <div>
                   <Typography variant="h2">
-                    {isContact ? entity.displayName : entity.name}
+                    {isContact ? contactData!.displayName : companyData!.name}
                   </Typography>
-                  {isContact && entity.title && (
+                  {isContact && contactData!.title && (
                     <Typography variant="bodySm" className="text-slate-500">
-                      {entity.title}
+                      {contactData!.title}
                     </Typography>
                   )}
-                  {isContact && entity.companyName && (
+                  {isContact && contactData!.companyName && (
                     <Typography variant="bodySm" className="text-slate-500">
-                      {entity.companyName}
+                      {contactData!.companyName}
                     </Typography>
                   )}
-                  {!isContact && entity.industry && (
-                    <Typography variant="bodySm" className="text-slate-500">
-                      {entity.industry}
-                    </Typography>
+                  {!isContact && companyData!.industry && (
+                    <Badge variant="info" size="md" className="mt-1">
+                      {companyData!.industry}
+                    </Badge>
                   )}
                 </div>
               </div>
               <div className="flex gap-2">
                 {!editing && (
                   <>
-                    <Button variant="secondary" size="sm" onClick={startEditing}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      iconLeft={<Pencil className="h-3.5 w-3.5" />}
+                      onClick={startEditing}
+                    >
                       {t('editButton')}
                     </Button>
-                    <Button variant="danger" size="sm" onClick={handleDelete}>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      iconLeft={<Trash2 className="h-3.5 w-3.5" />}
+                      onClick={handleDeleteClick}
+                    >
                       {isContact ? t('deleteButton') : t('deleteCompanyButton')}
                     </Button>
                   </>
@@ -282,215 +290,301 @@ export default function ContactDetailPage() {
             </div>
           </Card>
 
+          {/* L-13: Inline delete confirmation */}
+          {confirmAction === 'delete' && (
+            <div className="mt-3 flex items-center gap-3 rounded-xl border-2 border-red-200 bg-red-50 p-3">
+              <Typography variant="bodySm" className="text-red-700">
+                {isContact ? t('confirmDelete') : t('confirmDeleteCompany')}
+              </Typography>
+              <div className="ml-auto flex gap-2">
+                <Button variant="secondary" size="sm" onClick={() => setConfirmAction(null)}>
+                  {t('form.cancel')}
+                </Button>
+                <Button variant="danger" size="sm" onClick={handleDeleteConfirm}>
+                  {t('confirmYes')}
+                </Button>
+              </div>
+            </div>
+          )}
+
           {/* Edit form */}
           {editing && (
-            <Card className="mt-4 p-6">
+            <Card padding="lg" className="mt-4 rounded-xl">
               {isContact ? (
                 <div className="space-y-3">
                   <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <Typography variant="label" as="label" className="mb-1 block">First name</Typography>
-                      <Input value={editFirstName} onChange={(e) => setEditFirstName(e.target.value)} />
-                    </div>
-                    <div>
-                      <Typography variant="label" as="label" className="mb-1 block">Last name</Typography>
-                      <Input value={editLastName} onChange={(e) => setEditLastName(e.target.value)} />
-                    </div>
+                    <Input
+                      label={t('fields.firstName')}
+                      value={editFirstName}
+                      onChange={(e) => setEditFirstName(e.target.value)}
+                    />
+                    <Input
+                      label={t('fields.lastName')}
+                      value={editLastName}
+                      onChange={(e) => setEditLastName(e.target.value)}
+                    />
                   </div>
+                  <Input
+                    label={t('fields.email')}
+                    type="email"
+                    leftIcon={<Mail className="h-4 w-4" />}
+                    value={editEmail}
+                    onChange={(e) => setEditEmail(e.target.value)}
+                  />
+                  <Input
+                    label={t('fields.title')}
+                    leftIcon={<Briefcase className="h-4 w-4" />}
+                    value={editTitle}
+                    onChange={(e) => setEditTitle(e.target.value)}
+                  />
+                  <Input
+                    label={t('fields.phone')}
+                    type="tel"
+                    leftIcon={<Phone className="h-4 w-4" />}
+                    value={editPhone}
+                    onChange={(e) => setEditPhone(e.target.value)}
+                  />
+                  <Input
+                    label={t('fields.company')}
+                    leftIcon={<Building2 className="h-4 w-4" />}
+                    value={editCompanyName}
+                    onChange={(e) => setEditCompanyName(e.target.value)}
+                  />
                   <div>
-                    <Typography variant="label" as="label" className="mb-1 block">Email</Typography>
-                    <Input type="email" value={editEmail} onChange={(e) => setEditEmail(e.target.value)} />
-                  </div>
-                  <div>
-                    <Typography variant="label" as="label" className="mb-1 block">Job title</Typography>
-                    <Input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} />
-                  </div>
-                  <div>
-                    <Typography variant="label" as="label" className="mb-1 block">Phone</Typography>
-                    <Input type="tel" value={editPhone} onChange={(e) => setEditPhone(e.target.value)} />
-                  </div>
-                  <div>
-                    <Typography variant="label" as="label" className="mb-1 block">Company</Typography>
-                    <Input value={editCompanyName} onChange={(e) => setEditCompanyName(e.target.value)} />
-                  </div>
-                  <div>
-                    <Typography variant="label" as="label" className="mb-1 block">Notes</Typography>
+                    <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                      {t('fields.notes')}
+                    </label>
                     <textarea
                       rows={3}
-                      className="w-full rounded border border-slate-300 px-3 py-2 text-sm placeholder-slate-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/20"
+                      className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/20 focus:ring-offset-2"
                       value={editNotes}
                       onChange={(e) => setEditNotes(e.target.value)}
                     />
                   </div>
                   <div className="flex justify-end gap-2 pt-2">
-                    <Button variant="secondary" onClick={() => setEditing(false)}>Cancel</Button>
-                    <Button loading={saving} onClick={handleSave}>Save</Button>
+                    <Button variant="secondary" onClick={() => setEditing(false)}>{t('form.cancel')}</Button>
+                    <Button loading={saving} onClick={handleSave}>{t('form.save')}</Button>
                   </div>
                 </div>
               ) : (
                 <div className="space-y-3">
+                  <Input
+                    label={t('fields.companyName')}
+                    leftIcon={<Building2 className="h-4 w-4" />}
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                  />
+                  <Input
+                    label={t('fields.domain')}
+                    leftIcon={<Globe className="h-4 w-4" />}
+                    value={editDomain}
+                    onChange={(e) => setEditDomain(e.target.value)}
+                  />
+                  <Input
+                    label={t('fields.website')}
+                    type="url"
+                    leftIcon={<Globe className="h-4 w-4" />}
+                    value={editWebsite}
+                    onChange={(e) => setEditWebsite(e.target.value)}
+                  />
+                  <Input
+                    label={t('fields.industry')}
+                    value={editIndustry}
+                    onChange={(e) => setEditIndustry(e.target.value)}
+                  />
                   <div>
-                    <Typography variant="label" as="label" className="mb-1 block">Company name</Typography>
-                    <Input value={editName} onChange={(e) => setEditName(e.target.value)} />
-                  </div>
-                  <div>
-                    <Typography variant="label" as="label" className="mb-1 block">Domain</Typography>
-                    <Input value={editDomain} onChange={(e) => setEditDomain(e.target.value)} />
-                  </div>
-                  <div>
-                    <Typography variant="label" as="label" className="mb-1 block">Website</Typography>
-                    <Input type="url" value={editWebsite} onChange={(e) => setEditWebsite(e.target.value)} />
-                  </div>
-                  <div>
-                    <Typography variant="label" as="label" className="mb-1 block">Industry</Typography>
-                    <Input value={editIndustry} onChange={(e) => setEditIndustry(e.target.value)} />
-                  </div>
-                  <div>
-                    <Typography variant="label" as="label" className="mb-1 block">Notes</Typography>
+                    <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                      {t('fields.notes')}
+                    </label>
                     <textarea
                       rows={3}
-                      className="w-full rounded border border-slate-300 px-3 py-2 text-sm placeholder-slate-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/20"
+                      className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/20 focus:ring-offset-2"
                       value={editCompanyNotes}
                       onChange={(e) => setEditCompanyNotes(e.target.value)}
                     />
                   </div>
                   <div className="flex justify-end gap-2 pt-2">
-                    <Button variant="secondary" onClick={() => setEditing(false)}>Cancel</Button>
-                    <Button loading={saving} onClick={handleSave}>Save</Button>
+                    <Button variant="secondary" onClick={() => setEditing(false)}>{t('form.cancel')}</Button>
+                    <Button loading={saving} onClick={handleSave}>{t('form.save')}</Button>
                   </div>
                 </div>
               )}
             </Card>
           )}
 
-          {/* Deals section (placeholder for Sprint 7) */}
-          <Card className="mt-4 p-6">
-            <Typography variant="h4" className="mb-3">{t('sections.deals')}</Typography>
-            <Typography variant="bodySm" className="text-slate-400">
-              {t('noDeals')}
-            </Typography>
-          </Card>
+          {/* Tabs for Deals / Activity */}
+          <div className="mt-4">
+            <Tabs
+              tabs={detailTabs}
+              value={activeTab}
+              onChange={setActiveTab}
+              variant="underline"
+            />
+          </div>
 
-          {/* Activity section (placeholder for future sprints) */}
-          <Card className="mt-4 p-6">
-            <Typography variant="h4" className="mb-3">{t('sections.activity')}</Typography>
-            <Typography variant="bodySm" className="text-slate-400">
-              {t('noActivity')}
-            </Typography>
-          </Card>
+          {activeTab === 'deals' && (
+            <Card padding="lg" className="mt-4 rounded-xl">
+              <Typography variant="bodySm" className="text-slate-400">
+                {t('noDeals')}
+              </Typography>
+            </Card>
+          )}
+
+          {activeTab === 'activity' && (
+            <Card padding="lg" className="mt-4 rounded-xl">
+              <Typography variant="bodySm" className="text-slate-400">
+                {t('noActivity')}
+              </Typography>
+            </Card>
+          )}
         </div>
 
         {/* Sidebar */}
         <div className="space-y-4">
           {/* Contact info */}
-          <Card className="p-4">
+          <Card padding="md" className="rounded-xl">
             <Typography variant="h5" className="mb-3">
               {isContact ? t('sections.info') : t('sections.companyInfo')}
             </Typography>
-            <dl className="space-y-2">
+            <dl className="space-y-3">
               {isContact ? (
                 <>
-                  <div>
-                    <Typography variant="caption" as="dt">{t('fields.email') ?? 'Email'}</Typography>
-                    <dd>
-                      <a href={`mailto:${entity.email}`} className="hover:underline">
-                        <Typography variant="bodySm" as="span" className="font-medium text-accent-600">
-                          {entity.email}
-                        </Typography>
-                      </a>
-                    </dd>
+                  <div className="flex items-start gap-2">
+                    <Mail className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                    <div className="min-w-0">
+                      <Typography variant="caption" as="dt">{t('fields.email')}</Typography>
+                      <dd>
+                        <a href={`mailto:${contactData!.email}`} className="transition-all duration-200 hover:underline">
+                          <Typography variant="bodySm" as="span" className="font-medium text-accent-600">
+                            {contactData!.email}
+                          </Typography>
+                        </a>
+                      </dd>
+                    </div>
                   </div>
-                  {entity.phone && (
-                    <div>
-                      <Typography variant="caption" as="dt">{t('fields.phone') ?? 'Phone'}</Typography>
-                      <Typography variant="bodySm" as="dd" className="font-medium">{entity.phone}</Typography>
+                  {contactData!.phone && (
+                    <div className="flex items-start gap-2">
+                      <Phone className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                      <div>
+                        <Typography variant="caption" as="dt">{t('fields.phone')}</Typography>
+                        <Typography variant="bodySm" as="dd" className="font-medium">{contactData!.phone}</Typography>
+                      </div>
                     </div>
                   )}
-                  {entity.title && (
-                    <div>
-                      <Typography variant="caption" as="dt">{t('fields.title') ?? 'Title'}</Typography>
-                      <Typography variant="bodySm" as="dd" className="font-medium">{entity.title}</Typography>
+                  {contactData!.title && (
+                    <div className="flex items-start gap-2">
+                      <Briefcase className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                      <div>
+                        <Typography variant="caption" as="dt">{t('fields.title')}</Typography>
+                        <Typography variant="bodySm" as="dd" className="font-medium">{contactData!.title}</Typography>
+                      </div>
                     </div>
                   )}
-                  {entity.companyName && (
-                    <div>
-                      <Typography variant="caption" as="dt">{t('fields.company') ?? 'Company'}</Typography>
-                      <Typography variant="bodySm" as="dd" className="font-medium">{entity.companyName}</Typography>
+                  {contactData!.companyName && (
+                    <div className="flex items-start gap-2">
+                      <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                      <div>
+                        <Typography variant="caption" as="dt">{t('fields.company')}</Typography>
+                        <Typography variant="bodySm" as="dd" className="font-medium">{contactData!.companyName}</Typography>
+                      </div>
                     </div>
                   )}
                 </>
               ) : (
                 <>
-                  {entity.domain && (
-                    <div>
-                      <Typography variant="caption" as="dt">{t('fields.domain') ?? 'Domain'}</Typography>
-                      <Typography variant="bodySm" as="dd" className="font-medium">{entity.domain}</Typography>
+                  {companyData!.domain && (
+                    <div className="flex items-start gap-2">
+                      <Globe className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                      <div>
+                        <Typography variant="caption" as="dt">{t('fields.domain')}</Typography>
+                        <Typography variant="bodySm" as="dd" className="font-medium">{companyData!.domain}</Typography>
+                      </div>
                     </div>
                   )}
-                  {entity.website && (
-                    <div>
-                      <Typography variant="caption" as="dt">{t('fields.website') ?? 'Website'}</Typography>
-                      <dd>
-                        <a
-                          href={entity.website}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="hover:underline"
-                        >
-                          <Typography variant="bodySm" as="span" className="font-medium text-accent-600">
-                            {entity.website}
-                          </Typography>
-                        </a>
-                      </dd>
+                  {companyData!.website && (
+                    <div className="flex items-start gap-2">
+                      <Globe className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                      <div>
+                        <Typography variant="caption" as="dt">{t('fields.website')}</Typography>
+                        <dd>
+                          <a
+                            href={companyData!.website}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="transition-all duration-200 hover:underline"
+                          >
+                            <Typography variant="bodySm" as="span" className="font-medium text-accent-600">
+                              {companyData!.website}
+                            </Typography>
+                          </a>
+                        </dd>
+                      </div>
                     </div>
                   )}
-                  {entity.industry && (
-                    <div>
-                      <Typography variant="caption" as="dt">{t('fields.industry') ?? 'Industry'}</Typography>
-                      <Typography variant="bodySm" as="dd" className="font-medium">{entity.industry}</Typography>
+                  {companyData!.industry && (
+                    <div className="flex items-start gap-2">
+                      <Briefcase className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                      <div>
+                        <Typography variant="caption" as="dt">{t('fields.industry')}</Typography>
+                        <Typography variant="bodySm" as="dd" className="font-medium">{companyData!.industry}</Typography>
+                      </div>
                     </div>
                   )}
-                  <div>
-                    <Typography variant="caption" as="dt">{t('fields.people') ?? 'People'}</Typography>
-                    <Typography variant="bodySm" as="dd" className="font-medium">{entity.peopleCount}</Typography>
+                  <div className="flex items-start gap-2">
+                    <Users className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                    <div>
+                      <Typography variant="caption" as="dt">{t('fields.people')}</Typography>
+                      <Typography variant="bodySm" as="dd" className="font-medium">{companyData!.peopleCount}</Typography>
+                    </div>
                   </div>
                 </>
               )}
-              <div className="border-t border-slate-100 pt-2">
-                <Typography variant="caption" as="dt">{t('source')}</Typography>
-                <Typography variant="bodySm" as="dd" className="font-medium capitalize">
-                  {(isContact ? entity.source : entity.source).replace(/_/g, ' ')}
-                </Typography>
+              <div className="border-t border-slate-100 pt-3">
+                <div className="flex items-start gap-2">
+                  <Tag className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                  <div>
+                    <Typography variant="caption" as="dt">{t('source')}</Typography>
+                    <dd>
+                      <Badge variant="primary" size="sm">
+                        {(isContact
+                          ? (contactData as unknown as { source: string }).source
+                          : (companyData as unknown as { source: string }).source
+                        ).replace(/_/g, ' ')}
+                      </Badge>
+                    </dd>
+                  </div>
+                </div>
               </div>
-              <div>
-                <Typography variant="caption" as="dt">{t('created')}</Typography>
-                <Typography variant="bodySm" as="dd" className="font-medium">
-                  {new Date(entity.createdAt).toLocaleDateString()}
-                </Typography>
+              <div className="flex items-start gap-2">
+                <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                <div>
+                  <Typography variant="caption" as="dt">{t('created')}</Typography>
+                  <Typography variant="bodySm" as="dd" className="font-medium">
+                    {new Date(entity.createdAt).toLocaleDateString()}
+                  </Typography>
+                </div>
               </div>
-              <div>
-                <Typography variant="caption" as="dt">{t('updated')}</Typography>
-                <Typography variant="bodySm" as="dd" className="font-medium">
-                  {new Date(entity.updatedAt).toLocaleDateString()}
-                </Typography>
+              <div className="flex items-start gap-2">
+                <RefreshCw className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                <div>
+                  <Typography variant="caption" as="dt">{t('updated')}</Typography>
+                  <Typography variant="bodySm" as="dd" className="font-medium">
+                    {new Date((entity as unknown as { updatedAt: string }).updatedAt ?? entity.createdAt).toLocaleDateString()}
+                  </Typography>
+                </div>
               </div>
             </dl>
           </Card>
 
           {/* Tags */}
-          <Card className="p-4">
+          <Card padding="md" className="rounded-xl">
             <Typography variant="h5" className="mb-3">{t('sections.tags')}</Typography>
             {entity.tags.length > 0 ? (
-              <div className="flex flex-wrap gap-1">
+              <div className="flex flex-wrap gap-1.5">
                 {entity.tags.map((tag) => (
-                  <Typography
-                    key={tag}
-                    variant="bodyXs"
-                    as="span"
-                    className="inline-block rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600"
-                  >
+                  <Badge key={tag} variant="default" size="md">
                     {tag}
-                  </Typography>
+                  </Badge>
                 ))}
               </div>
             ) : (
@@ -501,11 +595,14 @@ export default function ContactDetailPage() {
           </Card>
 
           {/* Notes */}
-          <Card className="p-4">
-            <Typography variant="h5" className="mb-3">{t('sections.notes')}</Typography>
-            {(isContact ? entity.notes : entity.notes) ? (
+          <Card padding="md" className="rounded-xl">
+            <div className="mb-3 flex items-center gap-2">
+              <StickyNote className="h-4 w-4 text-slate-400" />
+              <Typography variant="h5">{t('sections.notes')}</Typography>
+            </div>
+            {entity.notes ? (
               <Typography variant="bodySm" className="whitespace-pre-wrap text-slate-600">
-                {isContact ? entity.notes : entity.notes}
+                {entity.notes}
               </Typography>
             ) : (
               <Typography variant="bodySm" className="text-slate-400">

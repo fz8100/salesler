@@ -1,7 +1,10 @@
+import { ulid } from 'ulid';
 import { logger } from '@/lib/logger';
+import { env } from '@/lib/env';
 import { dodoClient } from '@/lib/dodo';
 import { publishRealtimeEvent } from '@/lib/eventbridge';
 import { REALTIME_EVENTS } from '@/constants/realtimeEvents';
+import { AuthenticationError } from '@/lib/errors';
 import { billingRepository } from './billing.repository';
 import { PLANS, getTierByProductId } from './plans';
 import type { SubscriptionRecord, BillingCycle } from './billing.types';
@@ -38,7 +41,8 @@ export const dodoEventService = {
     // SDK throws if signature invalid
     dodoClient.webhooks.unwrap(rawBody, { headers });
     const payload = JSON.parse(rawBody) as DodoWebhookPayload;
-    const eventId = headers['webhook-id'] ?? `${payload.type}:${payload.timestamp}`;
+    // Use webhook-id header if available; otherwise generate a unique ID
+    const eventId = headers['webhook-id'] || ulid();
     return { eventId, payload };
   },
 
@@ -46,6 +50,15 @@ export const dodoEventService = {
    * Process a verified Dodo webhook event with idempotency.
    */
   async process(eventId: string, payload: DodoWebhookPayload): Promise<void> {
+    // Validate that the webhook is for our business
+    if (env.DODO_BUSINESS_ID && payload.business_id !== env.DODO_BUSINESS_ID) {
+      logger.warn('Dodo webhook business_id mismatch', {
+        expected: env.DODO_BUSINESS_ID,
+        received: payload.business_id,
+      });
+      throw new AuthenticationError('Invalid business_id');
+    }
+
     // Idempotency: attempt to claim the event
     const claimed = await billingRepository.claimWebhookEvent(eventId, payload.type);
     if (!claimed) {
@@ -143,14 +156,13 @@ export const dodoEventService = {
     const sub = await resolveSubscription(data);
     if (!sub) return;
 
-    // Dodo cancellation — downgrade to free
+    // Keep the current tier active until the period ends — don't downgrade immediately.
+    // A scheduled job should handle the actual downgrade to free at period end.
     await billingRepository.updateSubscription(sub.workspaceId, {
-      status: 'canceled',
-      tier: 'free',
-      cancelAtPeriodEnd: false,
+      cancelAtPeriodEnd: true,
     });
 
-    await notifyTierChange(sub.workspaceId, 'free');
+    await notifyTierChange(sub.workspaceId, sub.tier);
   },
 
   async handleSubscriptionFailed(data: DodoWebhookData): Promise<void> {

@@ -1,4 +1,5 @@
 import { dodoClient } from '@/lib/dodo';
+import { env } from '@/lib/env';
 import { logger } from '@/lib/logger';
 import { billingRepository } from './billing.repository';
 import type { SubscriptionStatus } from './billing.types';
@@ -57,6 +58,8 @@ export async function reconcileDodoSubscriptions(): Promise<void> {
     } while (cursor);
   } catch (err) {
     logger.error('Dodo reconciliation failed', { error: (err as Error).message });
+    // H-42: Re-throw in non-production so devs notice failures immediately
+    if (env.STAGE !== 'prod') throw err;
   }
 
   if (reconciled > 0) {

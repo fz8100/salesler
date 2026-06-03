@@ -1,60 +1,37 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { apiClient } from '@/lib/apiClient';
-import { getUser } from '@/lib/authClient';
+import { AlertCircle, CheckCircle } from 'lucide-react';
+import { useGetInviteQuery, useAcceptInviteMutation } from '@/store/api/workspacesApi';
+import { useAppSelector } from '@/store/hooks';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
-
-interface InviteDetails {
-  email: string;
-  role: string;
-  workspaceName: string;
-  inviterName: string;
-  expiresAt: string;
-}
+import Badge from '@/components/Badge';
 
 export default function InviteAcceptContent() {
   const { token } = useParams<{ token: string }>();
   const router = useRouter();
   const t = useTranslations('invite');
-  const user = getUser();
+  const user = useAppSelector((s) => s.auth.user);
 
-  const [invite, setInvite] = useState<InviteDetails | null>(null);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'accepting' | 'success' | 'error'>(
-    'loading',
-  );
+  const { data: invite, isLoading, isError, error: queryError } = useGetInviteQuery(token);
+  const [acceptInvite] = useAcceptInviteMutation();
+
+  const [status, setStatus] = useState<'idle' | 'accepting' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
-  const fetched = useRef(false);
+  const [successWorkspaceName, setSuccessWorkspaceName] = useState('');
 
-  useEffect(() => {
-    if (fetched.current) return;
-    fetched.current = true;
-
-    const load = async () => {
-      try {
-        const data = await apiClient.get<InviteDetails>(`/invites/${token}`);
-        setInvite(data);
-        setStatus('ready');
-      } catch (err) {
-        const error = err as { code?: string; message?: string };
-        setStatus('error');
-        if (error.message?.includes('expired')) {
-          setErrorMessage(t('expired'));
-        } else if (error.message?.includes('cancelled')) {
-          setErrorMessage(t('cancelled'));
-        } else if (error.message?.includes('accepted')) {
-          setErrorMessage(t('accepted'));
-        } else {
-          setErrorMessage(t('notFound'));
-        }
-      }
-    };
-
-    load();
-  }, [token, t]);
+  // Derive error message from query error
+  const inviteError = (() => {
+    if (!isError) return '';
+    const err = queryError as { message?: string };
+    if (err?.message?.includes('expired')) return t('expired');
+    if (err?.message?.includes('cancelled')) return t('cancelled');
+    if (err?.message?.includes('accepted')) return t('accepted');
+    return t('notFound');
+  })();
 
   const handleAccept = async () => {
     if (!user) {
@@ -65,18 +42,17 @@ export default function InviteAcceptContent() {
 
     setStatus('accepting');
     try {
-      const result = await apiClient.post<{
+      const result = await acceptInvite(token).unwrap() as unknown as {
         workspaceId: string;
         workspaceName: string;
         role: string;
-      }>(`/invites/${token}/accept`);
+      };
 
+      setSuccessWorkspaceName(result.workspaceName);
       setStatus('success');
       setTimeout(() => {
         router.push('/dashboard');
       }, 2000);
-      // Use result to set success message with workspace name
-      setErrorMessage(result.workspaceName);
     } catch (err) {
       const error = err as { message?: string };
       setStatus('error');
@@ -84,7 +60,7 @@ export default function InviteAcceptContent() {
     }
   };
 
-  if (status === 'loading') {
+  if (isLoading) {
     return (
       <div className="flex justify-center py-8">
         <div className="h-6 w-6 animate-spin rounded-full border-2 border-accent-500 border-t-transparent" />
@@ -92,11 +68,25 @@ export default function InviteAcceptContent() {
     );
   }
 
+  if (isError) {
+    return (
+      <div className="animate-fade-in-up space-y-4 text-center">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-100">
+          <AlertCircle className="h-6 w-6 text-red-600" />
+        </div>
+        <Typography variant="bodyMd">{inviteError}</Typography>
+        <Button variant="secondary" onClick={() => router.push('/login')}>
+          Go to sign in
+        </Button>
+      </div>
+    );
+  }
+
   if (status === 'error') {
     return (
-      <div className="space-y-4 text-center">
+      <div className="animate-fade-in-up space-y-4 text-center">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-100">
-          <Typography variant="bodyLg" as="span" className="text-red-600">!</Typography>
+          <AlertCircle className="h-6 w-6 text-red-600" />
         </div>
         <Typography variant="bodyMd">{errorMessage}</Typography>
         <Button variant="secondary" onClick={() => router.push('/login')}>
@@ -108,12 +98,12 @@ export default function InviteAcceptContent() {
 
   if (status === 'success') {
     return (
-      <div className="space-y-4 text-center">
+      <div className="animate-fade-in-up space-y-4 text-center">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent-100">
-          <Typography variant="bodyLg" as="span" className="text-accent-600">✓</Typography>
+          <CheckCircle className="h-6 w-6 text-accent-600" />
         </div>
         <Typography variant="h4">
-          {t('success', { workspace: invite?.workspaceName ?? '' })}
+          {t('success', { workspace: invite?.workspaceName ?? successWorkspaceName })}
         </Typography>
         <Typography variant="bodySm" className="text-slate-500">
           {t('redirecting')}
@@ -132,9 +122,9 @@ export default function InviteAcceptContent() {
         <Typography variant="h3" className="mt-1">
           {invite?.workspaceName}
         </Typography>
-        <Typography variant="bodySm" className="mt-1 text-slate-500">
-          {t('asRole', { role: invite?.role ?? 'member' })}
-        </Typography>
+        <div className="mt-2">
+          <Badge>{invite?.role ?? 'member'}</Badge>
+        </div>
       </div>
 
       {user ? (

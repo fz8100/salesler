@@ -6,7 +6,7 @@ import type { CalendarCredentials } from './calendar.types';
 const GOOGLE_AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const GOOGLE_CALENDAR_API = 'https://www.googleapis.com/calendar/v3';
-const SCOPE = 'https://www.googleapis.com/auth/calendar.readonly';
+const SCOPE = 'https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/userinfo.email';
 
 export interface GoogleTokenResponse {
   access_token: string;
@@ -72,7 +72,10 @@ function logGoogleError(context: string, status: number, body: string): void {
   }
 }
 
-export function buildAuthUrl(state: string): string {
+export function buildAuthUrl(
+  state: string,
+  pkce?: { codeChallenge: string; codeChallengeMethod: string },
+): string {
   const params = new URLSearchParams({
     client_id: getClientId(),
     redirect_uri: `${env.API_URL}/calendar/callback`,
@@ -82,20 +85,31 @@ export function buildAuthUrl(state: string): string {
     prompt: 'consent',
     state,
   });
+  if (pkce) {
+    params.set('code_challenge', pkce.codeChallenge);
+    params.set('code_challenge_method', pkce.codeChallengeMethod);
+  }
   return `${GOOGLE_AUTH_URL}?${params.toString()}`;
 }
 
-export async function exchangeCode(code: string): Promise<GoogleTokenResponse> {
+export async function exchangeCode(
+  code: string,
+  codeVerifier?: string,
+): Promise<GoogleTokenResponse> {
+  const body = new URLSearchParams({
+    code,
+    client_id: getClientId(),
+    client_secret: getClientSecret(),
+    redirect_uri: `${env.API_URL}/calendar/callback`,
+    grant_type: 'authorization_code',
+  });
+  if (codeVerifier) {
+    body.set('code_verifier', codeVerifier);
+  }
   const res = await fetch(GOOGLE_TOKEN_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      code,
-      client_id: getClientId(),
-      client_secret: getClientSecret(),
-      redirect_uri: `${env.API_URL}/calendar/callback`,
-      grant_type: 'authorization_code',
-    }),
+    body,
   });
 
   if (!res.ok) {

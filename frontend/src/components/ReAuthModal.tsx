@@ -6,6 +6,7 @@ import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
 import ResponsiveDialog from '@/components/ResponsiveDialog';
+import { Lock } from 'lucide-react';
 
 interface ReAuthModalProps {
   open: boolean;
@@ -27,17 +28,31 @@ export default function ReAuthModal({
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [attempts, setAttempts] = useState(0);
+  const [lockedUntil, setLockedUntil] = useState(0);
+
+  const isLocked = lockedUntil > Date.now();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLocked) return;
     setError('');
     setLoading(true);
     try {
       await onConfirm(password);
       setPassword('');
+      setAttempts(0);
       onClose();
     } catch {
-      setError(t('wrongPassword'));
+      const newAttempts = attempts + 1;
+      setAttempts(newAttempts);
+      if (newAttempts >= 5) {
+        setLockedUntil(Date.now() + 60_000);
+        setError(t('tooManyAttempts') ?? 'Too many attempts. Try again in 60 seconds.');
+        setTimeout(() => setLockedUntil(0), 60_000);
+      } else {
+        setError(t('wrongPassword'));
+      }
     } finally {
       setLoading(false);
     }
@@ -47,7 +62,7 @@ export default function ReAuthModal({
 
   return (
     <ResponsiveDialog open onClose={onClose} ariaLabel={title ?? t('title')}>
-      <div className="p-4">
+      <div className="p-5">
         <Typography variant="h3" className="mb-2">
           {title ?? t('title')}
         </Typography>
@@ -55,33 +70,23 @@ export default function ReAuthModal({
           {description ?? t('description')}
         </Typography>
 
-        <form onSubmit={handleSubmit} className="space-y-3">
-          {error && (
-            <div role="alert" className="rounded border border-red-200 bg-red-50 p-2">
-              <Typography variant="bodyXs" className="text-red-600">
-                {error}
-              </Typography>
-            </div>
-          )}
-
-          <div>
-            <Typography variant="label" as="label" htmlFor="reauth-password" className="mb-1 block">
-              {t('passwordLabel')}
-            </Typography>
-            <Input
-              id="reauth-password"
-              type="password"
-              value={password}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
-              autoFocus
-            />
-          </div>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <Input
+            id="reauth-password"
+            type="password"
+            label={t('passwordLabel')}
+            value={password}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
+            error={error || undefined}
+            leftIcon={<Lock className="h-4 w-4" />}
+            autoFocus
+          />
 
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="secondary" type="button" onClick={onClose}>
+            <Button variant="outline" type="button" onClick={onClose}>
               {tc('cancel')}
             </Button>
-            <Button type="submit" loading={loading} disabled={!password}>
+            <Button type="submit" loading={loading} disabled={!password || isLocked}>
               {loading ? t('confirming') : t('confirm')}
             </Button>
           </div>

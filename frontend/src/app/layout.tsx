@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages } from 'next-intl/server';
 import { Toaster } from 'sonner';
 import { COLORS } from '@/lib/designTokens';
+import ReduxProvider from '@/providers/ReduxProvider';
 import './globals.css';
 
 const poppins = Poppins({
@@ -23,6 +24,9 @@ export const metadata: Metadata = {
   },
   formatDetection: {
     telephone: false,
+  },
+  icons: {
+    apple: '/icons/icon-192.png',
   },
 };
 
@@ -44,15 +48,13 @@ export default async function RootLayout({
 
   return (
     <html lang={locale} className={`${poppins.variable} h-full antialiased`}>
-      <head>
-        <link rel="manifest" href="/manifest.webmanifest" />
-        <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-      </head>
       <body className="min-h-full flex flex-col font-sans text-slate-900 bg-white">
-        <NextIntlClientProvider messages={messages}>
-          {children}
-          <Toaster position="top-right" richColors closeButton />
-        </NextIntlClientProvider>
+        <ReduxProvider>
+          <NextIntlClientProvider messages={messages}>
+            {children}
+            <Toaster position="top-right" richColors closeButton />
+          </NextIntlClientProvider>
+        </ReduxProvider>
       </body>
     </html>
   );

@@ -1,62 +1,65 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { apiClient } from '@/lib/apiClient';
-import { getUser } from '@/lib/authClient';
+import {
+  ChevronLeft,
+  Sparkles,
+  Pencil,
+  Trophy,
+  ThumbsDown,
+  Trash2,
+  AlertTriangle,
+  FileText,
+  Tag,
+  Bot,
+  User,
+  Building2,
+  CalendarDays,
+  Activity,
+  Clock,
+  Info,
+} from 'lucide-react';
+import {
+  useGetDealQuery,
+  useListStagesQuery,
+  useUpdateDealMutation,
+  useCloseDealMutation,
+  useMarkNotDealMutation,
+  useDeleteDealMutation,
+} from '@/store/api/dealsApi';
+import { useAppSelector } from '@/store/hooks';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
-import Card from '@/components/Card';
+import Card, { CardHeader, CardTitle, CardContent } from '@/components/Card';
 import Input from '@/components/Input';
+import Badge from '@/components/Badge';
+import Tabs, { type Tab } from '@/components/Tabs';
+import EmptyState from '@/components/EmptyState';
 import ResponsiveDialog from '@/components/ResponsiveDialog';
 import DealTimeline from './DealTimeline';
 import VoiceMemoList from './VoiceMemoList';
 import DraftFollowupModal from './DraftFollowupModal';
-
-interface Deal {
-  dealId: string;
-  name: string;
-  value: number;
-  stage: string;
-  stageName: string;
-  contactId?: string;
-  contactName?: string;
-  companyId?: string;
-  companyName?: string;
-  closeDate?: string;
-  notes?: string;
-  tags: string[];
-  source: string;
-  sourceEmailId?: string;
-  sourceClassifierConfidence?: number;
-  userArchived?: boolean;
-  status: 'open' | 'won' | 'lost';
-  daysInStage: number;
-  createdAt: string;
-  updatedAt: string;
-}
-
-interface PipelineStage {
-  id: string;
-  name: string;
-  color: string;
-  order: number;
-  isTerminal: boolean;
-  terminalType: 'won' | 'lost' | null;
-}
 
 // eslint-disable-next-line no-restricted-syntax
 const FALLBACK_STAGE_COLOR = '#94a3b8';
 
 export default function DealDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const user = useAppSelector((s) => s.auth.user);
   const router = useRouter();
   const t = useTranslations('deals.detail');
 
-  const [deal, setDeal] = useState<Deal | null>(null);
-  const [stages, setStages] = useState<PipelineStage[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data: deal, isLoading, isError, refetch: refetchDeal } = useGetDealQuery(id);
+  const { data: stagesData } = useListStagesQuery();
+  const [updateDeal] = useUpdateDealMutation();
+  const [closeDeal] = useCloseDealMutation();
+  const [markNotDeal] = useMarkNotDealMutation();
+  const [deleteDeal] = useDeleteDealMutation();
+
+  const stages = stagesData?.stages.slice().sort((a, b) => a.order - b.order) ?? [];
+
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -68,6 +71,8 @@ export default function DealDetailPage() {
   const [showDraftModal, setShowDraftModal] = useState(false);
   const [notDealReason, setNotDealReason] = useState('');
   const [markingNotDeal, setMarkingNotDeal] = useState(false);
+  const [activeTab, setActiveTab] = useState('details');
+  const [confirmAction, setConfirmAction] = useState<string | null>(null);
 
   // Edit state
   const [editName, setEditName] = useState('');
@@ -77,27 +82,6 @@ export default function DealDetailPage() {
   const [editCompanyName, setEditCompanyName] = useState('');
   const [editCloseDate, setEditCloseDate] = useState('');
   const [editNotes, setEditNotes] = useState('');
-
-  const loadDeal = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const [dealRes, stagesRes] = await Promise.all([
-        apiClient.get<Deal>(`/deals/${id}`),
-        apiClient.get<{ stages: PipelineStage[] }>('/deals/stages/list'),
-      ]);
-      setDeal(dealRes);
-      setStages(stagesRes.stages.sort((a, b) => a.order - b.order));
-    } catch {
-      setError(t('errors.notFound'));
-    } finally {
-      setLoading(false);
-    }
-  }, [id, t]);
-
-  useEffect(() => {
-    loadDeal();
-  }, [loadDeal]);
 
   const startEditing = () => {
     if (!deal) return;
@@ -116,21 +100,25 @@ export default function DealDetailPage() {
     setSaving(true);
     setSaveSuccess('');
     try {
-      await apiClient.patch(`/deals/${id}`, {
-        name: editName,
-        value: editValue,
-        stage: editStage,
-        contactName: editContactName || undefined,
-        companyName: editCompanyName || undefined,
-        closeDate: editCloseDate || undefined,
-        notes: editNotes || undefined,
-      });
+      await updateDeal({
+        id,
+        body: {
+          name: editName,
+          value: editValue,
+          stage: editStage,
+          contactName: editContactName || undefined,
+          companyName: editCompanyName || undefined,
+          closeDate: editCloseDate || undefined,
+          notes: editNotes || undefined,
+        },
+      }).unwrap();
       setEditing(false);
       setSaveSuccess(t('saveSuccess'));
       setTimeout(() => setSaveSuccess(''), 3000);
-      loadDeal();
     } catch {
       setError(t('errors.generic'));
+      // M-11: Refetch deal data on PATCH failure to restore UI to server state
+      refetchDeal();
     } finally {
       setSaving(false);
     }
@@ -140,13 +128,13 @@ export default function DealDetailPage() {
     if (!showWonLost) return;
     setClosingDeal(true);
     try {
-      await apiClient.post(`/deals/${id}/close`, {
+      await closeDeal({
+        id,
         result: showWonLost,
         reason: wonLostReason || undefined,
-      });
+      }).unwrap();
       setShowWonLost(null);
       setWonLostReason('');
-      loadDeal();
     } catch {
       setError(t('errors.generic'));
     } finally {
@@ -157,12 +145,12 @@ export default function DealDetailPage() {
   const handleMarkNotDeal = async () => {
     setMarkingNotDeal(true);
     try {
-      await apiClient.post(`/deals/${id}/mark-not-deal`, {
+      await markNotDeal({
+        id,
         reason: notDealReason || undefined,
-      });
+      }).unwrap();
       setShowNotDealModal(false);
       setNotDealReason('');
-      loadDeal();
     } catch {
       setError(t('errors.generic'));
     } finally {
@@ -170,10 +158,14 @@ export default function DealDetailPage() {
     }
   };
 
-  const handleDelete = async () => {
-    if (!window.confirm(t('confirmDelete'))) return;
+  const handleDeleteClick = () => {
+    setConfirmAction('delete');
+  };
+
+  const handleDeleteConfirm = async () => {
+    setConfirmAction(null);
     try {
-      await apiClient.delete(`/deals/${id}`);
+      await deleteDeal(id).unwrap();
       router.push('/pipeline');
     } catch {
       setError(t('errors.generic'));
@@ -189,30 +181,28 @@ export default function DealDetailPage() {
     }).format(cents / 100);
   };
 
-  if (loading) {
+  if (isLoading) {
     return (
       <section className="p-6">
-        <div className="h-6 w-32 animate-pulse rounded bg-slate-100" />
-        <div className="mt-6 h-32 animate-pulse rounded-xl bg-slate-100" />
-        <div className="mt-4 h-48 animate-pulse rounded-xl bg-slate-100" />
+        <div className="h-6 w-32 animate-shimmer rounded bg-slate-100" />
+        <div className="mt-6 h-32 animate-shimmer rounded-xl bg-slate-100" />
+        <div className="mt-4 h-48 animate-shimmer rounded-xl bg-slate-100" />
       </section>
     );
   }
 
-  if (error && !deal) {
+  if (isError && !deal) {
     return (
       <section className="p-6">
         <button
           onClick={() => router.push('/pipeline')}
-          className="mb-4 flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700"
+          className="mb-4 flex items-center gap-1 text-sm text-slate-500 transition-all duration-200 hover:text-slate-700"
         >
-          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
-          </svg>
+          <ChevronLeft className="h-4 w-4" />
           {t('backToPipeline')}
         </button>
-        <Card className="p-12 text-center">
-          <Typography variant="h3" className="text-slate-400">{error}</Typography>
+        <Card padding="lg" className="text-center">
+          <Typography variant="h3" className="text-slate-400">{t('errors.notFound')}</Typography>
         </Card>
       </section>
     );
@@ -222,26 +212,29 @@ export default function DealDetailPage() {
 
   const currentStage = stages.find((s) => s.id === deal.stage);
 
+  const mainTabs: Tab[] = [
+    { label: t('notes.title'), value: 'details', icon: <FileText className="h-4 w-4" /> },
+    { label: t('timeline.title'), value: 'timeline', icon: <Activity className="h-4 w-4" /> },
+  ];
+
   return (
     <section className="p-6">
       {/* Back */}
       <button
         onClick={() => router.push('/pipeline')}
-        className="mb-4 flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700"
+        className="mb-4 flex items-center gap-1 text-sm text-slate-500 transition-all duration-200 hover:text-slate-700"
       >
-        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
-        </svg>
+        <ChevronLeft className="h-4 w-4" />
         {t('backToPipeline')}
       </button>
 
       {saveSuccess && (
-        <div className="mb-4 rounded border border-green-200 bg-green-50 p-3">
+        <div className="mb-4 rounded-xl border border-green-200 bg-green-50 p-3">
           <Typography variant="bodySm" className="text-green-600">{saveSuccess}</Typography>
         </div>
       )}
       {error && (
-        <div className="mb-4 rounded border border-red-200 bg-red-50 p-3">
+        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3">
           <Typography variant="bodySm" className="text-red-600">{error}</Typography>
         </div>
       )}
@@ -250,286 +243,380 @@ export default function DealDetailPage() {
         {/* Main */}
         <div className="lg:col-span-2">
           {/* Header */}
-          <Card className="p-6">
-            <div className="flex items-start justify-between">
-              <div>
-                <Typography variant="h2">{deal.name}</Typography>
-                <div className="mt-2 flex flex-wrap items-center gap-3">
-                  <span
-                    className="inline-block rounded-full px-2.5 py-1 text-white"
-                    style={{ backgroundColor: currentStage?.color ?? FALLBACK_STAGE_COLOR }}
-                  >
-                    <Typography variant="bodyXs" as="span" className="font-medium text-white">{deal.stageName}</Typography>
-                  </span>
-                  {deal.source === 'auto_email' && (
-                    <Typography
-                      variant="bodyXs"
-                      as="span"
-                      className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2 py-0.5 font-medium text-violet-700"
+          <Card padding="none" className="rounded-xl">
+            <CardHeader>
+              <div className="flex items-start justify-between">
+                <div>
+                  <CardTitle>{deal.name}</CardTitle>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <Badge
+                      size="lg"
+                      className="border-0 text-white"
+                      style={{ backgroundColor: currentStage?.color ?? FALLBACK_STAGE_COLOR }}
                     >
-                      <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z" />
-                      </svg>
-                      {t('ai.badge')}
+                      {deal.stageName}
+                    </Badge>
+                    {deal.source === 'auto_email' && (
+                      <Badge variant="primary" size="md" icon={<Sparkles className="h-3 w-3" />}>
+                        {t('ai.badge')}
+                      </Badge>
+                    )}
+                    <Typography variant="h3" className="text-accent-600">
+                      {formatValue(deal.value)}
                     </Typography>
-                  )}
-                  <Typography variant="h3" className="text-accent-600">
-                    {formatValue(deal.value)}
-                  </Typography>
-                  {deal.status !== 'open' && (
-                    <Typography
-                      variant="bodyXs"
-                      as="span"
-                      className={`rounded-full px-2 py-0.5 font-medium ${
-                        deal.status === 'won'
-                          ? 'bg-green-100 text-green-700'
-                          : 'bg-red-100 text-red-700'
-                      }`}
-                    >
-                      {deal.status.toUpperCase()}
-                    </Typography>
-                  )}
+                    {deal.status !== 'open' && (
+                      <Badge
+                        variant={deal.status === 'won' ? 'success' : 'danger'}
+                        size="md"
+                      >
+                        {deal.status.toUpperCase()}
+                      </Badge>
+                    )}
+                  </div>
                 </div>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {deal.status === 'open' && !editing && (
-                  <>
-                    <Button variant="secondary" size="sm" onClick={startEditing}>
-                      {t('editButton')}
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      className="text-green-600"
-                      onClick={() => setShowWonLost('won')}
-                    >
-                      {t('markWon')}
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      className="text-red-600"
-                      onClick={() => setShowWonLost('lost')}
-                    >
-                      {t('markLost')}
-                    </Button>
-                    {deal.source === 'auto_email' && !deal.userArchived && (
+                <div className="flex flex-wrap gap-2">
+                  {deal.status === 'open' && !editing && (
+                    <>
+                      <Button variant="secondary" size="sm" onClick={startEditing} className="transition-all duration-200">
+                        <Pencil className="h-3.5 w-3.5" />
+                        {t('editButton')}
+                      </Button>
                       <Button
                         variant="secondary"
                         size="sm"
-                        className="text-amber-600"
-                        onClick={() => setShowNotDealModal(true)}
+                        className="text-green-600 transition-all duration-200"
+                        onClick={() => setShowWonLost('won')}
                       >
-                        {t('ai.notADeal')}
+                        <Trophy className="h-3.5 w-3.5" />
+                        {t('markWon')}
                       </Button>
-                    )}
-                  </>
-                )}
-                <Button variant="danger" size="sm" onClick={handleDelete}>
-                  {t('deleteButton')}
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className="text-red-600 transition-all duration-200"
+                        onClick={() => setShowWonLost('lost')}
+                      >
+                        <ThumbsDown className="h-3.5 w-3.5" />
+                        {t('markLost')}
+                      </Button>
+                      {deal.source === 'auto_email' && !deal.userArchived && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="text-amber-600 transition-all duration-200"
+                          onClick={() => setShowNotDealModal(true)}
+                        >
+                          <AlertTriangle className="h-3.5 w-3.5" />
+                          {t('ai.notADeal')}
+                        </Button>
+                      )}
+                    </>
+                  )}
+                  <Button variant="danger" size="sm" onClick={handleDeleteClick} className="transition-all duration-200">
+                    <Trash2 className="h-3.5 w-3.5" />
+                    {t('deleteButton')}
+                  </Button>
+                </div>
+              </div>
+            </CardHeader>
+          </Card>
+
+          {/* L-13: Inline delete confirmation */}
+          {confirmAction === 'delete' && (
+            <div className="mt-3 flex items-center gap-3 rounded-xl border-2 border-red-200 bg-red-50 p-3">
+              <Typography variant="bodySm" className="text-red-700">
+                {t('confirmDelete')}
+              </Typography>
+              <div className="ml-auto flex gap-2">
+                <Button variant="secondary" size="sm" onClick={() => setConfirmAction(null)}>
+                  {t('confirmNo')}
+                </Button>
+                <Button variant="danger" size="sm" onClick={handleDeleteConfirm}>
+                  {t('confirmYes')}
                 </Button>
               </div>
             </div>
-          </Card>
+          )}
 
           {/* Edit form */}
           {editing && (
-            <Card className="mt-4 p-6">
-              <div className="space-y-3">
-                <div>
-                  <Typography variant="label" as="label" className="mb-1 block">Deal name</Typography>
-                  <Input value={editName} onChange={(e) => setEditName(e.target.value)} />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <Typography variant="label" as="label" className="mb-1 block">Value (cents)</Typography>
-                    <Input type="number" min={0} value={editValue} onChange={(e) => setEditValue(Number(e.target.value))} />
-                  </div>
-                  <div>
-                    <Typography variant="label" as="label" className="mb-1 block">Stage</Typography>
-                    <select
-                      value={editStage}
-                      onChange={(e) => setEditStage(e.target.value)}
-                      className="h-10 w-full rounded border border-slate-300 bg-white px-3 text-sm focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/20"
-                    >
-                      {stages.filter((s) => !s.isTerminal).map((s) => (
-                        <option key={s.id} value={s.id}>{s.name}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <Typography variant="label" as="label" className="mb-1 block">Contact name</Typography>
-                    <Input value={editContactName} onChange={(e) => setEditContactName(e.target.value)} />
-                  </div>
-                  <div>
-                    <Typography variant="label" as="label" className="mb-1 block">Company name</Typography>
-                    <Input value={editCompanyName} onChange={(e) => setEditCompanyName(e.target.value)} />
-                  </div>
-                </div>
-                <div>
-                  <Typography variant="label" as="label" className="mb-1 block">Close date</Typography>
-                  <Input type="date" value={editCloseDate} onChange={(e) => setEditCloseDate(e.target.value)} />
-                </div>
-                <div>
-                  <Typography variant="label" as="label" className="mb-1 block">Notes</Typography>
-                  <textarea
-                    rows={3}
-                    className="w-full rounded border border-slate-300 px-3 py-2 text-sm placeholder-slate-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/20"
-                    value={editNotes}
-                    onChange={(e) => setEditNotes(e.target.value)}
+            <Card padding="none" className="mt-4 rounded-xl">
+              <CardContent>
+                <div className="space-y-3">
+                  <Input
+                    label={t('form.dealName')}
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
                   />
+                  <div className="grid grid-cols-2 gap-3">
+                    <Input
+                      label={t('form.value')}
+                      type="number"
+                      min={0}
+                      value={editValue}
+                      onChange={(e) => setEditValue(Number(e.target.value))}
+                    />
+                    <div>
+                      <label className="mb-1.5 block text-sm font-medium text-slate-700">{t('form.stage')}</label>
+                      <select
+                        value={editStage}
+                        onChange={(e) => setEditStage(e.target.value)}
+                        className="h-12 min-h-[48px] w-full rounded-lg border-2 border-slate-300 bg-white px-3 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:border-accent-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2"
+                      >
+                        {stages.filter((s) => !s.isTerminal).map((s) => (
+                          <option key={s.id} value={s.id}>{s.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Input
+                      label={t('form.contactName')}
+                      leftIcon={<User className="h-4 w-4" />}
+                      value={editContactName}
+                      onChange={(e) => setEditContactName(e.target.value)}
+                    />
+                    <Input
+                      label={t('form.companyName')}
+                      leftIcon={<Building2 className="h-4 w-4" />}
+                      value={editCompanyName}
+                      onChange={(e) => setEditCompanyName(e.target.value)}
+                    />
+                  </div>
+                  <Input
+                    label={t('form.closeDate')}
+                    leftIcon={<CalendarDays className="h-4 w-4" />}
+                    type="date"
+                    value={editCloseDate}
+                    onChange={(e) => setEditCloseDate(e.target.value)}
+                  />
+                  <div>
+                    <label className="mb-1.5 block text-sm font-medium text-slate-700">{t('form.notes')}</label>
+                    <textarea
+                      rows={3}
+                      className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus-visible:border-accent-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2"
+                      value={editNotes}
+                      onChange={(e) => setEditNotes(e.target.value)}
+                    />
+                  </div>
+                  <div className="flex justify-end gap-2 pt-2">
+                    <Button variant="secondary" onClick={() => setEditing(false)} className="transition-all duration-200">{t('form.cancel')}</Button>
+                    <Button loading={saving} onClick={handleSave} className="transition-all duration-200">{t('form.save')}</Button>
+                  </div>
                 </div>
-                <div className="flex justify-end gap-2 pt-2">
-                  <Button variant="secondary" onClick={() => setEditing(false)}>Cancel</Button>
-                  <Button loading={saving} onClick={handleSave}>Save</Button>
-                </div>
-              </div>
+              </CardContent>
             </Card>
           )}
 
-          {/* Notes */}
-          <Card className="mt-4 p-6">
-            <Typography variant="h4" className="mb-3">{t('notes.title')}</Typography>
-            {deal.notes ? (
-              <Typography variant="bodySm" className="whitespace-pre-wrap text-slate-600">
-                {deal.notes}
-              </Typography>
-            ) : (
-              <Typography variant="bodySm" className="text-slate-400">
-                {t('notes.empty')}
-              </Typography>
-            )}
-          </Card>
+          {/* Tabs for Notes / Voice Memos / Timeline */}
+          <div className="mt-4">
+            <Tabs tabs={mainTabs} value={activeTab} onChange={setActiveTab} variant="underline" />
+          </div>
 
-          {/* Voice Memos */}
-          <VoiceMemoList dealId={id} workspaceId={getUser()?.workspaceId ?? ''} />
+          {activeTab === 'details' && (
+            <>
+              {/* Notes */}
+              <Card padding="none" className="mt-4 rounded-xl">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <FileText className="h-4 w-4 text-slate-400" />
+                    {t('notes.title')}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {deal.notes ? (
+                    <Typography variant="bodySm" className="whitespace-pre-wrap text-slate-600">
+                      {deal.notes}
+                    </Typography>
+                  ) : (
+                    <EmptyState
+                      icon={<FileText className="h-6 w-6" />}
+                      title={t('notes.empty')}
+                      className="py-8"
+                    />
+                  )}
+                </CardContent>
+              </Card>
 
-          {/* Timeline */}
-          <DealTimeline dealId={id} />
+              {/* Voice Memos */}
+              <VoiceMemoList dealId={id} workspaceId={user?.workspaceId ?? ''} />
+            </>
+          )}
+
+          {activeTab === 'timeline' && (
+            <DealTimeline dealId={id} />
+          )}
         </div>
 
         {/* Sidebar */}
         <div className="space-y-4">
-          <Card className="p-4">
-            <Typography variant="h5" className="mb-3">{t('info.title')}</Typography>
-            <dl className="space-y-2">
-              {deal.contactName && (
-                <div>
-                  <dt><Typography variant="bodySm" as="span" className="text-slate-500">{t('info.contact')}</Typography></dt>
-                  <dd>
-                    {deal.contactId ? (
-                      <button
-                        onClick={() => router.push(`/contacts/${deal.contactId}`)}
-                        className="text-accent-600 hover:underline"
-                      >
-                        <Typography variant="bodySm" as="span" className="font-medium">{deal.contactName}</Typography>
-                      </button>
-                    ) : (
-                      <Typography variant="bodySm" as="span" className="font-medium">{deal.contactName}</Typography>
-                    )}
-                  </dd>
+          <Card padding="none" className="rounded-xl">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Info className="h-4 w-4 text-slate-400" />
+                {t('info.title')}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <dl className="space-y-3">
+                {deal.contactName && (
+                  <div className="flex items-start gap-2 rounded-lg p-2 transition-all duration-200 hover:bg-slate-50">
+                    <User className="mt-0.5 h-4 w-4 flex-shrink-0 text-slate-400" />
+                    <div>
+                      <dt><Typography variant="bodyXs" as="span" className="text-slate-500">{t('info.contact')}</Typography></dt>
+                      <dd>
+                        {deal.contactId ? (
+                          <button
+                            onClick={() => router.push(`/contacts/${deal.contactId}`)}
+                            className="text-accent-600 transition-all duration-200 hover:underline"
+                          >
+                            <Typography variant="bodySm" as="span" className="font-medium">{deal.contactName}</Typography>
+                          </button>
+                        ) : (
+                          <Typography variant="bodySm" as="span" className="font-medium">{deal.contactName}</Typography>
+                        )}
+                      </dd>
+                    </div>
+                  </div>
+                )}
+                {deal.companyName && (
+                  <div className="flex items-start gap-2 rounded-lg p-2 transition-all duration-200 hover:bg-slate-50">
+                    <Building2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-slate-400" />
+                    <div>
+                      <dt><Typography variant="bodyXs" as="span" className="text-slate-500">{t('info.company')}</Typography></dt>
+                      <dd><Typography variant="bodySm" as="span" className="font-medium">{deal.companyName}</Typography></dd>
+                    </div>
+                  </div>
+                )}
+                {deal.closeDate && (
+                  <div className="flex items-start gap-2 rounded-lg p-2 transition-all duration-200 hover:bg-slate-50">
+                    <CalendarDays className="mt-0.5 h-4 w-4 flex-shrink-0 text-slate-400" />
+                    <div>
+                      <dt><Typography variant="bodyXs" as="span" className="text-slate-500">{t('info.closeDate')}</Typography></dt>
+                      <dd><Typography variant="bodySm" as="span" className="font-medium">{new Date(deal.closeDate).toLocaleDateString()}</Typography></dd>
+                    </div>
+                  </div>
+                )}
+                <div className="flex items-start gap-2 rounded-lg p-2 transition-all duration-200 hover:bg-slate-50">
+                  <Activity className="mt-0.5 h-4 w-4 flex-shrink-0 text-slate-400" />
+                  <div>
+                    <dt><Typography variant="bodyXs" as="span" className="text-slate-500">{t('info.status')}</Typography></dt>
+                    <dd><Typography variant="bodySm" as="span" className="font-medium capitalize">{deal.status}</Typography></dd>
+                  </div>
                 </div>
-              )}
-              {deal.companyName && (
-                <div>
-                  <dt><Typography variant="bodySm" as="span" className="text-slate-500">{t('info.company')}</Typography></dt>
-                  <dd><Typography variant="bodySm" as="span" className="font-medium">{deal.companyName}</Typography></dd>
+                <div className="flex items-start gap-2 rounded-lg p-2 transition-all duration-200 hover:bg-slate-50">
+                  <Sparkles className="mt-0.5 h-4 w-4 flex-shrink-0 text-slate-400" />
+                  <div>
+                    <dt><Typography variant="bodyXs" as="span" className="text-slate-500">{t('info.source')}</Typography></dt>
+                    <dd>
+                      <Typography variant="bodySm" as="span" className="font-medium capitalize">
+                        {deal.source === 'auto_email' ? t('ai.sourceLabel') : deal.source.replace(/_/g, ' ')}
+                      </Typography>
+                    </dd>
+                  </div>
                 </div>
-              )}
-              {deal.closeDate && (
-                <div>
-                  <dt><Typography variant="bodySm" as="span" className="text-slate-500">{t('info.closeDate')}</Typography></dt>
-                  <dd><Typography variant="bodySm" as="span" className="font-medium">{new Date(deal.closeDate).toLocaleDateString()}</Typography></dd>
+                {deal.source === 'auto_email' && deal.sourceClassifierConfidence !== undefined && (
+                  <div className="flex items-start gap-2 rounded-lg p-2 transition-all duration-200 hover:bg-slate-50">
+                    <Bot className="mt-0.5 h-4 w-4 flex-shrink-0 text-slate-400" />
+                    <div>
+                      <dt><Typography variant="bodyXs" as="span" className="text-slate-500">{t('ai.confidenceLabel')}</Typography></dt>
+                      <dd>
+                        <Typography variant="bodySm" as="span" className="font-medium">
+                          {Math.round(deal.sourceClassifierConfidence * 100)}%
+                        </Typography>
+                      </dd>
+                    </div>
+                  </div>
+                )}
+                {deal.userArchived && (
+                  <div className="rounded-xl bg-amber-50 px-3 py-2">
+                    <Badge variant="warning" size="md">
+                      {t('ai.archivedNotDeal')}
+                    </Badge>
+                  </div>
+                )}
+                <div className="border-t border-slate-100 pt-3">
+                  <div className="flex items-start gap-2 rounded-lg p-2 transition-all duration-200 hover:bg-slate-50">
+                    <Clock className="mt-0.5 h-4 w-4 flex-shrink-0 text-slate-400" />
+                    <div>
+                      <dt><Typography variant="bodyXs" as="span" className="text-slate-500">{t('info.created')}</Typography></dt>
+                      <dd><Typography variant="bodySm" as="span" className="font-medium">{new Date(deal.createdAt).toLocaleDateString()}</Typography></dd>
+                    </div>
+                  </div>
                 </div>
-              )}
-              <div>
-                <dt><Typography variant="bodySm" as="span" className="text-slate-500">{t('info.status')}</Typography></dt>
-                <dd><Typography variant="bodySm" as="span" className="font-medium capitalize">{deal.status}</Typography></dd>
-              </div>
-              <div>
-                <dt><Typography variant="bodySm" as="span" className="text-slate-500">{t('info.source')}</Typography></dt>
-                <dd>
-                  <Typography variant="bodySm" as="span" className="font-medium capitalize">
-                    {deal.source === 'auto_email' ? t('ai.sourceLabel') : deal.source.replace(/_/g, ' ')}
-                  </Typography>
-                </dd>
-              </div>
-              {deal.source === 'auto_email' && deal.sourceClassifierConfidence !== undefined && (
-                <div>
-                  <dt><Typography variant="bodySm" as="span" className="text-slate-500">{t('ai.confidenceLabel')}</Typography></dt>
-                  <dd>
-                    <Typography variant="bodySm" as="span" className="font-medium">
-                      {Math.round(deal.sourceClassifierConfidence * 100)}%
-                    </Typography>
-                  </dd>
+                <div className="flex items-start gap-2 rounded-lg p-2 transition-all duration-200 hover:bg-slate-50">
+                  <Clock className="mt-0.5 h-4 w-4 flex-shrink-0 text-slate-400" />
+                  <div>
+                    <dt><Typography variant="bodyXs" as="span" className="text-slate-500">{t('info.updated')}</Typography></dt>
+                    <dd><Typography variant="bodySm" as="span" className="font-medium">{new Date(deal.updatedAt).toLocaleDateString()}</Typography></dd>
+                  </div>
                 </div>
-              )}
-              {deal.userArchived && (
-                <div className="rounded bg-amber-50 px-2 py-1">
-                  <Typography variant="bodyXs" as="span" className="font-medium text-amber-700">
-                    {t('ai.archivedNotDeal')}
-                  </Typography>
-                </div>
-              )}
-              <div className="border-t border-slate-100 pt-2">
-                <dt><Typography variant="bodySm" as="span" className="text-slate-500">{t('info.created')}</Typography></dt>
-                <dd><Typography variant="bodySm" as="span" className="font-medium">{new Date(deal.createdAt).toLocaleDateString()}</Typography></dd>
-              </div>
-              <div>
-                <dt><Typography variant="bodySm" as="span" className="text-slate-500">{t('info.updated')}</Typography></dt>
-                <dd><Typography variant="bodySm" as="span" className="font-medium">{new Date(deal.updatedAt).toLocaleDateString()}</Typography></dd>
-              </div>
-            </dl>
+              </dl>
+            </CardContent>
           </Card>
 
-          <Card className="p-4">
-            <Typography variant="h5" className="mb-3">{t('tags')}</Typography>
-            {deal.tags.length > 0 ? (
-              <div className="flex flex-wrap gap-1">
-                {deal.tags.map((tag) => (
-                  <Typography
-                    key={tag}
-                    variant="bodyXs"
-                    as="span"
-                    className="inline-block rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600"
-                  >
-                    {tag}
-                  </Typography>
-                ))}
-              </div>
-            ) : (
-              <Typography variant="bodySm" className="text-slate-400">
-                {t('noTags')}
-              </Typography>
-            )}
+          <Card padding="none" className="rounded-xl">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Tag className="h-4 w-4 text-slate-400" />
+                {t('tags')}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {deal.tags.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {deal.tags.map((tag) => (
+                    <Badge key={tag} variant="default" size="md">
+                      {tag}
+                    </Badge>
+                  ))}
+                </div>
+              ) : (
+                <EmptyState
+                  icon={<Tag className="h-6 w-6" />}
+                  title={t('noTags')}
+                  className="py-6"
+                />
+              )}
+            </CardContent>
           </Card>
 
           {/* Proposals placeholder */}
-          <Card className="p-4">
-            <Typography variant="h5" className="mb-3">{t('proposals.title')}</Typography>
-            <Typography variant="bodySm" className="text-slate-400">
-              {t('proposals.empty')}
-            </Typography>
+          <Card padding="none" className="rounded-xl">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <FileText className="h-4 w-4 text-slate-400" />
+                {t('proposals.title')}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <EmptyState
+                icon={<FileText className="h-6 w-6" />}
+                title={t('proposals.empty')}
+                className="py-6"
+              />
+            </CardContent>
           </Card>
 
           {/* AI Assistant */}
-          <Card className="p-4">
-            <div className="mb-3 flex items-center gap-2">
-              <svg className="h-4 w-4 text-violet-500" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z" />
-              </svg>
-              <Typography variant="h5">{t('ai.assistantTitle')}</Typography>
-            </div>
-            <Button
-              variant="secondary"
-              size="sm"
-              className="w-full"
-              onClick={() => setShowDraftModal(true)}
-            >
-              {t('ai.draftFollowup')}
-            </Button>
+          <Card padding="none" className="rounded-xl">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Sparkles className="h-4 w-4 text-violet-500" />
+                {t('ai.assistantTitle')}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="w-full border-2 transition-all duration-200"
+                onClick={() => setShowDraftModal(true)}
+              >
+                <Bot className="h-4 w-4" />
+                {t('ai.draftFollowup')}
+              </Button>
+            </CardContent>
           </Card>
         </div>
       </div>
@@ -543,22 +630,22 @@ export default function DealDetailPage() {
               {t('ai.notADealModal.description')}
             </Typography>
             <div>
-              <Typography variant="label" as="label" className="mb-1 block">
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">
                 {t('ai.notADealModal.reasonLabel')}
-              </Typography>
+              </label>
               <textarea
                 rows={3}
-                className="w-full rounded border border-slate-300 px-3 py-2 text-sm placeholder-slate-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/20"
+                className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus-visible:border-accent-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2"
                 placeholder={t('ai.notADealModal.reasonPlaceholder')}
                 value={notDealReason}
                 onChange={(e) => setNotDealReason(e.target.value)}
               />
             </div>
             <div className="mt-4 flex justify-end gap-2">
-              <Button variant="secondary" onClick={() => setShowNotDealModal(false)}>
+              <Button variant="secondary" onClick={() => setShowNotDealModal(false)} className="transition-all duration-200">
                 {t('ai.notADealModal.cancel')}
               </Button>
-              <Button variant="danger" loading={markingNotDeal} onClick={handleMarkNotDeal}>
+              <Button variant="danger" loading={markingNotDeal} onClick={handleMarkNotDeal} className="transition-all duration-200">
                 {markingNotDeal ? t('ai.notADealModal.submitting') : t('ai.notADealModal.confirm')}
               </Button>
             </div>
@@ -574,23 +661,24 @@ export default function DealDetailPage() {
               {showWonLost === 'won' ? t('wonLostModal.wonTitle') : t('wonLostModal.lostTitle')}
             </Typography>
             <div>
-              <Typography variant="label" as="label" className="mb-1 block">
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">
                 {t('wonLostModal.reasonLabel')}
-              </Typography>
+              </label>
               <textarea
                 rows={3}
-                className="w-full rounded border border-slate-300 px-3 py-2 text-sm placeholder-slate-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/20"
+                className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus-visible:border-accent-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2"
                 placeholder={t('wonLostModal.reasonPlaceholder')}
                 value={wonLostReason}
                 onChange={(e) => setWonLostReason(e.target.value)}
               />
             </div>
             <div className="mt-4 flex justify-end gap-2">
-              <Button variant="secondary" onClick={() => setShowWonLost(null)}>Cancel</Button>
+              <Button variant="secondary" onClick={() => setShowWonLost(null)} className="transition-all duration-200">{t('wonLostModal.cancel')}</Button>
               <Button
                 variant={showWonLost === 'won' ? 'primary' : 'danger'}
                 loading={closingDeal}
                 onClick={handleClose}
+                className="transition-all duration-200"
               >
                 {closingDeal ? t('wonLostModal.submitting') : t('wonLostModal.submit')}
               </Button>

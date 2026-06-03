@@ -13,12 +13,38 @@ interface WebSocketConnectEvent {
 
 type WebSocketResult = APIGatewayProxyResult;
 
-const CONNECTION_TTL_HOURS = 24;
+// M-44: Reduced from 24h to 2h. DynamoDB TTL will auto-clean stale connections.
+// TODO: Implement periodic token re-validation via $default handler heartbeat
+// to revoke sessions mid-connection (e.g., password change, account lockout).
+const CONNECTION_TTL_HOURS = 2;
 
 export const handler = async (event: WebSocketConnectEvent): Promise<WebSocketResult> => {
   try {
+    // Accept token from query param (legacy) or allow unauthenticated connect
+    // for clients that send token as first message. The default handler will
+    // verify the auth message for message-based auth.
     const token = event.queryStringParameters?.token;
-    if (!token) return { statusCode: 401, body: 'Missing token' };
+    if (!token) {
+      // Allow connection without token — client must send auth message first.
+      // Store a temporary unauthenticated connection record.
+      const connectionId = event.requestContext.connectionId;
+      const expiresAt = Math.floor(Date.now() / 1000) + 30; // 30s to authenticate
+      await ddb.send(new TransactWriteCommand({
+        TransactItems: [{
+          Put: {
+            TableName: TABLE,
+            Item: {
+              PK: `CONN#${connectionId}`,
+              SK: 'META',
+              connectionId,
+              authenticated: false,
+              expiresAt,
+            },
+          },
+        }],
+      }));
+      return { statusCode: 200, body: 'Connected - awaiting auth' };
+    }
 
     const claims = verifyJwt(token);
     const connectionId = event.requestContext.connectionId;

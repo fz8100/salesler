@@ -1,15 +1,25 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { apiClient } from '@/lib/apiClient';
-import { getUser } from '@/lib/authClient';
+
 import { useRealtime } from '@/hooks/useRealtime';
+import {
+  useListNotificationsQuery,
+  useGetUnreadCountQuery,
+  useGetPreferencesQuery,
+  useMarkReadMutation,
+  useMarkAllReadMutation,
+} from '@/store/api/notificationsApi';
+import { notificationsApi } from '@/store/api/notificationsApi';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import Typography from './Typography';
+import Badge from './Badge';
 import NotificationItem from './NotificationItem';
 import type { NotificationData } from './NotificationItem';
+import { Bell } from 'lucide-react';
 
 function useTimeFormatter() {
   const tp = useTranslations('settings.notifications.page');
@@ -27,83 +37,63 @@ function useTimeFormatter() {
   };
 }
 
-// Lazy-loaded audio for notification sound
 let notifAudio: HTMLAudioElement | null = null;
 function playNotificationSound(): void {
   if (typeof window === 'undefined') return;
   if (!notifAudio) notifAudio = new Audio('/sounds/notification.mp3');
   notifAudio.currentTime = 0;
-  notifAudio.play().catch(() => { /* autoplay policy — ignore */ });
+  notifAudio.play().catch(() => {});
 }
 
 export default function NotificationBell() {
   const t = useTranslations('settings.notifications.bell');
   const formatTime = useTimeFormatter();
+  const dispatch = useAppDispatch();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<'all' | 'unread'>('unread');
-  const [notifications, setNotifications] = useState<NotificationData[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [loading, setLoading] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const soundEnabledRef = useRef(false);
-  const user = getUser();
+  const user = useAppSelector((s) => s.auth.user);
 
-  const fetchNotifications = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await apiClient.get<{
-        notifications: NotificationData[];
-        unreadCount: number;
-      }>('/notifications?limit=10');
-      setNotifications(res.notifications);
-      setUnreadCount(res.unreadCount);
-    } catch {
-      // Silently fail
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const { data: notifData, isLoading: loading } = useListNotificationsQuery(
+    { limit: 10 },
+    { skip: !open },
+  );
+  const { data: unreadData } = useGetUnreadCountQuery();
+  const { data: prefsData } = useGetPreferencesQuery();
+  const [markRead] = useMarkReadMutation();
+  const [markAllRead] = useMarkAllReadMutation();
 
-  const fetchUnreadCount = useCallback(async () => {
-    try {
-      const res = await apiClient.get<{ count: number }>('/notifications/unread-count');
-      setUnreadCount(res.count);
-    } catch {
-      // Silently fail
-    }
-  }, []);
+  const notifications: NotificationData[] = (notifData?.notifications ?? []).map((n) => ({
+    notificationId: n.id,
+    type: n.type,
+    title: n.title,
+    body: n.body,
+    read: n.read,
+    createdAt: n.createdAt,
+  }));
 
-  // Fetch sound preference on mount
+  const unreadCount = unreadData?.count ?? 0;
+
+  // Keep sound ref up to date
   useEffect(() => {
-    fetchUnreadCount();
-    apiClient
-      .get<{ sound: boolean }>('/notifications/preferences')
-      .then((res) => { soundEnabledRef.current = res.sound; })
-      .catch(() => { /* Silently fail */ });
-  }, [fetchUnreadCount]);
+    if (prefsData) {
+      soundEnabledRef.current = prefsData.sound;
+    }
+  }, [prefsData]);
 
-  // Listen for new notifications via WebSocket
   useRealtime(
     user?.workspaceId ? `user:${user.id}` : [],
-    useCallback(
-      (msg) => {
-        if (msg.type === 'notification.created') {
-          const notif = msg.notification as NotificationData;
-          setNotifications((prev) => [{ ...notif, read: false }, ...prev].slice(0, 10));
-          setUnreadCount((prev) => prev + 1);
-
-          // Toast notification
-          toast(notif.title, { description: notif.body });
-
-          // Sound (if enabled)
-          if (soundEnabledRef.current) playNotificationSound();
-        }
-      },
-      [],
-    ),
+    (msg) => {
+      if (msg.type === 'notification.created') {
+        const notif = msg.notification as NotificationData;
+        toast(notif.title, { description: notif.body });
+        if (soundEnabledRef.current) playNotificationSound();
+        dispatch(notificationsApi.util.invalidateTags(['Notifications', 'UnreadCount']));
+      }
+    },
   );
 
-  // Close on outside click
   useEffect(() => {
     if (!open) return;
     const handler = (e: MouseEvent) => {
@@ -117,29 +107,14 @@ export default function NotificationBell() {
 
   const handleOpen = () => {
     setOpen((prev) => !prev);
-    if (!open) fetchNotifications();
   };
 
   const handleMarkAllRead = async () => {
-    try {
-      await apiClient.post('/notifications/read-all');
-      setUnreadCount(0);
-      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-    } catch {
-      // Silently fail
-    }
+    await markAllRead().catch(() => {});
   };
 
   const handleMarkRead = async (id: string) => {
-    try {
-      await apiClient.post(`/notifications/${id}/read`);
-      setNotifications((prev) =>
-        prev.map((n) => (n.notificationId === id ? { ...n, read: true } : n)),
-      );
-      setUnreadCount((prev) => Math.max(0, prev - 1));
-    } catch {
-      // Silently fail
-    }
+    await markRead(id).catch(() => {});
   };
 
   const displayed = tab === 'unread' ? notifications.filter((n) => !n.read) : notifications;
@@ -148,44 +123,39 @@ export default function NotificationBell() {
     <div className="relative" ref={panelRef}>
       <button
         onClick={handleOpen}
-        className="relative min-h-11 min-w-11 rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-700"
+        className="relative min-h-11 min-w-11 rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-700 transition-colors duration-200"
         aria-label={t('title')}
       >
-        <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" />
-        </svg>
+        <Bell className="h-5 w-5" />
         {unreadCount > 0 && (
-          <Typography
-            variant="bodyXs"
-            as="span"
-            className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 !text-[10px] font-bold !leading-none text-white"
-          >
-            {unreadCount > 99 ? '99+' : unreadCount}
-          </Typography>
+          <span className="absolute -right-0.5 -top-0.5">
+            <Badge variant="danger" size="sm" pulse dot>
+              {unreadCount > 99 ? '99+' : unreadCount}
+            </Badge>
+          </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-1 w-80 rounded-xl border border-slate-200 bg-white shadow-lg">
+        <div className="absolute right-0 top-full z-50 mt-1 w-80 rounded-xl border-2 border-slate-200 bg-white shadow-overlay animate-scale-in">
           <header className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
             <Typography variant="h5">{t('title')}</Typography>
             {unreadCount > 0 && (
               <button
                 onClick={handleMarkAllRead}
-                className="text-xs font-medium text-accent-600 hover:underline"
+                className="text-xs font-medium text-accent-600 hover:underline transition-colors"
               >
                 {t('markAllRead')}
               </button>
             )}
           </header>
 
-          {/* All / Unread tabs */}
           <nav className="flex border-b border-slate-200 px-4" aria-label="Filter">
             {(['all', 'unread'] as const).map((key) => (
               <button
                 key={key}
                 onClick={() => setTab(key)}
-                className={`border-b-2 px-3 py-2 text-xs font-medium transition-colors ${
+                className={`border-b-2 px-3 py-2 text-xs font-medium transition-colors duration-200 ${
                   tab === key
                     ? 'border-accent-500 text-accent-600'
                     : 'border-transparent text-slate-500 hover:text-slate-700'
@@ -196,11 +166,11 @@ export default function NotificationBell() {
             ))}
           </nav>
 
-          <div className="max-h-72 overflow-y-auto">
+          <div className="max-h-72 overflow-y-auto custom-scrollbar">
             {loading && notifications.length === 0 && (
               <div className="space-y-3 p-4">
-                <div className="h-4 w-48 animate-pulse rounded bg-slate-100" />
-                <div className="h-4 w-36 animate-pulse rounded bg-slate-100" />
+                <div className="h-4 w-48 animate-shimmer rounded" />
+                <div className="h-4 w-36 animate-shimmer rounded" />
               </div>
             )}
 

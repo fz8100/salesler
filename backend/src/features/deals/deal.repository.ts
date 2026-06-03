@@ -56,6 +56,47 @@ export const dealRepository = {
       values[':stage'] = opts.stage;
     }
 
+    const hasPostFilter = !!opts.search || !!opts.stage;
+    let exclusiveStartKey = opts.cursor
+      ? JSON.parse(Buffer.from(opts.cursor, 'base64url').toString())
+      : undefined;
+
+    // When a FilterExpression is present, DynamoDB applies Limit BEFORE filtering,
+    // so we may get fewer results than requested. Loop to accumulate enough items.
+    if (hasPostFilter) {
+      const accumulated: DealRecord[] = [];
+      const PAGE_SIZE = 200;
+
+      while (accumulated.length < limit) {
+        const result = await ddb.send(
+          new QueryCommand({
+            TableName: TABLE,
+            KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
+            FilterExpression: filterParts.join(' AND '),
+            ExpressionAttributeValues: values,
+            ...(Object.keys(names).length > 0 ? { ExpressionAttributeNames: names } : {}),
+            Limit: PAGE_SIZE,
+            ...(exclusiveStartKey ? { ExclusiveStartKey: exclusiveStartKey } : {}),
+          }),
+        );
+
+        accumulated.push(...((result.Items ?? []) as DealRecord[]));
+        exclusiveStartKey = result.LastEvaluatedKey;
+
+        if (!exclusiveStartKey) break; // No more data
+      }
+
+      const items = accumulated.slice(0, limit);
+      const nextCursor = accumulated.length > limit || exclusiveStartKey
+        ? exclusiveStartKey
+          ? Buffer.from(JSON.stringify(exclusiveStartKey)).toString('base64url')
+          : undefined
+        : undefined;
+
+      return { items, cursor: nextCursor };
+    }
+
+    // No post-filter: single query with DDB-native Limit is correct
     const result = await ddb.send(
       new QueryCommand({
         TableName: TABLE,
@@ -64,9 +105,7 @@ export const dealRepository = {
         ExpressionAttributeValues: values,
         ...(Object.keys(names).length > 0 ? { ExpressionAttributeNames: names } : {}),
         Limit: limit,
-        ...(opts.cursor
-          ? { ExclusiveStartKey: JSON.parse(Buffer.from(opts.cursor, 'base64url').toString()) }
-          : {}),
+        ...(exclusiveStartKey ? { ExclusiveStartKey: exclusiveStartKey } : {}),
       }),
     );
 

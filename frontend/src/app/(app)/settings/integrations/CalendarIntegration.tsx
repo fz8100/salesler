@@ -1,68 +1,46 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { apiClient } from '@/lib/apiClient';
+import { Calendar } from 'lucide-react';
+import {
+  useGetCalendarStatusQuery,
+  useLazyGetCalendarAuthUrlQuery,
+  useDisconnectCalendarMutation,
+} from '@/store/api/integrationsApi';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
-
-interface CalendarStatus {
-  connected: boolean;
-  email?: string;
-  status?: string;
-  lastSuccessAt?: string;
-  lastError?: string;
-  selectedCalendarIds?: string[];
-}
+import Badge from '@/components/Badge';
 
 export default function CalendarIntegration() {
   const t = useTranslations('settings.integrations.calendar');
-  const [status, setStatus] = useState<CalendarStatus | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [connecting, setConnecting] = useState(false);
-  const [disconnecting, setDisconnecting] = useState(false);
   const [confirmingDisconnect, setConfirmingDisconnect] = useState(false);
   const [error, setError] = useState('');
 
-  const loadStatus = useCallback(async () => {
-    try {
-      const data = await apiClient.get<CalendarStatus>('/calendar/status');
-      setStatus(data);
-    } catch {
-      setStatus({ connected: false });
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadStatus();
-  }, [loadStatus]);
+  const { data: status, isLoading: loading } = useGetCalendarStatusQuery();
+  const [triggerGetAuthUrl, { isFetching: connecting }] = useLazyGetCalendarAuthUrlQuery();
+  const [disconnectCalendar, { isLoading: disconnecting }] = useDisconnectCalendarMutation();
 
   const handleConnect = async () => {
-    setConnecting(true);
     setError('');
     try {
-      const data = await apiClient.get<{ url: string }>('/calendar/auth-url');
-      window.location.href = data.url;
+      const result = await triggerGetAuthUrl({});
+      if (result.data?.url) {
+        window.location.href = result.data.url;
+      }
     } catch {
       setError(t('errors.generic'));
-      setConnecting(false);
     }
   };
 
   const handleDisconnect = async () => {
-    setDisconnecting(true);
     setError('');
     try {
-      await apiClient.delete('/calendar/disconnect');
+      await disconnectCalendar().unwrap();
       setConfirmingDisconnect(false);
-      await loadStatus();
     } catch {
       setError(t('errors.generic'));
-    } finally {
-      setDisconnecting(false);
     }
   };
 
@@ -73,10 +51,8 @@ export default function CalendarIntegration() {
       <div className="p-6">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50">
-              <svg className="h-6 w-6 text-blue-500" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20a2 2 0 002 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z" />
-              </svg>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50">
+              <Calendar className="h-6 w-6 text-blue-500" />
             </div>
             <div>
               <Typography variant="h4">{t('title')}</Typography>
@@ -89,31 +65,27 @@ export default function CalendarIntegration() {
 
         {loading && (
           <div className="mt-4 space-y-2">
-            <div className="h-4 w-48 animate-pulse rounded bg-slate-100" />
-            <div className="h-4 w-32 animate-pulse rounded bg-slate-100" />
+            <div className="h-4 w-48 animate-shimmer rounded-xl bg-slate-100" />
+            <div className="h-4 w-32 animate-shimmer rounded-xl bg-slate-100" />
           </div>
         )}
 
         {!loading && isConnected && status && (
           <div className="mt-4">
-            <div className="flex items-center justify-between rounded-lg border border-slate-200 p-3">
+            <div className="flex items-center justify-between rounded-xl border-2 border-slate-200 p-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <span
-                    className={`inline-block h-2 w-2 rounded-full ${
-                      status.status === 'connected'
-                        ? 'bg-emerald-500'
-                        : 'bg-amber-500'
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <Typography variant="bodyMd" className="font-medium">
-                    {status.email}
-                  </Typography>
-                  <Typography variant="bodySm" className="text-slate-400">
+                  <Badge
+                    variant={status.status === 'connected' ? 'success' : 'warning'}
+                    dot
+                    size="sm"
+                  >
                     {status.status === 'connected'
                       ? t('connected')
                       : t('statusError')}
+                  </Badge>
+                  <Typography variant="bodyMd" className="font-medium">
+                    {status.email}
                   </Typography>
                 </div>
                 {status.lastSuccessAt && (
@@ -133,6 +105,7 @@ export default function CalendarIntegration() {
                 <Button
                   variant="danger"
                   size="sm"
+                  className="active:scale-95"
                   onClick={() => setConfirmingDisconnect(true)}
                 >
                   {t('disconnectButton')}
@@ -142,6 +115,7 @@ export default function CalendarIntegration() {
                   <Button
                     variant="secondary"
                     size="sm"
+                    className="active:scale-95"
                     onClick={() => setConfirmingDisconnect(false)}
                     disabled={disconnecting}
                   >
@@ -150,6 +124,7 @@ export default function CalendarIntegration() {
                   <Button
                     variant="danger"
                     size="sm"
+                    className="active:scale-95"
                     onClick={handleDisconnect}
                     loading={disconnecting}
                   >
@@ -162,7 +137,7 @@ export default function CalendarIntegration() {
         )}
 
         {error && (
-          <div className="mt-3 rounded border border-red-200 bg-red-50 p-3">
+          <div className="mt-3 rounded-xl border-2 border-red-200 bg-red-50 p-3">
             <Typography variant="bodySm" className="text-red-600">
               {error}
             </Typography>
@@ -171,7 +146,7 @@ export default function CalendarIntegration() {
 
         {!loading && !isConnected && (
           <div className="mt-4">
-            <Button size="sm" onClick={handleConnect} loading={connecting}>
+            <Button size="sm" className="active:scale-95" onClick={handleConnect} loading={connecting}>
               {t('connectButton')}
             </Button>
           </div>

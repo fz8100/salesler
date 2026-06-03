@@ -1,0 +1,150 @@
+import { createApi } from '@reduxjs/toolkit/query/react';
+import { saleslerBaseQuery } from '../baseQuery';
+
+export interface ProposalSection {
+  sectionId: string;
+  title: string;
+  content: string;
+  order: number;
+}
+
+export interface Proposal {
+  proposalId: string;
+  title: string;
+  status: 'draft' | 'generating' | 'ready' | 'sent' | 'viewed' | 'accepted' | 'declined';
+  dealId?: string;
+  dealName?: string;
+  contactName?: string;
+  contactEmail?: string;
+  shareUrl?: string;
+  sentAt?: string;
+  viewedAt?: string;
+  acceptedAt?: string;
+  declinedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProposalDetail extends Proposal {
+  sections: ProposalSection[];
+  template: string;
+}
+
+export interface ProposalStats {
+  total: number;
+  sent: number;
+  viewed: number;
+  accepted: number;
+  winRate: number;
+}
+
+export interface GenerateProposalBody {
+  title: string;
+  template: string;
+  contactId?: string;
+  contactEmail?: string;
+  contactName?: string;
+  dealId?: string;
+  brief?: string;
+  tone?: string;
+  pricingMode?: 'fixed' | 'hourly' | 'none';
+  lineItems?: { description: string; quantity: number; unitPrice: number }[];
+  fixedPrice?: number;
+  hourlyRate?: number;
+  estimatedHours?: number;
+}
+
+export const proposalsApi = createApi({
+  reducerPath: 'proposalsApi',
+  baseQuery: saleslerBaseQuery,
+  tagTypes: ['Proposals', 'ProposalDetail'],
+  endpoints: (builder) => ({
+    listProposals: builder.query<
+      { proposals: Proposal[] },
+      { q?: string; status?: string; cursor?: string; limit?: number }
+    >({
+      query: ({ q, status, cursor, limit = 50 }) => ({
+        url: '/proposals',
+        params: { q, status, cursor, limit, sort: 'recent' },
+      }),
+      providesTags: ['Proposals'],
+    }),
+    getProposalStats: builder.query<ProposalStats, void>({
+      query: () => ({ url: '/proposals/stats' }),
+      providesTags: ['Proposals'],
+    }),
+    getProposal: builder.query<ProposalDetail, string>({
+      query: (id) => ({ url: `/proposals/${id}` }),
+      providesTags: (_result, _error, id) => [{ type: 'ProposalDetail', id }],
+    }),
+    generateProposal: builder.mutation<{ proposalId: string }, GenerateProposalBody>({
+      query: (body) => ({ url: '/proposals/generate', method: 'POST', body }),
+      invalidatesTags: ['Proposals'],
+    }),
+    updateProposalTitle: builder.mutation<void, { id: string; title: string }>({
+      query: ({ id, title }) => ({ url: `/proposals/${id}`, method: 'PATCH', body: { title } }),
+      invalidatesTags: (_result, _error, { id }) => ['Proposals', { type: 'ProposalDetail', id }],
+    }),
+    updateProposalSection: builder.mutation<void, { proposalId: string; sectionId: string; content: string }>({
+      query: ({ proposalId, sectionId, content }) => ({
+        url: `/proposals/${proposalId}/sections/${sectionId}`,
+        method: 'PATCH',
+        body: { content },
+      }),
+      invalidatesTags: (_result, _error, { proposalId }) => [{ type: 'ProposalDetail', id: proposalId }],
+    }),
+    sendProposal: builder.mutation<
+      { shareUrl: string },
+      { proposalId: string; recipientEmail: string; recipientName?: string }
+    >({
+      query: ({ proposalId, ...body }) => ({
+        url: `/proposals/${proposalId}/send`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: (_result, _error, { proposalId }) => [
+        'Proposals',
+        { type: 'ProposalDetail', id: proposalId },
+      ],
+    }),
+    duplicateProposal: builder.mutation<{ proposalId: string }, string>({
+      query: (id) => ({ url: `/proposals/${id}/duplicate`, method: 'POST', body: {} }),
+      invalidatesTags: ['Proposals'],
+    }),
+    deleteProposal: builder.mutation<void, string>({
+      query: (id) => ({ url: `/proposals/${id}`, method: 'DELETE' }),
+      invalidatesTags: ['Proposals'],
+    }),
+    suggestProposalTitle: builder.mutation<
+      { titles?: string[]; suggestions?: string[] },
+      { contactName?: string; template?: string; dealId?: string }
+    >({
+      query: (body) => ({ url: '/proposals/suggest-title', method: 'POST', body }),
+    }),
+    aiEditSection: builder.mutation<
+      { content: string },
+      { proposalId: string; sectionId: string; prompt: string }
+    >({
+      query: ({ proposalId, ...body }) => ({
+        url: `/proposals/${proposalId}/ai-edit`,
+        method: 'POST',
+        body,
+      }),
+    }),
+  }),
+});
+
+export const {
+  useListProposalsQuery,
+  useLazyGetProposalQuery,
+  useGetProposalStatsQuery,
+  useGetProposalQuery,
+  useGenerateProposalMutation,
+  useUpdateProposalTitleMutation,
+  useUpdateProposalSectionMutation,
+  useSendProposalMutation,
+  useDuplicateProposalMutation,
+  useDeleteProposalMutation,
+  useSuggestProposalTitleMutation,
+  useAiEditSectionMutation,
+} = proposalsApi;

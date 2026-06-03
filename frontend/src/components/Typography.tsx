@@ -24,13 +24,13 @@ interface TypographyProps extends HTMLAttributes<HTMLElement> {
   variant?: Variant;
   as?: ElementType;
   truncate?: boolean;
-  htmlFor?: string; // Allow htmlFor when rendered as <label>
+  htmlFor?: string;
 }
 
 const variantClasses: Record<Variant, string> = {
-  displayXl: 'text-5xl font-bold tracking-tight',
-  displayLg: 'text-4xl font-bold tracking-tight',
-  displayMd: 'text-3xl font-semibold tracking-tight',
+  displayXl: 'text-4xl md:text-5xl font-bold tracking-tight',
+  displayLg: 'text-3xl md:text-4xl font-bold tracking-tight',
+  displayMd: 'text-2xl md:text-3xl font-semibold tracking-tight',
   h1: 'text-2xl font-semibold tracking-tight',
   h2: 'text-xl font-semibold tracking-tight',
   h3: 'text-lg font-semibold',

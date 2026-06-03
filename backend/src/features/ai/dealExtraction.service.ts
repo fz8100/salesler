@@ -30,7 +30,7 @@ const ExtractionSchema = z.object({
     lastName: z.string(),
     title: z.string().nullable(),
   }),
-  stage: z.enum(['new', 'qualified', 'proposal', 'negotiation']),
+  stage: z.string().max(100),
   value: z.number().nullable(),
   summary: z.string().max(500),
   confidence: z.number().min(0).max(1),
@@ -162,6 +162,12 @@ export const dealExtractionService = {
 
     const bodyTruncated = (input.bodyText ?? '').slice(0, 2000);
 
+    // H-43: Fetch workspace stages dynamically for the AI tool schema
+    const wsStagesRecord = await stagesRepository.get(input.workspaceId);
+    const wsStageNames = wsStagesRecord.stages
+      .filter((s) => !s.isTerminal)
+      .map((s) => s.id);
+
     const userContent = [
       `Thread subject: ${input.subject}`,
       '',
@@ -208,8 +214,8 @@ export const dealExtractionService = {
               },
               stage: {
                 type: 'string',
-                enum: ['new', 'qualified', 'proposal', 'negotiation'],
-                description: 'Estimated pipeline stage based on email content',
+                ...(wsStageNames.length > 0 ? { enum: wsStageNames } : {}),
+                description: `Estimated pipeline stage based on email content. Available stages: ${wsStageNames.join(', ')}`,
               },
               value: { type: ['number', 'null'], description: 'Deal value in dollars if mentioned, else null' },
               summary: { type: 'string', description: 'One-sentence deal summary' },
@@ -305,18 +311,15 @@ export const dealExtractionService = {
       return recentOpenDeal;
     }
 
-    // Map extracted stage to workspace stage IDs
+    // H-43: Fetch workspace stages dynamically instead of relying on hardcoded IDs
     const stagesRecord = await stagesRepository.get(input.workspaceId);
-    const stageMap: Record<string, string> = {
-      new: 'new',
-      qualified: 'qualified',
-      proposal: 'proposal',
-      negotiation: 'negotiation',
-    };
-    const mappedStageId = stageMap[extraction.stage] ?? 'new';
-    const matchedStage = stagesRecord.stages.find(
-      (s) => s.id === mappedStageId && !s.isTerminal,
-    ) ?? stagesRecord.stages.find((s) => !s.isTerminal);
+    const nonTerminalStages = stagesRecord.stages.filter((s) => !s.isTerminal);
+
+    // Try to match by stage ID first, then by name (case-insensitive), then fall back to first non-terminal
+    const matchedStage =
+      nonTerminalStages.find((s) => s.id === extraction.stage) ??
+      nonTerminalStages.find((s) => s.name.toLowerCase() === extraction.stage.toLowerCase()) ??
+      nonTerminalStages[0];
 
     if (!matchedStage) {
       logger.warn('No suitable stage found for auto-created deal', { workspaceId: input.workspaceId });

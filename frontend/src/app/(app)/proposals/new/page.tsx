@@ -1,17 +1,29 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { toast } from 'sonner';
-import { apiClient } from '@/lib/apiClient';
-import { getUser } from '@/lib/authClient';
+
+
 import { useRealtime } from '@/hooks/useRealtime';
+import {
+  useLazyListContactsQuery,
+  useGetContactQuery,
+} from '@/store/api/contactsApi';
+import { useGetDealQuery } from '@/store/api/dealsApi';
+import {
+  useGenerateProposalMutation,
+  useSuggestProposalTitleMutation,
+  useGetProposalQuery,
+  proposalsApi,
+} from '@/store/api/proposalsApi';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
 import Card from '@/components/Card';
 import { cn } from '@/lib/cn';
+import { ArrowLeft, Check, X, Sparkles, AlertTriangle, Search } from 'lucide-react';
 
 // ---- Types ----
 
@@ -110,7 +122,7 @@ function StepIndicator({
           <div className="flex flex-col items-center">
             <div
               className={cn(
-                'flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold transition-colors',
+                'flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold transition-all duration-200',
                 step === num
                   ? 'bg-accent-500 text-white'
                   : step > num
@@ -119,9 +131,7 @@ function StepIndicator({
               )}
             >
               {step > num ? (
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-                </svg>
+                <Check className="h-4 w-4" />
               ) : (
                 num
               )}
@@ -170,6 +180,9 @@ function Step1({
   const contactDebounce = useRef<ReturnType<typeof setTimeout>>(null);
   const contactRef = useRef<HTMLDivElement>(null);
 
+  const [triggerContactSearch] = useLazyListContactsQuery();
+  const [suggestProposalTitle] = useSuggestProposalTitleMutation();
+
   useEffect(() => {
     function handleClick(e: MouseEvent) {
       if (contactRef.current && !contactRef.current.contains(e.target as Node)) {
@@ -191,9 +204,14 @@ function Step1({
     }
     contactDebounce.current = setTimeout(async () => {
       try {
-        const res = await apiClient.get<{ contacts: ContactResult[] }>(`/contacts?q=${encodeURIComponent(value)}&limit=5`);
-        setContactResults(res.contacts);
-        setContactDropOpen(res.contacts.length > 0);
+        const res = await triggerContactSearch({ q: value, limit: 5 }).unwrap();
+        const results: ContactResult[] = (res.contacts ?? []).map((c) => ({
+          contactId: c.contactId,
+          name: c.displayName,
+          email: c.email,
+        }));
+        setContactResults(results);
+        setContactDropOpen(results.length > 0);
       } catch {
         // ignore
       }
@@ -210,12 +228,13 @@ function Step1({
     if (!state.contactName && !state.template) return;
     setSuggestingTitle(true);
     try {
-      const res = await apiClient.post<{ suggestions: string[] }>('/proposals/suggest-title', {
+      const res = await suggestProposalTitle({
         contactName: state.contactName,
-        template: state.template,
-      });
-      if (res.suggestions && res.suggestions.length > 0) {
-        onChange({ title: res.suggestions[0] });
+        template: state.template || undefined,
+      }).unwrap();
+      const firstSuggestion = res.suggestions?.[0] ?? res.titles?.[0];
+      if (firstSuggestion) {
+        onChange({ title: firstSuggestion });
       }
     } catch {
       // ignore
@@ -240,20 +259,20 @@ function Step1({
 
       {/* Contact search */}
       <div className="mb-4" ref={contactRef}>
-        <Typography variant="label" as="label" className="mb-1.5 block">
-          {t('new.contactPlaceholder')}
-        </Typography>
         <div className="relative">
           <Input
+            label={t('new.contactPlaceholder')}
             placeholder={t('new.contactPlaceholder')}
             value={contactSearch}
             onChange={(e) => handleContactSearch(e.target.value)}
             onFocus={() => {
               if (contactResults.length > 0) setContactDropOpen(true);
             }}
+            leftIcon={<Search className="h-4 w-4" />}
+            onClear={contactSearch ? () => handleContactSearch('') : undefined}
           />
           {contactDropOpen && contactResults.length > 0 && (
-            <div className="absolute left-0 right-0 top-11 z-20 rounded-lg border border-slate-200 bg-white shadow-lg">
+            <div className="absolute left-0 right-0 top-full z-20 mt-1 rounded-xl border-2 border-slate-200 bg-white shadow-lg animate-scale-in">
               {contactResults.map((c) => (
                 <button
                   key={c.contactId}
@@ -276,11 +295,9 @@ function Step1({
 
       {/* Title */}
       <div className="mb-4">
-        <Typography variant="label" as="label" className="mb-1.5 block">
-          {t('new.titleLabel')}
-        </Typography>
         <div className="flex gap-2">
           <Input
+            label={t('new.titleLabel')}
             placeholder={t('new.titlePlaceholder')}
             value={state.title}
             onChange={(e) => onChange({ title: e.target.value })}
@@ -308,7 +325,7 @@ function Step1({
               key={key}
               onClick={() => onChange({ template: key })}
               className={cn(
-                'rounded-lg border-2 p-4 text-left transition-all',
+                'rounded-xl border-2 p-4 text-left transition-all duration-200 active:scale-95',
                 state.template === key
                   ? 'border-accent-500 bg-accent-50'
                   : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50',
@@ -416,7 +433,7 @@ function Step2({
         </div>
         <textarea
           rows={10}
-          className="w-full rounded border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/20"
+          className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
           placeholder={t('new.briefPlaceholder')}
           value={state.brief}
           onChange={(e) => onChange({ brief: e.target.value })}
@@ -434,7 +451,7 @@ function Step2({
               key={key}
               onClick={() => onChange({ tone: key })}
               className={cn(
-                'rounded-lg border px-4 py-2 text-sm font-medium transition-colors',
+                'rounded-xl border-2 px-4 py-2 text-sm font-medium transition-all duration-200 active:scale-95',
                 state.tone === key
                   ? 'border-accent-500 bg-accent-50 text-accent-700'
                   : 'border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50',
@@ -453,7 +470,7 @@ function Step2({
         </Typography>
 
         {/* Pricing mode toggle */}
-        <div className="mb-4 flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+        <div className="mb-4 flex rounded-xl border border-slate-200 bg-slate-50 p-0.5">
           {pricingModes.map(({ key, labelKey }) => (
             <button
               key={key}
@@ -474,7 +491,7 @@ function Step2({
         {state.pricingMode === 'itemized' && (
           <div>
             {state.lineItems.length > 0 && (
-              <div className="mb-3 overflow-x-auto rounded-lg border border-slate-200">
+              <div className="mb-3 overflow-x-auto rounded-xl border-2 border-slate-200">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-slate-100 bg-slate-50 text-left">
@@ -525,11 +542,9 @@ function Step2({
                         <td className="px-3 py-2">
                           <button
                             onClick={() => removeLineItem(item.id)}
-                            className="flex h-6 w-6 items-center justify-center rounded hover:bg-red-50 hover:text-red-500"
+                            className="flex h-6 w-6 items-center justify-center rounded hover:bg-red-50 hover:text-red-500 transition-all duration-200 active:scale-95"
                           >
-                            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-                            </svg>
+                            <X className="h-3.5 w-3.5" />
                           </button>
                         </td>
                       </tr>
@@ -667,9 +682,7 @@ function Step3({
     return (
       <div className="flex flex-col items-center py-16 text-center">
         <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-100">
-          <svg className="h-8 w-8 text-red-500" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
-          </svg>
+          <AlertTriangle className="h-8 w-8 text-red-500" />
         </div>
         <Typography variant="h3" className="mb-2">
           {t('new.generating.error')}
@@ -693,9 +706,7 @@ function Step3({
       <div className="relative mb-8">
         <div className="h-20 w-20 animate-spin rounded-full border-4 border-slate-100 border-t-accent-500" />
         <div className="absolute inset-0 flex items-center justify-center">
-          <svg className="h-8 w-8 text-accent-500" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z" />
-          </svg>
+          <Sparkles className="h-8 w-8 text-accent-500" />
         </div>
       </div>
 
@@ -735,15 +746,23 @@ export default function NewProposalPage() {
   const t = useTranslations('proposals');
   const router = useRouter();
   const searchParams = useSearchParams();
+  const dispatch = useAppDispatch();
+
+  const initialDealId = searchParams.get('dealId') || '';
+  const initialContactId = searchParams.get('contactId') || '';
 
   const [step, setStep] = useState<Step>(1);
   const [state, setState] = useState<WizardState>({
     title: '',
-    template: (searchParams.get('template') as WizardState['template']) || '',
-    contactId: searchParams.get('contactId') || '',
+    template: (['service', 'project', 'retainer'] as const).includes(
+      searchParams.get('template') as 'service' | 'project' | 'retainer',
+    )
+      ? (searchParams.get('template') as WizardState['template'])
+      : '',
+    contactId: initialContactId,
     contactName: '',
     contactEmail: '',
-    dealId: searchParams.get('dealId') || '',
+    dealId: initialDealId,
     dealName: '',
     brief: '',
     tone: 'professional',
@@ -759,43 +778,63 @@ export default function NewProposalPage() {
     generationPercent: 0,
   });
 
-  const pollRef = useRef<ReturnType<typeof setInterval>>(null);
+  // Pre-fill from deal (only when dealId is present in URL)
+  const { data: dealData } = useGetDealQuery(initialDealId, { skip: !initialDealId });
 
-  // Pre-fill deal/contact names from URL params (F7)
+  // Pre-fill from contact (only when contactId in URL and no dealId)
+  const { data: contactPrefillData } = useGetContactQuery(initialContactId, {
+    skip: !initialContactId || !!initialDealId,
+  });
+
+  // Apply deal prefill when data loads
+  const dealPrefillApplied = useRef(false);
   useEffect(() => {
-    const dealId = searchParams.get('dealId');
-    const contactId = searchParams.get('contactId');
+    if (!dealData || dealPrefillApplied.current) return;
+    dealPrefillApplied.current = true;
+    setState((prev) => ({
+      ...prev,
+      dealId: initialDealId,
+      dealName: dealData.name,
+      contactId: dealData.contactId ?? prev.contactId,
+      contactName: dealData.contactName ?? prev.contactName,
+    }));
+  }, [dealData, initialDealId]);
 
-    if (dealId) {
-      apiClient.get<{ deal: { name: string; contactName?: string; contactId?: string; contactEmail?: string } }>(`/deals/${dealId}`)
-        .then(data => {
-          setState(prev => ({
-            ...prev,
-            dealId,
-            dealName: data.deal.name,
-            contactId: data.deal.contactId ?? prev.contactId,
-            contactName: data.deal.contactName ?? prev.contactName,
-          }));
-        })
-        .catch(() => {});
-    }
+  // Apply contact prefill when data loads
+  const contactPrefillApplied = useRef(false);
+  useEffect(() => {
+    if (!contactPrefillData || contactPrefillApplied.current) return;
+    contactPrefillApplied.current = true;
+    setState((prev) => ({
+      ...prev,
+      contactId: initialContactId,
+      contactName: `${contactPrefillData.firstName} ${contactPrefillData.lastName ?? ''}`.trim(),
+      contactEmail: contactPrefillData.email ?? prev.contactEmail,
+    }));
+  }, [contactPrefillData, initialContactId]);
 
-    if (contactId && !dealId) {
-      apiClient.get<{ contactId: string; firstName: string; lastName?: string; email?: string }>(`/contacts/${contactId}`)
-        .then(data => {
-          setState(prev => ({
-            ...prev,
-            contactId,
-            contactName: `${data.firstName} ${data.lastName ?? ''}`.trim(),
-            contactEmail: data.email ?? prev.contactEmail,
-          }));
-        })
-        .catch(() => {});
-    }
-  }, []); // run once on mount
-
-  const user = getUser();
+  const user = useAppSelector((s) => s.auth.user);
   const realtimeChannel = user ? `workspace:${user.workspaceId}` : '';
+
+  const [generateProposal] = useGenerateProposalMutation();
+
+  // RTK Query polling for Step 3 status check
+  const { data: generatingProposalData } = useGetProposalQuery(state.proposalId, {
+    skip: !state.proposalId || state.generationStatus !== 'generating',
+    pollingInterval: state.generationStatus === 'generating' ? 3000 : 0,
+  });
+
+  // Handle polling result
+  useEffect(() => {
+    if (!generatingProposalData) return;
+    const status = (generatingProposalData as { status: string }).status;
+    if (status === 'done' || status === 'draft') {
+      setState((prev) => ({ ...prev, generationStatus: 'done' }));
+      router.push(`/proposals/${state.proposalId}`);
+    } else if (status === 'error') {
+      setState((prev) => ({ ...prev, generationStatus: 'error' }));
+    }
+  }, [generatingProposalData, state.proposalId, router]);
 
   useRealtime(realtimeChannel, useCallback((msg) => {
     if (msg.type === 'proposal.generation.progress') {
@@ -811,14 +850,13 @@ export default function NewProposalPage() {
     if (msg.type === 'proposal.generation.complete') {
       const data = msg as unknown as { proposalId: string };
       if (data.proposalId === state.proposalId) {
-        clearPollInterval();
+        dispatch(proposalsApi.util.invalidateTags(['Proposals', { type: 'ProposalDetail', id: data.proposalId }]));
         router.push(`/proposals/${data.proposalId}`);
       }
     }
     if (msg.type === 'proposal.generation.failed') {
       const data = msg as unknown as { proposalId: string; error?: string };
       if (data.proposalId === state.proposalId) {
-        clearPollInterval();
         setState((prev) => ({
           ...prev,
           generationStatus: 'error',
@@ -826,37 +864,7 @@ export default function NewProposalPage() {
         }));
       }
     }
-  }, [state.proposalId, router])); // eslint-disable-line react-hooks/exhaustive-deps
-
-  function clearPollInterval() {
-    if (pollRef.current) {
-      clearInterval(pollRef.current);
-      pollRef.current = null;
-    }
-  }
-
-  // Fallback polling for Step 3
-  useEffect(() => {
-    if (step !== 3 || !state.proposalId || state.generationStatus !== 'generating') return;
-
-    clearPollInterval();
-    pollRef.current = setInterval(async () => {
-      try {
-        const res = await apiClient.get<{ status: string; proposalId: string }>(`/proposals/${state.proposalId}`);
-        if (res.status === 'done' || res.status === 'draft') {
-          clearPollInterval();
-          router.push(`/proposals/${state.proposalId}`);
-        } else if (res.status === 'error') {
-          clearPollInterval();
-          setState((prev) => ({ ...prev, generationStatus: 'error' }));
-        }
-      } catch {
-        // keep polling
-      }
-    }, 3000);
-
-    return clearPollInterval;
-  }, [step, state.proposalId, state.generationStatus, router]);
+  }, [state.proposalId, router, dispatch])); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleGenerate = async () => {
     setStep(3);
@@ -871,7 +879,7 @@ export default function NewProposalPage() {
       const totalCents = calcTotalCents(state);
       const payload = {
         title: state.title,
-        template: state.template,
+        template: state.template as string,
         contactId: state.contactId || undefined,
         dealId: state.dealId || undefined,
         brief: state.brief,
@@ -886,9 +894,9 @@ export default function NewProposalPage() {
         },
       };
 
-      const res = await apiClient.post<{ proposalId: string }>('/proposals/generate', payload);
+      const res = await generateProposal(payload).unwrap();
       setState((prev) => ({ ...prev, proposalId: res.proposalId }));
-    } catch (err) {
+    } catch {
       setState((prev) => ({
         ...prev,
         generationStatus: 'error',
@@ -898,7 +906,6 @@ export default function NewProposalPage() {
   };
 
   const handleCancel = () => {
-    clearPollInterval();
     setStep(2);
     setState((prev) => ({
       ...prev,
@@ -928,12 +935,10 @@ export default function NewProposalPage() {
       <div className="w-full max-w-2xl">
         {/* Back link */}
         <button
-          className="mb-6 flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800"
+          className="mb-6 flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800 transition-all duration-200"
           onClick={() => router.push('/proposals')}
         >
-          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
-          </svg>
+          <ArrowLeft className="h-4 w-4" />
           {t('editor.back')}
         </button>
 

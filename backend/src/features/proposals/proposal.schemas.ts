@@ -88,7 +88,7 @@ export const signProposalSchema = z.object({
   name: z.string().min(1).max(200),
   email: z.string().email(),
   title: z.string().max(200).optional(),
-  signatureBase64: z.string().min(1),
+  signatureBase64: z.string().min(1).max(200_000),
   agreed: z.literal(true),
 });
 

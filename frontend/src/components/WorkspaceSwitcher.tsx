@@ -1,47 +1,24 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
-import { apiClient } from '@/lib/apiClient';
-import { getUser, setSession } from '@/lib/authClient';
+import { useState, useEffect, useRef } from 'react';
+import { useListWorkspacesQuery, useSwitchWorkspaceMutation } from '@/store/api/workspacesApi';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { setCredentials } from '@/store/slices/authSlice';
 import type { User } from '@/lib/authClient';
 import Typography from '@/components/Typography';
 import { cn } from '@/lib/cn';
-
-interface Workspace {
-  workspaceId: string;
-  name: string;
-  role: string;
-  tier: string;
-}
-
-interface SwitchResponse {
-  accessToken: string;
-  expiresIn: number;
-}
+import { ChevronDown } from 'lucide-react';
 
 export default function WorkspaceSwitcher() {
-  const router = useRouter();
-  const user = getUser();
-  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const dispatch = useAppDispatch();
+  const user = useAppSelector((s) => s.auth.user);
   const [open, setOpen] = useState(false);
   const [switching, setSwitching] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
-  const loadWorkspaces = useCallback(async () => {
-    try {
-      const data = await apiClient.get<Workspace[]>('/workspaces');
-      setWorkspaces(data);
-    } catch {
-      // Silently fail — switcher is non-critical
-    }
-  }, []);
+  const { data: workspaces = [] } = useListWorkspacesQuery();
+  const [switchWorkspace] = useSwitchWorkspaceMutation();
 
-  useEffect(() => {
-    loadWorkspaces();
-  }, [loadWorkspaces]);
-
-  // Close on outside click
   useEffect(() => {
     const handler = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) {
@@ -52,13 +29,11 @@ export default function WorkspaceSwitcher() {
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  const handleSwitch = async (ws: Workspace) => {
+  const handleSwitch = async (ws: typeof workspaces[number]) => {
     if (ws.workspaceId === user?.workspaceId || switching) return;
     setSwitching(true);
     try {
-      const result = await apiClient.post<SwitchResponse>('/auth/switch-workspace', {
-        workspaceId: ws.workspaceId,
-      });
+      const result = await switchWorkspace({ workspaceId: ws.workspaceId }).unwrap();
       if (user) {
         const updatedUser: User = {
           ...user,
@@ -66,10 +41,16 @@ export default function WorkspaceSwitcher() {
           role: ws.role as User['role'],
           tier: ws.tier as User['tier'],
         };
-        setSession(result.accessToken, result.expiresIn, updatedUser);
+        dispatch(
+          setCredentials({
+            accessToken: result.accessToken,
+            expiresIn: result.expiresIn,
+            user: updatedUser,
+          }),
+        );
       }
       setOpen(false);
-      router.refresh();
+      window.location.reload();
     } catch {
       // Silently fail
     } finally {
@@ -77,7 +58,6 @@ export default function WorkspaceSwitcher() {
     }
   };
 
-  // Don't render if user only has one workspace
   if (workspaces.length <= 1) return null;
 
   const currentWs = workspaces.find((ws) => ws.workspaceId === user?.workspaceId);
@@ -87,7 +67,7 @@ export default function WorkspaceSwitcher() {
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-slate-50"
+        className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-slate-50 transition-colors duration-200"
       >
         <span className="flex h-6 w-6 items-center justify-center rounded bg-accent-100 text-xs font-semibold text-accent-700">
           {currentWs?.name.charAt(0).toUpperCase() ?? 'W'}
@@ -95,13 +75,11 @@ export default function WorkspaceSwitcher() {
         <Typography variant="bodySm" truncate className="max-w-[120px]">
           {currentWs?.name ?? 'Workspace'}
         </Typography>
-        <svg className="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-        </svg>
+        <ChevronDown className="h-4 w-4 text-slate-400" />
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full z-50 mt-1 w-56 rounded-lg border border-slate-200 bg-white py-1 shadow-raised">
+        <div className="absolute left-0 top-full z-50 mt-1 w-56 rounded-xl border-2 border-slate-200 bg-white py-1 shadow-lg animate-scale-in">
           {workspaces.map((ws) => {
             const isCurrent = ws.workspaceId === user?.workspaceId;
             return (
@@ -111,7 +89,7 @@ export default function WorkspaceSwitcher() {
                 disabled={switching}
                 onClick={() => handleSwitch(ws)}
                 className={cn(
-                  'flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors',
+                  'flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors duration-200',
                   isCurrent ? 'bg-accent-50 text-accent-700' : 'hover:bg-slate-50',
                 )}
               >

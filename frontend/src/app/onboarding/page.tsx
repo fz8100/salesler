@@ -1,57 +1,55 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { apiClient } from '@/lib/apiClient';
-import { getUser } from '@/lib/authClient';
+import {
+  useGetOnboardingQuery,
+  useAdvanceOnboardingMutation,
+  useCompleteOnboardingMutation,
+} from '@/store/api/onboardingApi';
+import { useAppSelector } from '@/store/hooks';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
+import StepConnectEmail from './StepConnectEmail';
+import StepConnectCalendar from './StepConnectCalendar';
 
 const TOTAL_STEPS = 4;
-
-interface OnboardingProgress {
-  step: number;
-  completed: boolean;
-  completedAt: string | null;
-}
 
 export default function OnboardingPage() {
   const router = useRouter();
   const t = useTranslations('onboarding');
-  const user = getUser();
+  const user = useAppSelector((s) => s.auth.user);
 
   const [currentStep, setCurrentStep] = useState(0);
-  const [loading, setLoading] = useState(true);
   const [advancing, setAdvancing] = useState(false);
 
-  const loadProgress = useCallback(async () => {
-    try {
-      const progress = await apiClient.get<OnboardingProgress>('/onboarding');
-      if (progress.completed) {
+  const { data: progress, isLoading: loading, isError } = useGetOnboardingQuery();
+  const [advanceOnboarding] = useAdvanceOnboardingMutation();
+  const [completeOnboarding] = useCompleteOnboardingMutation();
+
+  useEffect(() => {
+    if (!loading) {
+      if (isError) {
+        // If not authenticated, redirect to login
+        router.push('/login');
+        return;
+      }
+      if (progress?.completed) {
         router.push('/dashboard');
         return;
       }
-      setCurrentStep(progress.step);
-    } catch {
-      // If not authenticated, redirect to login
-      router.push('/login');
-    } finally {
-      setLoading(false);
+      if (progress?.step !== undefined) {
+        setCurrentStep(progress.step);
+      }
     }
-  }, [router]);
-
-  useEffect(() => {
-    loadProgress();
-  }, [loadProgress]);
+  }, [progress, loading, isError, router]);
 
   const handleAdvance = async () => {
     setAdvancing(true);
     try {
-      const result = await apiClient.post<{ step: number; completed: boolean }>(
-        '/onboarding/advance',
-      );
+      const result = await advanceOnboarding().unwrap();
       if (result.completed) {
         router.push('/dashboard');
       } else {
@@ -67,7 +65,7 @@ export default function OnboardingPage() {
   const handleComplete = async () => {
     setAdvancing(true);
     try {
-      await apiClient.post('/onboarding/complete');
+      await completeOnboarding().unwrap();
       router.push('/dashboard');
     } catch {
       // Silently fail
@@ -82,14 +80,14 @@ export default function OnboardingPage() {
 
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50">
+      <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 to-accent-50/30">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent-500 border-t-transparent" />
       </main>
     );
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-4">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-slate-50 to-accent-50/30 p-4">
       {/* Logo + progress */}
       <div className="mb-8 text-center">
         <Typography variant="h2" className="mb-4">
@@ -100,7 +98,7 @@ export default function OnboardingPage() {
           {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
             <div
               key={i}
-              className={`h-2 rounded-full transition-all ${
+              className={`h-2 rounded-full transition-all duration-300 ${
                 i <= currentStep
                   ? 'w-8 bg-accent-500'
                   : 'w-2 bg-slate-200'
@@ -127,14 +125,12 @@ export default function OnboardingPage() {
           <StepConnectEmail
             onNext={handleAdvance}
             onSkip={handleAdvance}
-            loading={advancing}
           />
         )}
         {currentStep === 2 && (
           <StepConnectCalendar
             onNext={handleAdvance}
             onSkip={handleAdvance}
-            loading={advancing}
           />
         )}
         {currentStep === 3 && (
@@ -181,99 +177,7 @@ function StepWelcome({
         <button
           type="button"
           onClick={onSkip}
-          className="text-sm text-slate-400 hover:text-slate-600"
-        >
-          {t('skip')}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function StepConnectEmail({
-  onNext,
-  onSkip,
-  loading,
-}: {
-  onNext: () => void;
-  onSkip: () => void;
-  loading: boolean;
-}) {
-  const t = useTranslations('onboarding.steps.connectEmail');
-
-  return (
-    <div className="space-y-6 text-center">
-      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-accent-50">
-        <Typography variant="displayMd" as="span">📧</Typography>
-      </div>
-      <div>
-        <Typography variant="h2" className="mb-2">
-          {t('title')}
-        </Typography>
-        <Typography variant="bodySm" className="text-slate-500">
-          {t('subtitle')}
-        </Typography>
-      </div>
-      {/* Placeholder for Sprint 8 Gmail integration */}
-      <Card variant="flat" className="p-4">
-        <Typography variant="bodySm" className="text-slate-400">
-          {t('comingSoon')}
-        </Typography>
-      </Card>
-      <div className="space-y-3">
-        <Button onClick={onNext} loading={loading} className="w-full" variant="secondary">
-          {t('skip')}
-        </Button>
-        <button
-          type="button"
-          onClick={onSkip}
-          className="text-sm text-slate-400 hover:text-slate-600"
-        >
-          {t('skip')}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function StepConnectCalendar({
-  onNext,
-  onSkip,
-  loading,
-}: {
-  onNext: () => void;
-  onSkip: () => void;
-  loading: boolean;
-}) {
-  const t = useTranslations('onboarding.steps.connectCalendar');
-
-  return (
-    <div className="space-y-6 text-center">
-      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-accent-50">
-        <Typography variant="displayMd" as="span">📅</Typography>
-      </div>
-      <div>
-        <Typography variant="h2" className="mb-2">
-          {t('title')}
-        </Typography>
-        <Typography variant="bodySm" className="text-slate-500">
-          {t('subtitle')}
-        </Typography>
-      </div>
-      {/* Placeholder for Calendar integration */}
-      <Card variant="flat" className="p-4">
-        <Typography variant="bodySm" className="text-slate-400">
-          {t('comingSoon')}
-        </Typography>
-      </Card>
-      <div className="space-y-3">
-        <Button onClick={onNext} loading={loading} className="w-full" variant="secondary">
-          {t('skip')}
-        </Button>
-        <button
-          type="button"
-          onClick={onSkip}
-          className="text-sm text-slate-400 hover:text-slate-600"
+          className="text-sm text-slate-400 hover:text-slate-600 transition-all duration-200"
         >
           {t('skip')}
         </button>

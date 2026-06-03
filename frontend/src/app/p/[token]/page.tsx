@@ -37,11 +37,12 @@ export interface PublicProposalData {
 export default async function PublicProposalPage({
   params,
 }: {
-  params: { token: string };
+  params: Promise<{ token: string }>;
 }) {
+  const { token } = await params;
   const apiUrl = process.env.NEXT_PUBLIC_API_URL;
 
-  const res = await fetch(`${apiUrl}/p/${params.token}`, {
+  const res = await fetch(`${apiUrl}/p/${token}`, {
     cache: 'no-store',
   });
 
@@ -59,7 +60,7 @@ export default async function PublicProposalPage({
       const errorStatus = statusMap[res.status] ?? 'revoked';
       return (
         <ProposalViewer
-          token={params.token}
+          token={token}
           initialData={{ ...errorData, status: errorStatus } as PublicProposalData}
           fetchError={errorStatus}
         />
@@ -70,5 +71,5 @@ export default async function PublicProposalPage({
 
   const data = (await res.json()) as PublicProposalData;
 
-  return <ProposalViewer token={params.token} initialData={data} />;
+  return <ProposalViewer token={token} initialData={data} />;
 }

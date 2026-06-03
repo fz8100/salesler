@@ -2,14 +2,24 @@ import { PutCommand, GetCommand, QueryCommand, DeleteCommand } from '@aws-sdk/li
 import { ddb, TABLE } from '@/lib/ddb';
 import type { MembershipRecord, WorkspaceWithRole } from './workspace.types';
 
+/**
+ * DynamoDB key patterns for memberships:
+ *   PK: WS#<workspaceId>   SK: MEMBER#<userId>     — look up a member within a workspace
+ *   GSI1PK: USER#<userId>  GSI1SK: WORKSPACE#<wid>  — list all workspaces for a user
+ *
+ * The '#' delimiter separates the entity prefix from the entity ID, enabling
+ * begins_with() queries on the sort key to list all items of a given type.
+ */
 export const membershipRepository = {
   async create(membership: MembershipRecord): Promise<void> {
     await ddb.send(
       new PutCommand({
         TableName: TABLE,
         Item: {
+          // PK = WS#<workspaceId>, SK = MEMBER#<userId>
           PK: `WS#${membership.workspaceId}`,
           SK: `MEMBER#${membership.userId}`,
+          // GSI1 inverts the access pattern: look up workspaces by user
           GSI1PK: `USER#${membership.userId}`,
           GSI1SK: `WORKSPACE#${membership.workspaceId}`,
           ...membership,
@@ -75,6 +85,48 @@ export const membershipRepository = {
         UpdateExpression: 'SET #role = :role',
         ExpressionAttributeNames: { '#role': 'role' },
         ExpressionAttributeValues: { ':role': role },
+      }),
+    );
+  },
+
+  /**
+   * M-35: Conditionally update role only if current role matches expectedCurrentRole.
+   * Uses DDB conditional write to prevent race conditions in sole-owner protection.
+   */
+  async updateRoleConditional(
+    workspaceId: string,
+    userId: string,
+    newRole: MembershipRecord['role'],
+    expectedCurrentRole: MembershipRecord['role'],
+  ): Promise<void> {
+    const { UpdateCommand } = await import('@aws-sdk/lib-dynamodb');
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLE,
+        Key: { PK: `WS#${workspaceId}`, SK: `MEMBER#${userId}` },
+        UpdateExpression: 'SET #role = :newRole',
+        ConditionExpression: 'attribute_exists(PK) AND #role = :expectedRole',
+        ExpressionAttributeNames: { '#role': 'role' },
+        ExpressionAttributeValues: {
+          ':newRole': newRole,
+          ':expectedRole': expectedCurrentRole,
+        },
+      }),
+    );
+  },
+
+  /**
+   * M-35: Conditionally remove a member only if their role is NOT 'owner'.
+   * Uses DDB conditional write to ensure the last owner cannot be removed.
+   */
+  async removeIfNotOwner(workspaceId: string, userId: string): Promise<void> {
+    await ddb.send(
+      new DeleteCommand({
+        TableName: TABLE,
+        Key: { PK: `WS#${workspaceId}`, SK: `MEMBER#${userId}` },
+        ConditionExpression: 'attribute_exists(PK) AND #role <> :owner',
+        ExpressionAttributeNames: { '#role': 'role' },
+        ExpressionAttributeValues: { ':owner': 'owner' },
       }),
     );
   },

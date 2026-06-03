@@ -21,7 +21,7 @@ function hashToken(raw: string): string {
 export const apiKeyService = {
   async createKey(
     ctx: AuthContext,
-    input: { name: string },
+    input: { name: string; expiresInDays?: number },
   ): Promise<{ key: Omit<ApiKeyRecord, 'tokenHash'>; rawToken: string }> {
     const keyId = `ak_${ulid()}`;
     const rawHex = randomBytes(32).toString('hex');
@@ -29,6 +29,8 @@ export const apiKeyService = {
     const tokenHash = hashToken(rawToken);
     const prefix = rawToken.slice(0, 14); // "apikey_" + first 7 hex
     const now = new Date().toISOString();
+    const expiresInDays = input.expiresInDays ?? 90; // Default 90-day expiry
+    const expiresAt = Math.floor((Date.now() + expiresInDays * 24 * 3600 * 1000) / 1000);
 
     const record: ApiKeyRecord = {
       keyId,
@@ -39,6 +41,7 @@ export const apiKeyService = {
       scopes: DEFAULT_SCOPES,
       createdBy: ctx.userId,
       tier: ctx.tier,
+      expiresAt,
       createdAt: now,
       updatedAt: now,
     };
@@ -91,6 +94,10 @@ export const apiKeyService = {
   async resolveFromHash(tokenHash: string): Promise<ApiKeyRecord> {
     const key = await apiKeyRepository.getByHash(tokenHash);
     if (!key || key.revokedAt) throw new AuthenticationError();
+    // Check expiration (expiresAt is Unix seconds)
+    if (key.expiresAt && key.expiresAt < Math.floor(Date.now() / 1000)) {
+      throw new AuthenticationError('API key has expired');
+    }
     return key;
   },
 };

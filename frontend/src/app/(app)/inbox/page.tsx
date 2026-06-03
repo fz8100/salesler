@@ -1,15 +1,21 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { apiClient } from '@/lib/apiClient';
-import { getUser } from '@/lib/authClient';
+
 import { useRealtime } from '@/hooks/useRealtime';
+import { useListEmailsQuery, useLazyListEmailsQuery, useUpdateEmailMutation } from '@/store/api/inboxApi';
+import { inboxApi } from '@/store/api/inboxApi';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
+import Badge from '@/components/Badge';
+import EmptyState from '@/components/EmptyState';
+import Tabs from '@/components/Tabs';
 import { cn } from '@/lib/cn';
+import { Mail, ChevronLeft, Search } from 'lucide-react';
 import EmailThread from './EmailThread';
 
 interface Email {
@@ -58,24 +64,14 @@ function senderInitial(email: Email): string {
   return (email.from[0] ?? '?').toUpperCase();
 }
 
-function EmailIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
-    </svg>
-  );
-}
-
 export default function InboxPage() {
   const t = useTranslations('inbox');
   const router = useRouter();
   const searchParams = useSearchParams();
+  const dispatch = useAppDispatch();
 
-  const [emails, setEmails] = useState<Email[]>([]);
-  const [cursor, setCursor] = useState<string | undefined>();
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [filter, setFilter] = useState<Filter>(
     (searchParams.get('filter') as Filter) || 'all',
   );
@@ -83,52 +79,45 @@ export default function InboxPage() {
     searchParams.get('thread') || null,
   );
   const [selectedEmail, setSelectedEmail] = useState<Email | null>(null);
+  const [extraEmails, setExtraEmails] = useState<Email[]>([]);
+  const [cursor, setCursor] = useState<string | undefined>();
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
 
-  const loadEmails = useCallback(
-    async (searchQuery: string, filterVal: Filter, append = false, nextCursor?: string) => {
-      if (!append) setLoading(true);
-      else setLoadingMore(true);
+  const { data, isLoading: loading, isError } = useListEmailsQuery({
+    q: debouncedSearch || undefined,
+    filter: filter !== 'all' ? filter : undefined,
+    limit: 25,
+  });
 
-      try {
-        const params = new URLSearchParams();
-        if (searchQuery) params.set('q', searchQuery);
-        if (filterVal === 'unread') params.set('unread', 'true');
-        if (filterVal === 'linked') params.set('linked', 'true');
-        if (filterVal === 'unlinked') params.set('linked', 'false');
-        if (nextCursor) params.set('cursor', nextCursor);
-        params.set('limit', '50');
+  const [triggerLoadMore, { isFetching: loadingMore }] = useLazyListEmailsQuery();
+  const [updateEmail] = useUpdateEmailMutation();
 
-        const res = await apiClient.get<{ emails: Email[]; cursor?: string }>(
-          `/email?${params.toString()}`,
-        );
+  const emails: Email[] = [
+    ...(data?.emails ?? []).map((e) => ({
+      emailId: e.emailId,
+      threadId: e.threadId,
+      from: e.fromEmail ?? '',
+      fromName: e.fromName,
+      to: [],
+      subject: e.subject,
+      snippet: e.snippet ?? '',
+      direction: 'inbound' as const,
+      isRead: e.isRead,
+      dealId: e.dealId,
+      receivedAt: e.receivedAt,
+      integrationEmail: '',
+    })),
+    ...extraEmails,
+  ];
 
-        if (append) {
-          setEmails((prev) => [...prev, ...res.emails]);
-        } else {
-          setEmails(res.emails);
-        }
-        setCursor(res.cursor);
-      } catch {
-        // Empty state will show
-      } finally {
-        setLoading(false);
-        setLoadingMore(false);
-      }
-    },
-    [],
-  );
-
-  useEffect(() => {
-    loadEmails('', filter);
-  }, [loadEmails, filter]);
+  const activeCursor = cursor ?? data?.cursor;
 
   // Subscribe to real-time email events for this workspace
-  const user = getUser();
+  const user = useAppSelector((s) => s.auth.user);
   const realtimeChannel = user ? `workspace:${user.workspaceId}` : '';
   useRealtime(realtimeChannel, (msg) => {
     if (msg.type === 'email.received') {
-      loadEmails(search, filter);
+      dispatch(inboxApi.util.invalidateTags(['Emails']));
     }
   });
 
@@ -136,12 +125,16 @@ export default function InboxPage() {
     setSearch(value);
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
-      loadEmails(value, filter);
+      setDebouncedSearch(value);
+      setExtraEmails([]);
+      setCursor(undefined);
     }, 250);
   };
 
   const handleFilterChange = (f: Filter) => {
     setFilter(f);
+    setExtraEmails([]);
+    setCursor(undefined);
     const params = new URLSearchParams(searchParams.toString());
     if (f === 'all') {
       params.delete('filter');
@@ -152,8 +145,32 @@ export default function InboxPage() {
     router.replace(`/inbox?${params.toString()}`);
   };
 
-  const handleLoadMore = () => {
-    if (cursor) loadEmails(search, filter, true, cursor);
+  const handleLoadMore = async () => {
+    if (!activeCursor) return;
+    const result = await triggerLoadMore({
+      q: debouncedSearch || undefined,
+      filter: filter !== 'all' ? filter : undefined,
+      cursor: activeCursor,
+      limit: 25,
+    });
+    if (result.data) {
+      const newEmails = result.data.emails.map((e) => ({
+        emailId: e.emailId,
+        threadId: e.threadId,
+        from: e.fromEmail ?? '',
+        fromName: e.fromName,
+        to: [],
+        subject: e.subject,
+        snippet: e.snippet ?? '',
+        direction: 'inbound' as const,
+        isRead: e.isRead,
+        dealId: e.dealId,
+        receivedAt: e.receivedAt,
+        integrationEmail: '',
+      }));
+      setExtraEmails((prev) => [...prev, ...newEmails]);
+      setCursor(result.data.cursor);
+    }
   };
 
   const handleSelectEmail = async (email: Email) => {
@@ -166,16 +183,7 @@ export default function InboxPage() {
 
     // Mark as read if unread
     if (!email.isRead) {
-      try {
-        await apiClient.patch(`/email/${email.emailId}`, { isRead: true });
-        setEmails((prev) =>
-          prev.map((e) =>
-            e.emailId === email.emailId ? { ...e, isRead: true } : e,
-          ),
-        );
-      } catch {
-        // Silent failure for read state
-      }
+      await updateEmail({ emailId: email.emailId, isRead: true }).catch(() => {});
     }
   };
 
@@ -188,37 +196,24 @@ export default function InboxPage() {
   };
 
   const handleEmailSent = () => {
-    loadEmails(search, filter);
+    dispatch(inboxApi.util.invalidateTags(['Emails']));
   };
 
   const handleMarkUnread = async (emailId: string) => {
-    try {
-      await apiClient.patch(`/email/${emailId}`, { isRead: false });
-      setEmails((prev) =>
-        prev.map((e) =>
-          e.emailId === emailId ? { ...e, isRead: false } : e,
-        ),
-      );
-    } catch {
-      // Silent
-    }
+    await updateEmail({ emailId, isRead: false }).catch(() => {});
   };
 
-  const handleDealLinked = (emailId: string, dealId: string | null) => {
-    setEmails((prev) =>
-      prev.map((e) =>
-        e.emailId === emailId ? { ...e, dealId: dealId ?? undefined } : e,
-      ),
-    );
+  const handleDealLinked = (_emailId: string, _dealId: string | null) => {
+    dispatch(inboxApi.util.invalidateTags(['Emails']));
   };
 
   const unreadCount = emails.filter((e) => !e.isRead).length;
 
-  const filterChips: { key: Filter; label: string; badge?: number }[] = [
-    { key: 'all', label: t('filters.all') },
-    { key: 'unread', label: t('filters.unread'), badge: unreadCount || undefined },
-    { key: 'linked', label: t('filters.linked') },
-    { key: 'unlinked', label: t('filters.unlinked') },
+  const filterTabs = [
+    { label: t('filters.all'), value: 'all' as const },
+    { label: t('filters.unread'), value: 'unread' as const, badge: unreadCount > 0 ? String(unreadCount) : undefined },
+    { label: t('filters.linked'), value: 'linked' as const },
+    { label: t('filters.unlinked'), value: 'unlinked' as const },
   ];
 
   return (
@@ -228,13 +223,11 @@ export default function InboxPage() {
         <div className="flex items-center gap-3">
           {selectedThreadId && (
             <button
-              className="mr-1 text-slate-400 hover:text-slate-600 md:hidden"
+              className="mr-1 rounded-lg p-1 text-slate-400 transition-all duration-200 hover:bg-slate-100 hover:text-slate-600 active:scale-95 md:hidden"
               onClick={handleBack}
               aria-label={t('back')}
             >
-              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
-              </svg>
+              <ChevronLeft className="h-5 w-5" />
             </button>
           )}
           <Typography variant="h1">{t('title')}</Typography>
@@ -252,60 +245,55 @@ export default function InboxPage() {
         >
           {/* Filters + Search */}
           <div className="space-y-3 border-b border-slate-200 p-3">
-            <div className="flex flex-wrap gap-1">
-              {filterChips.map((chip) => (
-                <button
-                  key={chip.key}
-                  className={cn(
-                    'rounded-full px-3 py-1 text-xs font-medium transition-colors',
-                    filter === chip.key
-                      ? 'bg-accent-100 text-accent-700'
-                      : 'text-slate-500 hover:bg-slate-100',
-                  )}
-                  onClick={() => handleFilterChange(chip.key)}
-                >
-                  {chip.label}
-                  {chip.badge !== undefined && chip.badge > 0 && (
-                    <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-500 px-1 text-[10px] font-bold text-white">
-                      {chip.badge}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
+            <Tabs
+              tabs={filterTabs}
+              value={filter}
+              onChange={(v) => handleFilterChange(v as Filter)}
+              variant="pills"
+            />
             <Input
               placeholder={t('searchPlaceholder')}
               value={search}
               onChange={(e) => handleSearchChange(e.target.value)}
+              leftIcon={<Search className="h-4 w-4" />}
+              onClear={search ? () => handleSearchChange('') : undefined}
             />
           </div>
 
           {/* Email list */}
-          <div className="flex-1 overflow-y-auto">
+          <div className="flex-1 overflow-y-auto custom-scrollbar">
             {loading && (
               <div className="space-y-0">
                 {Array.from({ length: 8 }).map((_, i) => (
                   <div key={i} className="flex gap-3 border-b border-slate-50 px-4 py-3">
-                    <div className="h-9 w-9 flex-shrink-0 animate-pulse rounded-full bg-slate-100" />
+                    <div className="h-9 w-9 flex-shrink-0 animate-shimmer rounded-full bg-slate-100" />
                     <div className="min-w-0 flex-1">
-                      <div className="mb-1.5 h-4 w-28 animate-pulse rounded bg-slate-100" />
-                      <div className="mb-1 h-3.5 w-48 animate-pulse rounded bg-slate-100" />
-                      <div className="h-3 w-full animate-pulse rounded bg-slate-100" />
+                      <div className="mb-1.5 h-4 w-28 animate-shimmer rounded-lg bg-slate-100" />
+                      <div className="mb-1 h-3.5 w-48 animate-shimmer rounded-lg bg-slate-100" />
+                      <div className="h-3 w-full animate-shimmer rounded-lg bg-slate-100" />
                     </div>
                   </div>
                 ))}
               </div>
             )}
 
-            {!loading && emails.length === 0 && (
-              <div className="flex flex-col items-center justify-center p-8 text-center">
-                <EmailIcon className="mb-3 h-12 w-12 text-slate-300" />
-                <Typography variant="h4" className="text-slate-400">
-                  {search ? t('noResults') : t('emptyState.title')}
-                </Typography>
-                <Typography variant="bodySm" className="mt-1 text-slate-400">
-                  {search ? '' : t('emptyState.description')}
-                </Typography>
+            {isError && (
+              <div className="p-6">
+                <EmptyState
+                  icon={<Mail className="h-8 w-8" />}
+                  title="Failed to load emails"
+                  description="Something went wrong. Please try again later."
+                />
+              </div>
+            )}
+
+            {!loading && !isError && emails.length === 0 && (
+              <div className="p-6">
+                <EmptyState
+                  icon={<Mail className="h-8 w-8" />}
+                  title={search ? t('noResults') : t('emptyState.title')}
+                  description={search ? undefined : t('emptyState.description')}
+                />
               </div>
             )}
 
@@ -314,8 +302,8 @@ export default function InboxPage() {
                 <button
                   key={email.emailId}
                   className={cn(
-                    'w-full border-b border-slate-100 px-4 py-3 text-left transition-colors hover:bg-slate-50',
-                    selectedThreadId === email.threadId && 'bg-accent-50',
+                    'w-full border-b border-slate-100 px-4 py-3 text-left transition-all duration-200 hover:bg-slate-50',
+                    selectedThreadId === email.threadId && 'border-l-2 border-l-accent-500 bg-accent-50',
                     !email.isRead && selectedThreadId !== email.threadId && 'bg-blue-50/50',
                   )}
                   onClick={() => handleSelectEmail(email)}
@@ -325,17 +313,17 @@ export default function InboxPage() {
                     <div className="relative flex-shrink-0">
                       <div
                         className={cn(
-                          'flex h-9 w-9 items-center justify-center rounded-full text-xs font-medium',
+                          'flex h-9 w-9 items-center justify-center rounded-full text-xs font-medium shadow-sm transition-all duration-200',
                           email.direction === 'outbound'
-                            ? 'bg-accent-100 text-accent-700'
+                            ? 'bg-gradient-to-br from-accent-400 to-accent-600 text-white'
                             : 'bg-slate-100 text-slate-600',
                         )}
                       >
                         {senderInitial(email)}
                       </div>
                       {/* Channel icon badge */}
-                      <div className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-white">
-                        <EmailIcon className="h-3 w-3 text-red-500" />
+                      <div className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-white shadow-sm">
+                        <Mail className="h-2.5 w-2.5 text-red-500" />
                       </div>
                     </div>
 
@@ -344,7 +332,7 @@ export default function InboxPage() {
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex min-w-0 items-center gap-1.5">
                           {!email.isRead && (
-                            <span className="inline-block h-2 w-2 flex-shrink-0 rounded-full bg-accent-500" />
+                            <span className="inline-block h-2 w-2 flex-shrink-0 rounded-full bg-accent-500 shadow-sm" />
                           )}
                           <Typography
                             variant="bodySm"
@@ -377,9 +365,9 @@ export default function InboxPage() {
                           {email.snippet}
                         </Typography>
                         {email.dealId && (
-                          <Typography variant="bodyXs" as="span" className="flex-shrink-0 rounded bg-accent-50 px-1.5 py-0.5 font-medium text-accent-600">
+                          <Badge variant="primary" size="sm">
                             {t('dealBadge')}
-                          </Typography>
+                          </Badge>
                         )}
                       </div>
                     </div>
@@ -387,7 +375,7 @@ export default function InboxPage() {
                 </button>
               ))}
 
-            {!loading && cursor && (
+            {!loading && activeCursor && (
               <div className="p-3 text-center">
                 <Button variant="ghost" size="sm" loading={loadingMore} onClick={handleLoadMore}>
                   {t('loadMore')}
@@ -415,7 +403,9 @@ export default function InboxPage() {
           ) : (
             <div className="flex flex-1 items-center justify-center">
               <div className="text-center">
-                <EmailIcon className="mx-auto mb-3 h-16 w-16 text-slate-200" />
+                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-slate-50 shadow-sm">
+                  <Mail className="h-8 w-8 text-slate-300" />
+                </div>
                 <Typography variant="bodySm" className="text-slate-400">
                   {t('selectThread')}
                 </Typography>

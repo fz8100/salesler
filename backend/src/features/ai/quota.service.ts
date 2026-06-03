@@ -1,3 +1,4 @@
+import { ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb';
 import { GetCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, TABLE } from '@/lib/ddb';
 import { TIER_LIMITS } from '@/constants';
@@ -34,10 +35,50 @@ async function getMonthlyProposalCount(workspaceId: string, yearMonth: string): 
 }
 
 export const quotaService = {
-  async checkProposalQuota(workspaceId: string): Promise<void> {
+  /**
+   * Atomically check quota AND increment in a single DDB call.
+   * Prevents TOCTOU race conditions where concurrent requests both pass the
+   * check before either increments the counter.
+   */
+  async checkAndIncrementProposalQuota(workspaceId: string): Promise<void> {
     const tier = await getWorkspaceTier(workspaceId);
     const limit = TIER_LIMITS[tier].proposals;
     if (limit === Infinity) return; // team tier — unlimited
+
+    const yearMonth = getCurrentYearMonth();
+    const now = new Date();
+    const nextMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 2, 1));
+    const expiresAt = Math.floor(nextMonth.getTime() / 1000);
+
+    try {
+      await ddb.send(
+        new UpdateCommand({
+          TableName: TABLE,
+          Key: { PK: `WS#${workspaceId}`, SK: `PROPOSAL_USAGE#${yearMonth}` },
+          UpdateExpression: 'ADD #count :inc SET expiresAt = if_not_exists(expiresAt, :exp)',
+          // Atomic: only allow if count is below limit (or counter doesn't exist yet)
+          ConditionExpression: 'attribute_not_exists(#count) OR #count < :limit',
+          ExpressionAttributeNames: { '#count': 'count' },
+          ExpressionAttributeValues: { ':inc': 1, ':exp': expiresAt, ':limit': limit },
+        }),
+      );
+    } catch (err) {
+      if (err instanceof ConditionalCheckFailedException) {
+        throw new TierLimitError(
+          `You have reached your ${tier} plan limit of ${limit} proposals per month. Upgrade to create more.`,
+        );
+      }
+      throw err;
+    }
+
+    logger.info('Proposal quota check+increment passed', { workspaceId, tier, limit });
+  },
+
+  /** @deprecated Use checkAndIncrementProposalQuota for atomic check+increment */
+  async checkProposalQuota(workspaceId: string): Promise<void> {
+    const tier = await getWorkspaceTier(workspaceId);
+    const limit = TIER_LIMITS[tier].proposals;
+    if (limit === Infinity) return;
 
     const yearMonth = getCurrentYearMonth();
     const count = await getMonthlyProposalCount(workspaceId, yearMonth);
@@ -47,13 +88,10 @@ export const quotaService = {
         `You have reached your ${tier} plan limit of ${limit} proposals per month. Upgrade to create more.`,
       );
     }
-
-    logger.info('Proposal quota check passed', { workspaceId, tier, count, limit });
   },
 
   async incrementProposalCount(workspaceId: string): Promise<void> {
     const yearMonth = getCurrentYearMonth();
-    // TTL: start of the month after next (so count record survives the full month + buffer)
     const now = new Date();
     const nextMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 2, 1));
     const expiresAt = Math.floor(nextMonth.getTime() / 1000);

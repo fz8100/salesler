@@ -1,9 +1,12 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { Mail } from 'lucide-react';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
+import Badge from '@/components/Badge';
+import EmptyState from '@/components/EmptyState';
 
 interface Invite {
   id: string;
@@ -32,13 +35,12 @@ export default function InviteList({ invites, onCancelInvite }: InviteListProps)
         {t('pendingInvites')}
       </Typography>
       {pendingInvites.length === 0 ? (
-        <Card className="p-6 text-center">
-          <Typography variant="bodySm" className="text-slate-500">
-            {t('noPendingInvites')}
-          </Typography>
-        </Card>
+        <EmptyState
+          icon={<Mail className="h-7 w-7" />}
+          title={t('noPendingInvites')}
+        />
       ) : (
-        <Card className="overflow-hidden">
+        <Card className="overflow-hidden rounded-xl">
           {/* Desktop table */}
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm">
@@ -53,14 +55,14 @@ export default function InviteList({ invites, onCancelInvite }: InviteListProps)
               </thead>
               <tbody>
                 {pendingInvites.map((invite) => (
-                  <tr key={invite.id} className="border-b border-slate-50">
+                  <tr key={invite.id} className="border-b border-slate-50 transition-all duration-200 hover:bg-slate-50">
                     <td className="px-4 py-3">
                       <Typography variant="bodySm" className="font-medium">{invite.email}</Typography>
                     </td>
                     <td className="px-4 py-3">
-                      <Typography variant="bodySm" className="capitalize">
+                      <Badge variant={invite.role === 'owner' ? 'primary' : 'default'} size="sm">
                         {invite.role === 'owner' ? t('roleOwner') : t('roleMember')}
-                      </Typography>
+                      </Badge>
                     </td>
                     <td className="px-4 py-3">
                       <Typography variant="bodySm" className="text-slate-500">{new Date(invite.createdAt).toLocaleDateString()}</Typography>
@@ -69,7 +71,7 @@ export default function InviteList({ invites, onCancelInvite }: InviteListProps)
                       <Typography variant="bodySm" className="text-slate-500">{new Date(invite.expiresAt).toLocaleDateString()}</Typography>
                     </td>
                     <td className="px-4 py-3">
-                      <Button variant="ghost" size="sm" className="text-red-600 hover:text-red-700" onClick={() => onCancelInvite(invite.id)}>
+                      <Button variant="ghost" size="sm" className="text-red-600 hover:text-red-700 active:scale-95 transition-all duration-200" onClick={() => onCancelInvite(invite.id)}>
                         {t('actions.cancelInvite')}
                       </Button>
                     </td>
@@ -81,15 +83,15 @@ export default function InviteList({ invites, onCancelInvite }: InviteListProps)
           {/* Mobile card list */}
           <ul className="divide-y divide-slate-100 md:hidden">
             {pendingInvites.map((invite) => (
-              <li key={invite.id} className="px-4 py-3">
+              <li key={invite.id} className="px-4 py-3 transition-all duration-200 hover:bg-slate-50">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <Typography variant="bodySm" className="font-medium" truncate>{invite.email}</Typography>
-                    <Typography variant="bodyXs" className="text-slate-500">
+                    <Badge variant={invite.role === 'owner' ? 'primary' : 'default'} size="sm">
                       {invite.role === 'owner' ? t('roleOwner') : t('roleMember')}
-                    </Typography>
+                    </Badge>
                   </div>
-                  <Button variant="ghost" size="sm" className="shrink-0 text-red-600 hover:text-red-700" onClick={() => onCancelInvite(invite.id)}>
+                  <Button variant="ghost" size="sm" className="shrink-0 text-red-600 hover:text-red-700 active:scale-95 transition-all duration-200" onClick={() => onCancelInvite(invite.id)}>
                     {t('actions.cancelInvite')}
                   </Button>
                 </div>

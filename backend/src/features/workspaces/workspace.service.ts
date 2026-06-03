@@ -95,6 +95,48 @@ export const workspaceService = {
       updatedAt: new Date().toISOString(),
     });
 
+    // Cancel any active Dodo subscription
+    try {
+      const { billingRepository } = await import('@/features/billing/billing.repository');
+      const sub = await billingRepository.getSubscription(workspaceId);
+      if (sub?.dodoSubscriptionId && sub.status === 'active') {
+        const { dodoClient } = await import('@/lib/dodo');
+        await dodoClient.subscriptions.update(sub.dodoSubscriptionId, { status: 'cancelled' });
+        await billingRepository.updateSubscription(workspaceId, {
+          cancelAtPeriodEnd: true,
+        });
+      }
+    } catch (err) {
+      logger.warn('Failed to cancel subscription on workspace deletion', { workspaceId, err });
+    }
+
+    // Disconnect integrations
+    try {
+      const { integrationRepository } = await import('@/features/integrations/integration.repository');
+      const integrations = await integrationRepository.listByWorkspace(workspaceId);
+      for (const integration of integrations) {
+        await integrationRepository.markDisconnected(
+          workspaceId,
+          integration.type,
+          integration.userId,
+          integration.email,
+        );
+      }
+    } catch (err) {
+      logger.warn('Failed to disconnect integrations on workspace deletion', { workspaceId, err });
+    }
+
+    // Revoke all member sessions
+    try {
+      const { sessionRepository } = await import('@/features/auth/session.repository');
+      const members = await membershipRepository.listByWorkspace(workspaceId);
+      await Promise.all(
+        members.map((m) => sessionRepository.revokeAllForUser(m.userId)),
+      );
+    } catch (err) {
+      logger.warn('Failed to revoke sessions on workspace deletion', { workspaceId, err });
+    }
+
     const wsRecord = await workspaceRepository.getById(workspaceId);
     auditLog(ctx, {
       eventType: 'workspace.deleted',

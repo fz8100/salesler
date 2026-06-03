@@ -6,7 +6,7 @@ import { billingController } from '@/features/billing/billing.controller';
 export const billingRouter = Router();
 
 // Authenticated + Owner only (except webhook)
-billingRouter.get('/subscription', authenticate, billingController.getSubscription);
+billingRouter.get('/subscription', authenticate, requireOwner, billingController.getSubscription);
 billingRouter.post('/checkout', authenticate, requireOwner, billingController.createCheckout);
 billingRouter.post('/portal', authenticate, requireOwner, billingController.createPortalSession);
 billingRouter.post('/cancel', authenticate, requireOwner, billingController.cancelSubscription);

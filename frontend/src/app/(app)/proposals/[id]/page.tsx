@@ -1,17 +1,30 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
-import { apiClient } from '@/lib/apiClient';
-import { getUser } from '@/lib/authClient';
+import DOMPurify from 'dompurify';
+import { ArrowLeft, Check, X, Sparkles, Eye, Copy, Send, AlertTriangle } from 'lucide-react';
+
 import { useRealtime } from '@/hooks/useRealtime';
+import {
+  useGetProposalQuery,
+  useUpdateProposalSectionMutation,
+  useUpdateProposalTitleMutation,
+  useSendProposalMutation,
+  useSuggestProposalTitleMutation,
+  useAiEditSectionMutation,
+  useDuplicateProposalMutation,
+  proposalsApi,
+} from '@/store/api/proposalsApi';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
 import Card from '@/components/Card';
+import Badge from '@/components/Badge';
 import { cn } from '@/lib/cn';
 
 // ---- Types ----
@@ -68,21 +81,14 @@ function countWords(text: string): number {
 
 // ---- Status Badge ----
 
-function StatusBadge({ status, t }: { status: ProposalDetail['status']; t: (key: string) => string }) {
-  const classes: Record<ProposalDetail['status'], string> = {
-    generating: 'bg-slate-100 text-slate-600',
-    draft: 'bg-slate-100 text-slate-600',
-    sent: 'bg-blue-100 text-blue-700',
-    viewed: 'bg-amber-100 text-amber-700',
-    accepted: 'bg-green-100 text-green-700',
-    rejected: 'bg-red-100 text-red-700',
-  };
-  return (
-    <span className={cn('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium', classes[status])}>
-      {t(`status.${status}`)}
-    </span>
-  );
-}
+const statusBadgeVariant: Record<ProposalDetail['status'], 'default' | 'info' | 'warning' | 'success' | 'danger'> = {
+  generating: 'default',
+  draft: 'default',
+  sent: 'info',
+  viewed: 'warning',
+  accepted: 'success',
+  rejected: 'danger',
+};
 
 // ---- Send Modal ----
 
@@ -98,26 +104,23 @@ function SendModal({ proposal, onClose, onSent, t }: SendModalProps) {
   const [recipientName, setRecipientName] = useState(proposal.contactName || '');
   const [message, setMessage] = useState('');
   const [expiryDays, setExpiryDays] = useState(30);
-  const [sending, setSending] = useState(false);
   const [shareUrl, setShareUrl] = useState('');
   const [copied, setCopied] = useState(false);
 
+  const [sendProposal, { isLoading: sending }] = useSendProposalMutation();
+
   const handleSend = async () => {
-    setSending(true);
     try {
-      const res = await apiClient.post<{ shareUrl: string }>(`/proposals/${proposal.proposalId}/send`, {
+      const res = await sendProposal({
+        proposalId: proposal.proposalId,
         recipientEmail,
         recipientName,
-        message: message || undefined,
-        expiryDays,
-      });
+      }).unwrap();
       setShareUrl(res.shareUrl);
       toast.success(t('editor.sendModal.sent'));
       onSent();
     } catch {
       toast.error(t('editor.sendModal.title'));
-    } finally {
-      setSending(false);
     }
   };
 
@@ -133,7 +136,7 @@ function SendModal({ proposal, onClose, onSent, t }: SendModalProps) {
       onClick={onClose}
     >
       <Card
-        className="w-full max-w-md p-6"
+        className="animate-scale-in w-full max-w-md rounded-xl p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <Typography variant="h3" className="mb-5">
@@ -145,49 +148,44 @@ function SendModal({ proposal, onClose, onSent, t }: SendModalProps) {
             <Typography variant="bodySm" className="mb-4 text-green-600">
               {t('editor.sendModal.sent')}
             </Typography>
-            <Typography variant="label" as="label" className="mb-1.5 block">
-              {t('editor.sendModal.shareUrl')}
-            </Typography>
-            <div className="flex gap-2">
-              <Input value={shareUrl} readOnly className="flex-1 text-xs" />
-              <Button variant="secondary" size="md" onClick={handleCopy}>
-                {copied ? '✓' : 'Copy'}
+            <Input
+              label={t('editor.sendModal.shareUrl')}
+              value={shareUrl}
+              readOnly
+              className="text-xs"
+            />
+            <div className="mt-3 flex gap-2">
+              <Button variant="secondary" size="md" onClick={handleCopy} className="active:scale-95 transition-all duration-200">
+                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                <span className="ml-1.5">{copied ? t('editor.sendModal.sent') : 'Copy'}</span>
               </Button>
             </div>
             <div className="mt-4 flex justify-end">
-              <Button onClick={onClose}>{t('editor.sendModal.cancel')}</Button>
+              <Button onClick={onClose} className="active:scale-95">{t('editor.sendModal.cancel')}</Button>
             </div>
           </div>
         ) : (
           <div className="space-y-4">
+            <Input
+              label={t('editor.sendModal.recipientEmail')}
+              type="email"
+              value={recipientEmail}
+              onChange={(e) => setRecipientEmail(e.target.value)}
+              placeholder="recipient@company.com"
+            />
+            <Input
+              label={t('editor.sendModal.recipientName')}
+              value={recipientName}
+              onChange={(e) => setRecipientName(e.target.value)}
+              placeholder="John Smith"
+            />
             <div>
-              <Typography variant="label" as="label" className="mb-1.5 block">
-                {t('editor.sendModal.recipientEmail')}
-              </Typography>
-              <Input
-                type="email"
-                value={recipientEmail}
-                onChange={(e) => setRecipientEmail(e.target.value)}
-                placeholder="recipient@company.com"
-              />
-            </div>
-            <div>
-              <Typography variant="label" as="label" className="mb-1.5 block">
-                {t('editor.sendModal.recipientName')}
-              </Typography>
-              <Input
-                value={recipientName}
-                onChange={(e) => setRecipientName(e.target.value)}
-                placeholder="John Smith"
-              />
-            </div>
-            <div>
-              <Typography variant="label" as="label" className="mb-1.5 block">
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">
                 {t('editor.sendModal.message')}
-              </Typography>
+              </label>
               <textarea
                 rows={3}
-                className="w-full rounded border border-slate-300 px-3 py-2 text-sm placeholder-slate-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/20"
+                className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
                 placeholder={t('editor.sendModal.messagePlaceholder')}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
@@ -210,14 +208,16 @@ function SendModal({ proposal, onClose, onSent, t }: SendModalProps) {
               </Typography>
             </div>
             <div className="flex justify-end gap-3 pt-2">
-              <Button variant="secondary" onClick={onClose}>
+              <Button variant="secondary" onClick={onClose} className="active:scale-95">
                 {t('editor.sendModal.cancel')}
               </Button>
               <Button
                 onClick={handleSend}
                 loading={sending}
                 disabled={!recipientEmail.trim()}
+                className="active:scale-95"
               >
+                <Send className="mr-1.5 h-4 w-4" />
                 {t('editor.sendModal.send')}
               </Button>
             </div>
@@ -234,7 +234,6 @@ interface PreviewModalProps {
   proposal: ProposalDetail;
   sections: ProposalSection[];
   onClose: () => void;
-  t: (key: string) => string;
 }
 
 function renderMarkdown(text: string): string {
@@ -245,25 +244,23 @@ function renderMarkdown(text: string): string {
     .replace(/\n/g, '<br />');
 }
 
-function PreviewModal({ proposal, sections, onClose, t }: PreviewModalProps) {
+function PreviewModal({ proposal, sections, onClose }: PreviewModalProps) {
   return (
     <div
       className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 pt-10"
       onClick={onClose}
     >
       <Card
-        className="w-full max-w-3xl p-8"
+        className="animate-scale-in w-full max-w-3xl rounded-xl p-8"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-6 flex items-center justify-between">
           <Typography variant="h2">{proposal.title}</Typography>
           <button
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-slate-100"
+            className="flex h-8 w-8 items-center justify-center rounded-lg transition-all duration-200 hover:bg-slate-100 active:scale-95"
           >
-            <svg className="h-5 w-5 text-slate-500" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-            </svg>
+            <X className="h-5 w-5 text-slate-500" />
           </button>
         </div>
         <div className="space-y-6">
@@ -273,7 +270,7 @@ function PreviewModal({ proposal, sections, onClose, t }: PreviewModalProps) {
                 {section.title}
               </Typography>
               {section.type === 'pricing' ? (
-                <div className="rounded-lg border border-slate-200 p-4">
+                <div className="rounded-xl border-2 border-slate-200 p-4">
                   <Typography variant="bodySm" className="font-medium">
                     {formatCurrency(proposal.pricing.totalCents)}
                   </Typography>
@@ -304,7 +301,7 @@ function PreviewModal({ proposal, sections, onClose, t }: PreviewModalProps) {
                 <div
                   className="prose prose-sm max-w-none text-slate-700"
                   dangerouslySetInnerHTML={{
-                    __html: `<p>${renderMarkdown(section.content)}</p>`,
+                    __html: DOMPurify.sanitize(`<p>${renderMarkdown(section.content)}</p>`),
                   }}
                 />
               )}
@@ -361,7 +358,8 @@ function AiAssistPanel({ activeSection, onApply, aiLoading, t }: AiAssistPanelPr
                 disabled={aiLoading}
                 onClick={() => onApply(prompt)}
                 className={cn(
-                  'w-full rounded-lg border border-slate-200 px-3 py-2 text-left text-sm text-slate-700 transition-colors',
+                  'w-full rounded-xl border-2 border-slate-200 px-3 py-2 text-left text-sm text-slate-700',
+                  'transition-all duration-200 active:scale-95',
                   'hover:border-accent-300 hover:bg-accent-50 hover:text-accent-700',
                   'disabled:cursor-not-allowed disabled:opacity-50',
                 )}
@@ -373,7 +371,7 @@ function AiAssistPanel({ activeSection, onApply, aiLoading, t }: AiAssistPanelPr
           <div className="mt-auto space-y-2">
             <textarea
               rows={3}
-              className="w-full rounded border border-slate-300 px-3 py-2 text-sm placeholder-slate-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/20"
+              className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
               placeholder={t('editor.aiCustomPrompt')}
               value={customPrompt}
               onChange={(e) => setCustomPrompt(e.target.value)}
@@ -381,7 +379,7 @@ function AiAssistPanel({ activeSection, onApply, aiLoading, t }: AiAssistPanelPr
             />
             <Button
               size="sm"
-              className="w-full"
+              className="w-full active:scale-95"
               loading={aiLoading}
               disabled={!customPrompt.trim() || aiLoading}
               onClick={() => {
@@ -405,10 +403,9 @@ export default function ProposalEditorPage() {
   const router = useRouter();
   const params = useParams();
   const proposalId = params.id as string;
+  const dispatch = useAppDispatch();
 
-  const [proposal, setProposal] = useState<ProposalDetail | null>(null);
   const [sections, setSections] = useState<ProposalSection[]>([]);
-  const [loading, setLoading] = useState(true);
   const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved');
   const [aiLoading, setAiLoading] = useState(false);
@@ -418,56 +415,53 @@ export default function ProposalEditorPage() {
   const [titleDraft, setTitleDraft] = useState('');
   const [suggestingTitle, setSuggestingTitle] = useState(false);
   const titleInputRef = useRef<HTMLInputElement>(null);
+  const sectionsInitialized = useRef(false);
 
-  const user = getUser();
+  const user = useAppSelector((s) => s.auth.user);
   const realtimeChannel = user ? `workspace:${user.workspaceId}` : '';
 
-  const isReadOnly = proposal
-    ? ['sent', 'viewed', 'accepted', 'rejected'].includes(proposal.status)
+  // Track current status for polling interval — must be stored in state so
+  // we can reference it when computing the next pollingInterval.
+  const [currentStatus, setCurrentStatus] = useState<ProposalDetail['status'] | null>(null);
+
+  // RTK Query: fetch proposal, poll every 3s while still generating
+  const { data: proposalRaw, isLoading: loading } = useGetProposalQuery(proposalId, {
+    pollingInterval: currentStatus === 'generating' ? 3000 : 0,
+  });
+
+  const activeProposal: ProposalDetail | undefined = proposalRaw as ProposalDetail | undefined;
+
+  // Keep currentStatus in sync so pollingInterval reacts to status changes
+  useEffect(() => {
+    if (activeProposal?.status) {
+      setCurrentStatus(activeProposal.status);
+    }
+  }, [activeProposal?.status]);
+
+  // Sync sections from RTK Query data
+  useEffect(() => {
+    if (!activeProposal) return;
+    setTitleDraft(activeProposal.title);
+    const sorted = activeProposal.sections
+      ? [...(activeProposal.sections as ProposalSection[])].sort((a, b) => a.order - b.order)
+      : [];
+    setSections(sorted);
+    if (!sectionsInitialized.current && sorted.length > 0) {
+      setActiveSectionId(sorted[0].id);
+      sectionsInitialized.current = true;
+    }
+  }, [activeProposal]);
+
+  // Mutations
+  const [updateSection] = useUpdateProposalSectionMutation();
+  const [updateTitle] = useUpdateProposalTitleMutation();
+  const [suggestTitle] = useSuggestProposalTitleMutation();
+  const [aiEditSection] = useAiEditSectionMutation();
+  const [duplicateProposal] = useDuplicateProposalMutation();
+
+  const isReadOnly = activeProposal
+    ? ['sent', 'viewed', 'accepted', 'rejected'].includes(activeProposal.status)
     : false;
-
-  const loadProposal = useCallback(async () => {
-    try {
-      const res = await apiClient.get<ProposalDetail>(`/proposals/${proposalId}`);
-      setProposal(res);
-      setTitleDraft(res.title);
-      setSections(res.sections ? [...res.sections].sort((a, b) => a.order - b.order) : []);
-      if (!activeSectionId && res.sections && res.sections.length > 0) {
-        setActiveSectionId(res.sections[0].id);
-      }
-    } catch {
-      toast.error('Failed to load proposal');
-    } finally {
-      setLoading(false);
-    }
-  }, [proposalId]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    loadProposal();
-  }, [loadProposal]);
-
-  // Poll while generating
-  const pollRef = useRef<ReturnType<typeof setInterval>>(null);
-  useEffect(() => {
-    if (!proposal || proposal.status !== 'generating') {
-      if (pollRef.current) clearInterval(pollRef.current);
-      return;
-    }
-    pollRef.current = setInterval(async () => {
-      try {
-        const res = await apiClient.get<ProposalDetail>(`/proposals/${proposalId}`);
-        if (res.status !== 'generating') {
-          clearInterval(pollRef.current!);
-          setProposal(res);
-          setSections([...res.sections].sort((a, b) => a.order - b.order));
-          if (res.sections.length > 0) setActiveSectionId(res.sections[0].id);
-        }
-      } catch {
-        // keep polling
-      }
-    }, 3000);
-    return () => { if (pollRef.current) clearInterval(pollRef.current); };
-  }, [proposal?.status, proposalId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Real-time updates
   useRealtime(realtimeChannel, useCallback((msg) => {
@@ -477,9 +471,9 @@ export default function ProposalEditorPage() {
         msg.type === 'proposal.rejected') &&
       (msg as { proposalId?: string }).proposalId === proposalId
     ) {
-      loadProposal();
+      dispatch(proposalsApi.util.invalidateTags([{ type: 'ProposalDetail', id: proposalId }]));
     }
-  }, [proposalId, loadProposal]));
+  }, [proposalId, dispatch]));
 
   // Debounced save
   const debouncedSave = useMemo(
@@ -488,13 +482,13 @@ export default function ProposalEditorPage() {
         const [sectionId, content] = args as [string, string];
         setSaveStatus('saving');
         try {
-          await apiClient.patch(`/proposals/${proposalId}/sections/${sectionId}`, { content });
+          await updateSection({ proposalId, sectionId, content }).unwrap();
           setSaveStatus('saved');
         } catch {
           setSaveStatus('unsaved');
         }
       }, 2000),
-    [proposalId],
+    [proposalId, updateSection],
   );
 
   const handleContentChange = (sectionId: string, content: string) => {
@@ -505,25 +499,25 @@ export default function ProposalEditorPage() {
 
   const handleTitleBlur = async () => {
     setEditingTitle(false);
-    if (!proposal || titleDraft === proposal.title) return;
+    if (!activeProposal || titleDraft === activeProposal.title) return;
     try {
-      await apiClient.patch(`/proposals/${proposalId}`, { title: titleDraft });
-      setProposal((prev) => prev ? { ...prev, title: titleDraft } : prev);
+      await updateTitle({ id: proposalId, title: titleDraft }).unwrap();
     } catch {
-      setTitleDraft(proposal.title);
+      setTitleDraft(activeProposal.title);
     }
   };
 
   const handleSuggestTitle = async () => {
-    if (!proposal) return;
+    if (!activeProposal) return;
     setSuggestingTitle(true);
     try {
-      const result = await apiClient.post<{ titles: string[] }>(`/proposals/suggest-title`, {
-        dealId: (proposal as ProposalDetail & { dealId?: string }).dealId,
-        contactName: proposal.contactName,
-      });
-      if (result.titles[0]) {
-        setTitleDraft(result.titles[0]);
+      const result = await suggestTitle({
+        dealId: (activeProposal as ProposalDetail & { dealId?: string }).dealId,
+        contactName: activeProposal.contactName,
+      }).unwrap();
+      const firstTitle = result.titles?.[0] ?? result.suggestions?.[0];
+      if (firstTitle) {
+        setTitleDraft(firstTitle);
       }
     } catch {
       // silent
@@ -536,10 +530,11 @@ export default function ProposalEditorPage() {
     if (!activeSectionId) return;
     setAiLoading(true);
     try {
-      const result = await apiClient.post<{ content: string }>(`/proposals/${proposalId}/ai-edit`, {
+      const result = await aiEditSection({
+        proposalId,
         sectionId: activeSectionId,
         prompt,
-      });
+      }).unwrap();
       setSections((prev) =>
         prev.map((s) => (s.id === activeSectionId ? { ...s, content: result.content } : s)),
       );
@@ -554,7 +549,7 @@ export default function ProposalEditorPage() {
 
   const handleDuplicate = async () => {
     try {
-      const result = await apiClient.post<{ proposalId: string }>(`/proposals/${proposalId}/duplicate`, {});
+      const result = await duplicateProposal(proposalId).unwrap();
       router.push(`/proposals/${result.proposalId}`);
     } catch {
       toast.error(t('actions.duplicate'));
@@ -565,7 +560,7 @@ export default function ProposalEditorPage() {
 
   const totalWords = sections.reduce((sum, s) => sum + countWords(s.content), 0);
 
-  // ---- Generating state ----
+  // ---- Loading state ----
   if (loading) {
     return (
       <div className="flex h-full items-center justify-center">
@@ -574,7 +569,7 @@ export default function ProposalEditorPage() {
     );
   }
 
-  if (!proposal) {
+  if (!activeProposal) {
     return (
       <div className="flex h-full items-center justify-center">
         <Typography variant="h3" className="text-slate-400">
@@ -584,11 +579,16 @@ export default function ProposalEditorPage() {
     );
   }
 
-  if (proposal.status === 'generating') {
+  if (activeProposal.status === 'generating') {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4">
         <div className="h-12 w-12 animate-spin rounded-full border-4 border-slate-100 border-t-accent-500" />
         <Typography variant="h3">{t('editor.generatingState')}</Typography>
+        <div className="mt-4 flex flex-col gap-3 w-full max-w-lg">
+          <div className="h-4 w-3/4 animate-shimmer rounded-xl bg-slate-200" />
+          <div className="h-4 w-1/2 animate-shimmer rounded-xl bg-slate-200" />
+          <div className="h-4 w-2/3 animate-shimmer rounded-xl bg-slate-200" />
+        </div>
       </div>
     );
   }
@@ -596,24 +596,25 @@ export default function ProposalEditorPage() {
   return (
     <div className="flex h-full flex-col">
       {/* Accepted banner */}
-      {proposal.status === 'accepted' && proposal.acceptedBy && proposal.acceptedAt && (
+      {activeProposal.status === 'accepted' && activeProposal.acceptedBy && activeProposal.acceptedAt && (
         <div className="flex items-center gap-2 bg-green-50 px-6 py-2 text-sm text-green-700">
-          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-          </svg>
+          <Check className="h-4 w-4" />
           {t('editor.acceptedBanner')
-            .replace('{name}', proposal.acceptedBy)
-            .replace('{date}', format(new Date(proposal.acceptedAt), 'MMM d, yyyy'))}
+            .replace('{name}', activeProposal.acceptedBy)
+            .replace('{date}', format(new Date(activeProposal.acceptedAt), 'MMM d, yyyy'))}
         </div>
       )}
 
       {/* Read-only banner */}
-      {isReadOnly && proposal.status !== 'accepted' && (
+      {isReadOnly && activeProposal.status !== 'accepted' && (
         <div className="flex items-center justify-between bg-amber-50 px-6 py-2">
-          <Typography variant="bodySm" className="text-amber-700">
-            {t('editor.readOnly')}
-          </Typography>
-          <Button variant="secondary" size="sm" onClick={handleDuplicate}>
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 text-amber-600" />
+            <Typography variant="bodySm" className="text-amber-700">
+              {t('editor.readOnly')}
+            </Typography>
+          </div>
+          <Button variant="secondary" size="sm" onClick={handleDuplicate} className="active:scale-95">
             {t('editor.duplicate')}
           </Button>
         </div>
@@ -622,12 +623,10 @@ export default function ProposalEditorPage() {
       {/* Top toolbar */}
       <header className="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3">
         <button
-          className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800"
+          className="flex items-center gap-1.5 text-sm text-slate-500 transition-all duration-200 hover:text-slate-800 active:scale-95"
           onClick={() => router.push('/proposals')}
         >
-          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
-          </svg>
+          <ArrowLeft className="h-4 w-4" />
           {t('editor.back')}
         </button>
 
@@ -639,7 +638,7 @@ export default function ProposalEditorPage() {
             <div className="flex items-center gap-2">
               <input
                 ref={titleInputRef}
-                className="flex-1 rounded border border-accent-300 bg-white px-2 py-1 text-lg font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-accent-500/20"
+                className="flex-1 rounded-lg border-2 border-accent-300 bg-white px-2 py-1 text-lg font-semibold text-slate-900 transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2"
                 value={titleDraft}
                 onChange={(e) => setTitleDraft(e.target.value)}
                 onBlur={handleTitleBlur}
@@ -650,39 +649,46 @@ export default function ProposalEditorPage() {
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={handleSuggestTitle}
                 disabled={suggestingTitle}
-                className="flex-shrink-0 rounded border border-slate-200 px-2 py-1 text-xs text-slate-500 hover:border-accent-300 hover:bg-accent-50 hover:text-accent-600 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex-shrink-0 flex items-center gap-1 rounded-lg border-2 border-slate-200 px-2 py-1 text-xs text-slate-500 transition-all duration-200 hover:border-accent-300 hover:bg-accent-50 hover:text-accent-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {suggestingTitle ? '...' : '✨ Suggest'}
+                <Sparkles className="h-3.5 w-3.5" />
+                {suggestingTitle ? '...' : 'Suggest'}
               </button>
             </div>
           ) : (
             <button
-              className="rounded px-2 py-1 text-lg font-semibold text-slate-900 hover:bg-slate-50"
+              className="rounded-lg px-2 py-1 text-lg font-semibold text-slate-900 transition-all duration-200 hover:bg-slate-50"
               onClick={() => !isReadOnly && setEditingTitle(true)}
               disabled={isReadOnly}
             >
-              {proposal.title}
+              {activeProposal.title}
             </button>
           )}
         </div>
 
-        <StatusBadge status={proposal.status} t={t} />
+        <Badge variant={statusBadgeVariant[activeProposal.status]}>
+          {t(`status.${activeProposal.status}`)}
+        </Badge>
 
-        <Button variant="secondary" size="sm" onClick={() => setShowPreview(true)}>
+        <Button variant="secondary" size="sm" onClick={() => setShowPreview(true)} className="active:scale-95">
+          <Eye className="mr-1.5 h-4 w-4" />
           {t('editor.preview')}
         </Button>
 
         {isReadOnly ? (
           <>
-            <Button variant="secondary" size="sm" onClick={handleDuplicate}>
+            <Button variant="secondary" size="sm" onClick={handleDuplicate} className="active:scale-95">
+              <Copy className="mr-1.5 h-4 w-4" />
               {t('editor.duplicate')}
             </Button>
-            <Button size="sm" onClick={() => setShowSend(true)}>
+            <Button size="sm" onClick={() => setShowSend(true)} className="active:scale-95">
+              <Send className="mr-1.5 h-4 w-4" />
               {t('editor.resend')}
             </Button>
           </>
         ) : (
-          <Button size="sm" onClick={() => setShowSend(true)}>
+          <Button size="sm" onClick={() => setShowSend(true)} className="active:scale-95">
+            <Send className="mr-1.5 h-4 w-4" />
             {t('editor.send')}
           </Button>
         )}
@@ -701,7 +707,7 @@ export default function ProposalEditorPage() {
                 key={section.id}
                 onClick={() => setActiveSectionId(section.id)}
                 className={cn(
-                  'w-full rounded-lg px-2 py-2 text-left text-sm font-medium transition-colors',
+                  'w-full rounded-xl px-2 py-2 text-left text-sm font-medium transition-all duration-200',
                   activeSectionId === section.id
                     ? 'bg-accent-50 text-accent-700'
                     : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
@@ -728,12 +734,12 @@ export default function ProposalEditorPage() {
                 <Card
                   key={section.id}
                   className={cn(
-                    'overflow-hidden transition-shadow',
+                    'overflow-hidden rounded-xl transition-shadow',
                     activeSectionId === section.id ? 'ring-2 ring-accent-500/30' : '',
                   )}
                   onClick={() => setActiveSectionId(section.id)}
                 >
-                  <div className="border-b border-slate-100 bg-slate-50 px-4 py-2">
+                  <div className="rounded-t-xl border-b border-slate-100 bg-slate-50 px-4 py-2">
                     <Typography variant="label" className="text-slate-600 capitalize">
                       {section.title}
                     </Typography>
@@ -741,9 +747,9 @@ export default function ProposalEditorPage() {
                   {section.type === 'pricing' ? (
                     <div className="p-4">
                       <Typography variant="bodySm" className="mb-2 font-medium text-slate-700">
-                        {formatCurrency(proposal.pricing.totalCents)}
+                        {formatCurrency(activeProposal.pricing.totalCents)}
                       </Typography>
-                      {proposal.pricing.lineItems && proposal.pricing.lineItems.length > 0 && (
+                      {activeProposal.pricing.lineItems && activeProposal.pricing.lineItems.length > 0 && (
                         <table className="w-full text-sm">
                           <thead>
                             <tr className="border-b border-slate-100 text-left">
@@ -754,7 +760,7 @@ export default function ProposalEditorPage() {
                             </tr>
                           </thead>
                           <tbody>
-                            {proposal.pricing.lineItems.map((item, i) => (
+                            {activeProposal.pricing.lineItems.map((item, i) => (
                               <tr key={i} className="border-b border-slate-50">
                                 <td className="py-1.5 text-slate-700">{item.description}</td>
                                 <td className="py-1.5 text-slate-600">{item.quantity}</td>
@@ -800,13 +806,18 @@ export default function ProposalEditorPage() {
       <footer className="flex items-center justify-between border-t border-slate-200 bg-white px-6 py-2">
         <div className="flex items-center gap-4">
           <Typography variant="bodyXs" className={cn(
-            'text-slate-500',
+            'flex items-center gap-1',
             saveStatus === 'saving' && 'text-amber-500',
             saveStatus === 'saved' && 'text-green-600',
             saveStatus === 'unsaved' && 'text-slate-400',
           )}>
             {saveStatus === 'saving' && t('editor.saving')}
-            {saveStatus === 'saved' && `${t('editor.saved')} ✓`}
+            {saveStatus === 'saved' && (
+              <>
+                <Check className="h-3 w-3" />
+                {t('editor.saved')}
+              </>
+            )}
             {saveStatus === 'unsaved' && t('editor.unsaved')}
           </Typography>
           <Typography variant="bodyXs" className="text-slate-400">
@@ -814,11 +825,13 @@ export default function ProposalEditorPage() {
           </Typography>
         </div>
         <div className="flex gap-2">
-          <Button variant="secondary" size="sm" onClick={() => setShowPreview(true)}>
+          <Button variant="secondary" size="sm" onClick={() => setShowPreview(true)} className="active:scale-95">
+            <Eye className="mr-1.5 h-4 w-4" />
             {t('editor.preview')}
           </Button>
           {!isReadOnly && (
-            <Button size="sm" onClick={() => setShowSend(true)}>
+            <Button size="sm" onClick={() => setShowSend(true)} className="active:scale-95">
+              <Send className="mr-1.5 h-4 w-4" />
               {t('editor.send')}
             </Button>
           )}
@@ -828,7 +841,7 @@ export default function ProposalEditorPage() {
       {/* Modals */}
       {showSend && (
         <SendModal
-          proposal={proposal}
+          proposal={activeProposal}
           onClose={() => setShowSend(false)}
           onSent={() => {
             setShowSend(false);
@@ -840,10 +853,9 @@ export default function ProposalEditorPage() {
 
       {showPreview && (
         <PreviewModal
-          proposal={proposal}
+          proposal={activeProposal}
           sections={sections}
           onClose={() => setShowPreview(false)}
-          t={t}
         />
       )}
     </div>

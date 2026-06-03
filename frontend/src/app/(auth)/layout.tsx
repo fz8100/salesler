@@ -2,10 +2,13 @@ import Typography from '@/components/Typography';
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
-      <article className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
+    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 to-accent-50/30 p-4">
+      <article className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 shadow-raised animate-fade-in-up">
         <header className="mb-6 text-center">
-          <Typography variant="h2" as="h1">
+          <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-accent-500 to-accent-600 text-lg font-bold text-white">
+            S
+          </div>
+          <Typography variant="h2" as="h1" className="text-gradient-primary">
             Salesler
           </Typography>
         </header>

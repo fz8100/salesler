@@ -5,8 +5,9 @@ import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { apiClient } from '@/lib/apiClient';
-import { getUser } from '@/lib/authClient';
+import { X, Mail, AlertCircle } from 'lucide-react';
+import { useAppSelector } from '@/store/hooks';
+import { useSendInviteMutation } from '@/store/api/settingsApi';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
@@ -27,8 +28,10 @@ interface InviteModalProps {
 export default function InviteModal({ onClose, onSuccess }: InviteModalProps) {
   const t = useTranslations('settings.team.inviteModal');
   const tErrors = useTranslations('settings.team.errors');
-  const user = getUser();
+  const user = useAppSelector((s) => s.auth.user);
   const [serverError, setServerError] = useState('');
+
+  const [sendInvite] = useSendInviteMutation();
 
   const {
     register,
@@ -43,11 +46,11 @@ export default function InviteModal({ onClose, onSuccess }: InviteModalProps) {
     if (!user?.workspaceId) return;
     setServerError('');
     try {
-      await apiClient.post(`/workspaces/${user.workspaceId}/invites`, {
+      await sendInvite({
+        workspaceId: user.workspaceId,
         email: data.email,
         role: data.role,
-        personalMessage: data.personalMessage || undefined,
-      });
+      }).unwrap();
       onSuccess();
     } catch (err) {
       const error = err as { code?: string; message?: string };
@@ -61,13 +64,24 @@ export default function InviteModal({ onClose, onSuccess }: InviteModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-overlay">
-        <Typography variant="h3" className="mb-4">
-          {t('title')}
-        </Typography>
+      <div className="w-full max-w-md animate-scale-in rounded-xl border-2 border-slate-200 bg-white p-6 shadow-overlay">
+        <div className="mb-4 flex items-center justify-between">
+          <Typography variant="h3">
+            {t('title')}
+          </Typography>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-slate-400 transition-all duration-200 hover:bg-slate-100 hover:text-slate-600 active:scale-95"
+            aria-label="Close"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
 
         {serverError && (
-          <div role="alert" className="mb-4 rounded border border-red-200 bg-red-50 p-3">
+          <div role="alert" className="mb-4 flex items-center gap-2 rounded-xl border-2 border-red-200 bg-red-50 p-3">
+            <AlertCircle className="h-4 w-4 shrink-0 text-red-500" />
             <Typography variant="bodySm" className="text-red-600">
               {serverError}
             </Typography>
@@ -75,31 +89,23 @@ export default function InviteModal({ onClose, onSuccess }: InviteModalProps) {
         )}
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-          <fieldset className="space-y-1">
-            <Typography as="label" variant="label" htmlFor="invite-email">
-              {t('emailLabel')}
-            </Typography>
-            <Input
-              id="invite-email"
-              type="email"
-              placeholder={t('emailPlaceholder')}
-              error={!!errors.email}
-              {...register('email')}
-            />
-            {errors.email && (
-              <Typography variant="bodyXs" role="alert" className="text-red-500">
-                {errors.email.message}
-              </Typography>
-            )}
-          </fieldset>
+          <Input
+            label={t('emailLabel')}
+            id="invite-email"
+            type="email"
+            placeholder={t('emailPlaceholder')}
+            error={errors.email?.message}
+            leftIcon={<Mail className="h-4 w-4" />}
+            {...register('email')}
+          />
 
-          <fieldset className="space-y-1">
-            <Typography as="label" variant="label" htmlFor="invite-role">
+          <fieldset className="space-y-1.5">
+            <label htmlFor="invite-role" className="block text-sm font-medium text-slate-700">
               {t('roleLabel')}
-            </Typography>
+            </label>
             <select
               id="invite-role"
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-accent-500 focus:ring-2 focus:ring-accent-500/20"
+              className="w-full h-12 rounded-lg border-2 border-slate-300 px-3 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-accent-500 focus-visible:border-accent-500"
               {...register('role')}
             >
               <option value="member">Member</option>
@@ -107,25 +113,25 @@ export default function InviteModal({ onClose, onSuccess }: InviteModalProps) {
             </select>
           </fieldset>
 
-          <fieldset className="space-y-1">
-            <Typography as="label" variant="label" htmlFor="invite-message">
+          <fieldset className="space-y-1.5">
+            <label htmlFor="invite-message" className="block text-sm font-medium text-slate-700">
               {t('messageLabel')}
-            </Typography>
+            </label>
             <textarea
               id="invite-message"
               rows={2}
               maxLength={280}
               placeholder={t('messagePlaceholder')}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-accent-500 focus:ring-2 focus:ring-accent-500/20"
+              className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-accent-500 focus-visible:border-accent-500"
               {...register('personalMessage')}
             />
           </fieldset>
 
           <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="ghost" onClick={onClose}>
+            <Button type="button" variant="ghost" onClick={onClose} className="active:scale-95 transition-all duration-200">
               Cancel
             </Button>
-            <Button type="submit" loading={isSubmitting}>
+            <Button type="submit" loading={isSubmitting} className="active:scale-95 transition-all duration-200">
               {isSubmitting ? t('submitting') : t('submit')}
             </Button>
           </div>

@@ -1,13 +1,23 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { apiClient } from '@/lib/apiClient';
+import { Search, Users, Building2, UserPlus } from 'lucide-react';
+import {
+  useListContactsQuery,
+  useLazyListContactsQuery,
+  useListCompaniesQuery,
+  useLazyListCompaniesQuery,
+} from '@/store/api/contactsApi';
+import { useAppDispatch } from '@/store/hooks';
+import { contactsApi } from '@/store/api/contactsApi';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
 import Card from '@/components/Card';
+import Tabs from '@/components/Tabs';
+import EmptyState from '@/components/EmptyState';
 import ContactList from './ContactList';
 import CompanyList from './CompanyList';
 import NewContactModal from './NewContactModal';
@@ -41,18 +51,73 @@ export default function ContactsPage() {
   const t = useTranslations('contacts');
   const router = useRouter();
   const searchParams = useSearchParams();
+  const dispatch = useAppDispatch();
 
   const view = (searchParams.get('view') as View) || 'people';
   const [search, setSearch] = useState('');
-  const [contacts, setContacts] = useState<Contact[]>([]);
-  const [companies, setCompanies] = useState<Company[]>([]);
-  const [cursor, setCursor] = useState<string | undefined>();
-  const [loading, setLoading] = useState(true);
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [accumulatedContacts, setAccumulatedContacts] = useState<Contact[]>([]);
+  const [accumulatedCompanies, setAccumulatedCompanies] = useState<Company[]>([]);
+  const [contactCursor, setContactCursor] = useState<string | undefined>();
+  const [companyCursor, setCompanyCursor] = useState<string | undefined>();
   const [loadingMore, setLoadingMore] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
 
-  const setView = (v: View) => {
+  const isPeople = view === 'people';
+
+  // Initial/search load queries
+  const {
+    data: contactsData,
+    isLoading: contactsLoading,
+  } = useListContactsQuery(
+    { q: debouncedSearch || undefined, limit: 50 },
+    { skip: !isPeople },
+  );
+
+  const {
+    data: companiesData,
+    isLoading: companiesLoading,
+  } = useListCompaniesQuery(
+    { q: debouncedSearch || undefined, limit: 50 },
+    { skip: isPeople },
+  );
+
+  // Lazy queries for "load more"
+  const [triggerMoreContacts] = useLazyListContactsQuery();
+  const [triggerMoreCompanies] = useLazyListCompaniesQuery();
+
+  const loading = isPeople ? contactsLoading : companiesLoading;
+
+  // Use RTK Query data for initial load, accumulated for load-more pages
+  const contacts: Contact[] =
+    accumulatedContacts.length > 0
+      ? accumulatedContacts
+      : ((contactsData?.contacts as Contact[] | undefined) ?? []);
+
+  const companies: Company[] =
+    accumulatedCompanies.length > 0
+      ? accumulatedCompanies
+      : ((companiesData?.companies as Company[] | undefined) ?? []);
+
+  // Reset accumulated when query data changes (new search)
+  const prevDebouncedSearchRef = useRef(debouncedSearch);
+  const prevViewRef = useRef(view);
+  if (prevDebouncedSearchRef.current !== debouncedSearch || prevViewRef.current !== view) {
+    prevDebouncedSearchRef.current = debouncedSearch;
+    prevViewRef.current = view;
+    if (accumulatedContacts.length > 0) setAccumulatedContacts([]);
+    if (accumulatedCompanies.length > 0) setAccumulatedCompanies([]);
+    if (contactCursor !== undefined) setContactCursor(undefined);
+    if (companyCursor !== undefined) setCompanyCursor(undefined);
+  }
+
+  // Cursor comes from RTK data on first page, from accumulated state on subsequent pages
+  const activeCursor = isPeople
+    ? (accumulatedContacts.length > 0 ? contactCursor : contactsData?.cursor)
+    : (accumulatedCompanies.length > 0 ? companyCursor : companiesData?.cursor);
+
+  const setView = (v: string) => {
     const params = new URLSearchParams(searchParams.toString());
     if (v === 'people') {
       params.delete('view');
@@ -61,122 +126,104 @@ export default function ContactsPage() {
     }
     router.replace(`/contacts?${params.toString()}`);
     setSearch('');
-    setCursor(undefined);
+    setDebouncedSearch('');
+    setAccumulatedContacts([]);
+    setAccumulatedCompanies([]);
+    setContactCursor(undefined);
+    setCompanyCursor(undefined);
   };
-
-  const loadContacts = useCallback(
-    async (searchQuery: string, append = false, nextCursor?: string) => {
-      if (!append) setLoading(true);
-      else setLoadingMore(true);
-
-      try {
-        const params = new URLSearchParams();
-        if (searchQuery) params.set('q', searchQuery);
-        if (nextCursor) params.set('cursor', nextCursor);
-        params.set('limit', '50');
-
-        if (view === 'people') {
-          const res = await apiClient.get<{ contacts: Contact[]; cursor?: string }>(
-            `/contacts?${params.toString()}`,
-          );
-          if (append) {
-            setContacts((prev) => [...prev, ...res.contacts]);
-          } else {
-            setContacts(res.contacts);
-          }
-          setCursor(res.cursor);
-        } else {
-          const res = await apiClient.get<{ companies: Company[]; cursor?: string }>(
-            `/companies?${params.toString()}`,
-          );
-          if (append) {
-            setCompanies((prev) => [...prev, ...res.companies]);
-          } else {
-            setCompanies(res.companies);
-          }
-          setCursor(res.cursor);
-        }
-      } catch {
-        // silently handle — empty state will show
-      } finally {
-        setLoading(false);
-        setLoadingMore(false);
-      }
-    },
-    [view],
-  );
-
-  useEffect(() => {
-    loadContacts('');
-  }, [loadContacts]);
 
   const handleSearchChange = (value: string) => {
     setSearch(value);
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
-      loadContacts(value);
+      setDebouncedSearch(value);
+      setAccumulatedContacts([]);
+      setAccumulatedCompanies([]);
+      setContactCursor(undefined);
+      setCompanyCursor(undefined);
     }, 250);
   };
 
-  const handleLoadMore = () => {
-    if (cursor) loadContacts(search, true, cursor);
+  const handleLoadMore = async () => {
+    if (!activeCursor) return;
+    setLoadingMore(true);
+    try {
+      if (isPeople) {
+        const result = await triggerMoreContacts({
+          q: debouncedSearch || undefined,
+          limit: 50,
+          cursor: activeCursor,
+        }).unwrap();
+        const base = accumulatedContacts.length > 0 ? accumulatedContacts : ((contactsData?.contacts as Contact[] | undefined) ?? []);
+        setAccumulatedContacts([...base, ...(result.contacts as Contact[])]);
+        setContactCursor(result.cursor);
+      } else {
+        const result = await triggerMoreCompanies({
+          q: debouncedSearch || undefined,
+          limit: 50,
+          cursor: activeCursor,
+        }).unwrap();
+        const base = accumulatedCompanies.length > 0 ? accumulatedCompanies : ((companiesData?.companies as Company[] | undefined) ?? []);
+        setAccumulatedCompanies([...base, ...(result.companies as Company[])]);
+        setCompanyCursor(result.cursor);
+      }
+    } catch {
+      // silently handle
+    } finally {
+      setLoadingMore(false);
+    }
   };
 
-  const isPeople = view === 'people';
+  const viewTabs = [
+    { label: t('views.people'), value: 'people', icon: <Users className="h-4 w-4" /> },
+    { label: t('views.companies'), value: 'companies', icon: <Building2 className="h-4 w-4" /> },
+  ];
 
   return (
     <section className="p-6">
       {/* Header */}
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <Typography variant="h1">{t('title')}</Typography>
-        <Button size="sm" onClick={() => setShowModal(true)}>
+        <Button
+          size="sm"
+          iconLeft={<UserPlus className="h-4 w-4" />}
+          onClick={() => setShowModal(true)}
+        >
           {t('newContact')}
         </Button>
       </div>
 
       {/* View toggle + Search */}
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
-          <button
-            className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-              isPeople
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-500 hover:text-slate-700'
-            }`}
-            onClick={() => setView('people')}
-          >
-            {t('views.people')}
-          </button>
-          <button
-            className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-              !isPeople
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-500 hover:text-slate-700'
-            }`}
-            onClick={() => setView('companies')}
-          >
-            {t('views.companies')}
-          </button>
-        </div>
+        <Tabs
+          tabs={viewTabs}
+          value={view}
+          onChange={setView}
+          variant="pills"
+        />
         <div className="flex-1 sm:max-w-xs">
           <Input
             placeholder={isPeople ? t('searchPlaceholder') : t('searchCompaniesPlaceholder')}
             value={search}
             onChange={(e) => handleSearchChange(e.target.value)}
+            leftIcon={<Search className="h-4 w-4" />}
+            onClear={search ? () => handleSearchChange('') : undefined}
           />
         </div>
       </div>
 
       {/* Loading skeleton */}
       {loading && (
-        <Card className="overflow-hidden">
+        <Card padding="none" className="overflow-hidden rounded-xl">
           <div className="space-y-0">
             {Array.from({ length: 5 }).map((_, i) => (
               <div key={i} className="flex gap-4 border-b border-slate-50 px-4 py-3">
-                <div className="h-5 w-32 animate-pulse rounded bg-slate-100" />
-                <div className="h-5 w-24 animate-pulse rounded bg-slate-100" />
-                <div className="h-5 w-40 animate-pulse rounded bg-slate-100" />
-                <div className="h-5 w-20 animate-pulse rounded bg-slate-100" />
+                <div className="h-8 w-8 animate-shimmer rounded-full" />
+                <div className="h-5 w-32 animate-shimmer rounded" />
+                <div className="h-5 w-24 animate-shimmer rounded" />
+                <div className="h-5 w-40 animate-shimmer rounded" />
+                <div className="h-5 w-20 animate-shimmer rounded" />
               </div>
             ))}
           </div>
@@ -185,25 +232,22 @@ export default function ContactsPage() {
 
       {/* People view */}
       {!loading && isPeople && contacts.length === 0 && (
-        <Card className="p-12 text-center">
-          <Typography variant="h3" className="text-slate-400">
-            {search ? t('noResults') : t('emptyState.title')}
-          </Typography>
-          <Typography variant="bodySm" className="mt-2 text-slate-400">
-            {search ? '' : t('emptyState.description')}
-          </Typography>
-          {!search && (
-            <Button size="sm" className="mt-4" onClick={() => setShowModal(true)}>
-              {t('newContact')}
-            </Button>
-          )}
-        </Card>
+        <EmptyState
+          icon={<Users className="h-8 w-8" />}
+          title={search ? t('noResults') : t('emptyState.title')}
+          description={search ? undefined : t('emptyState.description')}
+          action={
+            !search
+              ? { label: t('newContact'), onClick: () => setShowModal(true) }
+              : undefined
+          }
+        />
       )}
 
       {!loading && isPeople && contacts.length > 0 && (
         <ContactList
           contacts={contacts}
-          cursor={cursor}
+          cursor={activeCursor}
           loadingMore={loadingMore}
           onLoadMore={handleLoadMore}
           columns={{
@@ -220,25 +264,22 @@ export default function ContactsPage() {
 
       {/* Companies view */}
       {!loading && !isPeople && companies.length === 0 && (
-        <Card className="p-12 text-center">
-          <Typography variant="h3" className="text-slate-400">
-            {search ? t('noCompanyResults') : t('emptyState.companiesTitle')}
-          </Typography>
-          <Typography variant="bodySm" className="mt-2 text-slate-400">
-            {search ? '' : t('emptyState.companiesDescription')}
-          </Typography>
-          {!search && (
-            <Button size="sm" className="mt-4" onClick={() => setShowModal(true)}>
-              {t('newContact')}
-            </Button>
-          )}
-        </Card>
+        <EmptyState
+          icon={<Building2 className="h-8 w-8" />}
+          title={search ? t('noCompanyResults') : t('emptyState.companiesTitle')}
+          description={search ? undefined : t('emptyState.companiesDescription')}
+          action={
+            !search
+              ? { label: t('newContact'), onClick: () => setShowModal(true) }
+              : undefined
+          }
+        />
       )}
 
       {!loading && !isPeople && companies.length > 0 && (
         <CompanyList
           companies={companies}
-          cursor={cursor}
+          cursor={activeCursor}
           loadingMore={loadingMore}
           onLoadMore={handleLoadMore}
           columns={{
@@ -250,6 +291,8 @@ export default function ContactsPage() {
             added: t('columns.added'),
           }}
           loadMoreLabel={t('loadMore')}
+          emptyTitle={t('emptyState.companiesTitle')}
+          emptyDescription={t('emptyState.companiesDescription')}
         />
       )}
 
@@ -260,7 +303,7 @@ export default function ContactsPage() {
           onClose={() => setShowModal(false)}
           onSuccess={() => {
             setShowModal(false);
-            loadContacts(search);
+            dispatch(contactsApi.util.invalidateTags(['Contacts', 'Companies']));
           }}
         />
       )}

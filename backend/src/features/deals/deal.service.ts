@@ -1,6 +1,6 @@
 import { ulid } from 'ulid';
 import { logger } from '@/lib/logger';
-import { NotFoundError, AuthorizationError, ConflictError } from '@/lib/errors';
+import { NotFoundError, AuthorizationError, ConflictError, ValidationError } from '@/lib/errors';
 import { publishRealtimeEvent } from '@/lib/eventbridge';
 import { REALTIME_EVENTS } from '@/constants/realtimeEvents';
 import { auditLog } from '@/features/audit/audit.service';
@@ -146,6 +146,15 @@ export const dealService = {
       if (!newStage) {
         throw new NotFoundError('Pipeline stage not found');
       }
+
+      // Reject moves to terminal stages unless status and wonLostReason are provided
+      // (terminal stage transitions must go through the closeDeal endpoint)
+      if (newStage.isTerminal) {
+        throw new ValidationError(
+          'Cannot move deal to a terminal stage via update. Use the close deal endpoint with a reason.',
+        );
+      }
+
       updates.stageName = newStage.name;
       updates.stageEnteredAt = now;
       updates.daysInStage = 0;
@@ -370,11 +379,12 @@ export const dealService = {
     return activity;
   },
 
+  // M-13: Return distinct "no activity" indicator vs empty pagination result
   async listActivities(
     ctx: AuthContext,
     dealId: string,
     opts: { cursor?: string; limit?: number },
-  ): Promise<{ activities: ActivityRecord[]; cursor?: string }> {
+  ): Promise<{ activities: ActivityRecord[]; cursor?: string; hasActivity: boolean }> {
     // Verify deal exists
     const deal = await dealRepository.getById(ctx.workspaceId, dealId);
     if (!deal || deal.deletedAt) {
@@ -385,7 +395,12 @@ export const dealService = {
       cursor: opts.cursor,
       limit: opts.limit,
     });
-    return { activities: result.items, cursor: result.cursor };
+
+    // hasActivity is true if there are items on this page, or if this is a
+    // paginated request (cursor was provided) — meaning earlier pages had data.
+    const hasActivity = result.items.length > 0 || !!opts.cursor;
+
+    return { activities: result.items, cursor: result.cursor, hasActivity };
   },
 
   // ─── Pipeline Stages ───
