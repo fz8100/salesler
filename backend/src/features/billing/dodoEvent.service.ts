@@ -6,6 +6,7 @@ import { publishRealtimeEvent } from '@/lib/eventbridge';
 import { REALTIME_EVENTS } from '@/constants/realtimeEvents';
 import { AuthenticationError } from '@/lib/errors';
 import { billingRepository } from './billing.repository';
+import { workspaceRepository } from '@/features/workspaces/workspace.repository';
 import { PLANS, getTierByProductId } from './plans';
 import type { SubscriptionRecord, BillingCycle } from './billing.types';
 
@@ -231,6 +232,11 @@ function mapFrequencyToCycle(interval?: string): BillingCycle {
 }
 
 async function notifyTierChange(workspaceId: string, tier: string): Promise<void> {
+  // Keep workspace profile tier in sync with the subscription record
+  workspaceRepository
+    .update(workspaceId, { tier: tier as 'free' | 'solo' | 'pro' | 'team', updatedAt: new Date().toISOString() })
+    .catch((err) => logger.warn('Failed to sync workspace profile tier', { workspaceId, error: (err as Error).message }));
+
   publishRealtimeEvent([`workspace:${workspaceId}`], {
     type: REALTIME_EVENTS.BILLING_TIER_CHANGED,
     tier,
