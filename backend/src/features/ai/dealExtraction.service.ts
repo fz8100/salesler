@@ -135,6 +135,7 @@ async function findOrCreateCompany(
     source: 'auto_email',
     _search: [suggestedName, normalizedDomain].join(' ').toLowerCase(),
     peopleCount: 0,
+    dealsCount: 0,
     createdAt: now,
     updatedAt: now,
   };

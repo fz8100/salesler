@@ -17,16 +17,25 @@ function toPem(raw: string): string {
   return raw.replace(/\\n/g, '\n');
 }
 
+const JWT_ISSUER = 'salesler';
+const JWT_AUDIENCE = 'salesler-api';
+
 export function signAccessToken(claims: JwtClaims): string {
   return jwt.sign(claims, toPem(env.JWT_PRIVATE_KEY), {
     algorithm: 'ES256',
     expiresIn: '15m',
+    issuer: JWT_ISSUER,
+    audience: JWT_AUDIENCE,
   });
 }
 
 export function verifyJwt(token: string): JwtClaims {
   try {
-    return jwt.verify(token, toPem(env.JWT_PUBLIC_KEY), { algorithms: ['ES256'] }) as JwtClaims;
+    return jwt.verify(token, toPem(env.JWT_PUBLIC_KEY), {
+      algorithms: ['ES256'],
+      issuer: JWT_ISSUER,
+      audience: JWT_AUDIENCE,
+    }) as JwtClaims;
   } catch {
     throw new AuthenticationError();
   }

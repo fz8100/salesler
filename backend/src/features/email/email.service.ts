@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { logger } from '@/lib/logger';
 import { publishEvent, publishRealtimeEvent } from '@/lib/eventbridge';
 import { REALTIME_EVENTS } from '@/constants/realtimeEvents';
+import { contactAutoCreateService } from '@/features/contacts/contactAutoCreate.service';
 import { emailRepository } from './email.repository';
 import type { EmailRecord } from './email.types';
 
@@ -169,6 +170,13 @@ export const emailService = {
       direction,
       receivedAt: email.receivedAt,
     }).catch((err) => logger.warn('Failed to publish email.received realtime event', { err, emailId }));
+
+    // Fix 6.12: Auto-create contact from inbound email sender (fire-and-forget)
+    if (direction === 'inbound' && fromAddr !== 'unknown') {
+      contactAutoCreateService
+        .ensureContactFromEmail(workspaceId, fromAddr, fromName, integrationEmail)
+        .catch((err) => logger.warn('Failed to auto-create contact from email', { err, fromAddr }));
+    }
 
     logger.info('Email ingested', { workspaceId, emailId, from: fromAddr, direction });
     return email;

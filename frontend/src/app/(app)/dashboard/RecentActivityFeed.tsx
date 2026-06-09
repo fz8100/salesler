@@ -125,7 +125,7 @@ export default function RecentActivityFeed({
       </div>
       <CardContent>
         {activities.length === 0 ? (
-          <EmptyState icon={<Activity className="h-6 w-6" />} title={t('empty')} />
+          <EmptyState icon={<Activity className="h-5 w-5" />} title={t('empty')} compact />
         ) : (
           <>
             <ul className="space-y-1">

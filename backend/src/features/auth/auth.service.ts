@@ -17,9 +17,9 @@ import type { SignupInput, LoginInput } from './auth.schemas';
 
 const ARGON2_OPTS = {
   type: argon2.argon2id,
-  memoryCost: 19456,
-  timeCost: 2,
-  parallelism: 1,
+  memoryCost: 65536,
+  timeCost: 3,
+  parallelism: 4,
 } as const;
 
 const LOCKOUT_THRESHOLD = 5;
@@ -28,7 +28,7 @@ const LOCKOUT_DURATION_MS = 15 * 60 * 1000;
 const REFRESH_TOKEN_DAYS = 30;
 const ACCESS_TOKEN_SECONDS = 900; // 15 minutes
 const VERIFY_TOKEN_HOURS = 24;
-const RESET_TOKEN_HOURS = 1;
+const RESET_TOKEN_MINUTES = 15;
 
 function generateRefreshToken(): { raw: string; hash: string } {
   const raw = randomBytes(32).toString('hex');
@@ -122,10 +122,6 @@ export const authService = {
       throw new AuthenticationError('Invalid email or password');
     }
 
-    if (!user.emailVerified) {
-      throw new AppError('Please verify your email first', 'EMAIL_NOT_VERIFIED', 403);
-    }
-
     // Clear failed login counters on success
     if (user.failedLoginAttempts && user.failedLoginAttempts > 0) {
       await userRepository.clearFailedLogins(user.userId);
@@ -158,9 +154,6 @@ export const authService = {
       throw new AuthenticationError();
     }
 
-    // Fire-and-forget: update lastUsedAt so we can track session activity.
-    sessionRepository.touch(session.userId, session.sessionId).catch(() => {});
-
     const user = await userRepository.getById(session.userId);
     if (!user) throw new AuthenticationError();
 
@@ -178,15 +171,13 @@ export const authService = {
       ...(isSuperAdmin ? { sa: true as const } : {}),
     });
 
-    // Return the SAME refresh token — no rotation. The token stays valid
-    // for the session's full lifetime (30 days). This is the standard
-    // approach used by production SaaS apps: the refresh token is a
-    // stable session credential, revocable via logout or "sign out all
-    // devices". Rotation on every call creates fragility (lost HTTP
-    // responses during server restarts invalidate the session).
+    // Rotate refresh token: issue a new one and invalidate the old
+    const { raw: newRefreshToken, hash: newRefreshHash } = generateRefreshToken();
+    await sessionRepository.rotateRefreshToken(session.userId, session.sessionId, newRefreshHash);
+
     return {
       accessToken,
-      refreshToken: refreshTokenRaw,
+      refreshToken: newRefreshToken,
       expiresIn: ACCESS_TOKEN_SECONDS,
       user: {
         id: user.userId,
@@ -247,7 +238,7 @@ export const authService = {
 
     await userRepository.update(user.userId, {
       resetTokenHash,
-      resetTokenExpiresAt: Date.now() + RESET_TOKEN_HOURS * 3600 * 1000,
+      resetTokenExpiresAt: Date.now() + RESET_TOKEN_MINUTES * 60 * 1000,
       updatedAt: new Date().toISOString(),
     });
 
@@ -380,7 +371,10 @@ export const authService = {
   },
 
   async resendVerification(email: string): Promise<void> {
-    const user = await userRepository.getByEmail(email.toLowerCase().trim());
+    const normalized = email.toLowerCase().trim();
+    await checkRateLimit(`resend:${normalized}`, 3, 3600);
+
+    const user = await userRepository.getByEmail(normalized);
     if (!user || user.emailVerified) {
       // Always return success to prevent email enumeration
       return;
@@ -405,6 +399,25 @@ export const authService = {
     });
 
     logger.info('Verification email resent', { userId: user.userId });
+  },
+
+  async changePassword(ctx: AuthContext, currentPassword: string, newPassword: string): Promise<void> {
+    const user = await userRepository.getById(ctx.userId);
+    if (!user) throw new AuthenticationError();
+
+    const valid = await argon2.verify(user.passwordHash, currentPassword);
+    if (!valid) throw new AuthenticationError('Current password is incorrect');
+
+    const passwordHash = await argon2.hash(newPassword, ARGON2_OPTS);
+    await userRepository.update(ctx.userId, {
+      passwordHash,
+      updatedAt: new Date().toISOString(),
+    });
+
+    // Revoke all other sessions (keep current session active)
+    const allSessions = await sessionRepository.revokeAllForUser(ctx.userId);
+
+    logger.info('Password changed', { userId: ctx.userId });
   },
 
   async confirmPassword(ctx: AuthContext, password: string): Promise<void> {

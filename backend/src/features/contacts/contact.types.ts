@@ -13,6 +13,7 @@ export interface ContactRecord {
   tags: string[];
   notes?: string;
   source: 'auto_email' | 'manual' | 'imported';
+  emailDomain?: string; // extracted from email for company auto-linking
   _search: string; // lowercased concat of name, email, phone, companyName
   lastActivityAt?: string;
   createdAt: string;
@@ -32,6 +33,7 @@ export interface CompanyRecord {
   source: 'auto_email' | 'manual' | 'imported';
   _search: string;
   peopleCount: number;
+  dealsCount: number;
   lastActivityAt?: string;
   createdAt: string;
   updatedAt: string;

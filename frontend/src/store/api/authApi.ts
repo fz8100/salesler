@@ -5,6 +5,7 @@ import type { User } from '@/lib/authClient';
 interface LoginRequest {
   email: string;
   password: string;
+  rememberMe?: boolean;
 }
 
 interface LoginResponse {
@@ -54,6 +55,12 @@ export const authApi = createApi({
     resetPassword: builder.mutation<void, ResetPasswordRequest>({
       query: (body) => ({ url: '/auth/reset-password', method: 'POST', body }),
     }),
+    resendVerification: builder.mutation<void, { email: string }>({
+      query: (body) => ({ url: '/auth/resend-verification', method: 'POST', body }),
+    }),
+    changePassword: builder.mutation<void, { currentPassword: string; newPassword: string }>({
+      query: (body) => ({ url: '/auth/change-password', method: 'POST', body }),
+    }),
   }),
 });
 
@@ -64,4 +71,6 @@ export const {
   useLogoutMutation,
   useForgotPasswordMutation,
   useResetPasswordMutation,
+  useResendVerificationMutation,
+  useChangePasswordMutation,
 } = authApi;

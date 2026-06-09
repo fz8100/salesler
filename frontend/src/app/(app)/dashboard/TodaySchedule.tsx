@@ -149,8 +149,9 @@ export default function TodaySchedule() {
       <CardContent>
         {events.length === 0 ? (
           <EmptyState
-            icon={<Calendar className="h-6 w-6" />}
+            icon={<Calendar className="h-5 w-5" />}
             title={t('empty')}
+            compact
           />
         ) : (
           <div className="space-y-2">

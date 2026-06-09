@@ -1,5 +1,6 @@
 import { TIER_LIMITS } from '@/constants';
 import { env } from '@/lib/env';
+import { getTodayInTimezone } from '@/lib/timestamps';
 import { TierLimitError, NotFoundError, ValidationError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { dealRepository } from '@/features/deals/deal.repository';
@@ -28,7 +29,8 @@ export const dashboardService = {
       throw new TierLimitError('Daily brief requires Pro or Team plan');
     }
 
-    const today = new Date().toISOString().split('T')[0]!;
+    const user = await userRepository.getById(ctx.userId);
+    const today = getTodayInTimezone(user?.timezone ?? 'UTC');
     return dashboardRepository.getBrief(ctx.workspaceId, ctx.userId, today);
   },
 
@@ -38,7 +40,8 @@ export const dashboardService = {
       throw new TierLimitError('Daily brief requires Pro or Team plan');
     }
 
-    const today = new Date().toISOString().split('T')[0]!;
+    const user = await userRepository.getById(ctx.userId);
+    const today = getTodayInTimezone(user?.timezone ?? 'UTC');
     const existing = await dashboardRepository.getBrief(ctx.workspaceId, ctx.userId, today);
 
     if (existing && existing.regenerateCount >= 3) {

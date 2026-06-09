@@ -7,16 +7,19 @@
       "submitting": "Signing in...",
       "googleButton": "Continue with Google",
       "forgotPassword": "Forgot password?",
+      "rememberMe": "Remember me for 90 days",
       "noAccount": "Don't have an account?",
       "signUp": "Sign up",
       "fields": {
         "email": "Email address",
         "password": "Password"
       },
+      "emailVerified": "Email verified successfully. You can now sign in.",
       "errors": {
         "invalidCredentials": "Invalid email or password",
         "accountLocked": "Account temporarily locked. Try again later.",
         "emailNotVerified": "Please verify your email first",
+        "verificationFailed": "Email verification failed. The link may have expired.",
         "generic": "Something went wrong. Please try again."
       }
     },
@@ -262,6 +265,8 @@
       "companiesTitle": "No companies yet",
       "companiesDescription": "Companies will appear as contacts are added."
     },
+    "filterByTag": "Filter by tag",
+    "noTagsAvailable": "No tags found",
     "noResults": "No contacts match your search",
     "noCompanyResults": "No companies match your search",
     "loadMore": "Load more",
@@ -318,7 +323,8 @@
         "tags": "Tags",
         "notes": "Notes",
         "deals": "Deals",
-        "activity": "Activity"
+        "activity": "Activity",
+        "proposals": "Proposals"
       },
       "fields": {
         "firstName": "First name",
@@ -340,6 +346,7 @@
       },
       "noDeals": "No deals with this contact yet",
       "noActivity": "No interactions yet",
+      "noProposals": "No proposals for this contact yet",
       "noNotes": "No notes added yet",
       "noTags": "No tags",
       "source": "Source",
@@ -612,7 +619,20 @@
       "deleteDescription": "This permanently deletes your workspace and all its data. This cannot be undone.",
       "deleteConfirm": "Delete permanently",
       "deleteTypeConfirm": "To confirm, type the workspace name: {name}",
+      "deletePasswordLabel": "Enter your password",
+      "deletePasswordPlaceholder": "Your account password",
       "cancelDelete": "Cancel",
+      "changePassword": {
+        "title": "Change password",
+        "currentLabel": "Current password",
+        "newLabel": "New password",
+        "confirmLabel": "Confirm new password",
+        "submit": "Change password",
+        "success": "Password changed successfully",
+        "error": "Current password is incorrect",
+        "mismatch": "New passwords do not match",
+        "minLength": "Password must be at least 8 characters"
+      },
       "errors": {
         "generic": "Something went wrong. Please try again."
       }
@@ -1189,6 +1209,26 @@
           "generic": "Something went wrong. Please try again."
         }
       },
+      "syncProgress": {
+        "title": "Scanning your emails",
+        "subtitle": "We'll scan your recent emails to auto-detect sales conversations and build your pipeline.",
+        "cta": "Start scanning",
+        "skip": "Skip for now",
+        "starting": "Initiating email scan...",
+        "scanning": "Scanning your inbox...",
+        "processing": "Processing conversations...",
+        "done": "Scan complete! Deals have been added to your pipeline.",
+        "errorMessage": "Something went wrong during the scan. You can retry or skip.",
+        "retry": "Try again",
+        "continue": "Continue"
+      },
+      "dealReview": {
+        "title": "Review your deals",
+        "subtitle": "We found {count} deals from your emails. Review them below.",
+        "noDeals": "No deals found yet. You can add them manually from the pipeline.",
+        "cta": "Looks good, continue",
+        "skip": "Skip for now"
+      },
       "complete": {
         "title": "You're all set!",
         "subtitle": "Your workspace is ready. Start building your pipeline.",
@@ -1370,7 +1410,9 @@
       "title": "Daily Brief",
       "regenerate": "Regenerate",
       "regenerateLimit": "3 regenerations per day",
-      "limitReached": "Regeneration limit reached",
+      "regenerateRemaining": "{remaining} of 3 regenerations left today",
+      "limitReached": "Resets at midnight",
+      "readMore": "Read more",
       "notReady": "Your brief will be generated at {time}:00",
       "upgradeTitle": "AI Daily Brief",
       "upgradeDescription": "Get a personalized daily sales brief powered by AI. Upgrade to Pro to unlock.",
@@ -1383,7 +1425,7 @@
     },
     "attention": {
       "title": "Needs Attention",
-      "empty": "All deals on track",
+      "empty": "All deals on track — nice work!",
       "snooze": "Snooze",
       "dismiss": "Dismiss",
       "snooze1d": "1 day",
@@ -1421,7 +1463,7 @@
     },
     "schedule": {
       "title": "Today's Schedule",
-      "empty": "No meetings today",
+      "empty": "No meetings today — great time for outreach!",
       "connectCta": "Connect your calendar to see meetings here",
       "connectButton": "Connect Calendar",
       "allDay": "All day",
@@ -1455,7 +1497,7 @@
     },
     "activity": {
       "title": "Recent Activity",
-      "empty": "No recent activity",
+      "empty": "Your activity will show here as deals progress",
       "error": "Could not load activity",
       "retry": "Try again",
       "viewAll": "View all"

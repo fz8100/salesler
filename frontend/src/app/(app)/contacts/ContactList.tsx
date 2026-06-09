@@ -32,6 +32,9 @@ interface ContactListProps {
     added: string;
   };
   loadMoreLabel: string;
+  selectedIds?: Set<string>;
+  onToggleSelect?: (id: string) => void;
+  onToggleAll?: () => void;
 }
 
 function AvatarInitials({ firstName, lastName }: { firstName?: string; lastName?: string }) {
@@ -50,6 +53,9 @@ export default function ContactList({
   onLoadMore,
   columns: colLabels,
   loadMoreLabel,
+  selectedIds,
+  onToggleSelect,
+  onToggleAll,
 }: ContactListProps) {
   const router = useRouter();
 
@@ -57,7 +63,29 @@ export default function ContactList({
     router.push(`/contacts/${contactId}`);
   };
 
+  const allSelected = contacts.length > 0 && selectedIds?.size === contacts.length;
+
+  const checkboxColumn: Column<Contact>[] = onToggleSelect
+    ? [
+        {
+          header: '',
+          accessor: '__select' as keyof Contact,
+          width: '40px',
+          render: (row) => (
+            <input
+              type="checkbox"
+              className="h-4 w-4 rounded border-slate-300 text-accent-600 focus:ring-accent-500"
+              checked={selectedIds?.has(row.contactId) ?? false}
+              onChange={(e) => { e.stopPropagation(); onToggleSelect(row.contactId); }}
+              onClick={(e) => e.stopPropagation()}
+            />
+          ),
+        },
+      ]
+    : [];
+
   const tableColumns: Column<Contact>[] = [
+    ...checkboxColumn,
     {
       header: colLabels.name,
       accessor: 'displayName',
@@ -156,6 +184,21 @@ export default function ContactList({
 
   return (
     <div>
+      {/* Select all */}
+      {onToggleAll && (
+        <div className="mb-2 flex items-center gap-2 px-1">
+          <input
+            type="checkbox"
+            className="h-4 w-4 rounded border-slate-300 text-accent-600 focus:ring-accent-500"
+            checked={allSelected}
+            onChange={onToggleAll}
+          />
+          <span className="text-xs text-slate-500">
+            {allSelected ? 'Deselect all' : 'Select all'}
+            {selectedIds && selectedIds.size > 0 && ` (${selectedIds.size})`}
+          </span>
+        </div>
+      )}
       {/* Desktop table */}
       <div className="hidden md:block">
         <Table<Contact>

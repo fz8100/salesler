@@ -15,15 +15,16 @@ import type { Tier } from '@/constants';
 
 // ─── Tier Helper ───
 
-async function getWorkspaceTier(workspaceId: string): Promise<Tier> {
+async function getWorkspaceProfile(workspaceId: string): Promise<{ tier: Tier; defaultProposalTerms?: string }> {
   const result = await ddb.send(
     new GetCommand({
       TableName: TABLE,
       Key: { PK: `WS#${workspaceId}`, SK: 'PROFILE' },
-      ProjectionExpression: 'tier',
+      ProjectionExpression: 'tier, defaultProposalTerms',
     }),
   );
-  return ((result.Item as { tier?: Tier } | undefined)?.tier) ?? 'free';
+  const item = result.Item as { tier?: Tier; defaultProposalTerms?: string } | undefined;
+  return { tier: item?.tier ?? 'free', defaultProposalTerms: item?.defaultProposalTerms };
 }
 
 // ─── Helper: broadcast progress event ───
@@ -76,7 +77,8 @@ export const proposalGenerationService = {
   async generateProposal(workspaceId: string, proposalId: string): Promise<void> {
     logger.info('Starting proposal generation', { workspaceId, proposalId });
 
-    const tier = await getWorkspaceTier(workspaceId);
+    const wsProfile = await getWorkspaceProfile(workspaceId);
+    const tier = wsProfile.tier;
     const model = tier === 'free' ? MODELS.HAIKU : MODELS.SONNET;
 
     const proposal = await proposalRepository.getById(workspaceId, proposalId);
@@ -107,6 +109,8 @@ export const proposalGenerationService = {
         `PRICING:`,
         buildPricingDescription(proposal.pricing),
         proposal.pricing.notes ? `Pricing notes: ${proposal.pricing.notes}` : null,
+        ``,
+        wsProfile.defaultProposalTerms ? `DEFAULT TERMS (use these for the terms section unless overridden):\n${wsProfile.defaultProposalTerms}` : null,
         ``,
         `Generate a complete ${proposal.template} proposal using the template-specific sections defined in your instructions.`,
         `Match the "${proposal.tone}" tone throughout.`,

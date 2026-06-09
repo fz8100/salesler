@@ -10,6 +10,7 @@ import { membershipRepository } from '@/features/workspaces/membership.repositor
 import { dealRepository } from './deal.repository';
 import { activityRepository } from './activity.repository';
 import { stagesRepository } from './stages.repository';
+import { onboardingAnalyticsService } from '@/features/onboarding/analytics.service';
 import type { AuthContext } from '@/features/auth/auth.types';
 import type { DealRecord, ActivityRecord, PipelineStage } from './deal.types';
 import type {
@@ -97,6 +98,11 @@ export const dealService = {
       entityId: dealId,
       metadata: { dealName: input.name, value: input.value, source: 'manual' },
     }).catch((err) => logger.warn('Failed to write audit log', { err }));
+
+    // Fix 5.7: Track aha moment (fire-and-forget)
+    onboardingAnalyticsService
+      .recordAhaMoment(ctx.userId, 'first_deal_created', { dealId })
+      .catch((err) => logger.warn('Failed to record aha moment', { err }));
 
     logger.info('Deal created', { dealId, workspaceId: ctx.workspaceId });
     return deal;

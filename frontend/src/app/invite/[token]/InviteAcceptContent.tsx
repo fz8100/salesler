@@ -4,8 +4,10 @@ import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { AlertCircle, CheckCircle } from 'lucide-react';
-import { useGetInviteQuery, useAcceptInviteMutation } from '@/store/api/workspacesApi';
-import { useAppSelector } from '@/store/hooks';
+import { useGetInviteQuery, useAcceptInviteMutation, useSwitchWorkspaceMutation } from '@/store/api/workspacesApi';
+import { useAppSelector, useAppDispatch } from '@/store/hooks';
+import { setCredentials } from '@/store/slices/authSlice';
+import type { User } from '@/lib/authClient';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Badge from '@/components/Badge';
@@ -16,8 +18,10 @@ export default function InviteAcceptContent() {
   const t = useTranslations('invite');
   const user = useAppSelector((s) => s.auth.user);
 
+  const dispatch = useAppDispatch();
   const { data: invite, isLoading, isError, error: queryError } = useGetInviteQuery(token);
   const [acceptInvite] = useAcceptInviteMutation();
+  const [switchWorkspace] = useSwitchWorkspaceMutation();
 
   const [status, setStatus] = useState<'idle' | 'accepting' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
@@ -49,6 +53,23 @@ export default function InviteAcceptContent() {
       };
 
       setSuccessWorkspaceName(result.workspaceName);
+
+      // Auto-switch to the invited workspace
+      try {
+        const switchResult = await switchWorkspace({ workspaceId: result.workspaceId }).unwrap() as {
+          accessToken: string;
+          expiresIn: number;
+          user: User;
+        };
+        dispatch(setCredentials({
+          accessToken: switchResult.accessToken,
+          expiresIn: switchResult.expiresIn,
+          user: switchResult.user,
+        }));
+      } catch {
+        // Switch failed — still mark as success, user can switch manually
+      }
+
       setStatus('success');
       setTimeout(() => {
         router.push('/dashboard');

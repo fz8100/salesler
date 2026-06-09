@@ -1,6 +1,8 @@
 import type { Request, Response, NextFunction } from 'express';
 import { ok, noContent } from '@/lib/response';
+import { logger } from '@/lib/logger';
 import { proposalService } from './proposal.service';
+import { onboardingAnalyticsService } from '@/features/onboarding/analytics.service';
 import {
   generateProposalSchema,
   updateProposalSchema,
@@ -118,6 +120,12 @@ export const proposalController = {
     try {
       const input = sendProposalSchema.parse(req.body);
       const result = await proposalService.sendProposal(req.auth, req.params.id, input);
+
+      // Fix 5.7: Track aha moment (fire-and-forget)
+      onboardingAnalyticsService
+        .recordAhaMoment(req.auth.userId, 'first_proposal_sent', { proposalId: req.params.id })
+        .catch((err) => logger.warn('Failed to record aha moment', { err }));
+
       ok(res, result);
     } catch (err) {
       next(err);

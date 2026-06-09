@@ -99,8 +99,12 @@ export const settingsApi = createApi({
       }),
       invalidatesTags: ['Workspace'],
     }),
-    deleteWorkspace: builder.mutation<void, string>({
-      query: (workspaceId) => ({ url: `/workspaces/${workspaceId}`, method: 'DELETE' }),
+    deleteWorkspace: builder.mutation<void, { workspaceId: string; password: string }>({
+      query: ({ workspaceId, password }) => ({
+        url: `/workspaces/${workspaceId}`,
+        method: 'DELETE',
+        body: { password },
+      }),
     }),
     // Team
     listMembers: builder.query<{ members: Member[]; totalSeats: number; usedSeats: number; tier: string }, string>({
@@ -127,11 +131,11 @@ export const settingsApi = createApi({
       query: (workspaceId) => ({ url: `/workspaces/${workspaceId}/invites` }),
       providesTags: ['Invites'],
     }),
-    sendInvite: builder.mutation<void, { workspaceId: string; email: string; role: string }>({
-      query: ({ workspaceId, email, role }) => ({
+    sendInvite: builder.mutation<void, { workspaceId: string; email: string; role: string; personalMessage?: string }>({
+      query: ({ workspaceId, email, role, personalMessage }) => ({
         url: `/workspaces/${workspaceId}/invites`,
         method: 'POST',
-        body: { email, role },
+        body: { email, role, personalMessage },
       }),
       invalidatesTags: ['Invites'],
     }),

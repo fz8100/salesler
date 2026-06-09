@@ -22,6 +22,7 @@ export interface WorkspaceRecord {
   followupDefaultTone?: 'formal' | 'friendly' | 'casual';
   followupDefaultLength?: 'short' | 'medium' | 'long';
   brandVoice?: BrandVoice;
+  defaultProposalTerms?: string;
   suspendedAt?: string;
   suspendedBy?: string;
   suspendReason?: string;

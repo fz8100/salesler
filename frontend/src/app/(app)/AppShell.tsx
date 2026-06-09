@@ -10,11 +10,13 @@ import { useAuth } from '@/hooks/useAuth';
 import { useRealtime } from '@/hooks/useRealtime';
 import { PageHeaderProvider, usePageHeader } from '@/contexts/PageHeaderContext';
 import Typography from '@/components/Typography';
+import Tooltip from '@/components/Tooltip';
 import ConnectionStatus from '@/components/ConnectionStatus';
 import InstallPrompt from '@/components/InstallPrompt';
 import UpdatePrompt from '@/components/UpdatePrompt';
 import PushPermissionPrompt from '@/components/PushPermissionPrompt';
 import NotificationBell from '@/components/NotificationBell';
+import { useResendVerificationMutation } from '@/store/api/authApi';
 import SearchTrigger from '@/components/SearchTrigger';
 import CommandPalette from '@/components/CommandPalette';
 import { ToastProvider, useToast } from '@/components/Toast';
@@ -31,6 +33,7 @@ import {
   User,
   ChevronDown,
   ChevronLeft,
+  AlertTriangle,
 } from 'lucide-react';
 
 interface NavItem {
@@ -233,6 +236,32 @@ function ProfileDropdown({
   );
 }
 
+/* ── Email verification banner ── */
+
+function VerificationBanner() {
+  const [resend, { isLoading, isSuccess }] = useResendVerificationMutation();
+  const email = useAppSelector((s) => s.auth.user?.email);
+
+  return (
+    <div className="flex items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2 md:px-6">
+      <div className="flex items-center gap-2 text-sm text-amber-800">
+        <AlertTriangle className="h-4 w-4 shrink-0" />
+        <span>Please verify your email address. Check your inbox for a verification link.</span>
+      </div>
+      {email && (
+        <button
+          type="button"
+          disabled={isLoading || isSuccess}
+          onClick={() => void resend({ email })}
+          className="shrink-0 rounded-lg bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-200 disabled:opacity-50"
+        >
+          {isSuccess ? 'Sent!' : isLoading ? 'Sending...' : 'Resend email'}
+        </button>
+      )}
+    </div>
+  );
+}
+
 /* ── Main shell ── */
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
@@ -316,7 +345,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <div className="flex-1 overflow-y-auto custom-scrollbar-dark px-3 pt-2 space-y-1">
           {navItems.map((item) => {
             const active = isActive(item.href);
-            return (
+            const link = (
               <Link
                 key={item.href}
                 href={item.href}
@@ -331,6 +360,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 {item.icon}
                 {!collapsed && t(item.labelKey)}
               </Link>
+            );
+            return collapsed ? (
+              <Tooltip key={item.href} content={t(item.labelKey)} position="right">
+                {link}
+              </Tooltip>
+            ) : (
+              link
             );
           })}
         </div>
@@ -393,6 +429,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             />
           </div>
         </header>
+
+        {/* Email verification banner */}
+        {user && user.emailVerified === false && <VerificationBanner />}
 
         {/* Main content — entrance animation keyed by pathname */}
         <main className="flex min-h-0 flex-1 flex-col pb-16 md:pb-0">

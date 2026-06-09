@@ -1,9 +1,12 @@
 import { ulid } from 'ulid';
 import { logger } from '@/lib/logger';
-import { NotFoundError } from '@/lib/errors';
+import { NotFoundError, ConflictError } from '@/lib/errors';
 import { auditLog } from '@/features/audit/audit.service';
 import { contactRepository } from './contact.repository';
 import { companyRepository } from './company.repository';
+import { dealRepository } from '@/features/deals/deal.repository';
+import { activityRepository } from '@/features/deals/activity.repository';
+import { proposalRepository } from '@/features/proposals/proposal.repository';
 import type { AuthContext } from '@/features/auth/auth.types';
 import type { ContactRecord, CompanyRecord } from './contact.types';
 import type {
@@ -20,6 +23,12 @@ function buildSearchField(parts: (string | undefined)[]): string {
     .toLowerCase();
 }
 
+function extractEmailDomain(email?: string): string | undefined {
+  if (!email) return undefined;
+  const parts = email.split('@');
+  return parts.length === 2 ? parts[1].toLowerCase() : undefined;
+}
+
 export const contactService = {
   // ─── Contacts (People) ───
 
@@ -27,6 +36,14 @@ export const contactService = {
     ctx: AuthContext,
     input: CreateContactInput,
   ): Promise<ContactRecord> {
+    // Enforce email uniqueness within workspace
+    if (input.email) {
+      const existing = await contactRepository.findByEmail(ctx.workspaceId, input.email);
+      if (existing) {
+        throw new ConflictError(`A contact with email ${input.email} already exists`);
+      }
+    }
+
     const contactId = `ct_${ulid()}`;
     const now = new Date().toISOString();
     const displayName = [input.firstName, input.lastName].filter(Boolean).join(' ');
@@ -46,6 +63,7 @@ export const contactService = {
       tags: input.tags ?? [],
       notes: input.notes,
       source: 'manual',
+      emailDomain: extractEmailDomain(input.email),
       _search: buildSearchField([
         input.firstName,
         input.lastName,
@@ -106,6 +124,7 @@ export const contactService = {
     await contactRepository.update(ctx.workspaceId, contactId, {
       ...input,
       displayName,
+      emailDomain: extractEmailDomain(input.email ?? existing.email),
       _search: buildSearchField([
         firstName,
         lastName,
@@ -144,12 +163,141 @@ export const contactService = {
     logger.info('Contact soft-deleted', { contactId, workspaceId: ctx.workspaceId });
   },
 
+  async exportContactsCsv(ctx: AuthContext): Promise<string> {
+    const { items } = await contactRepository.list(ctx.workspaceId, { limit: 5000 });
+    const headers = ['Name', 'Email', 'Phone', 'Title', 'Company', 'Tags', 'Created'];
+    const rows = items.map((c) => [
+      c.displayName,
+      c.email ?? '',
+      c.phone ?? '',
+      c.title ?? '',
+      c.companyName ?? '',
+      (c.tags ?? []).join('; '),
+      c.createdAt,
+    ]);
+    const escape = (val: string) => {
+      if (val.includes(',') || val.includes('"') || val.includes('\n')) {
+        return `"${val.replace(/"/g, '""')}"`;
+      }
+      return val;
+    };
+    const csv = [headers.join(','), ...rows.map((row) => row.map(escape).join(','))].join('\n');
+    return csv;
+  },
+
+  async bulkDeleteContacts(ctx: AuthContext, contactIds: string[]): Promise<{ deleted: number }> {
+    let deleted = 0;
+    for (const contactId of contactIds.slice(0, 50)) {
+      const existing = await contactRepository.getById(ctx.workspaceId, contactId);
+      if (existing && !existing.deletedAt) {
+        await contactRepository.softDelete(ctx.workspaceId, contactId);
+        deleted++;
+      }
+    }
+    auditLog(ctx, {
+      eventType: 'contact.bulk_deleted',
+      entityType: 'contact',
+      entityId: contactIds[0],
+      metadata: { count: deleted },
+    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+    logger.info('Contacts bulk-deleted', { count: deleted, workspaceId: ctx.workspaceId });
+    return { deleted };
+  },
+
+  // ─── Contact Sub-Resources ───
+
+  async getContactDeals(ctx: AuthContext, contactId: string) {
+    const contact = await contactRepository.getById(ctx.workspaceId, contactId);
+    if (!contact || contact.deletedAt) throw new NotFoundError('Contact not found');
+
+    const deals = await dealRepository.listByContact(ctx.workspaceId, contactId);
+    return deals;
+  },
+
+  async getContactActivity(ctx: AuthContext, contactId: string, limit = 20) {
+    const contact = await contactRepository.getById(ctx.workspaceId, contactId);
+    if (!contact || contact.deletedAt) throw new NotFoundError('Contact not found');
+
+    // Get deals for this contact, then aggregate their activities
+    const deals = await dealRepository.listByContact(ctx.workspaceId, contactId);
+    if (deals.length === 0) return [];
+
+    const allActivities = await Promise.all(
+      deals.slice(0, 10).map(async (deal) => {
+        const { items } = await activityRepository.listByDeal(ctx.workspaceId, deal.dealId, { limit: 10 });
+        return items;
+      }),
+    );
+
+    // Flatten, sort by createdAt desc, and limit
+    return allActivities
+      .flat()
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, limit);
+  },
+
+  async getContactProposals(ctx: AuthContext, contactId: string) {
+    const contact = await contactRepository.getById(ctx.workspaceId, contactId);
+    if (!contact || contact.deletedAt) throw new NotFoundError('Contact not found');
+
+    // Get deals for this contact, then find proposals for those deals
+    const deals = await dealRepository.listByContact(ctx.workspaceId, contactId);
+    if (deals.length === 0) return [];
+
+    const allProposals = await Promise.all(
+      deals.map(async (deal) => {
+        const { items } = await proposalRepository.list(ctx.workspaceId, { limit: 50 });
+        return items.filter((p) => p.dealId === deal.dealId);
+      }),
+    );
+
+    return allProposals.flat();
+  },
+
+  async addContactNote(ctx: AuthContext, contactId: string, content: string) {
+    const contact = await contactRepository.getById(ctx.workspaceId, contactId);
+    if (!contact || contact.deletedAt) throw new NotFoundError('Contact not found');
+
+    // Append note to contact's notes field (simple text append with timestamp)
+    const timestamp = new Date().toISOString();
+    const noteEntry = `[${timestamp}] ${content}`;
+    const existingNotes = contact.notes ?? '';
+    const updatedNotes = existingNotes ? `${existingNotes}\n\n${noteEntry}` : noteEntry;
+
+    await contactRepository.update(ctx.workspaceId, contactId, {
+      notes: updatedNotes,
+      updatedAt: timestamp,
+    });
+
+    return { content, createdAt: timestamp };
+  },
+
+  async updateContactTags(ctx: AuthContext, contactId: string, tags: string[]) {
+    const contact = await contactRepository.getById(ctx.workspaceId, contactId);
+    if (!contact || contact.deletedAt) throw new NotFoundError('Contact not found');
+
+    await contactRepository.update(ctx.workspaceId, contactId, {
+      tags,
+      updatedAt: new Date().toISOString(),
+    });
+
+    return tags;
+  },
+
   // ─── Companies ───
 
   async createCompany(
     ctx: AuthContext,
     input: CreateCompanyInput,
   ): Promise<CompanyRecord> {
+    // Enforce domain uniqueness within workspace
+    if (input.domain) {
+      const existing = await companyRepository.findByDomain(ctx.workspaceId, input.domain);
+      if (existing) {
+        throw new ConflictError(`A company with domain ${input.domain} already exists`);
+      }
+    }
+
     const companyId = `co_${ulid()}`;
     const now = new Date().toISOString();
 
@@ -165,6 +313,7 @@ export const contactService = {
       source: 'manual',
       _search: buildSearchField([input.name, input.domain, input.industry]),
       peopleCount: 0,
+      dealsCount: 0,
       createdAt: now,
       updatedAt: now,
     };

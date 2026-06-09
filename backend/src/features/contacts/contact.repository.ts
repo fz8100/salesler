@@ -96,6 +96,7 @@ export const contactRepository = {
         | 'tags'
         | 'notes'
         | 'lastActivityAt'
+        | 'emailDomain'
         | '_search'
         | 'updatedAt'
       >

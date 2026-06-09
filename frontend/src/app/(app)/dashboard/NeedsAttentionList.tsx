@@ -101,8 +101,9 @@ export default function NeedsAttentionList({ cards, onUpdate }: Props) {
         )}
         {cards.length === 0 ? (
           <EmptyState
-            icon={<AlertTriangle className="h-6 w-6" />}
+            icon={<AlertTriangle className="h-5 w-5" />}
             title={t('empty')}
+            compact
           />
         ) : (
           <div className="space-y-3">
@@ -124,9 +125,11 @@ export default function NeedsAttentionList({ cards, onUpdate }: Props) {
                       ${(card.value / 100).toLocaleString()}
                     </span>
                   </div>
-                  <Typography variant="caption" className="mt-1 text-slate-500">
-                    {card.aiReason ?? card.factors[0] ?? ''}
-                  </Typography>
+                  {(card.aiReason ?? card.factors[0]) && (
+                    <span className="mt-1 inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">
+                      {card.aiReason ?? card.factors[0]}
+                    </span>
+                  )}
                 </div>
 
                 <div className="ml-3 flex items-center gap-2">

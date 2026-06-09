@@ -1,15 +1,18 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Search, Users, Building2, UserPlus } from 'lucide-react';
+import { Search, Users, Building2, UserPlus, Filter, X, Trash2, Download } from 'lucide-react';
+import { cn } from '@/lib/cn';
 import { useSetPageHeader } from '@/contexts/PageHeaderContext';
 import {
   useListContactsQuery,
   useLazyListContactsQuery,
   useListCompaniesQuery,
   useLazyListCompaniesQuery,
+  useBulkDeleteContactsMutation,
+  useExportContactsMutation,
 } from '@/store/api/contactsApi';
 import { useAppDispatch } from '@/store/hooks';
 import { contactsApi } from '@/store/api/contactsApi';
@@ -18,6 +21,7 @@ import Button from '@/components/Button';
 import Input from '@/components/Input';
 import Card from '@/components/Card';
 import Tabs from '@/components/Tabs';
+import Badge from '@/components/Badge';
 import EmptyState from '@/components/EmptyState';
 import ContactList from './ContactList';
 import CompanyList from './CompanyList';
@@ -64,6 +68,10 @@ export default function ContactsPage() {
   const [companyCursor, setCompanyCursor] = useState<string | undefined>();
   const [loadingMore, setLoadingMore] = useState(false);
   const [showModal, setShowModal] = useState(false);
+  const [tagFilter, setTagFilter] = useState<string | null>(null);
+  const [showTagDropdown, setShowTagDropdown] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkDeleting, setBulkDeleting] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
 
   const isPeople = view === 'people';
@@ -88,6 +96,8 @@ export default function ContactsPage() {
   // Lazy queries for "load more"
   const [triggerMoreContacts] = useLazyListContactsQuery();
   const [triggerMoreCompanies] = useLazyListCompaniesQuery();
+  const [bulkDeleteContacts] = useBulkDeleteContactsMutation();
+  const [exportContacts, { isLoading: exporting }] = useExportContactsMutation();
 
   const loading = isPeople ? contactsLoading : companiesLoading;
 
@@ -101,6 +111,22 @@ export default function ContactsPage() {
     accumulatedCompanies.length > 0
       ? accumulatedCompanies
       : ((companiesData?.companies as Company[] | undefined) ?? []);
+
+  // Collect all unique tags for filter dropdown
+  const allTags = useMemo(() => {
+    const items = isPeople ? contacts : companies;
+    const tagSet = new Set<string>();
+    items.forEach((item) => item.tags?.forEach((tag) => tagSet.add(tag)));
+    return Array.from(tagSet).sort();
+  }, [contacts, companies, isPeople]);
+
+  // Apply tag filter
+  const filteredContacts = tagFilter
+    ? contacts.filter((c) => c.tags?.includes(tagFilter))
+    : contacts;
+  const filteredCompanies = tagFilter
+    ? companies.filter((c) => c.tags?.includes(tagFilter))
+    : companies;
 
   // Reset accumulated when query data changes (new search)
   const prevDebouncedSearchRef = useRef(debouncedSearch);
@@ -133,6 +159,8 @@ export default function ContactsPage() {
     setAccumulatedCompanies([]);
     setContactCursor(undefined);
     setCompanyCursor(undefined);
+    setTagFilter(null);
+    setSelectedIds(new Set());
   };
 
   const handleSearchChange = (value: string) => {
@@ -177,6 +205,50 @@ export default function ContactsPage() {
     }
   };
 
+  const handleToggleSelect = useCallback((id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const handleToggleAll = useCallback(() => {
+    const items = isPeople ? filteredContacts : filteredCompanies;
+    setSelectedIds((prev) => {
+      if (prev.size === items.length) return new Set();
+      return new Set(items.map((i) => ('contactId' in i ? i.contactId : i.companyId)));
+    });
+  }, [isPeople, filteredContacts, filteredCompanies]);
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.size === 0) return;
+    setBulkDeleting(true);
+    try {
+      await bulkDeleteContacts(Array.from(selectedIds)).unwrap();
+      setSelectedIds(new Set());
+      dispatch(contactsApi.util.invalidateTags(['Contacts', 'Companies']));
+    } catch {
+      // silently handle
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
+
+  const handleExport = async () => {
+    try {
+      const url = await exportContacts().unwrap();
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'contacts.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      // silently handle
+    }
+  };
+
   const viewTabs = [
     { label: t('views.people'), value: 'people', icon: <Users className="h-4 w-4" /> },
     { label: t('views.companies'), value: 'companies', icon: <Building2 className="h-4 w-4" /> },
@@ -185,7 +257,16 @@ export default function ContactsPage() {
   return (
     <section className="p-6">
       {/* Actions */}
-      <div className="mb-6 flex items-center justify-end">
+      <div className="mb-6 flex items-center justify-end gap-2">
+        <Button
+          variant="secondary"
+          size="sm"
+          iconLeft={<Download className="h-4 w-4" />}
+          loading={exporting}
+          onClick={handleExport}
+        >
+          Export
+        </Button>
         <Button
           size="sm"
           iconLeft={<UserPlus className="h-4 w-4" />}
@@ -212,6 +293,47 @@ export default function ContactsPage() {
             onClear={search ? () => handleSearchChange('') : undefined}
           />
         </div>
+        {/* Tag filter */}
+        <div className="relative">
+          <Button
+            variant={tagFilter ? 'primary' : 'secondary'}
+            size="sm"
+            iconLeft={<Filter className="h-3.5 w-3.5" />}
+            onClick={() => setShowTagDropdown((prev) => !prev)}
+          >
+            {tagFilter || t('filterByTag')}
+          </Button>
+          {tagFilter && (
+            <button
+              type="button"
+              className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-slate-600 text-white transition-colors hover:bg-slate-800"
+              onClick={(e) => { e.stopPropagation(); setTagFilter(null); }}
+            >
+              <X className="h-2.5 w-2.5" />
+            </button>
+          )}
+          {showTagDropdown && (
+            <div className="absolute right-0 top-full z-20 mt-1 max-h-48 w-48 overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+              {allTags.length === 0 ? (
+                <p className="px-3 py-2 text-xs text-slate-400">{t('noTagsAvailable')}</p>
+              ) : (
+                allTags.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    className={cn(
+                      'flex w-full items-center px-3 py-1.5 text-left text-sm transition-colors hover:bg-slate-50',
+                      tagFilter === tag && 'bg-accent-50 text-accent-700 font-medium',
+                    )}
+                    onClick={() => { setTagFilter(tag === tagFilter ? null : tag); setShowTagDropdown(false); }}
+                  >
+                    {tag}
+                  </button>
+                ))
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Loading skeleton */}
@@ -231,8 +353,35 @@ export default function ContactsPage() {
         </Card>
       )}
 
+      {/* Bulk action bar */}
+      {selectedIds.size > 0 && (
+        <div className="mb-4 flex items-center gap-3 rounded-xl border border-accent-200 bg-accent-50 p-3">
+          <Typography variant="bodySm" className="font-medium text-accent-700">
+            {selectedIds.size} selected
+          </Typography>
+          <div className="ml-auto flex gap-2">
+            <Button
+              variant="danger"
+              size="sm"
+              iconLeft={<Trash2 className="h-3.5 w-3.5" />}
+              loading={bulkDeleting}
+              onClick={handleBulkDelete}
+            >
+              Delete
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setSelectedIds(new Set())}
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* People view */}
-      {!loading && isPeople && contacts.length === 0 && (
+      {!loading && isPeople && filteredContacts.length === 0 && (
         <EmptyState
           icon={<Users className="h-8 w-8" />}
           title={search ? t('noResults') : t('emptyState.title')}
@@ -245,9 +394,9 @@ export default function ContactsPage() {
         />
       )}
 
-      {!loading && isPeople && contacts.length > 0 && (
+      {!loading && isPeople && filteredContacts.length > 0 && (
         <ContactList
-          contacts={contacts}
+          contacts={filteredContacts}
           cursor={activeCursor}
           loadingMore={loadingMore}
           onLoadMore={handleLoadMore}
@@ -260,11 +409,14 @@ export default function ContactsPage() {
             added: t('columns.added'),
           }}
           loadMoreLabel={t('loadMore')}
+          selectedIds={selectedIds}
+          onToggleSelect={handleToggleSelect}
+          onToggleAll={handleToggleAll}
         />
       )}
 
       {/* Companies view */}
-      {!loading && !isPeople && companies.length === 0 && (
+      {!loading && !isPeople && filteredCompanies.length === 0 && (
         <EmptyState
           icon={<Building2 className="h-8 w-8" />}
           title={search ? t('noCompanyResults') : t('emptyState.companiesTitle')}
@@ -277,9 +429,9 @@ export default function ContactsPage() {
         />
       )}
 
-      {!loading && !isPeople && companies.length > 0 && (
+      {!loading && !isPeople && filteredCompanies.length > 0 && (
         <CompanyList
-          companies={companies}
+          companies={filteredCompanies}
           cursor={activeCursor}
           loadingMore={loadingMore}
           onLoadMore={handleLoadMore}

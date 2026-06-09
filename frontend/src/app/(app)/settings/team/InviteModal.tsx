@@ -50,6 +50,7 @@ export default function InviteModal({ onClose, onSuccess }: InviteModalProps) {
         workspaceId: user.workspaceId,
         email: data.email,
         role: data.role,
+        personalMessage: data.personalMessage,
       }).unwrap();
       onSuccess();
     } catch (err) {

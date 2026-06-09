@@ -1,50 +1,37 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import Typography from '@/components/Typography';
 import { Mic, Plus } from 'lucide-react';
 
-interface FloatingActionsProps {
+interface QuickActionsProps {
   showVoice: boolean;
 }
 
-export default function FloatingActions({ showVoice }: FloatingActionsProps) {
+export default function QuickActions({ showVoice }: QuickActionsProps) {
   const t = useTranslations('dashboard.quickActions');
   const router = useRouter();
 
-  // Portal to document.body so `position: fixed` isn't broken by
-  // ancestor transforms (e.g. the animate-fade-in-up wrapper in AppShell).
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => { setMounted(true); }, []);
-
-  const content = (
-    <div className="fixed bottom-20 right-6 z-50 flex flex-col items-end gap-3 md:bottom-8 md:right-8">
+  return (
+    <div className="flex items-center gap-2">
       {showVoice && (
         <button
           type="button"
           onClick={() => router.push('/voice')}
-          className="flex h-12 items-center gap-2 rounded-full bg-gradient-to-r from-indigo-500 to-indigo-600 px-5 text-sm font-medium text-white shadow-lg hover:shadow-xl active:scale-95 transition-all duration-200 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:outline-none"
-          aria-label={t('voiceMemo')}
+          className="flex h-9 items-center gap-1.5 rounded-lg bg-indigo-50 px-3 text-sm font-medium text-indigo-700 transition-colors duration-200 hover:bg-indigo-100 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:outline-none"
         >
-          <Mic className="h-5 w-5" />
-          <Typography variant="bodySm" as="span" className="text-white">{t('voiceMemo')}</Typography>
+          <Mic className="h-4 w-4" />
+          {t('voiceMemo')}
         </button>
       )}
       <button
         type="button"
         onClick={() => router.push('/deals?new=1')}
-        className="flex h-12 items-center gap-2 rounded-full bg-gradient-to-r from-accent-500 to-accent-600 px-5 text-sm font-medium text-white shadow-lg hover:shadow-xl active:scale-95 transition-all duration-200 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:outline-none"
-        aria-label={t('newDeal')}
+        className="flex h-9 items-center gap-1.5 rounded-lg bg-accent-50 px-3 text-sm font-medium text-accent-700 transition-colors duration-200 hover:bg-accent-100 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:outline-none"
       >
-        <Plus className="h-5 w-5" />
-        <Typography variant="bodySm" as="span" className="text-white">{t('newDeal')}</Typography>
+        <Plus className="h-4 w-4" />
+        {t('newDeal')}
       </button>
     </div>
   );
-
-  if (!mounted) return null;
-  return createPortal(content, document.body);
 }

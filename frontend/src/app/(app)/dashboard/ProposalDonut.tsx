@@ -45,6 +45,40 @@ const ProposalDonut = memo(function ProposalDonut({ data }: ProposalDonutProps) 
 
   const total = entries.reduce((sum, e) => sum + e.value, 0);
 
+  // When only 1 status exists, a donut is misleading — show as stat list instead
+  if (entries.length === 1) {
+    return (
+      <Card padding="none">
+        <div className="px-6 pt-5">
+          <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
+            Proposals
+          </p>
+        </div>
+        <CardContent className="pb-5 pt-2">
+          <p className="text-2xl font-bold text-slate-900 tabular-nums">{total}</p>
+          <div className="mt-1 flex items-center gap-2">
+            <span
+              className="h-2.5 w-2.5 shrink-0 rounded-full"
+              style={{ backgroundColor: entries[0]!.color }}
+            />
+            <span className="text-sm text-slate-600">{entries[0]!.name}</span>
+          </div>
+          {/* Show all statuses to hint at progression */}
+          <div className="mt-3 flex items-center gap-1 text-[10px] text-slate-400">
+            {['Draft', 'Sent', 'Viewed', 'Accepted'].map((label, i) => (
+              <span key={label} className="flex items-center gap-1">
+                {i > 0 && <span>→</span>}
+                <span className={entries[0]!.name === label ? 'font-semibold text-slate-600' : ''}>
+                  {label}
+                </span>
+              </span>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <Card padding="none">
       <div className="px-6 pt-5">
@@ -53,7 +87,7 @@ const ProposalDonut = memo(function ProposalDonut({ data }: ProposalDonutProps) 
         </p>
       </div>
       <CardContent className="pb-5 pt-2">
-        {/* Donut with center label — like Dashnext yearly backup */}
+        {/* Donut with center label */}
         <div className="relative">
           <DonutChartWidget
             data={entries}

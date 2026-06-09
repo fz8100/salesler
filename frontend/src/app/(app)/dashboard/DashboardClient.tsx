@@ -21,7 +21,7 @@ import ReminderPanel from './ReminderPanel';
 import TodaySchedule from './TodaySchedule';
 import PipelineSnapshot from './PipelineSnapshot';
 import RecentActivityFeed from './RecentActivityFeed';
-import FloatingActions from './FloatingActions';
+import QuickActions from './FloatingActions';
 import RevenueChart from './RevenueChart';
 import PipelineFunnel from './PipelineFunnel';
 import WinRateChart from './WinRateChart';
@@ -148,21 +148,26 @@ export default function DashboardClient() {
   }
 
   return (
-    <section className="p-6 pb-24">
+    <section className="p-6">
       {/* Achievement / Welcome Banner (new users only) */}
       <WelcomeBanner />
 
-      {/* Greeting Banner */}
-      <GreetingBanner
-        greeting={t(`greeting.${greetingKey}`, { name: firstName })}
-        dateStr={dateStr}
-        timeOfDay={greetingKey}
-        summary={
-          stats
-            ? `You have ${stats.openDealsCount} active deal${stats.openDealsCount !== 1 ? 's' : ''} worth ${formatCompactCurrency(stats.totalPipelineValue)} in your pipeline`
-            : undefined
-        }
-      />
+      {/* Greeting Banner + Quick Actions */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <GreetingBanner
+          greeting={t(`greeting.${greetingKey}`, { name: firstName })}
+          dateStr={dateStr}
+          timeOfDay={greetingKey}
+          summary={
+            stats
+              ? `You have ${stats.openDealsCount} active deal${stats.openDealsCount !== 1 ? 's' : ''} worth ${formatCompactCurrency(stats.totalPipelineValue)} in your pipeline`
+              : undefined
+          }
+        />
+        <div className="shrink-0">
+          <QuickActions showVoice={hasVoice} />
+        </div>
+      </div>
 
       {/* ── Row 1: Stat Cards ── */}
       <div className="mt-6">
@@ -224,7 +229,6 @@ export default function DashboardClient() {
         </div>
       </div>
 
-      <FloatingActions showVoice={hasVoice} />
     </section>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -15,12 +16,15 @@ import { Mail, Lock } from 'lucide-react';
 const schema = z.object({
   email: z.string().email(),
   password: z.string().min(8),
+  rememberMe: z.boolean().optional(),
 });
 
 type FormData = z.infer<typeof schema>;
 
 export default function LoginForm() {
   const t = useTranslations('auth.login');
+  const searchParams = useSearchParams();
+  const verified = searchParams.get('verified');
   const [serverError, setServerError] = useState('');
   const { login, isLoggingIn } = useAuth();
 
@@ -48,6 +52,20 @@ export default function LoginForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} method="post" noValidate className="space-y-4">
+      {verified === 'true' && (
+        <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
+          <Typography variant="bodySm" className="text-emerald-700">
+            {t('emailVerified')}
+          </Typography>
+        </div>
+      )}
+      {verified === 'false' && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3">
+          <Typography variant="bodySm" className="text-red-600">
+            {t('errors.verificationFailed')}
+          </Typography>
+        </div>
+      )}
       {serverError && (
         <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3">
           <Typography variant="bodySm" className="text-red-600">
@@ -87,6 +105,15 @@ export default function LoginForm() {
           {...register('password')}
         />
       </div>
+
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          className="h-4 w-4 rounded border-slate-300 text-accent-600 focus:ring-accent-500"
+          {...register('rememberMe')}
+        />
+        <span className="text-sm text-slate-600">{t('rememberMe')}</span>
+      </label>
 
       <Button type="submit" loading={isLoggingIn} className="w-full">
         {isLoggingIn ? t('submitting') : t('submit')}

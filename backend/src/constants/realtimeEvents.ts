@@ -40,6 +40,11 @@ export const REALTIME_EVENTS = {
 
   BILLING_TIER_CHANGED: 'billing.tier_changed',
   BILLING_PAYMENT_FAILED: 'billing.payment_failed',
+
+  SYNC_STARTED: 'sync.started',
+  SYNC_PROGRESS: 'sync.progress',
+  SYNC_COMPLETE: 'sync.complete',
+  SYNC_ERROR: 'sync.error',
 } as const;
 
 export type RealtimeEventType = (typeof REALTIME_EVENTS)[keyof typeof REALTIME_EVENTS];

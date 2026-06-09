@@ -24,6 +24,12 @@ export const onboardingApi = createApi({
       query: () => ({ url: '/onboarding/complete', method: 'POST', body: {} }),
       invalidatesTags: ['Onboarding'],
     }),
+    startSync: builder.mutation<{ status: string }, void>({
+      query: () => ({ url: '/onboarding/start-sync', method: 'POST', body: {} }),
+    }),
+    submitFeedback: builder.mutation<void, { rating: number; comment?: string }>({
+      query: (body) => ({ url: '/onboarding/feedback', method: 'POST', body }),
+    }),
   }),
 });
 
@@ -31,4 +37,6 @@ export const {
   useGetOnboardingQuery,
   useAdvanceOnboardingMutation,
   useCompleteOnboardingMutation,
+  useStartSyncMutation,
+  useSubmitFeedbackMutation,
 } = onboardingApi;

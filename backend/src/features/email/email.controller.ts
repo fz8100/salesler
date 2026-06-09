@@ -8,6 +8,7 @@ import { sendViaUserSmtp } from './smtpSender';
 import { emailRepository } from './email.repository';
 import { activityRepository } from '@/features/deals/activity.repository';
 import { emailClassificationService } from '@/features/ai/emailClassification.service';
+import { onboardingAnalyticsService } from '@/features/onboarding/analytics.service';
 import { sendEmailSchema, listEmailsQuerySchema, updateEmailSchema } from './email.schemas';
 
 const feedbackSchema = z.object({
@@ -39,6 +40,11 @@ export const emailController = {
           createdAt: new Date().toISOString(),
         }).catch((err) => logger.warn('Failed to record email_sent activity', { err }));
       }
+
+      // Fix 5.7: Track aha moment (fire-and-forget)
+      onboardingAnalyticsService
+        .recordAhaMoment(req.auth.userId, 'first_email_sent', { to: input.to })
+        .catch((err) => logger.warn('Failed to record aha moment', { err }));
 
       ok(res, { message: 'Email sent' });
     } catch (err) {

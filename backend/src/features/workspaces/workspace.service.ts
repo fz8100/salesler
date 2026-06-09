@@ -1,9 +1,12 @@
 import { ulid } from 'ulid';
+import argon2 from 'argon2';
 import { env } from '@/lib/env';
 import { signAccessToken } from '@/lib/jwt';
 import { logger } from '@/lib/logger';
-import { AuthorizationError, NotFoundError } from '@/lib/errors';
+import { AuthorizationError, NotFoundError, AuthenticationError } from '@/lib/errors';
 import { auditLog } from '@/features/audit/audit.service';
+import { userRepository } from '@/features/auth/auth.repository';
+import { stagesRepository } from '@/features/deals/stages.repository';
 import { workspaceRepository } from './workspace.repository';
 import { membershipRepository } from './membership.repository';
 import { subscriptionRepository } from './subscription.repository';
@@ -40,6 +43,9 @@ export const workspaceService = {
       status: 'active',
       createdAt: now,
     });
+
+    // Create default pipeline stages
+    await stagesRepository.ensureDefaults(workspaceId);
 
     auditLog(ctx, {
       eventType: 'workspace.created',
@@ -83,11 +89,17 @@ export const workspaceService = {
     logger.info('Workspace updated', { workspaceId, userId: ctx.userId });
   },
 
-  async delete(ctx: AuthContext, workspaceId: string): Promise<void> {
+  async delete(ctx: AuthContext, workspaceId: string, password: string): Promise<void> {
     const membership = await membershipRepository.get(workspaceId, ctx.userId);
     if (!membership || membership.role !== 'owner') {
       throw new AuthorizationError('Only workspace owner can delete workspace');
     }
+
+    // Verify password before destructive action
+    const user = await userRepository.getById(ctx.userId);
+    if (!user) throw new AuthenticationError();
+    const valid = await argon2.verify(user.passwordHash, password);
+    if (!valid) throw new AuthenticationError('Password incorrect');
 
     // Soft delete — 30-day recovery window
     await workspaceRepository.update(workspaceId, {

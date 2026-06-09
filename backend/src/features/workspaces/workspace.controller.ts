@@ -48,7 +48,12 @@ export const workspaceController = {
 
   async delete(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      await workspaceService.delete(req.auth, req.params.id);
+      const { password } = req.body as { password?: string };
+      if (!password) {
+        res.status(400).json({ success: false, error: { code: 'VALIDATION_ERROR', message: 'Password is required' } });
+        return;
+      }
+      await workspaceService.delete(req.auth, req.params.id, password);
       ok(res, { message: 'Workspace deleted' });
     } catch (err) {
       next(err);

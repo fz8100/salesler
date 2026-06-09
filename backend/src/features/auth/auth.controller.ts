@@ -9,15 +9,16 @@ import {
   resetPasswordSchema,
   verifyEmailSchema,
   resendVerificationSchema,
+  changePasswordSchema,
 } from './auth.schemas';
 
-function buildRefreshCookieOpts() {
+function buildRefreshCookieOpts(rememberMe = false) {
   return {
     httpOnly: true,
     secure: env.STAGE !== 'dev',
     sameSite: 'lax' as const,
     path: '/',
-    maxAge: 30 * 24 * 3600 * 1000,
+    maxAge: rememberMe ? 90 * 24 * 3600 * 1000 : 30 * 24 * 3600 * 1000,
     domain:
       env.STAGE === 'dev'
         ? undefined
@@ -45,7 +46,7 @@ export const authController = {
         req.headers['user-agent'] ?? 'unknown',
       );
 
-      res.cookie('refresh_token', result.refreshToken, buildRefreshCookieOpts());
+      res.cookie('refresh_token', result.refreshToken, buildRefreshCookieOpts(body.rememberMe));
 
       ok(res, {
         accessToken: result.accessToken,
@@ -122,11 +123,33 @@ export const authController = {
     }
   },
 
+  async verifyEmailGet(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { token } = verifyEmailSchema.parse(req.query);
+      await authService.verifyEmail(token);
+      // Redirect to login with success message
+      res.redirect(`${env.APP_URL}/login?verified=true`);
+    } catch (err) {
+      // Redirect to login with error on failure
+      res.redirect(`${env.APP_URL}/login?verified=false`);
+    }
+  },
+
   async resendVerification(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { email } = resendVerificationSchema.parse(req.body);
       await authService.resendVerification(email);
       ok(res, { message: 'If that email exists and is unverified, we sent a new verification link' });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async changePassword(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { currentPassword, newPassword } = changePasswordSchema.parse(req.body);
+      await authService.changePassword(req.auth, currentPassword, newPassword);
+      ok(res, { message: 'Password changed successfully' });
     } catch (err) {
       next(err);
     }

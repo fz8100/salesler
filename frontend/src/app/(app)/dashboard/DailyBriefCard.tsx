@@ -15,6 +15,11 @@ import DraftFollowupModal from '@/app/(app)/deals/[id]/DraftFollowupModal';
 
 const SESSION_KEY = 'brief-collapsed';
 
+/** Strip "Hey X," / "Good morning," etc. from narrative start */
+function stripGreeting(text: string): string {
+  return text.replace(/^(Hey\s+\w+[,!.]?\s*|Good\s+(morning|afternoon|evening)[,!.]?\s*)/i, '').trim();
+}
+
 interface BriefData {
   narrative: string;
   priorityDeals: { dealId: string; name: string; reason: string }[];
@@ -47,20 +52,18 @@ export default function DailyBriefCard({ brief, tier, onRegenerate }: Props) {
     inReplyTo?: string;
   }>({});
 
-  // Collapse state — persisted in sessionStorage
-  const [collapsed, setCollapsed] = useState(false);
+  // Collapse state — collapsed by default, persisted in sessionStorage
+  const [collapsed, setCollapsed] = useState(true);
   useEffect(() => {
-    setCollapsed(sessionStorage.getItem(SESSION_KEY) === 'true');
+    const stored = sessionStorage.getItem(SESSION_KEY);
+    // Default to collapsed unless explicitly expanded
+    setCollapsed(stored !== 'false');
   }, []);
 
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
       const next = !prev;
-      if (next) {
-        sessionStorage.setItem(SESSION_KEY, 'true');
-      } else {
-        sessionStorage.removeItem(SESSION_KEY);
-      }
+      sessionStorage.setItem(SESSION_KEY, String(next));
       return next;
     });
   };
@@ -204,6 +207,23 @@ export default function DailyBriefCard({ brief, tier, onRegenerate }: Props) {
           </div>
         </CardHeader>
 
+        {/* Collapsed: show truncated first paragraph */}
+        {collapsed && (
+          <CardContent className="pt-0">
+            <Typography variant="bodySm" className="text-slate-600 line-clamp-2">
+              {stripGreeting(brief.narrative)}
+            </Typography>
+            <button
+              type="button"
+              onClick={toggleCollapsed}
+              className="mt-1 text-xs font-medium text-accent-600 hover:text-accent-700 transition-colors"
+            >
+              {t('readMore')}
+            </button>
+          </CardContent>
+        )}
+
+        {/* Expanded: full content */}
         <div className={cn(
           'grid transition-[grid-template-rows] duration-300 ease-in-out',
           collapsed ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]',
@@ -211,7 +231,7 @@ export default function DailyBriefCard({ brief, tier, onRegenerate }: Props) {
           <div className="overflow-hidden">
             <CardContent>
               <Typography variant="bodySm" className="whitespace-pre-wrap text-slate-700">
-                {brief.narrative}
+                {stripGreeting(brief.narrative)}
               </Typography>
 
               {brief.priorityDeals.length > 0 && (
@@ -250,7 +270,9 @@ export default function DailyBriefCard({ brief, tier, onRegenerate }: Props) {
 
               <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
                 <Typography variant="caption" className="text-slate-400">
-                  {t('regenerateLimit')}
+                  {brief.regenerateCount >= 3
+                    ? t('limitReached')
+                    : t('regenerateRemaining', { remaining: 3 - brief.regenerateCount })}
                 </Typography>
                 <Button
                   variant="ghost"

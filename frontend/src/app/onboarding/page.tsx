@@ -14,8 +14,10 @@ import Button from '@/components/Button';
 import Card from '@/components/Card';
 import StepConnectEmail from './StepConnectEmail';
 import StepConnectCalendar from './StepConnectCalendar';
+import StepSyncProgress from './StepSyncProgress';
+import StepDealReview from './StepDealReview';
 
-const TOTAL_STEPS = 4;
+const TOTAL_STEPS = 6;
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -134,6 +136,18 @@ export default function OnboardingPage() {
           />
         )}
         {currentStep === 3 && (
+          <StepSyncProgress
+            onNext={handleAdvance}
+            onSkip={handleAdvance}
+          />
+        )}
+        {currentStep === 4 && (
+          <StepDealReview
+            onNext={handleAdvance}
+            onSkip={handleAdvance}
+          />
+        )}
+        {currentStep === 5 && (
           <StepComplete
             onFinish={handleComplete}
             loading={advancing}

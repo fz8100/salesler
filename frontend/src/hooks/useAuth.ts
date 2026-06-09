@@ -14,7 +14,7 @@ export function useAuth() {
   const [signupMutation, { isLoading: isRegistering }] = useSignupMutation();
   const [logoutMutation] = useLogoutMutation();
 
-  const login = async (credentials: { email: string; password: string }) => {
+  const login = async (credentials: { email: string; password: string; rememberMe?: boolean }) => {
     const result = await loginMutation(credentials).unwrap();
     dispatch(
       setCredentials({
@@ -25,7 +25,7 @@ export function useAuth() {
     );
     if (result.user.isSuperAdmin) {
       router.push('/admin');
-    } else if (result.user.onboardingStep < 4) {
+    } else if (result.user.onboardingStep < 6) {
       router.push('/onboarding');
     } else {
       router.push('/dashboard');

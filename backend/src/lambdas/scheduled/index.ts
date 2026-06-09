@@ -1,5 +1,6 @@
 import { GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
 import { logger } from '@/lib/logger';
+import { getHourInTimezone } from '@/lib/timestamps';
 import { ddb, TABLE } from '@/lib/ddb';
 import { TIER_LIMITS } from '@/constants';
 import type { Tier } from '@/constants';
@@ -10,6 +11,7 @@ import { generateBriefForUser } from '@/features/dashboard/brief.generator';
 import { detectForWorkspace } from '@/features/dashboard/reminder.detector';
 import { processDigests } from '@/features/notifications/digest.processor';
 import { reconcileDodoSubscriptions } from '@/features/billing/dodoReconciliation';
+import { nudgeService } from '@/features/onboarding/nudge.service';
 
 export const handler = async (): Promise<void> => {
   logger.info('Scheduled job started');
@@ -74,6 +76,16 @@ export const handler = async (): Promise<void> => {
     logger.error('Digest processing failed', { error: err });
   }
 
+  // Onboarding nudge emails (Fix 5.6) — run every 6 hours
+  try {
+    const shouldNudge = await checkAndSetReconciliation('onboarding_nudges', 6 * 3600 * 1000);
+    if (shouldNudge) {
+      await nudgeService.processOnboardingNudges();
+    }
+  } catch (err) {
+    logger.error('Onboarding nudge processing failed', { error: err });
+  }
+
   // M-40: DDB-based last-reconciliation timestamp (replaces hour-based check)
   try {
     const shouldReconcile = await checkAndSetReconciliation('dodo_reconciliation', 24 * 3600 * 1000);
@@ -124,20 +136,3 @@ async function checkAndSetReconciliation(key: string, intervalMs: number): Promi
   return true;
 }
 
-function getHourInTimezone(timezone: string): number {
-  try {
-    const now = new Date();
-    const formatter = new Intl.DateTimeFormat('en-US', {
-      timeZone: timezone,
-      hour: 'numeric',
-      hour12: false,
-    });
-    const parts = formatter.formatToParts(now);
-    const hourPart = parts.find((p) => p.type === 'hour');
-    const hour = parseInt(hourPart?.value ?? '0', 10);
-    // JS Intl can return 24 for midnight — normalize to 0
-    return hour === 24 ? 0 : hour;
-  } catch {
-    return new Date().getUTCHours();
-  }
-}

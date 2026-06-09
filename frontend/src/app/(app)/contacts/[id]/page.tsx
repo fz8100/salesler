@@ -18,6 +18,11 @@ import {
   Trash2,
   CheckCircle,
   AlertCircle,
+  DollarSign,
+  FileText,
+  Clock,
+  Plus,
+  X,
 } from 'lucide-react';
 import {
   useGetContactQuery,
@@ -26,6 +31,11 @@ import {
   useUpdateCompanyMutation,
   useDeleteContactMutation,
   useDeleteCompanyMutation,
+  useGetContactDealsQuery,
+  useGetContactActivityQuery,
+  useGetContactProposalsQuery,
+  useUpdateContactTagsMutation,
+  useAddContactNoteMutation,
 } from '@/store/api/contactsApi';
 import { useSetPageHeader } from '@/contexts/PageHeaderContext';
 import Typography from '@/components/Typography';
@@ -90,6 +100,16 @@ export default function ContactDetailPage() {
   const [updateCompany] = useUpdateCompanyMutation();
   const [deleteContact] = useDeleteContactMutation();
   const [deleteCompany] = useDeleteCompanyMutation();
+  const [updateContactTags] = useUpdateContactTagsMutation();
+  const [addContactNote] = useAddContactNoteMutation();
+  const [newTag, setNewTag] = useState('');
+  const [addingTag, setAddingTag] = useState(false);
+  const [noteInput, setNoteInput] = useState('');
+
+  // Sub-resource queries (only fetch for contacts, not companies)
+  const { data: dealsData, isLoading: dealsLoading } = useGetContactDealsQuery(id, { skip: contactHadError });
+  const { data: activityData, isLoading: activityLoading } = useGetContactActivityQuery({ id }, { skip: contactHadError });
+  const { data: proposalsData, isLoading: proposalsLoading } = useGetContactProposalsQuery(id, { skip: contactHadError });
 
   const loading = contactLoading || companyLoading;
 
@@ -201,6 +221,7 @@ export default function ContactDetailPage() {
   const detailTabs = [
     { label: t('sections.deals'), value: 'deals' },
     { label: t('sections.activity'), value: 'activity' },
+    { label: t('sections.proposals'), value: 'proposals' },
   ];
 
   return (
@@ -416,17 +437,133 @@ export default function ContactDetailPage() {
 
           {activeTab === 'deals' && (
             <Card padding="lg" className="mt-4 rounded-xl">
-              <Typography variant="bodySm" className="text-slate-400">
-                {t('noDeals')}
-              </Typography>
+              {dealsLoading ? (
+                <div className="space-y-3">
+                  <div className="h-12 animate-shimmer rounded-lg" />
+                  <div className="h-12 animate-shimmer rounded-lg" />
+                </div>
+              ) : dealsData?.deals && dealsData.deals.length > 0 ? (
+                <div className="space-y-2">
+                  {dealsData.deals.map((deal) => (
+                    <button
+                      key={deal.dealId}
+                      onClick={() => router.push(`/deals/${deal.dealId}`)}
+                      className="flex w-full items-center justify-between rounded-lg border border-slate-100 p-3 text-left transition-all duration-200 hover:border-accent-200 hover:bg-accent-50/50"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <Typography variant="bodySm" className="font-medium">{deal.name}</Typography>
+                        <div className="mt-0.5 flex items-center gap-2">
+                          <Badge
+                            variant={deal.status === 'won' ? 'success' : deal.status === 'lost' ? 'danger' : 'info'}
+                            size="sm"
+                          >
+                            {deal.stageName || deal.stage}
+                          </Badge>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1 text-slate-600">
+                        <DollarSign className="h-3.5 w-3.5" />
+                        <Typography variant="bodySm" className="font-semibold">
+                          {deal.value?.toLocaleString() ?? '0'}
+                        </Typography>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <Typography variant="bodySm" className="text-slate-400">
+                  {t('noDeals')}
+                </Typography>
+              )}
             </Card>
           )}
 
           {activeTab === 'activity' && (
             <Card padding="lg" className="mt-4 rounded-xl">
-              <Typography variant="bodySm" className="text-slate-400">
-                {t('noActivity')}
-              </Typography>
+              {activityLoading ? (
+                <div className="space-y-3">
+                  <div className="h-10 animate-shimmer rounded-lg" />
+                  <div className="h-10 animate-shimmer rounded-lg" />
+                  <div className="h-10 animate-shimmer rounded-lg" />
+                </div>
+              ) : activityData?.activities && activityData.activities.length > 0 ? (
+                <div className="space-y-3">
+                  {activityData.activities.map((activity) => (
+                    <div
+                      key={activity.activityId}
+                      className="flex items-start gap-3 rounded-lg border border-slate-100 p-3"
+                    >
+                      <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100">
+                        <Clock className="h-3.5 w-3.5 text-slate-500" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <Badge variant="default" size="sm">{activity.type.replace(/_/g, ' ')}</Badge>
+                          {activity.userName && (
+                            <Typography variant="caption" className="text-slate-400">{activity.userName}</Typography>
+                          )}
+                        </div>
+                        {activity.body && (
+                          <Typography variant="bodySm" className="mt-1 text-slate-600">{activity.body}</Typography>
+                        )}
+                        <Typography variant="caption" className="mt-1 text-slate-400">
+                          {new Date(activity.createdAt).toLocaleString()}
+                        </Typography>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <Typography variant="bodySm" className="text-slate-400">
+                  {t('noActivity')}
+                </Typography>
+              )}
+            </Card>
+          )}
+
+          {activeTab === 'proposals' && (
+            <Card padding="lg" className="mt-4 rounded-xl">
+              {proposalsLoading ? (
+                <div className="space-y-3">
+                  <div className="h-12 animate-shimmer rounded-lg" />
+                  <div className="h-12 animate-shimmer rounded-lg" />
+                </div>
+              ) : proposalsData?.proposals && proposalsData.proposals.length > 0 ? (
+                <div className="space-y-2">
+                  {proposalsData.proposals.map((proposal) => (
+                    <button
+                      key={proposal.proposalId}
+                      onClick={() => router.push(`/proposals/${proposal.proposalId}`)}
+                      className="flex w-full items-center justify-between rounded-lg border border-slate-100 p-3 text-left transition-all duration-200 hover:border-accent-200 hover:bg-accent-50/50"
+                    >
+                      <div className="flex items-center gap-3">
+                        <FileText className="h-4 w-4 shrink-0 text-slate-400" />
+                        <div>
+                          <Typography variant="bodySm" className="font-medium">{proposal.title}</Typography>
+                          {proposal.dealName && (
+                            <Typography variant="caption" className="text-slate-400">{proposal.dealName}</Typography>
+                          )}
+                        </div>
+                      </div>
+                      <Badge
+                        variant={
+                          proposal.status === 'accepted' ? 'success'
+                            : proposal.status === 'declined' ? 'danger'
+                            : proposal.status === 'sent' || proposal.status === 'viewed' ? 'warning'
+                            : 'default'
+                        }
+                        size="sm"
+                      >
+                        {proposal.status}
+                      </Badge>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <Typography variant="bodySm" className="text-slate-400">
+                  {t('noProposals')}
+                </Typography>
+              )}
             </Card>
           )}
         </div>
@@ -571,18 +708,67 @@ export default function ContactDetailPage() {
           {/* Tags */}
           <Card padding="md" className="rounded-xl">
             <Typography variant="h5" className="mb-3">{t('sections.tags')}</Typography>
-            {entity.tags.length > 0 ? (
-              <div className="flex flex-wrap gap-1.5">
-                {entity.tags.map((tag) => (
-                  <Badge key={tag} variant="default" size="md">
+            <div className="flex flex-wrap gap-1.5">
+              {entity.tags.map((tag) => (
+                <Badge key={tag} variant="default" size="md" className="group/tag">
+                  <span className="flex items-center gap-1">
                     {tag}
-                  </Badge>
-                ))}
-              </div>
-            ) : (
+                    {isContact && (
+                      <button
+                        type="button"
+                        className="ml-0.5 hidden rounded-full p-0.5 text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-600 group-hover/tag:inline-flex"
+                        onClick={async () => {
+                          const updated = entity.tags.filter((t2) => t2 !== tag);
+                          await updateContactTags({ id, tags: updated });
+                        }}
+                      >
+                        <X className="h-2.5 w-2.5" />
+                      </button>
+                    )}
+                  </span>
+                </Badge>
+              ))}
+            </div>
+            {entity.tags.length === 0 && (
               <Typography variant="bodySm" className="text-slate-400">
                 {t('noTags')}
               </Typography>
+            )}
+            {isContact && (
+              <div className="mt-2 flex items-center gap-1.5">
+                {addingTag ? (
+                  <form
+                    className="flex items-center gap-1.5"
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      const trimmed = newTag.trim();
+                      if (!trimmed || entity.tags.includes(trimmed)) return;
+                      await updateContactTags({ id, tags: [...entity.tags, trimmed] });
+                      setNewTag('');
+                      setAddingTag(false);
+                    }}
+                  >
+                    <input
+                      autoFocus
+                      className="w-24 rounded border border-slate-300 px-2 py-1 text-xs focus:border-accent-500 focus:outline-none"
+                      value={newTag}
+                      onChange={(e) => setNewTag(e.target.value)}
+                      onBlur={() => { if (!newTag.trim()) setAddingTag(false); }}
+                      placeholder="Tag name"
+                    />
+                    <Button type="submit" size="sm" variant="secondary">Add</Button>
+                  </form>
+                ) : (
+                  <button
+                    type="button"
+                    className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                    onClick={() => setAddingTag(true)}
+                  >
+                    <Plus className="h-3 w-3" />
+                    Add tag
+                  </button>
+                )}
+              </div>
             )}
           </Card>
 
@@ -600,6 +786,28 @@ export default function ContactDetailPage() {
               <Typography variant="bodySm" className="text-slate-400">
                 {t('noNotes')}
               </Typography>
+            )}
+            {isContact && (
+              <form
+                className="mt-3 flex gap-2"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const trimmed = noteInput.trim();
+                  if (!trimmed) return;
+                  await addContactNote({ id, content: trimmed });
+                  setNoteInput('');
+                }}
+              >
+                <input
+                  className="flex-1 rounded border border-slate-300 px-2 py-1.5 text-xs placeholder-slate-400 focus:border-accent-500 focus:outline-none"
+                  placeholder="Add a note..."
+                  value={noteInput}
+                  onChange={(e) => setNoteInput(e.target.value)}
+                />
+                <Button type="submit" size="sm" variant="secondary" disabled={!noteInput.trim()}>
+                  Add
+                </Button>
+              </form>
             )}
           </Card>
         </div>

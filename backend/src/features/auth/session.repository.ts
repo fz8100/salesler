@@ -42,6 +42,21 @@ export const sessionRepository = {
     );
   },
 
+  async rotateRefreshToken(userId: string, sessionId: string, newHash: string): Promise<void> {
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLE,
+        Key: { PK: `USER#${userId}`, SK: `SESSION#${sessionId}` },
+        UpdateExpression: 'SET refreshTokenHash = :h, GSI7PK = :gp, lastUsedAt = :lu',
+        ExpressionAttributeValues: {
+          ':h': newHash,
+          ':gp': `REFRESH#${newHash}`,
+          ':lu': new Date().toISOString(),
+        },
+      }),
+    );
+  },
+
   async revoke(userId: string, sessionId: string): Promise<void> {
     await ddb.send(
       new UpdateCommand({

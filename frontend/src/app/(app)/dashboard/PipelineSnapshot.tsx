@@ -82,6 +82,7 @@ export default function PipelineSnapshot({ stats, loading, error, onRetry }: Pip
   }
 
   const winRateSparkline = stats.winRateTrend.map((w) => w.rate);
+  const hasClosedDeals = stats.winRateSampleSize >= 3;
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 stagger-children">
@@ -133,21 +134,26 @@ export default function PipelineSnapshot({ stats, loading, error, onRetry }: Pip
         ]}
       />
 
-      {/* Win Rate */}
+      {/* Win Rate — neutral empty state when < 3 closed deals */}
       <StatCard
         title={t('winRate')}
-        value={`${stats.winRate30d}%`}
-        primaryLabel="Last 30 Days"
+        value={hasClosedDeals ? `${stats.winRate30d}%` : '—'}
+        primaryLabel={hasClosedDeals ? 'Last 30 Days' : 'Close deals to see your win rate'}
         icon={<Target className="h-4 w-4" />}
-        colorScheme="amber"
-        sparklineData={winRateSparkline}
-        secondaryMetrics={[
-          { value: stats.wonCount30d, label: 'Won' },
-          { value: stats.lostCount30d, label: 'Lost' },
-          ...(stats.winRateSampleSize > 0
-            ? [{ value: stats.winRateSampleSize, label: 'Closed' }]
-            : []),
-        ]}
+        colorScheme={hasClosedDeals ? 'amber' : 'emerald'}
+        sparklineData={hasClosedDeals ? winRateSparkline : undefined}
+        secondaryMetrics={
+          hasClosedDeals
+            ? [
+                { value: stats.wonCount30d, label: 'Won' },
+                { value: stats.lostCount30d, label: 'Lost' },
+                { value: stats.winRateSampleSize, label: 'Closed' },
+              ]
+            : [
+                { value: stats.wonCount30d, label: 'Won' },
+                { value: stats.lostCount30d, label: 'Lost' },
+              ]
+        }
       />
     </div>
   );

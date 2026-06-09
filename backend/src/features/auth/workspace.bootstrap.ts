@@ -7,6 +7,7 @@ import { ulid } from 'ulid';
 import { workspaceRepository } from '@/features/workspaces/workspace.repository';
 import { membershipRepository } from '@/features/workspaces/membership.repository';
 import { subscriptionRepository } from '@/features/workspaces/subscription.repository';
+import { stagesRepository } from '@/features/deals/stages.repository';
 import type { Role, Tier } from '@/constants';
 
 interface WorkspaceInfo {
@@ -29,6 +30,13 @@ export async function bootstrapWorkspace(
     name: `${userName}'s Workspace`,
     ownerId: userId,
     tier,
+    defaultProposalTerms: [
+      '1. This proposal is valid for 30 days from the date of issue.',
+      '2. Payment terms: 50% upon acceptance, 50% upon completion unless otherwise agreed.',
+      '3. All intellectual property created during the engagement transfers to the client upon full payment.',
+      '4. Either party may terminate with 14 days written notice.',
+      '5. Confidential information shared during the engagement will be protected by both parties.',
+    ].join('\n'),
     createdAt: now,
     updatedAt: now,
   });
@@ -46,6 +54,9 @@ export async function bootstrapWorkspace(
     status: 'active',
     createdAt: now,
   });
+
+  // Create default pipeline stages
+  await stagesRepository.ensureDefaults(workspaceId);
 
   return { workspaceId, role, tier };
 }

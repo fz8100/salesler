@@ -1,5 +1,6 @@
 import { anthropic, MODELS } from '@/lib/ai';
 import { logger } from '@/lib/logger';
+import { getTodayInTimezone } from '@/lib/timestamps';
 import { recordUsage } from '@/features/ai/usage.service';
 import { dealRepository } from '@/features/deals/deal.repository';
 import { activityRepository } from '@/features/deals/activity.repository';
@@ -17,7 +18,8 @@ export async function generateBriefForUser(
   const user = await userRepository.getById(userId);
   if (!user) return null;
 
-  const today = new Date().toISOString().split('T')[0]!;
+  const userTimezone = user.timezone ?? 'UTC';
+  const today = getTodayInTimezone(userTimezone);
 
   // Check existing brief — skip if already generated today (scheduler idempotency).
   // When called from regenerateBrief service, the caller increments regenerateCount

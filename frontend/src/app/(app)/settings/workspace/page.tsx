@@ -3,13 +3,14 @@
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { Building2, AlertCircle, CheckCircle } from 'lucide-react';
+import { Building2, AlertCircle, CheckCircle, Lock } from 'lucide-react';
 import { useAppSelector } from '@/store/hooks';
 import {
   useGetWorkspaceQuery,
   useUpdateWorkspaceMutation,
   useDeleteWorkspaceMutation,
 } from '@/store/api/settingsApi';
+import { useChangePasswordMutation } from '@/store/api/authApi';
 import Typography from '@/components/Typography';
 import Input from '@/components/Input';
 import Button from '@/components/Button';
@@ -36,6 +37,7 @@ export default function WorkspaceSettingsPage() {
   const [copied, setCopied] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteConfirmName, setDeleteConfirmName] = useState('');
+  const [deletePassword, setDeletePassword] = useState('');
   const [deleting, setDeleting] = useState(false);
 
   // Sync name from fetched workspace data
@@ -68,13 +70,14 @@ export default function WorkspaceSettingsPage() {
   const handleDeleteClick = () => {
     setShowDeleteConfirm(true);
     setDeleteConfirmName('');
+    setDeletePassword('');
   };
 
   const handleDeleteConfirm = async () => {
-    if (!workspaceId) return;
+    if (!workspaceId || !deletePassword) return;
     setDeleting(true);
     try {
-      await deleteWorkspace(workspaceId).unwrap();
+      await deleteWorkspace({ workspaceId, password: deletePassword }).unwrap();
       router.push('/dashboard');
     } catch {
       setError(t('errors.generic'));
@@ -155,6 +158,9 @@ export default function WorkspaceSettingsPage() {
         </fieldset>
       </Card>
 
+      {/* Change Password */}
+      <ChangePasswordSection />
+
       {/* Delete Workspace — M-36: Type workspace name to confirm */}
       {isOwner && (
         <Card className="border-2 border-red-200 rounded-xl p-6">
@@ -179,18 +185,25 @@ export default function WorkspaceSettingsPage() {
                 onChange={(e) => setDeleteConfirmName(e.target.value)}
                 autoFocus
               />
+              <Input
+                type="password"
+                label={t('deletePasswordLabel')}
+                placeholder={t('deletePasswordPlaceholder')}
+                value={deletePassword}
+                onChange={(e) => setDeletePassword(e.target.value)}
+              />
               <div className="flex gap-2">
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={() => { setShowDeleteConfirm(false); setDeleteConfirmName(''); }}
+                  onClick={() => { setShowDeleteConfirm(false); setDeleteConfirmName(''); setDeletePassword(''); }}
                 >
                   {t('cancelDelete')}
                 </Button>
                 <Button
                   variant="danger"
                   size="sm"
-                  disabled={deleteConfirmName !== workspace?.name}
+                  disabled={deleteConfirmName !== workspace?.name || !deletePassword}
                   loading={deleting}
                   onClick={handleDeleteConfirm}
                   className="active:scale-95 transition-all duration-200"
@@ -203,5 +216,95 @@ export default function WorkspaceSettingsPage() {
         </Card>
       )}
     </div>
+  );
+}
+
+function ChangePasswordSection() {
+  const t = useTranslations('settings.workspace');
+  const [changePassword, { isLoading }] = useChangePasswordMutation();
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [pwError, setPwError] = useState('');
+  const [pwSuccess, setPwSuccess] = useState(false);
+
+  const handleChangePassword = async () => {
+    setPwError('');
+    setPwSuccess(false);
+
+    if (newPassword.length < 8) {
+      setPwError(t('changePassword.minLength'));
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPwError(t('changePassword.mismatch'));
+      return;
+    }
+
+    try {
+      await changePassword({ currentPassword, newPassword }).unwrap();
+      setPwSuccess(true);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setTimeout(() => setPwSuccess(false), 3000);
+    } catch {
+      setPwError(t('changePassword.error'));
+    }
+  };
+
+  return (
+    <Card className="space-y-4 rounded-xl p-6">
+      <div className="flex items-center gap-2">
+        <Lock className="h-5 w-5 text-slate-400" />
+        <Typography variant="h5">{t('changePassword.title')}</Typography>
+      </div>
+
+      {pwError && (
+        <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-2">
+          <AlertCircle className="h-4 w-4 shrink-0 text-red-500" />
+          <Typography variant="bodyXs" className="text-red-600">{pwError}</Typography>
+        </div>
+      )}
+      {pwSuccess && (
+        <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-2">
+          <CheckCircle className="h-4 w-4 shrink-0 text-emerald-500" />
+          <Typography variant="bodyXs" className="text-emerald-600">{t('changePassword.success')}</Typography>
+        </div>
+      )}
+
+      <Input
+        id="current-password"
+        type="password"
+        autoComplete="current-password"
+        label={t('changePassword.currentLabel')}
+        value={currentPassword}
+        onChange={(e) => setCurrentPassword(e.target.value)}
+      />
+      <Input
+        id="new-password"
+        type="password"
+        autoComplete="new-password"
+        label={t('changePassword.newLabel')}
+        value={newPassword}
+        onChange={(e) => setNewPassword(e.target.value)}
+      />
+      <Input
+        id="confirm-password"
+        type="password"
+        autoComplete="new-password"
+        label={t('changePassword.confirmLabel')}
+        value={confirmPassword}
+        onChange={(e) => setConfirmPassword(e.target.value)}
+      />
+      <Button
+        onClick={handleChangePassword}
+        loading={isLoading}
+        size="sm"
+        disabled={!currentPassword || !newPassword || !confirmPassword}
+      >
+        {t('changePassword.submit')}
+      </Button>
+    </Card>
   );
 }

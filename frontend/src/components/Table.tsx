@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, useState, useCallback, type ReactNode } from 'react';
+import { memo, useState, useCallback, useMemo, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react';
 
@@ -51,6 +51,25 @@ function TableInner<T>({
     return (row as Record<string, unknown>)[accessor];
   };
 
+  // Client-side sorting when no external onSort is provided
+  const sortedData = useMemo(() => {
+    if (onSort || !sortCol) return data;
+    return [...data].sort((a, b) => {
+      const aVal = getValue(a, sortCol);
+      const bVal = getValue(b, sortCol);
+      if (aVal == null && bVal == null) return 0;
+      if (aVal == null) return 1;
+      if (bVal == null) return -1;
+      let cmp: number;
+      if (typeof aVal === 'number' && typeof bVal === 'number') {
+        cmp = aVal - bVal;
+      } else {
+        cmp = String(aVal).localeCompare(String(bVal), undefined, { sensitivity: 'base' });
+      }
+      return sortDir === 'desc' ? -cmp : cmp;
+    });
+  }, [data, sortCol, sortDir, onSort]);
+
   return (
     <div className={cn('rounded-xl border border-slate-200 overflow-hidden', className)}>
       <div className="overflow-x-auto">
@@ -99,7 +118,7 @@ function TableInner<T>({
                   ))}
                 </tr>
               ))}
-            {!loading && data.length === 0 && (
+            {!loading && sortedData.length === 0 && (
               <tr>
                 <td colSpan={columns.length} className="px-4 py-12 text-center">
                   {emptyState || (
@@ -109,7 +128,7 @@ function TableInner<T>({
               </tr>
             )}
             {!loading &&
-              data.map((row) => (
+              sortedData.map((row) => (
                 <tr
                   key={keyExtractor(row)}
                   className="border-b border-slate-100 odd:bg-white even:bg-slate-50/50 hover:bg-slate-100 transition-colors"

@@ -1,5 +1,5 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
-import { saleslerBaseQuery } from '../baseQuery';
+import { saleslerBaseQuery, type ApiError } from '../baseQuery';
 
 export interface Contact {
   contactId: string;
@@ -65,6 +65,34 @@ export interface UpdateCompanyBody {
   notes?: string;
 }
 
+export interface ContactDeal {
+  dealId: string;
+  name: string;
+  value: number;
+  stage: string;
+  stageName: string;
+  status: 'open' | 'won' | 'lost';
+  createdAt: string;
+}
+
+export interface ContactActivity {
+  activityId: string;
+  type: string;
+  body?: string;
+  userName?: string;
+  metadata?: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface ContactProposal {
+  proposalId: string;
+  title: string;
+  status: 'draft' | 'generating' | 'ready' | 'sent' | 'viewed' | 'accepted' | 'declined';
+  dealId?: string;
+  dealName?: string;
+  createdAt: string;
+}
+
 export const contactsApi = createApi({
   reducerPath: 'contactsApi',
   baseQuery: saleslerBaseQuery,
@@ -122,6 +150,52 @@ export const contactsApi = createApi({
       query: (id) => ({ url: `/companies/${id}`, method: 'DELETE' }),
       invalidatesTags: ['Companies'],
     }),
+    addContactNote: builder.mutation<{ content: string; createdAt: string }, { id: string; content: string }>({
+      query: ({ id, content }) => ({ url: `/contacts/${id}/notes`, method: 'POST', body: { content } }),
+      invalidatesTags: (_result, _error, { id }) => [{ type: 'ContactDetail', id }],
+    }),
+    updateContactTags: builder.mutation<{ tags: string[] }, { id: string; tags: string[] }>({
+      query: ({ id, tags }) => ({ url: `/contacts/${id}/tags`, method: 'PUT', body: { tags } }),
+      invalidatesTags: (_result, _error, { id }) => [{ type: 'ContactDetail', id }, 'Contacts'],
+    }),
+    bulkDeleteContacts: builder.mutation<{ deleted: number }, string[]>({
+      query: (ids) => ({ url: '/contacts/bulk-delete', method: 'POST', body: { ids } }),
+      invalidatesTags: ['Contacts'],
+    }),
+    // Contact sub-resources
+    getContactDeals: builder.query<{ deals: ContactDeal[] }, string>({
+      query: (id) => ({ url: `/contacts/${id}/deals` }),
+    }),
+    getContactActivity: builder.query<{ activities: ContactActivity[] }, { id: string; limit?: number }>({
+      query: ({ id, limit = 20 }) => ({
+        url: `/contacts/${id}/activity`,
+        params: { limit },
+      }),
+    }),
+    getContactProposals: builder.query<{ proposals: ContactProposal[] }, string>({
+      query: (id) => ({ url: `/contacts/${id}/proposals` }),
+    }),
+    exportContacts: builder.mutation<string, void>({
+      queryFn: async (_arg, api) => {
+        const state = api.getState() as { auth: { accessToken: string | null } };
+        const token = state.auth.accessToken;
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+        try {
+          const res = await fetch(`${apiUrl}/contacts/export`, {
+            headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+            credentials: 'include',
+          });
+          if (!res.ok) {
+            return { error: { status: res.status, code: 'EXPORT_FAILED', message: 'Export failed' } as ApiError };
+          }
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          return { data: url };
+        } catch {
+          return { error: { status: 0, code: 'NETWORK_ERROR', message: 'Export request failed' } as ApiError };
+        }
+      },
+    }),
   }),
 });
 
@@ -138,4 +212,11 @@ export const {
   useCreateCompanyMutation,
   useUpdateCompanyMutation,
   useDeleteCompanyMutation,
+  useAddContactNoteMutation,
+  useUpdateContactTagsMutation,
+  useBulkDeleteContactsMutation,
+  useGetContactDealsQuery,
+  useGetContactActivityQuery,
+  useGetContactProposalsQuery,
+  useExportContactsMutation,
 } = contactsApi;
