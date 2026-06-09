@@ -3,748 +3,34 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-
-
 import { useRealtime } from '@/hooks/useRealtime';
-import {
-  useLazyListContactsQuery,
-  useGetContactQuery,
-} from '@/store/api/contactsApi';
+import { useSetPageHeader } from '@/contexts/PageHeaderContext';
+import { useGetContactQuery } from '@/store/api/contactsApi';
 import { useGetDealQuery } from '@/store/api/dealsApi';
 import {
   useGenerateProposalMutation,
-  useSuggestProposalTitleMutation,
   useGetProposalQuery,
   proposalsApi,
 } from '@/store/api/proposalsApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import Typography from '@/components/Typography';
-import Button from '@/components/Button';
-import Input from '@/components/Input';
 import Card from '@/components/Card';
-import { cn } from '@/lib/cn';
-import { ArrowLeft, Check, X, Sparkles, AlertTriangle, Search } from 'lucide-react';
 
-// ---- Types ----
-
-type Step = 1 | 2 | 3;
-
-interface PricingLineItem {
-  id: string;
-  description: string;
-  quantity: number;
-  unitPriceCents: number;
-  totalCents: number;
-}
-
-interface WizardState {
-  // Step 1
-  title: string;
-  template: 'service' | 'project' | 'retainer' | '';
-  contactId: string;
-  contactName: string;
-  contactEmail: string;
-  dealId: string;
-  dealName: string;
-  // Step 2
-  brief: string;
-  tone: 'professional' | 'friendly' | 'direct' | 'detailed';
-  pricingMode: 'itemized' | 'fixed' | 'hourly';
-  lineItems: PricingLineItem[];
-  fixedPriceCents: number;
-  hourlyRateCents: number;
-  estimatedHours: number;
-  // Step 3
-  proposalId: string;
-  generationStatus: 'idle' | 'generating' | 'done' | 'error';
-  generationStep: string;
-  generationError: string;
-  generationPercent: number;
-}
-
-interface ContactResult {
-  contactId: string;
-  name: string;
-  email: string;
-}
-
-// ---- Helpers ----
-
-function formatUSD(cents: number): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 0,
-  }).format(cents / 100);
-}
-
-function parseDollars(value: string): number {
-  const num = parseFloat(value.replace(/[^0-9.]/g, ''));
-  return isNaN(num) ? 0 : Math.round(num * 100);
-}
-
-function calcLineTotal(qty: number, unitCents: number): number {
-  return Math.round(qty * unitCents);
-}
-
-function calcTotalCents(state: WizardState): number {
-  if (state.pricingMode === 'itemized') {
-    return state.lineItems.reduce((sum, item) => sum + item.totalCents, 0);
-  }
-  if (state.pricingMode === 'fixed') {
-    return state.fixedPriceCents;
-  }
-  if (state.pricingMode === 'hourly') {
-    return Math.round(state.hourlyRateCents * state.estimatedHours);
-  }
-  return 0;
-}
-
-// ---- Step Indicator ----
-
-function StepIndicator({
-  step,
-  t,
-}: {
-  step: Step;
-  t: (key: string) => string;
-}) {
-  const steps: { num: Step; labelKey: string }[] = [
-    { num: 1, labelKey: 'new.step1' },
-    { num: 2, labelKey: 'new.step2' },
-    { num: 3, labelKey: 'new.step3' },
-  ];
-
-  return (
-    <div className="mb-8 flex items-center justify-center gap-0">
-      {steps.map(({ num, labelKey }, idx) => (
-        <div key={num} className="flex items-center">
-          <div className="flex flex-col items-center">
-            <div
-              className={cn(
-                'flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold transition-all duration-200',
-                step === num
-                  ? 'bg-accent-500 text-white'
-                  : step > num
-                  ? 'bg-accent-100 text-accent-600'
-                  : 'bg-slate-100 text-slate-400',
-              )}
-            >
-              {step > num ? (
-                <Check className="h-4 w-4" />
-              ) : (
-                num
-              )}
-            </div>
-            <Typography
-              variant="bodyXs"
-              className={cn(
-                'mt-1',
-                step === num ? 'font-medium text-accent-600' : 'text-slate-400',
-              )}
-            >
-              {t(labelKey)}
-            </Typography>
-          </div>
-          {idx < steps.length - 1 && (
-            <div
-              className={cn(
-                'mx-2 mb-5 h-px w-16 transition-colors',
-                step > num ? 'bg-accent-300' : 'bg-slate-200',
-              )}
-            />
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-// ---- Step 1: Context ----
-
-function Step1({
-  state,
-  onChange,
-  onContinue,
-  t,
-}: {
-  state: WizardState;
-  onChange: (patch: Partial<WizardState>) => void;
-  onContinue: () => void;
-  t: (key: string) => string;
-}) {
-  const [contactSearch, setContactSearch] = useState(state.contactName);
-  const [contactResults, setContactResults] = useState<ContactResult[]>([]);
-  const [contactDropOpen, setContactDropOpen] = useState(false);
-  const [suggestingTitle, setSuggestingTitle] = useState(false);
-  const contactDebounce = useRef<ReturnType<typeof setTimeout>>(null);
-  const contactRef = useRef<HTMLDivElement>(null);
-
-  const [triggerContactSearch] = useLazyListContactsQuery();
-  const [suggestProposalTitle] = useSuggestProposalTitleMutation();
-
-  useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (contactRef.current && !contactRef.current.contains(e.target as Node)) {
-        setContactDropOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, []);
-
-  const handleContactSearch = (value: string) => {
-    setContactSearch(value);
-    onChange({ contactName: value, contactId: '', contactEmail: '' });
-    if (contactDebounce.current) clearTimeout(contactDebounce.current);
-    if (!value.trim()) {
-      setContactResults([]);
-      setContactDropOpen(false);
-      return;
-    }
-    contactDebounce.current = setTimeout(async () => {
-      try {
-        const res = await triggerContactSearch({ q: value, limit: 5 }).unwrap();
-        const results: ContactResult[] = (res.contacts ?? []).map((c) => ({
-          contactId: c.contactId,
-          name: c.displayName,
-          email: c.email,
-        }));
-        setContactResults(results);
-        setContactDropOpen(results.length > 0);
-      } catch {
-        // ignore
-      }
-    }, 250);
-  };
-
-  const selectContact = (c: ContactResult) => {
-    onChange({ contactId: c.contactId, contactName: c.name, contactEmail: c.email });
-    setContactSearch(c.name);
-    setContactDropOpen(false);
-  };
-
-  const handleSuggestTitle = async () => {
-    if (!state.contactName && !state.template) return;
-    setSuggestingTitle(true);
-    try {
-      const res = await suggestProposalTitle({
-        contactName: state.contactName,
-        template: state.template || undefined,
-      }).unwrap();
-      const firstSuggestion = res.suggestions?.[0] ?? res.titles?.[0];
-      if (firstSuggestion) {
-        onChange({ title: firstSuggestion });
-      }
-    } catch {
-      // ignore
-    } finally {
-      setSuggestingTitle(false);
-    }
-  };
-
-  const templates: { key: 'service' | 'project' | 'retainer'; labelKey: string; descKey: string }[] = [
-    { key: 'service', labelKey: 'new.templates.service', descKey: 'new.templates.serviceDesc' },
-    { key: 'project', labelKey: 'new.templates.project', descKey: 'new.templates.projectDesc' },
-    { key: 'retainer', labelKey: 'new.templates.retainer', descKey: 'new.templates.retainerDesc' },
-  ];
-
-  const canContinue = state.title.trim().length > 0 && state.template !== '';
-
-  return (
-    <div>
-      <Typography variant="h2" className="mb-6">
-        {t('new.whoFor')}
-      </Typography>
-
-      {/* Contact search */}
-      <div className="mb-4" ref={contactRef}>
-        <div className="relative">
-          <Input
-            label={t('new.contactPlaceholder')}
-            placeholder={t('new.contactPlaceholder')}
-            value={contactSearch}
-            onChange={(e) => handleContactSearch(e.target.value)}
-            onFocus={() => {
-              if (contactResults.length > 0) setContactDropOpen(true);
-            }}
-            leftIcon={<Search className="h-4 w-4" />}
-            onClear={contactSearch ? () => handleContactSearch('') : undefined}
-          />
-          {contactDropOpen && contactResults.length > 0 && (
-            <div className="absolute left-0 right-0 top-full z-20 mt-1 rounded-xl border-2 border-slate-200 bg-white shadow-lg animate-scale-in">
-              {contactResults.map((c) => (
-                <button
-                  key={c.contactId}
-                  className="flex w-full flex-col px-3 py-2 text-left hover:bg-slate-50"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => selectContact(c)}
-                >
-                  <Typography variant="bodySm" className="font-medium">
-                    {c.name}
-                  </Typography>
-                  <Typography variant="bodyXs" className="text-slate-500">
-                    {c.email}
-                  </Typography>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Title */}
-      <div className="mb-4">
-        <div className="flex gap-2">
-          <Input
-            label={t('new.titleLabel')}
-            placeholder={t('new.titlePlaceholder')}
-            value={state.title}
-            onChange={(e) => onChange({ title: e.target.value })}
-            className="flex-1"
-          />
-          <Button
-            variant="secondary"
-            size="md"
-            onClick={handleSuggestTitle}
-            loading={suggestingTitle}
-          >
-            {t('new.suggestTitle')}
-          </Button>
-        </div>
-      </div>
-
-      {/* Template selection */}
-      <div className="mb-8">
-        <Typography variant="label" as="label" className="mb-3 block">
-          {t('new.templateLabel')}
-        </Typography>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {templates.map(({ key, labelKey, descKey }) => (
-            <button
-              key={key}
-              onClick={() => onChange({ template: key })}
-              className={cn(
-                'rounded-xl border-2 p-4 text-left transition-all duration-200 active:scale-95',
-                state.template === key
-                  ? 'border-accent-500 bg-accent-50'
-                  : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50',
-              )}
-            >
-              <Typography variant="h5" className={cn('mb-1', state.template === key ? 'text-accent-700' : '')}>
-                {t(labelKey)}
-              </Typography>
-              <Typography variant="bodyXs" className="text-slate-500">
-                {t(descKey)}
-              </Typography>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="flex justify-end">
-        <Button onClick={onContinue} disabled={!canContinue}>
-          {t('new.continue')}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-// ---- Step 2: Brief ----
-
-function Step2({
-  state,
-  onChange,
-  onBack,
-  onGenerate,
-  t,
-}: {
-  state: WizardState;
-  onChange: (patch: Partial<WizardState>) => void;
-  onBack: () => void;
-  onGenerate: () => void;
-  t: (key: string) => string;
-}) {
-  const [fixedDollars, setFixedDollars] = useState(
-    state.fixedPriceCents > 0 ? String(state.fixedPriceCents / 100) : '',
-  );
-  const [rateDollars, setRateDollars] = useState(
-    state.hourlyRateCents > 0 ? String(state.hourlyRateCents / 100) : '',
-  );
-
-  const tones: { key: WizardState['tone']; labelKey: string }[] = [
-    { key: 'professional', labelKey: 'new.tones.professional' },
-    { key: 'friendly', labelKey: 'new.tones.friendly' },
-    { key: 'direct', labelKey: 'new.tones.direct' },
-    { key: 'detailed', labelKey: 'new.tones.detailed' },
-  ];
-
-  const pricingModes: { key: WizardState['pricingMode']; labelKey: string }[] = [
-    { key: 'itemized', labelKey: 'new.pricingMode.itemized' },
-    { key: 'fixed', labelKey: 'new.pricingMode.fixed' },
-    { key: 'hourly', labelKey: 'new.pricingMode.hourly' },
-  ];
-
-  const addLineItem = () => {
-    const newItem: PricingLineItem = {
-      id: crypto.randomUUID(),
-      description: '',
-      quantity: 1,
-      unitPriceCents: 0,
-      totalCents: 0,
-    };
-    onChange({ lineItems: [...state.lineItems, newItem] });
-  };
-
-  const updateLineItem = (id: string, patch: Partial<PricingLineItem>) => {
-    onChange({
-      lineItems: state.lineItems.map((item) => {
-        if (item.id !== id) return item;
-        const updated = { ...item, ...patch };
-        updated.totalCents = calcLineTotal(updated.quantity, updated.unitPriceCents);
-        return updated;
-      }),
-    });
-  };
-
-  const removeLineItem = (id: string) => {
-    onChange({ lineItems: state.lineItems.filter((item) => item.id !== id) });
-  };
-
-  const totalCents = calcTotalCents(state);
-  const canGenerate = state.brief.trim().length >= 20;
-
-  return (
-    <div>
-      <Typography variant="h2" className="mb-6">
-        {t('new.whatProposing')}
-      </Typography>
-
-      {/* Brief textarea */}
-      <div className="mb-5">
-        <div className="mb-1.5 flex items-center justify-between">
-          <Typography variant="label" as="label">
-            {t('new.briefLabel')}
-          </Typography>
-          <Typography variant="bodyXs" className="text-slate-400">
-            {state.brief.length} {t('new.briefHint')}
-          </Typography>
-        </div>
-        <textarea
-          rows={10}
-          className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
-          placeholder={t('new.briefPlaceholder')}
-          value={state.brief}
-          onChange={(e) => onChange({ brief: e.target.value })}
-        />
-      </div>
-
-      {/* Tone */}
-      <div className="mb-5">
-        <Typography variant="label" as="label" className="mb-2 block">
-          {t('new.tone')}
-        </Typography>
-        <div className="flex flex-wrap gap-2">
-          {tones.map(({ key, labelKey }) => (
-            <button
-              key={key}
-              onClick={() => onChange({ tone: key })}
-              className={cn(
-                'rounded-xl border-2 px-4 py-2 text-sm font-medium transition-all duration-200 active:scale-95',
-                state.tone === key
-                  ? 'border-accent-500 bg-accent-50 text-accent-700'
-                  : 'border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50',
-              )}
-            >
-              {t(labelKey)}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Pricing */}
-      <div className="mb-8">
-        <Typography variant="label" as="label" className="mb-2 block">
-          {t('new.pricing')}
-        </Typography>
-
-        {/* Pricing mode toggle */}
-        <div className="mb-4 flex rounded-xl border border-slate-200 bg-slate-50 p-0.5">
-          {pricingModes.map(({ key, labelKey }) => (
-            <button
-              key={key}
-              onClick={() => onChange({ pricingMode: key })}
-              className={cn(
-                'flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-                state.pricingMode === key
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-700',
-              )}
-            >
-              {t(labelKey)}
-            </button>
-          ))}
-        </div>
-
-        {/* Itemized */}
-        {state.pricingMode === 'itemized' && (
-          <div>
-            {state.lineItems.length > 0 && (
-              <div className="mb-3 overflow-x-auto rounded-xl border-2 border-slate-200">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-slate-100 bg-slate-50 text-left">
-                      <th className="px-3 py-2 font-medium text-slate-600">{t('new.lineItem.description')}</th>
-                      <th className="w-16 px-3 py-2 font-medium text-slate-600">{t('new.lineItem.quantity')}</th>
-                      <th className="w-28 px-3 py-2 font-medium text-slate-600">{t('new.lineItem.unitPrice')}</th>
-                      <th className="w-24 px-3 py-2 font-medium text-slate-600">{t('new.lineItem.total')}</th>
-                      <th className="w-10 px-3 py-2" />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {state.lineItems.map((item) => (
-                      <tr key={item.id} className="border-b border-slate-50">
-                        <td className="px-3 py-2">
-                          <input
-                            className="w-full border-none bg-transparent text-sm text-slate-900 placeholder-slate-400 focus:outline-none"
-                            placeholder={t('new.lineItem.description')}
-                            value={item.description}
-                            onChange={(e) => updateLineItem(item.id, { description: e.target.value })}
-                          />
-                        </td>
-                        <td className="px-3 py-2">
-                          <input
-                            type="number"
-                            min={1}
-                            className="w-full border-none bg-transparent text-sm text-slate-900 focus:outline-none"
-                            value={item.quantity}
-                            onChange={(e) => updateLineItem(item.id, { quantity: Math.max(1, parseInt(e.target.value) || 1) })}
-                          />
-                        </td>
-                        <td className="px-3 py-2">
-                          <input
-                            type="number"
-                            min={0}
-                            step={0.01}
-                            className="w-full border-none bg-transparent text-sm text-slate-900 focus:outline-none"
-                            value={item.unitPriceCents / 100}
-                            onChange={(e) =>
-                              updateLineItem(item.id, {
-                                unitPriceCents: Math.round((parseFloat(e.target.value) || 0) * 100),
-                              })
-                            }
-                          />
-                        </td>
-                        <td className="px-3 py-2 text-slate-600">
-                          {formatUSD(item.totalCents)}
-                        </td>
-                        <td className="px-3 py-2">
-                          <button
-                            onClick={() => removeLineItem(item.id)}
-                            className="flex h-6 w-6 items-center justify-center rounded hover:bg-red-50 hover:text-red-500 transition-all duration-200 active:scale-95"
-                          >
-                            <X className="h-3.5 w-3.5" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            <div className="flex items-center justify-between">
-              <Button variant="ghost" size="sm" onClick={addLineItem}>
-                + {t('new.addLineItem')}
-              </Button>
-              {state.lineItems.length > 0 && (
-                <Typography variant="bodySm" className="font-medium">
-                  {t('new.total')}: {formatUSD(totalCents)}
-                </Typography>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Fixed price */}
-        {state.pricingMode === 'fixed' && (
-          <div>
-            <Typography variant="label" as="label" className="mb-1.5 block">
-              {t('new.fixedPrice')} (USD)
-            </Typography>
-            <Input
-              type="number"
-              min={0}
-              step={0.01}
-              placeholder="0.00"
-              value={fixedDollars}
-              onChange={(e) => {
-                setFixedDollars(e.target.value);
-                onChange({ fixedPriceCents: parseDollars(e.target.value) });
-              }}
-              className="max-w-xs"
-            />
-            {state.fixedPriceCents > 0 && (
-              <Typography variant="bodySm" className="mt-2 font-medium">
-                {t('new.total')}: {formatUSD(state.fixedPriceCents)}
-              </Typography>
-            )}
-          </div>
-        )}
-
-        {/* Hourly */}
-        {state.pricingMode === 'hourly' && (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <Typography variant="label" as="label" className="mb-1.5 block">
-                {t('new.hourlyRate')} (USD)
-              </Typography>
-              <Input
-                type="number"
-                min={0}
-                step={0.01}
-                placeholder="0.00"
-                value={rateDollars}
-                onChange={(e) => {
-                  setRateDollars(e.target.value);
-                  onChange({ hourlyRateCents: parseDollars(e.target.value) });
-                }}
-              />
-            </div>
-            <div>
-              <Typography variant="label" as="label" className="mb-1.5 block">
-                {t('new.estimatedHours')}
-              </Typography>
-              <Input
-                type="number"
-                min={0}
-                step={0.5}
-                placeholder="0"
-                value={state.estimatedHours || ''}
-                onChange={(e) => onChange({ estimatedHours: parseFloat(e.target.value) || 0 })}
-              />
-            </div>
-            {totalCents > 0 && (
-              <div className="sm:col-span-2">
-                <Typography variant="bodySm" className="font-medium">
-                  {t('new.total')}: {formatUSD(totalCents)}
-                </Typography>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      <div className="flex justify-between">
-        <Button variant="ghost" onClick={onBack}>
-          {t('new.back')}
-        </Button>
-        <Button onClick={onGenerate} disabled={!canGenerate}>
-          {t('new.generateButton')} ✨
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-// ---- Step 3: Generating ----
-
-const GENERATION_STEPS = [
-  'new.generating.steps.analyzing',
-  'new.generating.steps.drafting',
-  'new.generating.steps.scope',
-  'new.generating.steps.pricing',
-  'new.generating.steps.polishing',
-];
-
-function Step3({
-  state,
-  onCancel,
-  onTryAgain,
-  t,
-}: {
-  state: WizardState;
-  onCancel: () => void;
-  onTryAgain: () => void;
-  t: (key: string) => string;
-}) {
-  const [displayStep, setDisplayStep] = useState(0);
-
-  useEffect(() => {
-    if (state.generationStatus !== 'generating') return;
-    const interval = setInterval(() => {
-      setDisplayStep((prev) => (prev + 1) % GENERATION_STEPS.length);
-    }, 3500);
-    return () => clearInterval(interval);
-  }, [state.generationStatus]);
-
-  if (state.generationStatus === 'error') {
-    return (
-      <div className="flex flex-col items-center py-16 text-center">
-        <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-100">
-          <AlertTriangle className="h-8 w-8 text-red-500" />
-        </div>
-        <Typography variant="h3" className="mb-2">
-          {t('new.generating.error')}
-        </Typography>
-        <Typography variant="bodySm" className="mb-8 text-slate-500">
-          {state.generationError || t('new.generating.errorDesc')}
-        </Typography>
-        <div className="flex gap-3">
-          <Button variant="secondary" onClick={onCancel}>
-            {t('new.generating.cancel')}
-          </Button>
-          <Button onClick={onTryAgain}>{t('new.generating.tryAgain')}</Button>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex flex-col items-center py-16 text-center">
-      {/* Spinner */}
-      <div className="relative mb-8">
-        <div className="h-20 w-20 animate-spin rounded-full border-4 border-slate-100 border-t-accent-500" />
-        <div className="absolute inset-0 flex items-center justify-center">
-          <Sparkles className="h-8 w-8 text-accent-500" />
-        </div>
-      </div>
-
-      <Typography variant="h2" className="mb-3">
-        {t('new.generating.title')}
-      </Typography>
-
-      <Typography variant="bodyMd" className="mb-2 min-h-[1.5rem] text-slate-600 transition-all">
-        {state.generationStep || t(GENERATION_STEPS[displayStep])}
-      </Typography>
-
-      {state.generationPercent > 0 && (
-        <div className="mb-4 w-64">
-          <div className="h-1.5 w-full rounded-full bg-slate-100">
-            <div
-              className="h-1.5 rounded-full bg-accent-500 transition-all duration-500"
-              style={{ width: `${state.generationPercent}%` }}
-            />
-          </div>
-        </div>
-      )}
-
-      <Typography variant="bodyXs" className="mb-8 text-slate-400">
-        {t('new.generating.estimatedTime')}
-      </Typography>
-
-      <Button variant="ghost" size="sm" onClick={onCancel}>
-        {t('new.generating.cancel')}
-      </Button>
-    </div>
-  );
-}
-
-// ---- Main Wizard ----
+import StepIndicator from './StepIndicator';
+import Step1Context from './Step1Context';
+import Step2Brief from './Step2Brief';
+import Step3Generating from './Step3Generating';
+import { calcTotalCents } from './newProposal.helpers';
+import type { Step, WizardState } from './newProposal.types';
 
 export default function NewProposalPage() {
   const t = useTranslations('proposals');
   const router = useRouter();
+  useSetPageHeader({
+    title: t('new.title'),
+    showBackButton: true,
+    onBack: () => router.push('/proposals'),
+  });
   const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
 
@@ -778,15 +64,11 @@ export default function NewProposalPage() {
     generationPercent: 0,
   });
 
-  // Pre-fill from deal (only when dealId is present in URL)
   const { data: dealData } = useGetDealQuery(initialDealId, { skip: !initialDealId });
-
-  // Pre-fill from contact (only when contactId in URL and no dealId)
   const { data: contactPrefillData } = useGetContactQuery(initialContactId, {
     skip: !initialContactId || !!initialDealId,
   });
 
-  // Apply deal prefill when data loads
   const dealPrefillApplied = useRef(false);
   useEffect(() => {
     if (!dealData || dealPrefillApplied.current) return;
@@ -800,7 +82,6 @@ export default function NewProposalPage() {
     }));
   }, [dealData, initialDealId]);
 
-  // Apply contact prefill when data loads
   const contactPrefillApplied = useRef(false);
   useEffect(() => {
     if (!contactPrefillData || contactPrefillApplied.current) return;
@@ -818,13 +99,14 @@ export default function NewProposalPage() {
 
   const [generateProposal] = useGenerateProposalMutation();
 
-  // RTK Query polling for Step 3 status check
+  // Track streamed sections for progressive display
+  const [streamedSections, setStreamedSections] = useState<Array<{ id: string; title: string; type: string }>>([]);
+
   const { data: generatingProposalData } = useGetProposalQuery(state.proposalId, {
     skip: !state.proposalId || state.generationStatus !== 'generating',
     pollingInterval: state.generationStatus === 'generating' ? 3000 : 0,
   });
 
-  // Handle polling result
   useEffect(() => {
     if (!generatingProposalData) return;
     const status = (generatingProposalData as { status: string }).status;
@@ -837,6 +119,26 @@ export default function NewProposalPage() {
   }, [generatingProposalData, state.proposalId, router]);
 
   useRealtime(realtimeChannel, useCallback((msg) => {
+    if (msg.type === 'proposal.streaming') {
+      const data = msg as unknown as {
+        proposalId: string;
+        section: { id: string; title: string; type: string };
+        sectionIndex: number;
+        totalExpected: number;
+        percent: number;
+      };
+      if (data.proposalId === state.proposalId) {
+        setStreamedSections((prev) => {
+          if (prev.some((s) => s.id === data.section.id)) return prev;
+          return [...prev, data.section];
+        });
+        setState((prev) => ({
+          ...prev,
+          generationStep: `Writing: ${data.section.title}`,
+          generationPercent: data.percent,
+        }));
+      }
+    }
     if (msg.type === 'proposal.generation.progress') {
       const data = msg as unknown as { proposalId: string; message: string; percent: number };
       if (data.proposalId === state.proposalId) {
@@ -868,6 +170,7 @@ export default function NewProposalPage() {
 
   const handleGenerate = async () => {
     setStep(3);
+    setStreamedSections([]);
     setState((prev) => ({
       ...prev,
       generationStatus: 'generating',
@@ -890,6 +193,7 @@ export default function NewProposalPage() {
           fixedPriceCents: state.pricingMode === 'fixed' ? state.fixedPriceCents : undefined,
           hourlyRateCents: state.pricingMode === 'hourly' ? state.hourlyRateCents : undefined,
           estimatedHours: state.pricingMode === 'hourly' ? state.estimatedHours : undefined,
+          subtotalCents: totalCents,
           totalCents,
         },
       };
@@ -933,18 +237,6 @@ export default function NewProposalPage() {
   return (
     <section className="flex min-h-full flex-col items-center bg-slate-50 p-6">
       <div className="w-full max-w-2xl">
-        {/* Back link */}
-        <button
-          className="mb-6 flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800 transition-all duration-200"
-          onClick={() => router.push('/proposals')}
-        >
-          <ArrowLeft className="h-4 w-4" />
-          {t('editor.back')}
-        </button>
-
-        <Typography variant="h1" className="mb-2">
-          {t('new.title')}
-        </Typography>
         <Typography variant="bodySm" className="mb-8 text-slate-500">
           {t('new.stepOf', { step })}
         </Typography>
@@ -953,7 +245,7 @@ export default function NewProposalPage() {
           <StepIndicator step={step} t={t} />
 
           {step === 1 && (
-            <Step1
+            <Step1Context
               state={state}
               onChange={onChange}
               onContinue={() => setStep(2)}
@@ -962,7 +254,7 @@ export default function NewProposalPage() {
           )}
 
           {step === 2 && (
-            <Step2
+            <Step2Brief
               state={state}
               onChange={onChange}
               onBack={() => setStep(1)}
@@ -972,8 +264,9 @@ export default function NewProposalPage() {
           )}
 
           {step === 3 && (
-            <Step3
+            <Step3Generating
               state={state}
+              streamedSections={streamedSections}
               onCancel={handleCancel}
               onTryAgain={handleTryAgain}
               t={t}

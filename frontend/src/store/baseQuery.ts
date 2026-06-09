@@ -1,7 +1,8 @@
 import type { BaseQueryFn } from '@reduxjs/toolkit/query';
 import type { RootState } from '@/store';
 import { updateAccessToken, updateUser, logoutWithRedirect } from '@/store/slices/authSlice';
-import type { User } from '@/lib/authClient';
+import { refreshAccessToken, type User } from '@/lib/authClient';
+import { TOKEN_EXPIRES_KEY, USER_STORAGE_KEY } from '@/lib/constants';
 
 export interface ApiError {
   status: number;
@@ -89,23 +90,31 @@ export const saleslerBaseQuery: BaseQueryFn<RequestArgs, unknown, ApiError> = as
   let result = await rawBaseQuery(args, api, extraOptions);
 
   if (result.error && result.error.status === 401) {
-    // Attempt refresh — browser sends HTTP-only cookie automatically
-    const refreshResult = await rawBaseQuery(
-      { url: '/auth/refresh', method: 'POST' },
-      api,
-      extraOptions,
-    );
+    // Delegate to authClient's refreshAccessToken which has its own
+    // singleton deduplication and retry logic. It also persists the
+    // new token to localStorage.
+    const newToken = await refreshAccessToken();
 
-    if (refreshResult.data) {
-      const data = refreshResult.data as { accessToken: string; expiresIn: number; user?: User };
-      api.dispatch(updateAccessToken({ accessToken: data.accessToken, expiresIn: data.expiresIn }));
-      if (data.user) {
-        api.dispatch(updateUser(data.user));
+    if (newToken) {
+      // refreshAccessToken() already saved to localStorage; read the
+      // user data it stored so we can update Redux too.
+      const userJson = localStorage.getItem(USER_STORAGE_KEY);
+      const expiresAt = Number(localStorage.getItem(TOKEN_EXPIRES_KEY) ?? '0');
+      const expiresIn = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+
+      api.dispatch(updateAccessToken({ accessToken: newToken, expiresIn }));
+      if (userJson) {
+        try {
+          api.dispatch(updateUser(JSON.parse(userJson) as User));
+        } catch { /* corrupt data — ignore */ }
       }
       // Retry original request
       result = await rawBaseQuery(args, api, extraOptions);
     } else {
-      // Refresh failed — log out
+      // refreshAccessToken() returns null for both 401/403 (invalid
+      // session) and exhausted retries (transient). Since the refresh
+      // already retried 3 times with backoff, if it still fails the
+      // session is genuinely gone — log out.
       api.dispatch(logoutWithRedirect());
     }
   }

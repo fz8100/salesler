@@ -4,6 +4,7 @@ import { useState, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Search, Users, Building2, UserPlus } from 'lucide-react';
+import { useSetPageHeader } from '@/contexts/PageHeaderContext';
 import {
   useListContactsQuery,
   useLazyListContactsQuery,
@@ -49,6 +50,7 @@ type View = 'people' | 'companies';
 
 export default function ContactsPage() {
   const t = useTranslations('contacts');
+  useSetPageHeader({ title: t('title') });
   const router = useRouter();
   const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
@@ -182,9 +184,8 @@ export default function ContactsPage() {
 
   return (
     <section className="p-6">
-      {/* Header */}
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <Typography variant="h1">{t('title')}</Typography>
+      {/* Actions */}
+      <div className="mb-6 flex items-center justify-end">
         <Button
           size="sm"
           iconLeft={<UserPlus className="h-4 w-4" />}

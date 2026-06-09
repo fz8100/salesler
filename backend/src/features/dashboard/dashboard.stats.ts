@@ -10,6 +10,32 @@ const FETCH_LIMIT = 200;
 
 const EXCLUDED_EVENT_PREFIXES = ['auth.', 'billing.', 'workspace.', 'member.'];
 
+export interface RevenueTrendPoint {
+  date: string;
+  won: number;
+  pipeline: number;
+  proposals: number;
+}
+
+export interface WinRateTrendPoint {
+  week: string;
+  rate: number;
+}
+
+export interface PipelineFunnelStage {
+  stage: string;
+  count: number;
+  value: number;
+}
+
+export interface ProposalBreakdown {
+  draft: number;
+  sent: number;
+  viewed: number;
+  accepted: number;
+  rejected: number;
+}
+
 export interface DashboardStats {
   totalPipelineValue: number;
   totalPipelineChange: number;
@@ -17,6 +43,17 @@ export interface DashboardStats {
   proposalsSent7d: number;
   winRate30d: number;
   winRateSampleSize: number;
+  openDealsCount: number;
+  wonCount30d: number;
+  lostCount30d: number;
+  revenueTrend: RevenueTrendPoint[];
+  winRateTrend: WinRateTrendPoint[];
+  pipelineFunnel: PipelineFunnelStage[];
+  proposalBreakdown: ProposalBreakdown;
+  /** 12-week sparkline arrays for metric cards */
+  dealsSparkline: number[];
+  revenueSparkline: number[];
+  proposalsSparkline: number[];
 }
 
 export interface ActivityItem {
@@ -72,6 +109,90 @@ export async function computeStats(ctx: AuthContext): Promise<DashboardStats> {
   const totalPipelineChange =
     priorWeekValue > 0 ? Math.round(((thisWeekValue - priorWeekValue) / priorWeekValue) * 100) : 0;
 
+  // ── Revenue trend (last 30 days, stacked: won / pipeline / proposals) ──
+  const revenueTrend: RevenueTrendPoint[] = [];
+  for (let i = 29; i >= 0; i--) {
+    const dayDate = new Date(now - i * 24 * 60 * 60 * 1000);
+    const dayStr = dayDate.toISOString().split('T')[0]!;
+    const dayNext = new Date(dayDate.getTime() + 24 * 60 * 60 * 1000).toISOString().split('T')[0]!;
+    // Won deals (closed-won revenue)
+    const won = nonDeleted
+      .filter((d) => d.status === 'won' && d.wonLostAt && d.wonLostAt >= dayStr && d.wonLostAt < dayNext)
+      .reduce((sum, d) => sum + d.value, 0);
+    // New pipeline (deals created)
+    const pipeline = nonDeleted
+      .filter((d) => d.createdAt >= dayStr && d.createdAt < dayNext)
+      .reduce((sum, d) => sum + d.value, 0);
+    // Proposals created
+    const proposalsValue = proposals
+      .filter((p) => p.createdAt >= dayStr && p.createdAt < dayNext)
+      .reduce((sum, p) => sum + (p.pricing?.totalCents ?? 0), 0);
+    revenueTrend.push({ date: dayStr, won, pipeline, proposals: proposalsValue });
+  }
+
+  // ── Win rate trend (last 12 weeks) ──
+  const winRateTrend: WinRateTrendPoint[] = [];
+  for (let w = 11; w >= 0; w--) {
+    const weekEnd = new Date(now - w * 7 * 24 * 60 * 60 * 1000);
+    const weekStart = new Date(weekEnd.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const weekStartStr = weekStart.toISOString();
+    const weekEndStr = weekEnd.toISOString();
+    const weekClosed = nonDeleted.filter(
+      (d) => (d.status === 'won' || d.status === 'lost') && d.wonLostAt && d.wonLostAt >= weekStartStr && d.wonLostAt < weekEndStr,
+    );
+    const weekWon = weekClosed.filter((d) => d.status === 'won').length;
+    const weekTotal = weekClosed.length;
+    const weekRate = weekTotal > 0 ? Math.round((weekWon / weekTotal) * 100) : 0;
+    const label = `W${12 - w}`;
+    winRateTrend.push({ week: label, rate: weekRate });
+  }
+
+  // ── Pipeline funnel (deal counts per stage) ──
+  // Group open deals by stageName, preserving order by stage field
+  const stageMap = new Map<string, { stage: string; count: number; value: number }>();
+  for (const deal of openDeals) {
+    const key = deal.stageName || deal.stage;
+    const existing = stageMap.get(key);
+    if (existing) {
+      existing.count += 1;
+      existing.value += deal.value;
+    } else {
+      stageMap.set(key, { stage: key, count: 1, value: deal.value });
+    }
+  }
+  const pipelineFunnel: PipelineFunnelStage[] = Array.from(stageMap.values());
+
+  // ── Proposal breakdown by status ──
+  const proposalBreakdown: ProposalBreakdown = { draft: 0, sent: 0, viewed: 0, accepted: 0, rejected: 0 };
+  for (const p of proposals) {
+    if (p.status in proposalBreakdown) {
+      proposalBreakdown[p.status as keyof ProposalBreakdown] += 1;
+    }
+  }
+
+  // ── 12-week sparkline arrays (matching Opsler pattern) ──
+  const dealsSparkline: number[] = [];
+  const revenueSparkline: number[] = [];
+  const proposalsSparkline: number[] = [];
+  for (let w = 11; w >= 0; w--) {
+    const weekEnd = new Date(now - w * 7 * 24 * 60 * 60 * 1000);
+    const weekStart = new Date(weekEnd.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const wStartStr = weekStart.toISOString();
+    const wEndStr = weekEnd.toISOString();
+
+    dealsSparkline.push(
+      nonDeleted.filter((d) => d.createdAt >= wStartStr && d.createdAt < wEndStr).length,
+    );
+    revenueSparkline.push(
+      nonDeleted
+        .filter((d) => d.status === 'won' && d.wonLostAt && d.wonLostAt >= wStartStr && d.wonLostAt < wEndStr)
+        .reduce((sum, d) => sum + d.value, 0),
+    );
+    proposalsSparkline.push(
+      proposals.filter((p) => p.createdAt >= wStartStr && p.createdAt < wEndStr).length,
+    );
+  }
+
   return {
     totalPipelineValue,
     totalPipelineChange,
@@ -79,6 +200,16 @@ export async function computeStats(ctx: AuthContext): Promise<DashboardStats> {
     proposalsSent7d,
     winRate30d,
     winRateSampleSize,
+    openDealsCount: openDeals.length,
+    wonCount30d: wonCount,
+    lostCount30d: lostCount,
+    revenueTrend,
+    winRateTrend,
+    pipelineFunnel,
+    proposalBreakdown,
+    dealsSparkline,
+    revenueSparkline,
+    proposalsSparkline,
   };
 }
 

@@ -12,7 +12,8 @@ import { sesService } from '@/lib/ses';
 import { auditLog } from '@/features/audit/audit.service';
 import type { AuthContext } from '@/features/auth/auth.types';
 import { proposalRepository } from './proposal.repository';
-import { proposalGenerationService } from '@/features/ai/proposalGeneration.service';
+import { proposalAnalyticsRepository } from './proposalAnalytics.repository';
+import { proposalEditService } from '@/features/ai/proposalEdit.service';
 import { quotaService } from '@/features/ai/quota.service';
 import type { ProposalRecord, ProposalShareRecord } from './proposal.types';
 import type {
@@ -200,7 +201,7 @@ export const proposalService = {
       throw new NotFoundError('Section not found');
     }
 
-    const newContent = await proposalGenerationService.refineSectionWithAI(
+    const newContent = await proposalEditService.refineSectionWithAI(
       ctx.workspaceId,
       proposalId,
       input.sectionId,
@@ -444,7 +445,7 @@ export const proposalService = {
     rejected: number;
     totalValueCents: number;
   }> {
-    return proposalRepository.getStats(ctx.workspaceId);
+    return proposalAnalyticsRepository.getStats(ctx.workspaceId);
   },
 
   // ─── Suggest Title ───
@@ -453,7 +454,7 @@ export const proposalService = {
     ctx: AuthCtx,
     opts: { dealId?: string; contactName?: string; brief?: string },
   ): Promise<{ titles: string[]; suggestions: string[] }> {
-    const titles = await proposalGenerationService.suggestTitle(ctx.workspaceId, opts);
+    const titles = await proposalEditService.suggestTitle(ctx.workspaceId, opts);
     return { titles, suggestions: titles };
   },
 
@@ -512,7 +513,7 @@ export const proposalService = {
     if (!proposal) return;
 
     // Record view event
-    await proposalRepository.createViewEvent({
+    await proposalAnalyticsRepository.createViewEvent({
       eventId,
       proposalId: share.proposalId,
       workspaceId: share.workspaceId,
@@ -620,7 +621,7 @@ export const proposalService = {
     const now = new Date().toISOString();
 
     // Store acceptance record (atomic with condition — prevents double-sign race)
-    await proposalRepository.createAcceptance({
+    await proposalAnalyticsRepository.createAcceptance({
       proposalId: share.proposalId,
       workspaceId: share.workspaceId,
       signerName: input.name,

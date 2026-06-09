@@ -173,14 +173,20 @@ export const gmailService = {
     logger.info('Gmail disconnected', { workspaceId: ctx.workspaceId, email });
   },
 
-  async getStatus(ctx: AuthContext): Promise<IntegrationRecord[]> {
+  async getStatus(ctx: AuthContext): Promise<
+    (Omit<IntegrationRecord, 'encryptedCredentials' | 'status'> & { status: string })[]
+  > {
     const integrations = await integrationRepository.listByWorkspaceAndUser(
       ctx.workspaceId,
       ctx.userId,
       'gmail',
     );
 
-    // Strip encrypted credentials from response
-    return integrations.map((i) => ({ ...i, encryptedCredentials: undefined }));
+    // Strip encrypted credentials and map internal status to API status.
+    // Backend stores 'connected' but the API contract uses 'active'.
+    return integrations.map((i) => {
+      const { encryptedCredentials: _, ...rest } = i;
+      return { ...rest, status: i.status === 'connected' ? 'active' : i.status };
+    });
   },
 };

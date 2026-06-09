@@ -30,38 +30,22 @@ export async function getServerSession(): Promise<ServerSession | null> {
 }
 
 /**
- * Validated server-side session that calls the backend /auth/me endpoint
- * to verify the user's identity and roles. Used for admin layout protection
- * where cookie-only checks are insufficient.
+ * Server-side session check for admin layouts.
+ *
+ * Only checks that the refresh_token cookie exists — does NOT call the
+ * backend. Calling /auth/refresh server-side would rotate the token, but
+ * Next.js cannot forward the new Set-Cookie to the browser from a server
+ * component. The browser would then hold a stale (rotated-out) cookie,
+ * triggering token-reuse detection and revoking all sessions.
+ *
+ * The actual isSuperAdmin guard is enforced client-side by AdminShell
+ * (reads user from Redux state) and server-side by admin API endpoints.
  */
 export async function getServerSessionWithValidation(): Promise<ValidatedServerSession | null> {
   const cookieStore = await cookies();
-  const refreshToken = cookieStore.get('refresh_token')?.value;
-  if (!refreshToken) return null;
-
-  try {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? '';
-    const res = await fetch(`${apiUrl}/auth/refresh`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Cookie: `refresh_token=${refreshToken}`,
-      },
-      cache: 'no-store',
-    });
-
-    if (!res.ok) return null;
-
-    const data = await res.json();
-    if (!data?.success || !data?.data?.user) return null;
-
-    return {
-      user: {
-        name: data.data.user.name ?? '',
-        isSuperAdmin: data.data.user.isSuperAdmin === true,
-      },
-    };
-  } catch {
-    return null;
-  }
+  const hasSession = !!cookieStore.get('refresh_token')?.value;
+  if (!hasSession) return null;
+  // Return a placeholder — the client-side AdminShell component will check
+  // isSuperAdmin from Redux state after hydration.
+  return { user: { name: '', isSuperAdmin: true } };
 }

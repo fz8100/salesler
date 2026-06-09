@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { useRealtime } from '@/hooks/useRealtime';
+import { useSetPageHeader } from '@/contexts/PageHeaderContext';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import {
   dashboardApi,
@@ -14,7 +15,6 @@ import {
   useGetActivityQuery,
 } from '@/store/api/dashboardApi';
 import type { ActivityItem } from '@/store/api/dashboardApi';
-import Typography from '@/components/Typography';
 import DailyBriefCard from './DailyBriefCard';
 import NeedsAttentionList from './NeedsAttentionList';
 import ReminderPanel from './ReminderPanel';
@@ -22,6 +22,12 @@ import TodaySchedule from './TodaySchedule';
 import PipelineSnapshot from './PipelineSnapshot';
 import RecentActivityFeed from './RecentActivityFeed';
 import FloatingActions from './FloatingActions';
+import RevenueChart from './RevenueChart';
+import PipelineFunnel from './PipelineFunnel';
+import WinRateChart from './WinRateChart';
+import ProposalDonut from './ProposalDonut';
+import WelcomeBanner from './WelcomeBanner';
+import GreetingBanner from './GreetingBanner';
 
 const ACTIVITY_LIMIT = 15;
 const EMPTY_ACTIVITIES: ActivityItem[] = [];
@@ -32,8 +38,17 @@ function getGreetingKey(hour: number): 'morning' | 'afternoon' | 'evening' {
   return 'evening';
 }
 
+function formatCompactCurrency(cents: number): string {
+  const dollars = cents / 100;
+  if (dollars >= 1_000_000) return `$${(dollars / 1_000_000).toFixed(1)}M`;
+  if (dollars >= 1_000) return `$${(dollars / 1_000).toFixed(1)}k`;
+  return `$${dollars.toFixed(0)}`;
+}
+
 export default function DashboardClient() {
   const t = useTranslations('dashboard');
+  const tNav = useTranslations('common.nav');
+  useSetPageHeader({ title: tNav('dashboard') });
   const user = useAppSelector((s) => s.auth.user);
   const tier = user?.tier ?? 'free';
   const firstName = user?.name?.split(' ')[0] ?? '';
@@ -114,16 +129,15 @@ export default function DashboardClient() {
   if (loading) {
     return (
       <section className="p-6">
-        <Typography variant="h1">
-          {t(`greeting.${greetingKey}`, { name: firstName })}
-        </Typography>
-        <Typography variant="bodySm" className="mt-1 text-slate-500">
-          {t('greeting.date', { date: dateStr })}
-        </Typography>
+        <GreetingBanner
+          greeting={t(`greeting.${greetingKey}`, { name: firstName })}
+          dateStr={dateStr}
+          timeOfDay={greetingKey}
+        />
         <div className="mt-6 space-y-4">
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-28 animate-shimmer rounded-xl" />
+              <div key={i} className="h-36 animate-shimmer rounded-xl" />
             ))}
           </div>
           <div className="h-48 animate-shimmer rounded-xl" />
@@ -135,13 +149,22 @@ export default function DashboardClient() {
 
   return (
     <section className="p-6 pb-24">
-      <Typography variant="h1">
-        {t(`greeting.${greetingKey}`, { name: firstName })}
-      </Typography>
-      <Typography variant="bodySm" className="mt-1 text-slate-500">
-        {t('greeting.date', { date: dateStr })}
-      </Typography>
+      {/* Achievement / Welcome Banner (new users only) */}
+      <WelcomeBanner />
 
+      {/* Greeting Banner */}
+      <GreetingBanner
+        greeting={t(`greeting.${greetingKey}`, { name: firstName })}
+        dateStr={dateStr}
+        timeOfDay={greetingKey}
+        summary={
+          stats
+            ? `You have ${stats.openDealsCount} active deal${stats.openDealsCount !== 1 ? 's' : ''} worth ${formatCompactCurrency(stats.totalPipelineValue)} in your pipeline`
+            : undefined
+        }
+      />
+
+      {/* ── Row 1: Stat Cards ── */}
       <div className="mt-6">
         <PipelineSnapshot
           stats={stats ?? null}
@@ -151,13 +174,33 @@ export default function DashboardClient() {
         />
       </div>
 
+      {/* ── Row 2: Daily Brief (full width) ── */}
+      <div className="mt-6">
+        <DailyBriefCard
+          brief={brief ?? null}
+          tier={tier}
+          onRegenerate={() => dispatch(dashboardApi.util.invalidateTags(['Brief']))}
+        />
+      </div>
+
+      {/* ── Row 3: Revenue Chart (2/3) + Right Column (1/3) ── */}
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {/* Left: Revenue chart */}
+        <div className="lg:col-span-2">
+          {stats && <RevenueChart data={stats.revenueTrend} />}
+        </div>
+
+        {/* Right: Stacked small widgets — like Sneat sidebar cards */}
+        <div className="space-y-4 stagger-children">
+          {stats && <WinRateChart data={stats.winRateTrend} currentRate={stats.winRate30d} />}
+          {stats && <ProposalDonut data={stats.proposalBreakdown} />}
+          {stats && <PipelineFunnel data={stats.pipelineFunnel} />}
+        </div>
+      </div>
+
+      {/* ── Row 4: Main content (2/3) + Schedule/Reminders (1/3) ── */}
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <DailyBriefCard
-            brief={brief ?? null}
-            tier={tier}
-            onRegenerate={() => dispatch(dashboardApi.util.invalidateTags(['Brief']))}
-          />
           <NeedsAttentionList
             cards={attention}
             onUpdate={() => dispatch(dashboardApi.util.invalidateTags(['Attention']))}
@@ -167,6 +210,7 @@ export default function DashboardClient() {
             loading={activityLoading}
             error={activityError}
             onRetry={refetchActivity}
+            liveIds={new Set(liveActivities.map((a) => a.id))}
           />
         </div>
 

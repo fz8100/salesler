@@ -19,6 +19,8 @@ export interface WorkspaceRecord {
   slug?: string;
   logoUrl?: string;
   emailSignature?: string;
+  followupDefaultTone?: 'formal' | 'friendly' | 'casual';
+  followupDefaultLength?: 'short' | 'medium' | 'long';
   brandVoice?: BrandVoice;
   suspendedAt?: string;
   suspendedBy?: string;

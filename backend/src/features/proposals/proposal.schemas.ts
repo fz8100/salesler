@@ -16,7 +16,7 @@ const pricingSchema = z.object({
   estimatedHours: z.number().min(0).optional(),
   taxPercent: z.number().min(0).max(100).optional(),
   discountCents: z.number().min(0).optional(),
-  subtotalCents: z.number().min(0),
+  subtotalCents: z.number().min(0).optional(),
   totalCents: z.number().min(0),
   notes: z.string().max(500).optional(),
 });

@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import { ok, created, noContent } from '@/lib/response';
 import { dealService } from './deal.service';
+import { emailRepository } from '@/features/email/email.repository';
 import {
   createDealSchema,
   updateDealSchema,
@@ -87,6 +88,57 @@ export const dealController = {
     try {
       const provenance = await dealService.getProvenance(req.auth, req.params.id);
       ok(res, provenance);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  // ─── Email Context ───
+
+  async getEmailContext(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const deal = await dealService.getDeal(req.auth, req.params.id);
+
+      // Find emails linked to this deal
+      let emails = await emailRepository.listByDeal(req.auth.workspaceId, req.params.id, 10);
+
+      // If no linked emails, try the source email that created the deal
+      if (emails.length === 0 && deal.sourceEmailId) {
+        const sourceEmail = await emailRepository.getById(req.auth.workspaceId, deal.sourceEmailId);
+        if (sourceEmail) {
+          emails = [sourceEmail];
+        }
+      }
+
+      if (emails.length === 0) {
+        ok(res, { hasEmailContext: false });
+        return;
+      }
+
+      // Get the thread from the most recent email (SK is reverse timestamp, first = newest)
+      const latestEmail = emails[0];
+      const thread = await emailRepository.listByThread(req.auth.workspaceId, latestEmail.threadId);
+
+      if (thread.length === 0) {
+        ok(res, { hasEmailContext: false });
+        return;
+      }
+
+      // Thread is in chronological order (GSI8 ScanIndexForward=true)
+      const lastMessage = thread[thread.length - 1];
+      const replyToEmail = lastMessage.direction === 'inbound' ? lastMessage.from : lastMessage.to[0];
+      const replySubject = lastMessage.subject.startsWith('Re:')
+        ? lastMessage.subject
+        : `Re: ${lastMessage.subject}`;
+
+      ok(res, {
+        hasEmailContext: true,
+        threadId: latestEmail.threadId,
+        replyToEmail,
+        replySubject,
+        fromEmail: lastMessage.integrationEmail,
+        inReplyTo: lastMessage.messageId,
+      });
     } catch (err) {
       next(err);
     }

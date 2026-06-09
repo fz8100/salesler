@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import { useRealtime } from '@/hooks/useRealtime';
+import { useSetPageHeader } from '@/contexts/PageHeaderContext';
 import { useListEmailsQuery, useLazyListEmailsQuery, useUpdateEmailMutation } from '@/store/api/inboxApi';
 import { inboxApi } from '@/store/api/inboxApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -15,7 +16,7 @@ import Badge from '@/components/Badge';
 import EmptyState from '@/components/EmptyState';
 import Tabs from '@/components/Tabs';
 import { cn } from '@/lib/cn';
-import { Mail, ChevronLeft, Search } from 'lucide-react';
+import { Mail, Search } from 'lucide-react';
 import EmailThread from './EmailThread';
 
 interface Email {
@@ -66,6 +67,7 @@ function senderInitial(email: Email): string {
 
 export default function InboxPage() {
   const t = useTranslations('inbox');
+  useSetPageHeader({ title: t('title') });
   const router = useRouter();
   const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
@@ -218,22 +220,6 @@ export default function InboxPage() {
 
   return (
     <div className="flex h-full flex-col">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-        <div className="flex items-center gap-3">
-          {selectedThreadId && (
-            <button
-              className="mr-1 rounded-lg p-1 text-slate-400 transition-all duration-200 hover:bg-slate-100 hover:text-slate-600 active:scale-95 md:hidden"
-              onClick={handleBack}
-              aria-label={t('back')}
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
-          )}
-          <Typography variant="h1">{t('title')}</Typography>
-        </div>
-      </div>
-
       {/* Main content: two-column */}
       <div className="flex flex-1 overflow-hidden">
         {/* Left: email list */}

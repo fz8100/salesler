@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import { useRealtime } from '@/hooks/useRealtime';
+import { useSetPageHeader } from '@/contexts/PageHeaderContext';
 import {
   useListNotificationsQuery,
   useLazyListNotificationsQuery,
@@ -48,6 +49,7 @@ function useTimeFormatter() {
 
 export default function NotificationsPage() {
   const t = useTranslations('settings.notifications.page');
+  useSetPageHeader({ title: 'Notifications' });
   const formatTime = useTimeFormatter();
   const dispatch = useAppDispatch();
   const [tab, setTab] = useState<'all' | 'unread'>('unread');
@@ -126,14 +128,13 @@ export default function NotificationsPage() {
 
   return (
     <section className="mx-auto max-w-2xl p-6">
-      <header className="mb-4 flex items-center justify-between">
-        <Typography variant="h2">{t('title')}</Typography>
-        {unreadCount > 0 && (
+      {unreadCount > 0 && (
+        <div className="mb-4 flex justify-end">
           <Button size="sm" variant="ghost" iconLeft={<CheckCheck className="h-4 w-4" />} onClick={handleMarkAllRead}>
             {t('markAllRead')}
           </Button>
-        )}
-      </header>
+        </div>
+      )}
 
       {/* All / Unread tabs */}
       <div className="mb-4">

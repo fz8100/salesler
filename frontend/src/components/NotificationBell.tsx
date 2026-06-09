@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
+import { cn } from '@/lib/cn';
 import { useRealtime } from '@/hooks/useRealtime';
 import {
   useListNotificationsQuery,
@@ -45,7 +46,7 @@ function playNotificationSound(): void {
   notifAudio.play().catch(() => {});
 }
 
-export default function NotificationBell() {
+export default function NotificationBell({ dark = false }: { dark?: boolean } = {}) {
   const t = useTranslations('settings.notifications.bell');
   const formatTime = useTimeFormatter();
   const dispatch = useAppDispatch();
@@ -123,7 +124,12 @@ export default function NotificationBell() {
     <div className="relative" ref={panelRef}>
       <button
         onClick={handleOpen}
-        className="relative min-h-11 min-w-11 rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-700 transition-colors duration-200"
+        className={cn(
+          'relative min-h-11 min-w-11 rounded-lg p-1.5 transition-colors duration-200',
+          dark
+            ? 'text-white/80 hover:bg-white/15 hover:text-white'
+            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-700',
+        )}
         aria-label={t('title')}
       >
         <Bell className="h-5 w-5" />

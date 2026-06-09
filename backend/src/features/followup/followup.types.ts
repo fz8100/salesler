@@ -25,6 +25,8 @@ export interface FollowupContext {
   dealStage?: string;
   dealValue?: number;
   contactName?: string;
+  contactTitle?: string;
   companyName?: string;
   threadMessages?: ThreadMessageContext[];
+  sampleUserWriting?: string[];
 }

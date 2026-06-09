@@ -1,5 +1,6 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { saleslerBaseQuery } from '../baseQuery';
+import { dashboardApi } from './dashboardApi';
 
 export interface Deal {
   dealId: string;
@@ -96,6 +97,10 @@ export const dealsApi = createApi({
     createDeal: builder.mutation<{ dealId: string }, CreateDealBody>({
       query: (body) => ({ url: '/deals', method: 'POST', body }),
       invalidatesTags: ['Deals'],
+      async onQueryStarted(_, { dispatch, queryFulfilled }) {
+        await queryFulfilled;
+        dispatch(dashboardApi.util.invalidateTags(['Stats', 'Activity', 'Attention']));
+      },
     }),
     updateDeal: builder.mutation<Deal, { id: string; body: UpdateDealBody }>({
       query: ({ id, body }) => ({ url: `/deals/${id}`, method: 'PATCH', body }),
@@ -108,6 +113,10 @@ export const dealsApi = createApi({
         body: { result, reason },
       }),
       invalidatesTags: (_result, _error, { id }) => ['Deals', { type: 'DealDetail', id }],
+      async onQueryStarted(_, { dispatch, queryFulfilled }) {
+        await queryFulfilled;
+        dispatch(dashboardApi.util.invalidateTags(['Stats', 'Activity', 'Attention']));
+      },
     }),
     markNotDeal: builder.mutation<void, { id: string; reason?: string }>({
       query: ({ id, reason }) => ({
@@ -116,10 +125,18 @@ export const dealsApi = createApi({
         body: { reason },
       }),
       invalidatesTags: (_result, _error, { id }) => ['Deals', { type: 'DealDetail', id }],
+      async onQueryStarted(_, { dispatch, queryFulfilled }) {
+        await queryFulfilled;
+        dispatch(dashboardApi.util.invalidateTags(['Stats', 'Activity', 'Attention']));
+      },
     }),
     deleteDeal: builder.mutation<void, string>({
       query: (id) => ({ url: `/deals/${id}`, method: 'DELETE' }),
       invalidatesTags: ['Deals'],
+      async onQueryStarted(_, { dispatch, queryFulfilled }) {
+        await queryFulfilled;
+        dispatch(dashboardApi.util.invalidateTags(['Stats', 'Activity', 'Attention']));
+      },
     }),
     // Timeline / Activities
     getDealActivities: builder.query<
@@ -165,12 +182,32 @@ export const dealsApi = createApi({
       query: ({ memoId, ...body }) => ({ url: `/voice/${memoId}/finalize`, method: 'POST', body }),
       invalidatesTags: (_result, _error, { dealId }) => [{ type: 'VoiceMemos', id: dealId }],
     }),
+    // Email context for deal (used by followup modal)
+    getDealEmailContext: builder.query<
+      {
+        hasEmailContext: boolean;
+        threadId?: string;
+        replyToEmail?: string;
+        replySubject?: string;
+        fromEmail?: string;
+        inReplyTo?: string;
+      },
+      string
+    >({
+      query: (dealId) => ({ url: `/deals/${dealId}/email-context` }),
+    }),
     // AI draft followup
     draftFollowup: builder.mutation<
       { draftId: string; status: string },
       { dealId?: string; threadId?: string; tone: string; length: string }
     >({
       query: (body) => ({ url: '/followup/draft', method: 'POST', body }),
+    }),
+    getFollowupDraft: builder.query<
+      { draftId: string; status: 'generating' | 'complete' | 'failed'; draftText?: string; error?: string },
+      string
+    >({
+      query: (draftId) => ({ url: `/followup/draft/${draftId}` }),
     }),
     refineFollowup: builder.mutation<
       { refinedText: string },
@@ -207,5 +244,7 @@ export const {
   useStartVoiceUploadMutation,
   useFinalizeVoiceUploadMutation,
   useDraftFollowupMutation,
+  useLazyGetFollowupDraftQuery,
   useRefineFollowupMutation,
+  useLazyGetDealEmailContextQuery,
 } = dealsApi;

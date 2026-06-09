@@ -1,0 +1,79 @@
+'use client';
+
+import { useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { useDeclineProposalMutation } from '@/store/api/publicProposalApi';
+
+interface DeclineModalProps {
+  token: string;
+  onClose: () => void;
+  onDeclined: () => void;
+}
+
+export default function DeclineModal({ token, onClose, onDeclined }: DeclineModalProps) {
+  const t = useTranslations('proposals.public');
+  const [reason, setReason] = useState('');
+  const [declineProposal, { isLoading: submitting }] = useDeclineProposalMutation();
+  const [error, setError] = useState('');
+
+  const handleDecline = async () => {
+    setError('');
+    try {
+      await declineProposal({
+        token,
+        reason: reason.trim() || undefined,
+      }).unwrap();
+      onDeclined();
+    } catch {
+      setError('Something went wrong. Please try again.');
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      onClick={onClose}
+    >
+      <div
+        className="animate-scale-in w-full max-w-md rounded-2xl bg-white p-6"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h3 className="mb-1 text-xl font-semibold text-slate-900">{t('declineModal.title')}</h3>
+        <p className="mb-5 text-sm text-slate-500">{t('declineModal.subtitle')}</p>
+
+        <div className="mb-5">
+          <label className="mb-1.5 block text-sm font-medium text-slate-700">
+            {t('declineModal.reason')}
+          </label>
+          <textarea
+            rows={3}
+            className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
+            placeholder="Budget constraints, different direction..."
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          />
+        </div>
+
+        {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
+
+        <div className="flex justify-end gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border-2 border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition-all duration-200 hover:bg-slate-50 active:scale-95"
+          >
+            {t('declineModal.cancel')}
+          </button>
+          <button
+            type="button"
+            onClick={handleDecline}
+            disabled={submitting}
+            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition-all duration-200 hover:bg-red-700 active:scale-95 disabled:opacity-50"
+          >
+            {submitting ? 'Declining...' : t('declineModal.confirm')}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

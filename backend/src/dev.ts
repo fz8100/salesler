@@ -125,6 +125,75 @@ app.post('/dev/reprocess-emails', async (_req, res) => {
   res.json({ ok: true, total });
 });
 
+// ── Dev-only: diagnose IMAP mailbox ──
+app.get('/dev/imap-diag', async (_req, res) => {
+  const { integrationRepository } = await import('./features/integrations/integration.repository');
+  const { decrypt } = await import('./lib/crypto');
+  const { ImapFlow } = await import('imapflow');
+
+  const integrations = await integrationRepository.listByType('gmail');
+  if (integrations.length === 0) {
+    res.json({ error: 'No Gmail integrations' });
+    return;
+  }
+
+  const integration = integrations[0];
+  const { email, appPassword } = JSON.parse(decrypt(integration.encryptedCredentials!)) as {
+    email: string;
+    appPassword: string;
+  };
+
+  const client = new ImapFlow({
+    host: 'imap.gmail.com',
+    port: 993,
+    secure: true,
+    auth: { user: email, pass: appPassword },
+    logger: false,
+  });
+
+  try {
+    await client.connect();
+
+    // List all folders
+    const folders = await client.list();
+    const folderSummary: Record<string, { total: number; since30d: number }> = {};
+
+    const since30d = new Date(Date.now() - 30 * 24 * 3600 * 1000);
+
+    for (const folder of folders) {
+      try {
+        const lock = await client.getMailboxLock(folder.path);
+        try {
+          const total = client.mailbox && typeof client.mailbox === 'object'
+            ? (client.mailbox.exists ?? 0)
+            : 0;
+          const uids = await client.search({ since: since30d });
+          folderSummary[folder.path] = { total, since30d: Array.isArray(uids) ? uids.length : 0 };
+        } finally {
+          lock.release();
+        }
+      } catch {
+        folderSummary[folder.path] = { total: -1, since30d: -1 };
+      }
+    }
+
+    await client.logout();
+    res.json({ email, folders: folderSummary });
+  } catch (err) {
+    res.status(500).json({ error: (err as Error).message });
+  }
+});
+
+// ── Dev-only: trigger email poll manually ──
+app.post('/dev/poll-emails', async (_req, res) => {
+  try {
+    await runEmailPoll();
+    res.json({ ok: true, note: 'Poll triggered. Check backend logs for ingested count.' });
+  } catch (err) {
+    res.status(500).json({ error: (err as Error).message });
+  }
+});
+
 // ── Start server + background workers ────────────────────────────
 app.listen(PORT, () => {
   console.log(`\nDev server: http://localhost:${PORT}\n`);

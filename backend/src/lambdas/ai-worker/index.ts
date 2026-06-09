@@ -2,6 +2,7 @@ import type { EventBridgeEvent } from 'aws-lambda';
 import { logger } from '@/lib/logger';
 import { emailRepository } from '@/features/email/email.repository';
 import { emailClassificationService } from '@/features/ai/emailClassification.service';
+import type { ClassifyEmailInput } from '@/features/ai/emailClassification.service';
 import { dealExtractionService } from '@/features/ai/dealExtraction.service';
 import { proposalGenerationService } from '@/features/ai/proposalGeneration.service';
 import { followupDraftService } from '@/features/followup/followupDraft.service';
@@ -20,6 +21,12 @@ interface EmailReceivedDetail {
   from: string;
   subject: string;
   direction: 'inbound' | 'outbound';
+}
+
+interface EmailBatchClassifyDetail {
+  workspaceId: string;
+  emailIds: string[];
+  integrationEmail: string;
 }
 
 interface ProposalGenerateDetail {
@@ -92,6 +99,114 @@ async function handleEmailReceived(detail: EmailReceivedDetail): Promise<void> {
   );
 }
 
+/**
+ * Handle batch classification for emails ingested during IMAP sync.
+ * Fetches all emails, classifies them in batched API calls (10 per request),
+ * then triggers deal extraction for sales-classified emails.
+ */
+async function handleEmailBatchClassify(detail: EmailBatchClassifyDetail): Promise<void> {
+  const { workspaceId, emailIds, integrationEmail } = detail;
+
+  logger.info('Batch classification starting', {
+    workspaceId,
+    emailCount: emailIds.length,
+  });
+
+  // Fetch all emails from DynamoDB
+  const emails = await Promise.all(
+    emailIds.map((id) => emailRepository.getById(workspaceId, id)),
+  );
+
+  // Build classification inputs (skip emails that weren't found)
+  const inputs: (ClassifyEmailInput & { emailId: string; SK: string; threadId: string })[] = [];
+
+  for (let i = 0; i < emailIds.length; i++) {
+    const email = emails[i];
+    if (!email) {
+      logger.warn('Email not found for batch classification', {
+        workspaceId,
+        emailId: emailIds[i],
+      });
+      continue;
+    }
+
+    inputs.push({
+      workspaceId,
+      emailMessageId: email.messageId,
+      from: email.from,
+      fromName: email.fromName,
+      to: email.to,
+      subject: email.subject,
+      bodyText: email.bodyText,
+      integrationEmail,
+      emailId: email.emailId,
+      SK: email.SK,
+      threadId: email.threadId,
+    });
+  }
+
+  if (inputs.length === 0) return;
+
+  // Classify in batches
+  const classificationResults = await withRetry(
+    () => emailClassificationService.classifyEmailBatch(workspaceId, inputs),
+    { maxAttempts: 2 },
+  );
+
+  // Update classification fields on email records and trigger deal extraction
+  for (const input of inputs) {
+    const classification = classificationResults.get(input.emailMessageId);
+    if (!classification) continue;
+
+    // Update the email record with classification fields
+    emailRepository
+      .updateClassification(workspaceId, input.SK, {
+        isSalesEmail: classification.isSales,
+        classificationConfidence: classification.confidence,
+        classificationCategory: classification.category,
+      })
+      .catch((err) =>
+        logger.warn('Failed to update email classification fields', {
+          err,
+          emailId: input.emailId,
+        }),
+      );
+
+    // Trigger deal extraction for high-confidence sales emails
+    if (classification.isSales && classification.confidence >= 0.7) {
+      try {
+        await withRetry(
+          () =>
+            dealExtractionService.extractAndCreateDeal({
+              workspaceId,
+              emailId: input.emailId,
+              messageId: input.emailMessageId,
+              threadId: input.threadId,
+              from: input.from,
+              fromName: input.fromName,
+              subject: input.subject,
+              bodyText: input.bodyText,
+              integrationEmail: input.integrationEmail,
+            }),
+          { maxAttempts: 2 },
+        );
+      } catch (err) {
+        logger.warn('Deal extraction failed for batch-classified email', {
+          err,
+          workspaceId,
+          emailId: input.emailId,
+        });
+      }
+    }
+  }
+
+  logger.info('Batch classification complete', {
+    workspaceId,
+    total: inputs.length,
+    salesCount: [...classificationResults.values()].filter((r) => r.isSales).length,
+  });
+}
+
 async function handleProposalGenerate(detail: ProposalGenerateDetail): Promise<void> {
   const { workspaceId, proposalId } = detail;
   await proposalGenerationService.generateProposal(workspaceId, proposalId);
@@ -160,6 +275,10 @@ async function handleFollowupDraftRequested(detail: FollowupDraftEventDetail): P
       { maxAttempts: 2 },
     );
 
+    // Persist to DDB so the frontend can poll for the result when
+    // WebSocket is unavailable (local dev, reconnection gap, etc.)
+    await followupDraftService.completeDraft(workspaceId, draftId, draftText);
+
     await publishRealtimeEvent(channels, {
       type: REALTIME_EVENTS.FOLLOWUP_DRAFT_COMPLETE,
       draftId,
@@ -170,6 +289,11 @@ async function handleFollowupDraftRequested(detail: FollowupDraftEventDetail): P
   } catch (err) {
     const errorMessage = err instanceof Error ? err.message : String(err);
     logger.error('Follow-up draft generation failed', err, { draftId, workspaceId });
+
+    // Persist failure so the frontend can poll and show an error
+    followupDraftService.failDraft(workspaceId, draftId, errorMessage).catch((e) =>
+      logger.warn('Failed to persist draft failure', { e, draftId }),
+    );
 
     publishRealtimeEvent(channels, {
       type: REALTIME_EVENTS.FOLLOWUP_DRAFT_FAILED,
@@ -194,6 +318,8 @@ export async function handler(
   try {
     if (source === 'app.email' && detailType === 'email.received') {
       await handleEmailReceived(event.detail as EmailReceivedDetail);
+    } else if (source === 'app.email' && detailType === 'email.batch_classify') {
+      await handleEmailBatchClassify(event.detail as EmailBatchClassifyDetail);
     } else if (source === 'app.proposal' && detailType === 'proposal.generate') {
       await handleProposalGenerate(event.detail as ProposalGenerateDetail);
     } else if (source === 'app.followup' && detailType === 'followup.draft_requested') {

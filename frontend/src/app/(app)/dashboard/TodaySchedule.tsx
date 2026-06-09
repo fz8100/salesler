@@ -37,9 +37,7 @@ interface CalendarEvent {
 export default function TodaySchedule() {
   const t = useTranslations('dashboard.schedule');
 
-  const today = new Date().toLocaleDateString('en-CA');
-  const from = `${today}T00:00:00`;
-  const to = `${today}T23:59:59`;
+  const today = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD
 
   const {
     data: statusData,
@@ -54,7 +52,7 @@ export default function TodaySchedule() {
     data: eventsData,
     isLoading: eventsLoading,
     refetch: refetchEvents,
-  } = useGetCalendarEventsQuery({ from, to }, { skip: !connected });
+  } = useGetCalendarEventsQuery({ date: today }, { skip: !connected });
 
   const [fetchAuthUrl] = useLazyGetCalendarAuthUrlQuery();
 

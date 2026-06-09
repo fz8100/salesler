@@ -2,6 +2,7 @@ import { ImapFlow } from 'imapflow';
 import { decrypt } from '@/lib/crypto';
 import { integrationRepository } from '@/features/integrations/integration.repository';
 import { emailService } from '@/features/email/email.service';
+import { publishEvent } from '@/lib/eventbridge';
 import { withRetry } from '@/lib/retry';
 import { logger } from '@/lib/logger';
 import type { IntegrationRecord } from '@/features/integrations/integration.types';
@@ -70,7 +71,22 @@ async function pollOne(integration: IntegrationRecord): Promise<void> {
   }
 
   try {
-    const lock = await client.getMailboxLock('INBOX');
+    // Use All Mail to capture archived/labeled emails, not just INBOX.
+    // Try [Gmail]/All Mail first; fall back to INBOX for non-Gmail or
+    // localized Gmail folder names.
+    let mailbox = '[Gmail]/All Mail';
+    let lock;
+    try {
+      lock = await client.getMailboxLock(mailbox);
+      logger.info('Opened mailbox', { mailbox, workspaceId: integration.workspaceId });
+    } catch (mailboxErr) {
+      logger.warn('Failed to open All Mail, falling back to INBOX', {
+        workspaceId: integration.workspaceId,
+        error: (mailboxErr as Error).message,
+      });
+      mailbox = 'INBOX';
+      lock = await client.getMailboxLock(mailbox);
+    }
     try {
       // Poll since last success, or last 30 days for first run
       const since = integration.lastSuccessAt
@@ -78,6 +94,13 @@ async function pollOne(integration: IntegrationRecord): Promise<void> {
         : new Date(Date.now() - 30 * 24 * 3600 * 1000);
 
       const uids = await client.search({ since });
+
+      logger.info('IMAP search results', {
+        workspaceId: integration.workspaceId,
+        mailbox,
+        since: since.toISOString(),
+        uidCount: Array.isArray(uids) ? uids.length : 0,
+      });
 
       if (!uids || uids.length === 0) {
         await integrationRepository.recordSuccess(
@@ -90,7 +113,7 @@ async function pollOne(integration: IntegrationRecord): Promise<void> {
       }
 
       // H-36: Cap IMAP fetch batch to prevent memory exhaustion on large mailboxes
-      const IMAP_BATCH_LIMIT = 100;
+      const IMAP_BATCH_LIMIT = 500;
       const batchUids = uids.slice(-IMAP_BATCH_LIMIT); // Take most recent UIDs
       if (uids.length > IMAP_BATCH_LIMIT) {
         logger.warn('IMAP UIDs capped', {
@@ -100,6 +123,9 @@ async function pollOne(integration: IntegrationRecord): Promise<void> {
           batchSize: IMAP_BATCH_LIMIT,
         });
       }
+
+      // Collect ingested email IDs for batch classification
+      const ingestedEmailIds: string[] = [];
 
       let ingested = 0;
       for await (const message of client.fetch(batchUids, { envelope: true, source: true })) {
@@ -118,8 +144,30 @@ async function pollOne(integration: IntegrationRecord): Promise<void> {
             };
             source: Buffer;
           },
+          { skipClassificationEvent: true },
         );
-        if (result) ingested++;
+        if (result) {
+          ingested++;
+          if (result.direction === 'inbound') {
+            ingestedEmailIds.push(result.emailId);
+          }
+        }
+      }
+
+      // Fire a single batch classification event for all new inbound emails,
+      // instead of one event per email. This lets the ai-worker classify
+      // them in batched API calls (10 per request), cutting token usage ~60%.
+      if (ingestedEmailIds.length > 0) {
+        await publishEvent('email.batch_classify', {
+          workspaceId: integration.workspaceId,
+          emailIds: ingestedEmailIds,
+          integrationEmail: integration.email,
+        });
+
+        logger.info('Batch classification event published', {
+          workspaceId: integration.workspaceId,
+          emailCount: ingestedEmailIds.length,
+        });
       }
 
       await integrationRepository.recordSuccess(

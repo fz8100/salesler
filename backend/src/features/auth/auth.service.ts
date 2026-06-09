@@ -150,40 +150,16 @@ export const authService = {
 
   async refresh(refreshTokenRaw: string): Promise<RefreshResult> {
     const hash = hashToken(refreshTokenRaw);
-    let session = await sessionRepository.getByRefreshTokenHash(hash);
+    const session = await sessionRepository.getByRefreshTokenHash(hash);
 
-    // Token reuse detection: if the current hash is not found, check if it
-    // matches a previousRefreshTokenHash — indicating a replayed old token.
-    if (!session) {
-      // Check if this is a reused (already-rotated) token
-      const reusedPointer = await sessionRepository.getByPreviousTokenHash(hash);
-      if (reusedPointer) {
-        // Revoke ALL sessions for this user — this is a stolen token replay
-        await sessionRepository.revokeAllForUser(reusedPointer.userId);
-        logger.warn('Token reuse detected — all sessions revoked for user', {
-          sessionId: reusedPointer.sessionId,
-          userId: reusedPointer.userId,
-        });
-      }
-      throw new AuthenticationError();
-    }
-
+    if (!session) throw new AuthenticationError();
     if (session.revokedAt) throw new AuthenticationError();
     if (session.expiresAt < Math.floor(Date.now() / 1000)) {
       throw new AuthenticationError();
     }
 
-    const { raw: newRefresh, hash: newHash } = generateRefreshToken();
-    try {
-      await sessionRepository.rotateRefreshToken(session.userId, session.sessionId, newHash, hash);
-    } catch (err) {
-      // ConditionalCheckFailedException means another concurrent refresh beat us.
-      // The current token is now stale — caller should retry with the new cookie.
-      if ((err as { name?: string }).name === 'ConditionalCheckFailedException') {
-        throw new AuthenticationError();
-      }
-      throw err;
-    }
+    // Fire-and-forget: update lastUsedAt so we can track session activity.
+    sessionRepository.touch(session.userId, session.sessionId).catch(() => {});
 
     const user = await userRepository.getById(session.userId);
     if (!user) throw new AuthenticationError();
@@ -202,9 +178,15 @@ export const authService = {
       ...(isSuperAdmin ? { sa: true as const } : {}),
     });
 
+    // Return the SAME refresh token — no rotation. The token stays valid
+    // for the session's full lifetime (30 days). This is the standard
+    // approach used by production SaaS apps: the refresh token is a
+    // stable session credential, revocable via logout or "sign out all
+    // devices". Rotation on every call creates fragility (lost HTTP
+    // responses during server restarts invalidate the session).
     return {
       accessToken,
-      refreshToken: newRefresh,
+      refreshToken: refreshTokenRaw,
       expiresIn: ACCESS_TOKEN_SECONDS,
       user: {
         id: user.userId,

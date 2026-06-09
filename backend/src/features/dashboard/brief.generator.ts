@@ -19,10 +19,12 @@ export async function generateBriefForUser(
 
   const today = new Date().toISOString().split('T')[0]!;
 
-  // Check existing brief
+  // Check existing brief — skip if already generated today (scheduler idempotency).
+  // When called from regenerateBrief service, the caller increments regenerateCount
+  // before calling us, so we use that as a signal to proceed with regeneration.
   const existing = await dashboardRepository.getBrief(workspaceId, userId, today);
-  if (existing && (existing.regenerateCount === undefined || existing.regenerateCount === null)) {
-    return existing; // Already generated today — no regeneration counter set
+  if (existing && existing.regenerateCount === 0) {
+    return existing; // Already generated today and no regeneration requested
   }
 
   // Gather data
@@ -35,11 +37,6 @@ export async function generateBriefForUser(
   for (const deal of openDeals.slice(0, 20)) {
     const { items } = await activityRepository.listByDeal(workspaceId, deal.dealId, { limit: 5 });
     recentActivities.push(...items.filter((a) => a.createdAt >= sevenDaysAgo));
-  }
-
-  // Skip if no activity in 7 days
-  if (recentActivities.length === 0) {
-    return null;
   }
 
   // Get wins (deals won in last 7 days)

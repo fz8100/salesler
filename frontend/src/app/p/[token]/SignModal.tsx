@@ -1,0 +1,166 @@
+'use client';
+
+import { useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { pdf } from '@react-pdf/renderer';
+import { useSignProposalMutation } from '@/store/api/publicProposalApi';
+import ProposalPdfDocument from '@/components/proposal-pdf/ProposalPdfDocument';
+import CanvasSignature from './CanvasSignature';
+import type { PublicProposalData } from './page';
+
+interface SignModalProps {
+  token: string;
+  proposalData: PublicProposalData;
+  onClose: () => void;
+  onAccepted: () => void;
+}
+
+export default function SignModal({ token, proposalData, onClose, onAccepted }: SignModalProps) {
+  const t = useTranslations('proposals.public');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [jobTitle, setJobTitle] = useState('');
+  const [hasSignature, setHasSignature] = useState(false);
+  const [signatureDataUrl, setSignatureDataUrl] = useState('');
+  const [agreed, setAgreed] = useState(false);
+  const [signProposal, { isLoading: submitting }] = useSignProposalMutation();
+  const [error, setError] = useState('');
+
+  const handleSignatureChange = (hasSig: boolean, dataUrl: string) => {
+    setHasSignature(hasSig);
+    setSignatureDataUrl(dataUrl);
+  };
+
+  const canSubmit = name.trim().length > 0 && email.trim().length > 0 && hasSignature && agreed;
+
+  const handleSubmit = async () => {
+    if (!canSubmit) return;
+    setError('');
+    try {
+      await signProposal({
+        token,
+        name: name.trim(),
+        email: email.trim(),
+        jobTitle: jobTitle.trim() || undefined,
+        signatureBase64: signatureDataUrl,
+      }).unwrap();
+
+      // Generate and auto-download signed PDF
+      try {
+        const signatureData = {
+          name: name.trim(),
+          email: email.trim(),
+          jobTitle: jobTitle.trim() || undefined,
+          signatureBase64: signatureDataUrl,
+          signedAt: new Date().toISOString(),
+        };
+        const blob = await pdf(
+          <ProposalPdfDocument
+            title={proposalData.title}
+            contactName={proposalData.contactName}
+            contactEmail={proposalData.contactEmail}
+            preparedBy={proposalData.preparedBy}
+            workspaceName={proposalData.workspaceName}
+            sections={proposalData.sections}
+            pricing={proposalData.pricing}
+            signatureData={signatureData}
+          />,
+        ).toBlob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${proposalData.title.replace(/[^a-zA-Z0-9-_ ]/g, '')} - Signed.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      } catch {
+        // Signed PDF download failed silently — the acceptance still succeeded
+      }
+
+      onAccepted();
+    } catch {
+      setError('Something went wrong. Please try again.');
+    }
+  };
+
+  const inputClass = 'h-12 min-h-[48px] w-full rounded-lg border-2 border-slate-300 px-3 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none';
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className="animate-scale-in w-full max-w-lg rounded-t-2xl bg-white p-6 sm:rounded-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h3 className="mb-5 text-xl font-semibold text-slate-900">{t('signModal.title')}</h3>
+
+        <div className="space-y-4">
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-slate-700">
+              {t('signModal.drawSignature')}
+            </label>
+            <CanvasSignature
+              onSignatureChange={handleSignatureChange}
+              onClear={() => setHasSignature(false)}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                {t('signModal.name')} <span className="text-red-500">*</span>
+              </label>
+              <input className={inputClass} placeholder="Jane Smith" value={name} onChange={(e) => setName(e.target.value)} />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                {t('signModal.email')} <span className="text-red-500">*</span>
+              </label>
+              <input type="email" className={inputClass} placeholder="jane@company.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-slate-700">
+              {t('signModal.jobTitle')}
+            </label>
+            <input className={inputClass} placeholder="Head of Marketing" value={jobTitle} onChange={(e) => setJobTitle(e.target.value)} />
+          </div>
+
+          <label className="flex cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-accent-600"
+              checked={agreed}
+              onChange={(e) => setAgreed(e.target.checked)}
+            />
+            <span className="text-sm text-slate-600">{t('signModal.legalText')}</span>
+          </label>
+
+          {error && <p className="text-sm text-red-600">{error}</p>}
+
+          <div className="flex justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg border-2 border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition-all duration-200 hover:bg-slate-50 active:scale-95"
+            >
+              {t('signModal.cancel')}
+            </button>
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={!canSubmit || submitting}
+              className="rounded-lg bg-gradient-to-r from-green-500 to-green-600 px-4 py-2 text-sm font-medium text-white transition-all duration-200 hover:from-green-600 hover:to-green-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {submitting ? 'Signing...' : t('signModal.submit')}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

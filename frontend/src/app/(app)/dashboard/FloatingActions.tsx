@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import Typography from '@/components/Typography';
@@ -13,8 +15,13 @@ export default function FloatingActions({ showVoice }: FloatingActionsProps) {
   const t = useTranslations('dashboard.quickActions');
   const router = useRouter();
 
-  return (
-    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3 md:bottom-8 md:right-8">
+  // Portal to document.body so `position: fixed` isn't broken by
+  // ancestor transforms (e.g. the animate-fade-in-up wrapper in AppShell).
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
+
+  const content = (
+    <div className="fixed bottom-20 right-6 z-50 flex flex-col items-end gap-3 md:bottom-8 md:right-8">
       {showVoice && (
         <button
           type="button"
@@ -37,4 +44,7 @@ export default function FloatingActions({ showVoice }: FloatingActionsProps) {
       </button>
     </div>
   );
+
+  if (!mounted) return null;
+  return createPortal(content, document.body);
 }

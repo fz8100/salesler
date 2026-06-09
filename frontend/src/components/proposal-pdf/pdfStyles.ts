@@ -1,0 +1,161 @@
+import { StyleSheet } from '@react-pdf/renderer';
+
+export const colors = {
+  primary: '#1e293b',
+  secondary: '#64748b',
+  accent: '#6366f1',
+  border: '#e2e8f0',
+  bgLight: '#f8fafc',
+  white: '#ffffff',
+  green: '#16a34a',
+  muted: '#94a3b8',
+};
+
+export const styles = StyleSheet.create({
+  page: {
+    fontFamily: 'Helvetica',
+    fontSize: 10,
+    color: colors.primary,
+    paddingTop: 50,
+    paddingBottom: 50,
+    paddingHorizontal: 50,
+  },
+  // Cover
+  coverPage: {
+    fontFamily: 'Helvetica',
+    fontSize: 10,
+    color: colors.primary,
+    paddingTop: 120,
+    paddingBottom: 50,
+    paddingHorizontal: 60,
+  },
+  coverTitle: {
+    fontSize: 28,
+    fontFamily: 'Helvetica-Bold',
+    color: colors.primary,
+    marginBottom: 16,
+  },
+  coverMeta: {
+    fontSize: 11,
+    color: colors.secondary,
+    marginBottom: 6,
+  },
+  coverDivider: {
+    width: 60,
+    height: 3,
+    backgroundColor: colors.accent,
+    marginTop: 24,
+    marginBottom: 24,
+  },
+  // Sections
+  sectionTitle: {
+    fontSize: 16,
+    fontFamily: 'Helvetica-Bold',
+    color: colors.primary,
+    marginBottom: 10,
+    marginTop: 20,
+  },
+  paragraph: {
+    fontSize: 10,
+    lineHeight: 1.6,
+    color: colors.primary,
+    marginBottom: 8,
+  },
+  bold: {
+    fontFamily: 'Helvetica-Bold',
+  },
+  italic: {
+    fontStyle: 'italic',
+  },
+  bulletItem: {
+    flexDirection: 'row',
+    marginBottom: 4,
+    paddingLeft: 8,
+  },
+  bulletDot: {
+    width: 14,
+    fontSize: 10,
+    color: colors.secondary,
+  },
+  bulletText: {
+    flex: 1,
+    fontSize: 10,
+    lineHeight: 1.6,
+    color: colors.primary,
+  },
+  // Pricing table
+  table: {
+    marginTop: 8,
+    marginBottom: 8,
+  },
+  tableHeader: {
+    flexDirection: 'row',
+    backgroundColor: colors.bgLight,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    paddingVertical: 8,
+    paddingHorizontal: 8,
+  },
+  tableRow: {
+    flexDirection: 'row',
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    paddingVertical: 6,
+    paddingHorizontal: 8,
+  },
+  colDesc: { width: '45%', fontSize: 9 },
+  colQty: { width: '15%', fontSize: 9, textAlign: 'center' },
+  colUnit: { width: '20%', fontSize: 9, textAlign: 'right' },
+  colTotal: { width: '20%', fontSize: 9, textAlign: 'right' },
+  tableHeaderText: {
+    fontSize: 8,
+    fontFamily: 'Helvetica-Bold',
+    color: colors.secondary,
+    textTransform: 'uppercase',
+  },
+  totalRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    paddingTop: 10,
+    paddingHorizontal: 8,
+  },
+  totalLabel: {
+    fontSize: 11,
+    fontFamily: 'Helvetica-Bold',
+    color: colors.primary,
+    marginRight: 20,
+  },
+  totalValue: {
+    fontSize: 11,
+    fontFamily: 'Helvetica-Bold',
+    color: colors.primary,
+  },
+  // Signature
+  signatureBlock: {
+    marginTop: 30,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: 16,
+  },
+  signatureImage: {
+    width: 180,
+    height: 60,
+    marginBottom: 8,
+  },
+  signatureMeta: {
+    fontSize: 9,
+    color: colors.secondary,
+    marginBottom: 3,
+  },
+  // Footer
+  footer: {
+    position: 'absolute',
+    bottom: 25,
+    left: 50,
+    right: 50,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    fontSize: 8,
+    color: colors.muted,
+  },
+});

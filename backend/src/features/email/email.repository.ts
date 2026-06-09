@@ -202,6 +202,65 @@ export const emailRepository = {
     }
   },
 
+  /** Return the most recent outbound emails for a workspace (for writing style sampling). */
+  async listSent(workspaceId: string, limit: number): Promise<EmailRecord[]> {
+    // EMAIL# SK uses reverse timestamp, so default scan order = newest first.
+    // Accumulate outbound emails until we reach the requested limit.
+    const accumulated: EmailRecord[] = [];
+    let lastKey: Record<string, unknown> | undefined;
+
+    while (accumulated.length < limit) {
+      const result = await ddb.send(
+        new QueryCommand({
+          TableName: TABLE,
+          KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
+          FilterExpression: '#dir = :outbound',
+          ExpressionAttributeNames: { '#dir': 'direction' },
+          ExpressionAttributeValues: {
+            ':pk': `WS#${workspaceId}`,
+            ':prefix': 'EMAIL#',
+            ':outbound': 'outbound',
+          },
+          Limit: 50,
+          ...(lastKey ? { ExclusiveStartKey: lastKey } : {}),
+        }),
+      );
+      accumulated.push(...((result.Items ?? []) as EmailRecord[]));
+      lastKey = result.LastEvaluatedKey as Record<string, unknown> | undefined;
+      if (!lastKey) break;
+    }
+
+    return accumulated.slice(0, limit);
+  },
+
+  /** Find the most recent emails linked to a specific deal. */
+  async listByDeal(workspaceId: string, dealId: string, limit: number = 10): Promise<EmailRecord[]> {
+    const accumulated: EmailRecord[] = [];
+    let lastKey: Record<string, unknown> | undefined;
+
+    while (accumulated.length < limit) {
+      const result = await ddb.send(
+        new QueryCommand({
+          TableName: TABLE,
+          KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
+          FilterExpression: 'dealId = :dealId',
+          ExpressionAttributeValues: {
+            ':pk': `WS#${workspaceId}`,
+            ':prefix': 'EMAIL#',
+            ':dealId': dealId,
+          },
+          Limit: 50,
+          ...(lastKey ? { ExclusiveStartKey: lastKey } : {}),
+        }),
+      );
+      accumulated.push(...((result.Items ?? []) as EmailRecord[]));
+      lastKey = result.LastEvaluatedKey as Record<string, unknown> | undefined;
+      if (!lastKey) break;
+    }
+
+    return accumulated.slice(0, limit);
+  },
+
   async updateClassification(
     workspaceId: string,
     sk: string,

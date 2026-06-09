@@ -1,4 +1,3 @@
-import { ulid } from 'ulid';
 import { logger } from '@/lib/logger';
 import { dealRepository } from '@/features/deals/deal.repository';
 import { activityRepository } from '@/features/deals/activity.repository';
@@ -92,12 +91,20 @@ async function maybeCreateReminder(
   type: ReminderRecord['type'],
   content: { title: string; description: string },
 ): Promise<void> {
-  // Check for existing active/snoozed reminder of same type for this deal
-  const existing = await dashboardRepository.findActiveReminderByDealAndType(workspaceId, deal.dealId, type);
-  if (existing) return;
+  // Deterministic ID based on deal + type — prevents duplicates even under concurrent runs
+  const reminderId = `${deal.dealId}#${type}`;
 
+  // Check if this reminder already exists (any status)
+  const existing = await dashboardRepository.getReminder(workspaceId, reminderId);
+
+  // Skip if active or snoozed — don't recreate
+  if (existing && (existing.status === 'active' || existing.status === 'snoozed')) {
+    return;
+  }
+
+  const now = new Date().toISOString();
   const reminder: ReminderRecord = {
-    reminderId: `rem_${ulid()}`,
+    reminderId,
     workspaceId,
     userId,
     dealId: deal.dealId,
@@ -107,27 +114,30 @@ async function maybeCreateReminder(
     title: content.title,
     description: content.description,
     status: 'active',
-    snoozeCount: 0,
-    lastFiredAt: new Date().toISOString(),
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    snoozeCount: existing?.snoozeCount ?? 0,
+    lastFiredAt: now,
+    createdAt: existing?.createdAt ?? now,
+    updatedAt: now,
   };
 
+  // Deterministic SK means this is an upsert — same deal+type always writes to the same item
   await dashboardRepository.createReminder(reminder);
-  logger.info('Reminder created', { workspaceId, dealId: deal.dealId, type, reminderId: reminder.reminderId });
+  logger.info('Reminder created', { workspaceId, dealId: deal.dealId, type, reminderId });
 }
 
-async function resolveRemindersForDeal(workspaceId: string, dealId: string): Promise<void> {
-  const reminders = await dashboardRepository.listReminders(workspaceId);
-  const dealReminders = reminders.filter(
-    (r) => r.dealId === dealId && (r.status === 'active' || r.status === 'snoozed'),
-  );
+const REMINDER_TYPES: ReminderRecord['type'][] = ['stale_deal', 'proposal_no_reply', 'high_value_stalled'];
 
-  for (const reminder of dealReminders) {
-    await dashboardRepository.updateReminder(workspaceId, reminder.reminderId, {
-      status: 'resolved',
-      updatedAt: new Date().toISOString(),
-      expiresAt: Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60,
-    });
+async function resolveRemindersForDeal(workspaceId: string, dealId: string): Promise<void> {
+  // Directly look up deterministic keys instead of scanning all reminders
+  for (const type of REMINDER_TYPES) {
+    const reminderId = `${dealId}#${type}`;
+    const reminder = await dashboardRepository.getReminder(workspaceId, reminderId);
+    if (reminder && (reminder.status === 'active' || reminder.status === 'snoozed')) {
+      await dashboardRepository.updateReminder(workspaceId, reminderId, {
+        status: 'resolved',
+        updatedAt: new Date().toISOString(),
+        expiresAt: Math.floor(Date.now() / 1000) + 30 * 24 * 60 * 60,
+      });
+    }
   }
 }

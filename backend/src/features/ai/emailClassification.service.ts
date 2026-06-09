@@ -9,6 +9,7 @@ import {
   CLASSIFICATION_SYSTEM_PROMPT,
   CLASSIFICATION_PROMPT_VERSION,
   SKIP_SENDER_PATTERNS,
+  PERSONAL_DOMAINS,
 } from './classification.prompts';
 
 const ClassificationSchema = z.object({
@@ -20,7 +21,19 @@ const ClassificationSchema = z.object({
 
 export type ClassificationResult = z.infer<typeof ClassificationSchema>;
 
-interface ClassifyEmailInput {
+const BatchClassificationSchema = z.object({
+  results: z.array(
+    z.object({
+      emailIndex: z.number(),
+      isSales: z.boolean(),
+      confidence: z.number().min(0).max(1),
+      category: z.enum(['lead', 'negotiation', 'scheduling', 'proposal', 'customer_question', 'not_sales']),
+      reasoning: z.string(),
+    }),
+  ),
+});
+
+export interface ClassifyEmailInput {
   workspaceId: string;
   emailMessageId: string;
   from: string;
@@ -97,13 +110,22 @@ async function storeClassification(
   });
 }
 
+function extractFromEmail(from: string): string {
+  // M-45: Strip angle brackets before splitting on '@'.
+  // The `from` field may be "Name <email@example.com>" — extract just the email part.
+  return from.includes('<')
+    ? (from.match(/<([^>]+)>/)?.[1] ?? from)
+    : from;
+}
+
 function shouldSkipClassification(
   from: string,
   fromDomain: string,
   userDomain: string,
 ): { skip: boolean; reason: string } {
-  // Skip internal emails
-  if (fromDomain === userDomain) {
+  // Skip internal emails (same company domain), but not personal
+  // domains like gmail.com where different users aren't coworkers
+  if (fromDomain === userDomain && !PERSONAL_DOMAINS.has(fromDomain)) {
     return { skip: true, reason: 'internal_email' };
   }
 
@@ -117,7 +139,30 @@ function shouldSkipClassification(
   return { skip: false, reason: '' };
 }
 
+// Max emails per API call — keeps total input tokens reasonable
+const CLASSIFICATION_BATCH_SIZE = 10;
+
+// Body truncation: 500 chars is sufficient for sales/not-sales classification.
+// Subject + sender carry most of the signal; the first paragraph of body
+// resolves ambiguous cases. Deal extraction uses its own 2000-char limit.
+const CLASSIFICATION_BODY_LIMIT = 500;
+
+function formatEmailForClassification(
+  input: { from: string; fromName?: string; subject: string; bodyText?: string },
+): string {
+  const bodyTruncated = (input.bodyText ?? '').slice(0, CLASSIFICATION_BODY_LIMIT);
+  return [
+    `From: ${input.from}${input.fromName ? ` (${input.fromName})` : ''}`,
+    `Subject: ${input.subject}`,
+    bodyTruncated ? `Body: ${bodyTruncated}` : '',
+  ].filter(Boolean).join('\n');
+}
+
 export const emailClassificationService = {
+  /**
+   * Classify a single email. Used for real-time classification of individual
+   * emails that arrive between sync polls.
+   */
   async classifyEmail(input: ClassifyEmailInput): Promise<ClassificationResult & { skipped?: boolean }> {
     // Idempotency check
     const existing = await getStoredClassification(input.workspaceId, input.emailMessageId);
@@ -135,11 +180,7 @@ export const emailClassificationService = {
       };
     }
 
-    // M-45: Strip angle brackets before splitting on '@'.
-    // The `from` field may be "Name <email@example.com>" — extract just the email part.
-    const fromEmail = input.from.includes('<')
-      ? (input.from.match(/<([^>]+)>/)?.[1] ?? input.from)
-      : input.from;
+    const fromEmail = extractFromEmail(input.from);
     const fromDomain = fromEmail.split('@')[1]?.toLowerCase() ?? '';
     const userDomain = input.integrationEmail.split('@')[1]?.toLowerCase() ?? '';
 
@@ -161,29 +202,12 @@ export const emailClassificationService = {
       return { ...notSales, skipped: true };
     }
 
-    // Truncate body to 2000 chars (cost optimization per spec)
-    const bodyTruncated = (input.bodyText ?? '').slice(0, 2000);
-
-    const userContent = [
-      `From: ${input.from}${input.fromName ? ` (${input.fromName})` : ''}`,
-      `To: ${input.to.join(', ')}`,
-      `Subject: ${input.subject}`,
-      `User domain (for internal detection): ${userDomain}`,
-      '',
-      'Body:',
-      bodyTruncated || '(empty)',
-    ].join('\n');
+    const userContent = formatEmailForClassification(input);
 
     const response = await anthropic.messages.create({
       model: MODELS.HAIKU,
       max_tokens: 200,
-      system: [
-        {
-          type: 'text',
-          text: CLASSIFICATION_SYSTEM_PROMPT,
-          cache_control: { type: 'ephemeral' },
-        },
-      ],
+      system: CLASSIFICATION_SYSTEM_PROMPT,
       tools: [
         {
           name: 'classify_email',
@@ -241,6 +265,78 @@ export const emailClassificationService = {
     return result;
   },
 
+  /**
+   * Classify a batch of emails in a single API call. Sends up to
+   * CLASSIFICATION_BATCH_SIZE emails per request to amortize the system
+   * prompt and tool schema overhead across all emails.
+   *
+   * Returns a Map of emailMessageId → ClassificationResult for all inputs
+   * (including skipped and cached results).
+   */
+  async classifyEmailBatch(
+    workspaceId: string,
+    inputs: ClassifyEmailInput[],
+  ): Promise<Map<string, ClassificationResult & { skipped?: boolean }>> {
+    const results = new Map<string, ClassificationResult & { skipped?: boolean }>();
+
+    // Phase 1: Filter out already-classified and skip-pattern emails (no AI cost)
+    const needsClassification: ClassifyEmailInput[] = [];
+
+    for (const input of inputs) {
+      // Idempotency check
+      const existing = await getStoredClassification(workspaceId, input.emailMessageId);
+      if (existing) {
+        results.set(input.emailMessageId, {
+          isSales: existing.classified === 'sales',
+          confidence: existing.confidence,
+          category: existing.category as ClassificationResult['category'],
+          reasoning: 'cached',
+        });
+        continue;
+      }
+
+      const fromEmail = extractFromEmail(input.from);
+      const fromDomain = fromEmail.split('@')[1]?.toLowerCase() ?? '';
+      const userDomain = input.integrationEmail.split('@')[1]?.toLowerCase() ?? '';
+
+      const { skip, reason } = shouldSkipClassification(fromEmail, fromDomain, userDomain);
+      if (skip) {
+        logger.info('Email classification skipped', {
+          workspaceId,
+          emailMessageId: input.emailMessageId,
+          reason,
+        });
+        const notSales: ClassificationResult = {
+          isSales: false,
+          confidence: 1,
+          category: 'not_sales',
+          reasoning: reason,
+        };
+        await storeClassification(workspaceId, input.emailMessageId, notSales, 0);
+        results.set(input.emailMessageId, { ...notSales, skipped: true });
+        continue;
+      }
+
+      needsClassification.push(input);
+    }
+
+    if (needsClassification.length === 0) {
+      return results;
+    }
+
+    // Phase 2: Batch AI classification in chunks of CLASSIFICATION_BATCH_SIZE
+    for (let i = 0; i < needsClassification.length; i += CLASSIFICATION_BATCH_SIZE) {
+      const batch = needsClassification.slice(i, i + CLASSIFICATION_BATCH_SIZE);
+      const batchResults = await classifyBatchChunk(workspaceId, batch);
+
+      for (const [messageId, result] of batchResults) {
+        results.set(messageId, result);
+      }
+    }
+
+    return results;
+  },
+
   async storeFeedback(opts: {
     workspaceId: string;
     emailMessageId: string;
@@ -278,3 +374,143 @@ export const emailClassificationService = {
     });
   },
 };
+
+/**
+ * Send a single batch of emails to the API and parse the response.
+ * Each email is given a numeric index (1-based) so the model can
+ * reference them unambiguously in the response.
+ */
+async function classifyBatchChunk(
+  workspaceId: string,
+  batch: ClassifyEmailInput[],
+): Promise<Map<string, ClassificationResult>> {
+  const emailBlocks = batch.map((input, idx) => {
+    const formatted = formatEmailForClassification(input);
+    return `--- Email ${idx + 1} ---\n${formatted}`;
+  });
+
+  const userContent = emailBlocks.join('\n\n');
+
+  const response = await anthropic.messages.create({
+    model: MODELS.HAIKU,
+    max_tokens: 150 * batch.length,
+    system: CLASSIFICATION_SYSTEM_PROMPT,
+    tools: [
+      {
+        name: 'classify_emails',
+        description: 'Classify each email as sales-related or not',
+        input_schema: {
+          type: 'object',
+          properties: {
+            results: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  emailIndex: { type: 'number', description: 'The email number (1-based)' },
+                  isSales: { type: 'boolean' },
+                  confidence: { type: 'number', description: '0.0 to 1.0' },
+                  category: {
+                    type: 'string',
+                    enum: ['lead', 'negotiation', 'scheduling', 'proposal', 'customer_question', 'not_sales'],
+                  },
+                  reasoning: { type: 'string', description: 'One-sentence explanation' },
+                },
+                required: ['emailIndex', 'isSales', 'confidence', 'category', 'reasoning'],
+              },
+            },
+          },
+          required: ['results'],
+        },
+      },
+    ],
+    tool_choice: { type: 'tool', name: 'classify_emails' },
+    messages: [{ role: 'user', content: userContent }],
+  });
+
+  const toolUse = response.content.find((b) => b.type === 'tool_use');
+  if (!toolUse || toolUse.type !== 'tool_use') {
+    throw new Error('No tool use in batch classification response');
+  }
+
+  const parsed = BatchClassificationSchema.safeParse(toolUse.input);
+  if (!parsed.success) {
+    logger.warn('Batch classification parse failed', {
+      workspaceId,
+      error: parsed.error.message,
+    });
+    throw new Error(`Batch classification parse failed: ${parsed.error.message}`);
+  }
+
+  // Record usage
+  recordUsage({
+    workspaceId,
+    feature: 'email_classification',
+    model: MODELS.HAIKU,
+    usage: {
+      input_tokens: response.usage.input_tokens,
+      output_tokens: response.usage.output_tokens,
+      cache_creation_input_tokens:
+        'cache_creation_input_tokens' in response.usage
+          ? (response.usage.cache_creation_input_tokens as number)
+          : undefined,
+      cache_read_input_tokens:
+        'cache_read_input_tokens' in response.usage
+          ? (response.usage.cache_read_input_tokens as number)
+          : undefined,
+    },
+  }).catch((err) => logger.warn('Failed to record AI usage', { err }));
+
+  // Map results back to emailMessageIds and store
+  const resultMap = new Map<string, ClassificationResult>();
+
+  for (const r of parsed.data.results) {
+    const emailInput = batch[r.emailIndex - 1]; // 1-based → 0-based
+    if (!emailInput) {
+      logger.warn('Batch classification returned invalid emailIndex', {
+        workspaceId,
+        emailIndex: r.emailIndex,
+        batchSize: batch.length,
+      });
+      continue;
+    }
+
+    const result: ClassificationResult = {
+      isSales: r.isSales,
+      confidence: r.confidence,
+      category: r.category,
+      reasoning: r.reasoning,
+    };
+
+    resultMap.set(emailInput.emailMessageId, result);
+    await storeClassification(workspaceId, emailInput.emailMessageId, result, 0);
+
+    logger.info('Email classified (batch)', {
+      workspaceId,
+      emailMessageId: emailInput.emailMessageId,
+      isSales: result.isSales,
+      confidence: result.confidence,
+      category: result.category,
+    });
+  }
+
+  // Handle emails the model didn't return results for (shouldn't happen, but be safe)
+  for (const input of batch) {
+    if (!resultMap.has(input.emailMessageId)) {
+      logger.warn('Batch classification missing result for email', {
+        workspaceId,
+        emailMessageId: input.emailMessageId,
+      });
+      const fallback: ClassificationResult = {
+        isSales: false,
+        confidence: 0,
+        category: 'not_sales',
+        reasoning: 'missing_from_batch_response',
+      };
+      resultMap.set(input.emailMessageId, fallback);
+      await storeClassification(workspaceId, input.emailMessageId, fallback, 0);
+    }
+  }
+
+  return resultMap;
+}

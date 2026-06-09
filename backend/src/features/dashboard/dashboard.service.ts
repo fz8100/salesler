@@ -182,10 +182,47 @@ export const dashboardService = {
 
     // Filter out snoozed reminders that haven't expired yet
     const now = new Date().toISOString();
-    return reminders.filter((r) => {
+    const filtered = reminders.filter((r) => {
       if (r.status === 'snoozed' && r.snoozeUntil && r.snoozeUntil > now) return false;
       return true;
     });
+
+    // Deduplicate by dealId+type — keep the most recent, clean up old duplicates
+    const seen = new Map<string, ReminderRecord>();
+    const duplicateIds: string[] = [];
+
+    for (const r of filtered) {
+      const key = `${r.dealId}#${r.type}`;
+      const existing = seen.get(key);
+      if (!existing) {
+        seen.set(key, r);
+      } else {
+        // Keep the newer one, mark the older for cleanup
+        const existingTime = new Date(existing.updatedAt).getTime();
+        const currentTime = new Date(r.updatedAt).getTime();
+        if (currentTime > existingTime) {
+          duplicateIds.push(existing.reminderId);
+          seen.set(key, r);
+        } else {
+          duplicateIds.push(r.reminderId);
+        }
+      }
+    }
+
+    // Background cleanup of legacy duplicates (fire-and-forget)
+    if (duplicateIds.length > 0) {
+      Promise.all(
+        duplicateIds.map((id) =>
+          dashboardRepository.updateReminder(ctx.workspaceId, id, {
+            status: 'resolved',
+            updatedAt: now,
+            expiresAt: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60, // 7-day TTL
+          }),
+        ),
+      ).catch((err) => logger.warn('Failed to clean up duplicate reminders', { err }));
+    }
+
+    return Array.from(seen.values());
   },
 
   async snoozeReminder(ctx: AuthContext, reminderId: string, input: SnoozeInput): Promise<void> {

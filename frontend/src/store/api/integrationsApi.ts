@@ -85,10 +85,10 @@ export const integrationsApi = createApi({
     getCalendarAuthUrl: builder.query<{ url: string }, { redirectTo?: string }>({
       query: ({ redirectTo }) => ({ url: '/calendar/auth-url', params: { redirectTo } }),
     }),
-    getCalendarEvents: builder.query<{ events: CalendarEvent[] }, { from: string; to: string }>({
-      query: ({ from, to }) => ({
+    getCalendarEvents: builder.query<{ events: CalendarEvent[] }, { date: string }>({
+      query: ({ date }) => ({
         url: '/calendar/events',
-        params: { from, to },
+        params: { date },
       }),
       providesTags: ['CalendarEvents'],
     }),

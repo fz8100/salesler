@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { Plus, Search, LayoutGrid, List } from 'lucide-react';
 
 import { useRealtime } from '@/hooks/useRealtime';
+import { useSetPageHeader } from '@/contexts/PageHeaderContext';
 import { useListDealsQuery, useListStagesQuery, useUpdateDealMutation, dealsApi } from '@/store/api/dealsApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import Typography from '@/components/Typography';
@@ -49,6 +50,7 @@ const FALLBACK_STAGE_COLOR = '#94a3b8';
 
 export default function PipelinePage() {
   const t = useTranslations('pipeline');
+  useSetPageHeader({ title: t('title') });
   const router = useRouter();
   const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
@@ -150,9 +152,8 @@ export default function PipelinePage() {
 
   return (
     <section className="flex h-full flex-col p-6">
-      {/* Header */}
-      <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <Typography variant="h1">{t('title')}</Typography>
+      {/* Actions */}
+      <div className="mb-4 flex items-center justify-end">
         <Button
           size="sm"
           onClick={() => setShowModal(true)}

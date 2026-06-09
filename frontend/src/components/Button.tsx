@@ -34,7 +34,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
         'active:scale-95',
         // Variants
         variant === 'primary' &&
-          'bg-gradient-to-r from-accent-500 to-accent-600 text-white shadow-sm hover:shadow-md hover:from-accent-600 hover:to-accent-700',
+          'bg-gradient-to-r from-accent-500 to-accent-600 text-white shadow-sm hover:shadow-md hover:from-accent-600 hover:to-accent-700 relative overflow-hidden [&:hover::after]:animate-[shineSweep_0.6s_ease-in-out] after:absolute after:inset-0 after:translate-x-[-100%] after:bg-gradient-to-r after:from-transparent after:via-white/20 after:to-transparent after:pointer-events-none',
         variant === 'secondary' &&
           'bg-white text-accent-700 border-2 border-accent-300 hover:border-accent-400 hover:bg-accent-50 shadow-sm hover:shadow-md',
         variant === 'outline' &&

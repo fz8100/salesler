@@ -7,6 +7,7 @@ export interface BadgeProps {
   icon?: ReactNode;
   dot?: boolean;
   pulse?: boolean;
+  animate?: boolean;
   children: ReactNode;
   className?: string;
   style?: React.CSSProperties;
@@ -33,6 +34,7 @@ const Badge = memo(function Badge({
   icon,
   dot,
   pulse,
+  animate,
   children,
   className,
   style,
@@ -43,6 +45,7 @@ const Badge = memo(function Badge({
         'inline-flex items-center gap-1 rounded-full border font-medium',
         variantClasses[variant],
         sizeClasses[size],
+        animate && 'animate-glow-pulse',
         className,
       )}
       style={style}

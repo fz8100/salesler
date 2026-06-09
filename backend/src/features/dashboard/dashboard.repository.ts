@@ -200,6 +200,13 @@ export const dashboardRepository = {
     dealId: string,
     type: string,
   ): Promise<ReminderRecord | null> {
+    // With deterministic keys, we can do a direct GetItem instead of a scan
+    const deterministic = await this.getReminder(workspaceId, `${dealId}#${type}`);
+    if (deterministic && (deterministic.status === 'active' || deterministic.status === 'snoozed')) {
+      return deterministic;
+    }
+
+    // Fallback: scan for legacy random-ID reminders
     const result = await ddb.send(
       new QueryCommand({
         TableName: TABLE,
@@ -217,7 +224,6 @@ export const dashboardRepository = {
           '#type': 'type',
           '#status': 'status',
         },
-        Limit: 1,
       }),
     );
     return (result.Items?.[0] as ReminderRecord) ?? null;

@@ -34,6 +34,32 @@ export interface Reminder {
   createdAt: string;
 }
 
+export interface RevenueTrendPoint {
+  date: string;
+  won: number;
+  pipeline: number;
+  proposals: number;
+}
+
+export interface WinRateTrendPoint {
+  week: string;
+  rate: number;
+}
+
+export interface PipelineFunnelStage {
+  stage: string;
+  count: number;
+  value: number;
+}
+
+export interface ProposalBreakdown {
+  draft: number;
+  sent: number;
+  viewed: number;
+  accepted: number;
+  rejected: number;
+}
+
 export interface DashboardStats {
   totalPipelineValue: number;
   totalPipelineChange: number;
@@ -41,6 +67,17 @@ export interface DashboardStats {
   proposalsSent7d: number;
   winRate30d: number;
   winRateSampleSize: number;
+  openDealsCount: number;
+  wonCount30d: number;
+  lostCount30d: number;
+  revenueTrend: RevenueTrendPoint[];
+  winRateTrend: WinRateTrendPoint[];
+  pipelineFunnel: PipelineFunnelStage[];
+  proposalBreakdown: ProposalBreakdown;
+  /** 12-week sparkline arrays for metric cards */
+  dealsSparkline: number[];
+  revenueSparkline: number[];
+  proposalsSparkline: number[];
 }
 
 export interface ActivityItem {

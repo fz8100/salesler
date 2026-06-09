@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
-  ChevronLeft,
   Sparkles,
   Pencil,
   Trophy,
@@ -28,8 +27,10 @@ import {
   useCloseDealMutation,
   useMarkNotDealMutation,
   useDeleteDealMutation,
+  useLazyGetDealEmailContextQuery,
 } from '@/store/api/dealsApi';
 import { useAppSelector } from '@/store/hooks';
+import { useSetPageHeader } from '@/contexts/PageHeaderContext';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Card, { CardHeader, CardTitle, CardContent } from '@/components/Card';
@@ -38,6 +39,7 @@ import Badge from '@/components/Badge';
 import Tabs, { type Tab } from '@/components/Tabs';
 import EmptyState from '@/components/EmptyState';
 import ResponsiveDialog from '@/components/ResponsiveDialog';
+import { InlineEditText, InlineEditNumber, InlineEditSelect } from '@/components/InlineEdit';
 import DealTimeline from './DealTimeline';
 import VoiceMemoList from './VoiceMemoList';
 import DraftFollowupModal from './DraftFollowupModal';
@@ -53,10 +55,18 @@ export default function DealDetailPage() {
 
   const { data: deal, isLoading, isError, refetch: refetchDeal } = useGetDealQuery(id);
   const { data: stagesData } = useListStagesQuery();
+
+  useSetPageHeader({
+    title: deal?.name ?? t('title'),
+    showBackButton: true,
+    onBack: () => router.push('/pipeline'),
+    backLabel: t('backToPipeline'),
+  });
   const [updateDeal] = useUpdateDealMutation();
   const [closeDeal] = useCloseDealMutation();
   const [markNotDeal] = useMarkNotDealMutation();
   const [deleteDeal] = useDeleteDealMutation();
+  const [fetchEmailContext] = useLazyGetDealEmailContextQuery();
 
   const stages = stagesData?.stages.slice().sort((a, b) => a.order - b.order) ?? [];
 
@@ -71,6 +81,13 @@ export default function DealDetailPage() {
   const [showDraftModal, setShowDraftModal] = useState(false);
   const [notDealReason, setNotDealReason] = useState('');
   const [markingNotDeal, setMarkingNotDeal] = useState(false);
+  const [emailContext, setEmailContext] = useState<{
+    threadId?: string;
+    replyToEmail?: string;
+    replySubject?: string;
+    fromEmail?: string;
+    inReplyTo?: string;
+  }>({});
   const [activeTab, setActiveTab] = useState('details');
   const [confirmAction, setConfirmAction] = useState<string | null>(null);
 
@@ -181,6 +198,24 @@ export default function DealDetailPage() {
     }).format(cents / 100);
   };
 
+  // Quick inline save handler
+  const handleInlineSave = async (patch: Record<string, unknown>) => {
+    try {
+      await updateDeal({ id, body: patch }).unwrap();
+    } catch {
+      setError(t('errors.generic'));
+      refetchDeal();
+    }
+  };
+
+  // Health indicator: green <7d, amber 7-21d, red >21d
+  const getDealHealthColor = (daysInStage?: number) => {
+    if (!daysInStage) return '#10b981';
+    if (daysInStage <= 7) return '#10b981';
+    if (daysInStage <= 21) return '#f59e0b';
+    return '#ef4444';
+  };
+
   if (isLoading) {
     return (
       <section className="p-6">
@@ -194,13 +229,6 @@ export default function DealDetailPage() {
   if (isError && !deal) {
     return (
       <section className="p-6">
-        <button
-          onClick={() => router.push('/pipeline')}
-          className="mb-4 flex items-center gap-1 text-sm text-slate-500 transition-all duration-200 hover:text-slate-700"
-        >
-          <ChevronLeft className="h-4 w-4" />
-          {t('backToPipeline')}
-        </button>
         <Card padding="lg" className="text-center">
           <Typography variant="h3" className="text-slate-400">{t('errors.notFound')}</Typography>
         </Card>
@@ -219,15 +247,6 @@ export default function DealDetailPage() {
 
   return (
     <section className="p-6">
-      {/* Back */}
-      <button
-        onClick={() => router.push('/pipeline')}
-        className="mb-4 flex items-center gap-1 text-sm text-slate-500 transition-all duration-200 hover:text-slate-700"
-      >
-        <ChevronLeft className="h-4 w-4" />
-        {t('backToPipeline')}
-      </button>
-
       {saveSuccess && (
         <div className="mb-4 rounded-xl border border-green-200 bg-green-50 p-3">
           <Typography variant="bodySm" className="text-green-600">{saveSuccess}</Typography>
@@ -247,23 +266,58 @@ export default function DealDetailPage() {
             <CardHeader>
               <div className="flex items-start justify-between">
                 <div>
-                  <CardTitle>{deal.name}</CardTitle>
+                  <div className="flex items-center gap-2">
+                    {/* Health indicator dot */}
+                    <span
+                      className="h-2.5 w-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: getDealHealthColor(deal.daysInStage) }}
+                      title={`${deal.daysInStage ?? 0} days in stage`}
+                    />
+                    {deal.status === 'open' && !editing ? (
+                      <InlineEditText
+                        value={deal.name}
+                        onSave={(name) => handleInlineSave({ name })}
+                        className="text-lg font-semibold text-slate-900"
+                      />
+                    ) : (
+                      <CardTitle>{deal.name}</CardTitle>
+                    )}
+                  </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <Badge
-                      size="lg"
-                      className="border-0 text-white"
-                      style={{ backgroundColor: currentStage?.color ?? FALLBACK_STAGE_COLOR }}
-                    >
-                      {deal.stageName}
-                    </Badge>
+                    {deal.status === 'open' && !editing ? (
+                      <InlineEditSelect
+                        value={deal.stage}
+                        options={stages.filter((s) => !s.isTerminal).map((s) => ({ value: s.id, label: s.name }))}
+                        onSave={(stage) => handleInlineSave({ stage })}
+                        displayValue={deal.stageName}
+                        className="inline-flex items-center rounded-full px-2.5 py-1 text-sm font-medium text-white border-0"
+                      />
+                    ) : (
+                      <Badge
+                        size="lg"
+                        className="border-0 text-white"
+                        style={{ backgroundColor: currentStage?.color ?? FALLBACK_STAGE_COLOR }}
+                      >
+                        {deal.stageName}
+                      </Badge>
+                    )}
                     {deal.source === 'auto_email' && (
                       <Badge variant="primary" size="md" icon={<Sparkles className="h-3 w-3" />}>
                         {t('ai.badge')}
                       </Badge>
                     )}
-                    <Typography variant="h3" className="text-accent-600">
-                      {formatValue(deal.value)}
-                    </Typography>
+                    {deal.status === 'open' && !editing ? (
+                      <InlineEditNumber
+                        value={deal.value}
+                        onSave={(value) => handleInlineSave({ value })}
+                        formatDisplay={formatValue}
+                        className="text-xl font-bold text-accent-600"
+                      />
+                    ) : (
+                      <Typography variant="h3" className="text-accent-600">
+                        {formatValue(deal.value)}
+                      </Typography>
+                    )}
                     {deal.status !== 'open' && (
                       <Badge
                         variant={deal.status === 'won' ? 'success' : 'danger'}
@@ -611,7 +665,23 @@ export default function DealDetailPage() {
                 variant="secondary"
                 size="sm"
                 className="w-full border-2 transition-all duration-200"
-                onClick={() => setShowDraftModal(true)}
+                onClick={async () => {
+                  try {
+                    const ctx = await fetchEmailContext(id).unwrap();
+                    if (ctx.hasEmailContext) {
+                      setEmailContext({
+                        threadId: ctx.threadId,
+                        replyToEmail: ctx.replyToEmail,
+                        replySubject: ctx.replySubject,
+                        fromEmail: ctx.fromEmail,
+                        inReplyTo: ctx.inReplyTo,
+                      });
+                    }
+                  } catch {
+                    // Proceed without email context — modal still works for copy-only
+                  }
+                  setShowDraftModal(true);
+                }}
               >
                 <Bot className="h-4 w-4" />
                 {t('ai.draftFollowup')}
@@ -693,7 +763,16 @@ export default function DealDetailPage() {
           dealId={id}
           dealName={deal.name}
           contactName={deal.contactName}
-          onClose={() => setShowDraftModal(false)}
+          threadId={emailContext.threadId}
+          replyToEmail={emailContext.replyToEmail}
+          replySubject={emailContext.replySubject}
+          fromEmail={emailContext.fromEmail}
+          inReplyTo={emailContext.inReplyTo}
+          onClose={() => {
+            setShowDraftModal(false);
+            setEmailContext({});
+          }}
+          onSent={() => refetchDeal()}
         />
       )}
     </section>

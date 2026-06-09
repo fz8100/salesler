@@ -1,91 +1,250 @@
 import { memo, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
-import Card from '@/components/Card';
-import Badge from '@/components/Badge';
-import { TrendingUp, TrendingDown } from 'lucide-react';
+import { AreaChart, Area, ResponsiveContainer } from 'recharts';
+
+/* ── Types ── */
+
+export interface SecondaryMetric {
+  value: string | number;
+  label: string;
+  href?: string;
+  highlight?: boolean;
+}
 
 interface StatCardProps {
   title: string;
   value: string | number;
+  primaryLabel?: string;
   icon?: ReactNode;
-  trend?: { value: number; label: string };
+  trend?: { value: number; direction?: 'up' | 'down' | 'neutral'; label?: string };
+  secondaryMetrics?: SecondaryMetric[];
+  sparklineData?: number[];
   colorScheme?: 'emerald' | 'blue' | 'purple' | 'amber' | 'rose';
+  href?: string;
   loading?: boolean;
   className?: string;
 }
 
-const iconBg: Record<string, string> = {
-  emerald: 'icon-bg-emerald',
-  blue: 'icon-bg-blue',
-  purple: 'icon-bg-purple',
-  amber: 'icon-bg-amber',
-  rose: 'icon-bg-rose',
+/* ── Color config (matches Opsler DashboardMetricCard) ── */
+
+const colorConfig = {
+  emerald: {
+    iconBg: 'bg-emerald-100',
+    iconText: 'text-emerald-600',
+    primaryText: 'text-emerald-900',
+    highlight: 'text-emerald-600',
+    sparkStroke: '#10b981',
+    sparkFill: '#10b981',
+  },
+  blue: {
+    iconBg: 'bg-blue-100',
+    iconText: 'text-blue-600',
+    primaryText: 'text-blue-900',
+    highlight: 'text-blue-600',
+    sparkStroke: '#3b82f6',
+    sparkFill: '#3b82f6',
+  },
+  purple: {
+    iconBg: 'bg-purple-100',
+    iconText: 'text-purple-600',
+    primaryText: 'text-purple-900',
+    highlight: 'text-purple-600',
+    sparkStroke: '#8b5cf6',
+    sparkFill: '#8b5cf6',
+  },
+  amber: {
+    iconBg: 'bg-amber-100',
+    iconText: 'text-amber-600',
+    primaryText: 'text-amber-900',
+    highlight: 'text-amber-600',
+    sparkStroke: '#f59e0b',
+    sparkFill: '#f59e0b',
+  },
+  rose: {
+    iconBg: 'bg-rose-100',
+    iconText: 'text-rose-600',
+    primaryText: 'text-rose-900',
+    highlight: 'text-rose-600',
+    sparkStroke: '#f43f5e',
+    sparkFill: '#f43f5e',
+  },
 };
+
+/* ── Trend badge ── */
+
+const TrendBadge = memo(function TrendBadge({
+  trend,
+}: {
+  trend: NonNullable<StatCardProps['trend']>;
+}) {
+  const dir = trend.direction ?? (trend.value >= 0 ? 'up' : 'down');
+  if (dir === 'neutral') return null;
+  const isUp = dir === 'up';
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-medium',
+        isUp ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700',
+      )}
+    >
+      <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={2}
+          d={isUp ? 'M5 10l7-7m0 0l7 7m-7-7v18' : 'M19 14l-7 7m0 0l-7-7m7 7V3'}
+        />
+      </svg>
+      {Math.abs(trend.value)}%
+    </span>
+  );
+});
+
+/* ── Mini sparkline (inline area chart) ── */
+
+const MiniSparkline = memo(function MiniSparkline({
+  data,
+  color,
+}: {
+  data: number[];
+  color: keyof typeof colorConfig;
+}) {
+  const { sparkStroke, sparkFill } = colorConfig[color];
+  const chartData = data.map((value, index) => ({ value, index }));
+  const gradId = `spark-${color}`;
+
+  return (
+    <div style={{ width: 90, height: 36 }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <AreaChart data={chartData} margin={{ top: 0, right: 0, left: 0, bottom: 0 }}>
+          <defs>
+            <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={sparkFill} stopOpacity={0.3} />
+              <stop offset="100%" stopColor={sparkFill} stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <Area
+            type="monotone"
+            dataKey="value"
+            stroke={sparkStroke}
+            strokeWidth={1.5}
+            fill={`url(#${gradId})`}
+            isAnimationActive={false}
+          />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+});
+
+/* ── Loading skeleton ── */
+
+const LoadingSkeleton = memo(function LoadingSkeleton() {
+  return (
+    <div className="animate-pulse">
+      <div className="mb-3 flex items-center justify-between">
+        <div className="h-4 w-20 rounded bg-slate-200" />
+        <div className="h-4 w-12 rounded bg-slate-200" />
+      </div>
+      <div className="mb-3 flex items-end justify-between">
+        <div>
+          <div className="mb-1 h-8 w-24 rounded bg-slate-200" />
+          <div className="h-3 w-16 rounded bg-slate-100" />
+        </div>
+        <div className="h-9 w-[90px] rounded bg-slate-100" />
+      </div>
+      <div className="flex gap-4 border-t border-slate-100 pt-3">
+        <div className="h-4 w-16 rounded bg-slate-100" />
+        <div className="h-4 w-16 rounded bg-slate-100" />
+        <div className="h-4 w-16 rounded bg-slate-100" />
+      </div>
+    </div>
+  );
+});
+
+/* ── Main StatCard ── */
 
 const StatCard = memo(function StatCard({
   title,
   value,
+  primaryLabel,
   icon,
   trend,
+  secondaryMetrics,
+  sparklineData,
   colorScheme = 'emerald',
   loading,
   className,
 }: StatCardProps) {
+  const colors = colorConfig[colorScheme];
+
   if (loading) {
     return (
-      <Card className={cn('p-5', className)} padding="none">
-        <div className="flex items-start justify-between">
-          <div className="space-y-3">
-            <div className="h-4 w-24 animate-shimmer rounded" />
-            <div className="h-8 w-32 animate-shimmer rounded" />
-            <div className="h-4 w-20 animate-shimmer rounded" />
-          </div>
-          <div className="h-12 w-12 animate-shimmer rounded-xl" />
-        </div>
-      </Card>
+      <div className={cn('rounded-xl border border-slate-200 bg-white p-4 shadow-sm', className)}>
+        <LoadingSkeleton />
+      </div>
     );
   }
 
   return (
-    <Card className={cn('p-5', className)} padding="none">
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-sm font-medium text-slate-500">{title}</p>
-          <p className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">
-            {value}
-          </p>
-          {trend && (
-            <div className="mt-2 flex items-center gap-1">
-              <Badge
-                variant={trend.value >= 0 ? 'success' : 'danger'}
-                size="sm"
-                icon={
-                  trend.value >= 0 ? (
-                    <TrendingUp className="h-3 w-3" />
-                  ) : (
-                    <TrendingDown className="h-3 w-3" />
-                  )
-                }
-              >
-                {trend.value >= 0 ? '+' : ''}
-                {trend.value}%
-              </Badge>
-              <span className="text-xs text-slate-500">{trend.label}</span>
+    <div
+      className={cn(
+        'rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md',
+        className,
+      )}
+    >
+      {/* ── Header: icon + title + trend badge ── */}
+      <div className="mb-3 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          {icon && (
+            <div className={cn('rounded-lg p-1.5', colors.iconBg, colors.iconText)}>
+              {icon}
             </div>
           )}
+          <span className="text-sm font-semibold text-slate-900">{title}</span>
         </div>
-        {icon && (
-          <div
-            className={cn(
-              'flex h-12 w-12 items-center justify-center rounded-xl',
-              iconBg[colorScheme],
-            )}
-          >
-            {icon}
-          </div>
+        {trend && <TrendBadge trend={trend} />}
+      </div>
+
+      {/* ── Body: primary value + sparkline ── */}
+      <div className="mb-3 flex items-end justify-between">
+        <div>
+          <p className={cn('text-2xl font-bold tabular-nums', colors.primaryText)}>
+            {value}
+          </p>
+          {primaryLabel && (
+            <p className="text-xs text-slate-500">{primaryLabel}</p>
+          )}
+        </div>
+        {sparklineData && sparklineData.length >= 2 && (
+          <MiniSparkline data={sparklineData} color={colorScheme} />
         )}
       </div>
-    </Card>
+
+      {/* ── Footer: secondary metrics (pipe-separated) ── */}
+      {secondaryMetrics && secondaryMetrics.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+          {secondaryMetrics.map((metric, index) => (
+            <span key={metric.label} className="flex items-center gap-2">
+              <span
+                className={cn(
+                  'text-xs',
+                  metric.highlight
+                    ? cn(colors.highlight, 'font-medium')
+                    : 'text-slate-500',
+                )}
+              >
+                <span className="font-semibold text-slate-900">{metric.value}</span>{' '}
+                {metric.label}
+              </span>
+              {index < secondaryMetrics.length - 1 && (
+                <span className="text-slate-300">|</span>
+              )}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
   );
 });
 

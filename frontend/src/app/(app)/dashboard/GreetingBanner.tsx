@@ -1,0 +1,82 @@
+'use client';
+
+import { memo } from 'react';
+import { Sun, Sunset, Moon } from 'lucide-react';
+
+type TimeOfDay = 'morning' | 'afternoon' | 'evening';
+
+interface GreetingBannerProps {
+  greeting: string;
+  dateStr: string;
+  timeOfDay: TimeOfDay;
+  /** Optional summary line, e.g. "You have 12 active deals worth $45.2k" */
+  summary?: string;
+}
+
+const timeConfig: Record<TimeOfDay, {
+  icon: React.ReactNode;
+  gradient: string;
+  accent: string;
+}> = {
+  morning: {
+    icon: <Sun className="h-8 w-8" />,
+    gradient: 'from-accent-700 via-accent-500 to-emerald-400',
+    accent: 'bg-white/20',
+  },
+  afternoon: {
+    icon: <Sunset className="h-8 w-8" />,
+    gradient: 'from-accent-800 via-accent-600 to-teal-500',
+    accent: 'bg-white/20',
+  },
+  evening: {
+    icon: <Moon className="h-8 w-8" />,
+    gradient: 'from-accent-900 via-accent-700 to-accent-500',
+    accent: 'bg-white/20',
+  },
+};
+
+const GreetingBanner = memo(function GreetingBanner({
+  greeting,
+  dateStr,
+  timeOfDay,
+  summary,
+}: GreetingBannerProps) {
+  const config = timeConfig[timeOfDay];
+
+  return (
+    <div
+      className={`relative overflow-hidden rounded-2xl bg-gradient-to-r ${config.gradient} p-6 shadow-sm sm:p-8`}
+    >
+      {/* Decorative shapes */}
+      <div className="pointer-events-none absolute -right-6 -top-6 h-32 w-32 rounded-full bg-white/10" />
+      <div className="pointer-events-none absolute -bottom-4 right-16 h-20 w-20 rounded-full bg-white/[0.07]" />
+      <div className="pointer-events-none absolute right-28 top-2 h-12 w-12 rounded-full bg-white/[0.05]" />
+
+      <div className="relative z-10 flex items-center justify-between gap-4">
+        {/* Text content */}
+        <div className="min-w-0 flex-1">
+          <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
+            {greeting}
+          </h1>
+          <p className="mt-1 text-sm font-medium text-white/70">
+            {dateStr}
+          </p>
+          {summary && (
+            <p className="mt-2 text-sm text-white/80">
+              {summary}
+            </p>
+          )}
+        </div>
+
+        {/* Time-of-day icon */}
+        <div className={`hidden shrink-0 items-center justify-center rounded-2xl ${config.accent} p-4 sm:flex`}>
+          <span className="text-white/90">
+            {config.icon}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+});
+
+export default GreetingBanner;

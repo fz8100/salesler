@@ -3,6 +3,36 @@ export type ProposalStatus = 'generating' | 'draft' | 'sent' | 'viewed' | 'accep
 export type PricingMode = 'itemized' | 'fixed' | 'hourly';
 export type ProposalTone = 'professional' | 'friendly' | 'direct' | 'detailed';
 
+export type ProposalSectionType =
+  // Common
+  | 'executive_summary' | 'investment' | 'terms' | 'next_steps'
+  // Service
+  | 'about_you' | 'understanding' | 'scope_of_service' | 'deliverables'
+  | 'timeline_milestones' | 'why_work_with_me'
+  // Project
+  | 'project_overview' | 'approach' | 'timeline_phases' | 'team'
+  | 'risks_assumptions' | 'acceptance_criteria'
+  // Retainer
+  | 'service_description' | 'monthly_deliverables' | 'sla_response_times'
+  | 'contract_terms' | 'out_of_scope'
+  // Legacy backward compat
+  | 'cover' | 'text' | 'pricing' | 'signature';
+
+export const TEMPLATE_SECTIONS: Record<ProposalTemplate, ProposalSectionType[]> = {
+  service: [
+    'executive_summary', 'about_you', 'understanding', 'scope_of_service',
+    'deliverables', 'timeline_milestones', 'investment', 'why_work_with_me', 'next_steps', 'terms',
+  ],
+  project: [
+    'executive_summary', 'project_overview', 'approach', 'deliverables',
+    'timeline_phases', 'investment', 'team', 'risks_assumptions', 'acceptance_criteria', 'terms',
+  ],
+  retainer: [
+    'executive_summary', 'service_description', 'monthly_deliverables',
+    'sla_response_times', 'investment', 'contract_terms', 'out_of_scope', 'next_steps', 'terms',
+  ],
+};
+
 export interface PricingLineItem {
   id: string;
   description: string;
@@ -19,14 +49,14 @@ export interface ProposalPricing {
   estimatedHours?: number;
   taxPercent?: number;
   discountCents?: number;
-  subtotalCents: number;
+  subtotalCents?: number;
   totalCents: number;
   notes?: string;
 }
 
 export interface ProposalSection {
   id: string;
-  type: 'cover' | 'text' | 'pricing' | 'terms' | 'signature';
+  type: ProposalSectionType;
   title: string;
   content: string; // markdown
   order: number;

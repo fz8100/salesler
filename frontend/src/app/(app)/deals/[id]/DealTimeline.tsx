@@ -13,12 +13,14 @@ import {
   Send,
   StickyNote,
 } from 'lucide-react';
-import { useGetDealActivitiesQuery, useAddActivityNoteMutation } from '@/store/api/dealsApi';
+import { useGetDealActivitiesQuery, useAddActivityNoteMutation, useLazyGetDealEmailContextQuery } from '@/store/api/dealsApi';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Card, { CardHeader, CardTitle, CardContent } from '@/components/Card';
 import Input from '@/components/Input';
 import EmptyState from '@/components/EmptyState';
+import { Sparkles } from 'lucide-react';
+import DraftFollowupModal from './DraftFollowupModal';
 
 interface Activity {
   activityId: string;
@@ -49,6 +51,34 @@ export default function DealTimeline({ dealId }: { dealId: string }) {
 
   const { data, isLoading, isFetching } = useGetDealActivitiesQuery({ dealId, cursor, limit: 50 });
   const [addActivityNote] = useAddActivityNoteMutation();
+  const [fetchEmailContext] = useLazyGetDealEmailContextQuery();
+
+  const [showDraftModal, setShowDraftModal] = useState(false);
+  const [emailContext, setEmailContext] = useState<{
+    threadId?: string;
+    replyToEmail?: string;
+    replySubject?: string;
+    fromEmail?: string;
+    inReplyTo?: string;
+  }>({});
+
+  const handleDraftReply = async () => {
+    try {
+      const ctx = await fetchEmailContext(dealId).unwrap();
+      if (ctx.hasEmailContext) {
+        setEmailContext({
+          threadId: ctx.threadId,
+          replyToEmail: ctx.replyToEmail,
+          replySubject: ctx.replySubject,
+          fromEmail: ctx.fromEmail,
+          inReplyTo: ctx.inReplyTo,
+        });
+      }
+    } catch {
+      // Proceed without email context
+    }
+    setShowDraftModal(true);
+  };
 
   // Append new activities when data changes (handles initial load + load more)
   useEffect(() => {
@@ -168,6 +198,17 @@ export default function DealTimeline({ dealId }: { dealId: string }) {
                     {activity.userName && ` ${t('byUser', { name: activity.userName })}`}
                   </Typography>
                 </div>
+                {(activity.type === 'email_received' || activity.type === 'email_sent') && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleDraftReply}
+                    className="flex-shrink-0"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    {t('draftReply')}
+                  </Button>
+                )}
               </div>
             ))}
 
@@ -187,6 +228,25 @@ export default function DealTimeline({ dealId }: { dealId: string }) {
           </div>
         )}
       </CardContent>
+
+      {showDraftModal && (
+        <DraftFollowupModal
+          dealId={dealId}
+          threadId={emailContext.threadId}
+          replyToEmail={emailContext.replyToEmail}
+          replySubject={emailContext.replySubject}
+          fromEmail={emailContext.fromEmail}
+          inReplyTo={emailContext.inReplyTo}
+          onClose={() => {
+            setShowDraftModal(false);
+            setEmailContext({});
+          }}
+          onSent={() => {
+            setCursor(undefined);
+            setActivities([]);
+          }}
+        />
+      )}
     </Card>
   );
 }

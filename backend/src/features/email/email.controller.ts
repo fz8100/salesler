@@ -1,9 +1,12 @@
 import type { Request, Response, NextFunction } from 'express';
+import { ulid } from 'ulid';
 import { z } from 'zod';
 import { ok } from '@/lib/response';
 import { NotFoundError, ValidationError } from '@/lib/errors';
+import { logger } from '@/lib/logger';
 import { sendViaUserSmtp } from './smtpSender';
 import { emailRepository } from './email.repository';
+import { activityRepository } from '@/features/deals/activity.repository';
 import { emailClassificationService } from '@/features/ai/emailClassification.service';
 import { sendEmailSchema, listEmailsQuerySchema, updateEmailSchema } from './email.schemas';
 
@@ -21,6 +24,22 @@ export const emailController = {
         html: input.html,
         inReplyTo: input.inReplyTo,
       });
+
+      // Record deal activity if dealId was provided (e.g. from followup modal)
+      if (input.dealId) {
+        activityRepository.create({
+          activityId: ulid(),
+          dealId: input.dealId,
+          workspaceId: req.auth.workspaceId,
+          type: 'email_sent',
+          title: `Follow-up sent to ${input.to}`,
+          description: input.subject,
+          metadata: { to: input.to, fromEmail: input.fromEmail },
+          userId: req.auth.userId,
+          createdAt: new Date().toISOString(),
+        }).catch((err) => logger.warn('Failed to record email_sent activity', { err }));
+      }
+
       ok(res, { message: 'Email sent' });
     } catch (err) {
       next(err);

@@ -16,6 +16,21 @@ export const followupController = {
     }
   },
 
+  // GET /followup/draft/:draftId
+  async getDraft(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { draftId } = req.params;
+      const draft = await followupDraftService.getDraft(req.auth.workspaceId, draftId!);
+      if (!draft) {
+        ok(res, { draftId, status: 'generating' });
+        return;
+      }
+      ok(res, draft);
+    } catch (err) {
+      next(err);
+    }
+  },
+
   // POST /followup/refine
   async refineFollowup(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {

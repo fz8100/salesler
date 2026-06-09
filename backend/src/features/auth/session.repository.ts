@@ -1,4 +1,4 @@
-import { PutCommand, GetCommand, UpdateCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
+import { PutCommand, UpdateCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, TABLE } from '@/lib/ddb';
 import type { SessionRecord } from './auth.types';
 
@@ -31,60 +31,13 @@ export const sessionRepository = {
     return (result.Items?.[0] as SessionRecord) ?? null;
   },
 
-  async getByPreviousTokenHash(
-    hash: string,
-  ): Promise<{ userId: string; sessionId: string } | null> {
-    const result = await ddb.send(
-      new GetCommand({
-        TableName: TABLE,
-        Key: { PK: `PREV_REFRESH#${hash}`, SK: 'POINTER' },
-      }),
-    );
-    if (!result.Item) return null;
-    return {
-      userId: result.Item.userId as string,
-      sessionId: result.Item.sessionId as string,
-    };
-  },
-
-  async rotateRefreshToken(
-    userId: string,
-    sessionId: string,
-    newHash: string,
-    currentHash: string,
-  ): Promise<void> {
-    const now = Date.now();
+  async touch(userId: string, sessionId: string): Promise<void> {
     await ddb.send(
       new UpdateCommand({
         TableName: TABLE,
         Key: { PK: `USER#${userId}`, SK: `SESSION#${sessionId}` },
-        UpdateExpression:
-          'SET previousRefreshTokenHash = refreshTokenHash, refreshTokenHash = :h, GSI7PK = :gsi, lastRotatedAt = :lr, lastUsedAt = :lu',
-        // Atomic: only rotate if the current hash matches what we expect
-        ConditionExpression: 'refreshTokenHash = :currentHash',
-        ExpressionAttributeValues: {
-          ':h': newHash,
-          ':gsi': `REFRESH#${newHash}`,
-          ':lr': now,
-          ':lu': new Date().toISOString(),
-          ':currentHash': currentHash,
-        },
-      }),
-    );
-
-    // Write a pointer item so getByPreviousTokenHash can detect token reuse.
-    // TTL of 7 days allows DynamoDB to auto-clean expired pointers.
-    const SEVEN_DAYS_SECONDS = 7 * 24 * 60 * 60;
-    await ddb.send(
-      new PutCommand({
-        TableName: TABLE,
-        Item: {
-          PK: `PREV_REFRESH#${currentHash}`,
-          SK: 'POINTER',
-          userId,
-          sessionId,
-          ttl: Math.floor(now / 1000) + SEVEN_DAYS_SECONDS,
-        },
+        UpdateExpression: 'SET lastUsedAt = :lu',
+        ExpressionAttributeValues: { ':lu': new Date().toISOString() },
       }),
     );
   },

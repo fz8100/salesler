@@ -7,6 +7,8 @@ export interface WorkspaceData {
   ownerId: string;
   tier: string;
   emailSignature?: string;
+  followupDefaultTone?: 'formal' | 'friendly' | 'casual';
+  followupDefaultLength?: 'short' | 'medium' | 'long';
 }
 
 export interface Member {

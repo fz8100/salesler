@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import {
   X,
@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useAppSelector } from '@/store/hooks';
 import { useRealtime, type RealtimeMessage } from '@/hooks/useRealtime';
-import { useDraftFollowupMutation, useRefineFollowupMutation } from '@/store/api/dealsApi';
+import { useDraftFollowupMutation, useRefineFollowupMutation, useLazyGetFollowupDraftQuery } from '@/store/api/dealsApi';
 import { useGetWorkspaceQuery } from '@/store/api/settingsApi';
 import { useSendEmailMutation } from '@/store/api/inboxApi';
 import { cn } from '@/lib/cn';
@@ -59,15 +59,18 @@ export default function DraftFollowupModal({
   const [draftFollowup] = useDraftFollowupMutation();
   const [refineFollowup] = useRefineFollowupMutation();
   const [sendEmail] = useSendEmailMutation();
+  const [fetchDraft] = useLazyGetFollowupDraftQuery();
 
   const emailSignature = workspaceData?.emailSignature ?? '';
+  const defaultTone: Tone = workspaceData?.followupDefaultTone ?? 'friendly';
+  const defaultLength: Length = workspaceData?.followupDefaultLength ?? 'medium';
 
   const [status, setStatus] = useState<GenerationStatus>('idle');
   const [draft, setDraft] = useState('');
   const [generatedDraft, setGeneratedDraft] = useState('');
   const [draftId, setDraftId] = useState<string | null>(null);
-  const [tone, setTone] = useState<Tone>('friendly');
-  const [length, setLength] = useState<Length>('medium');
+  const [tone, setTone] = useState<Tone>(defaultTone);
+  const [length, setLength] = useState<Length>(defaultLength);
   const [refining, setRefining] = useState(false);
   const [streamComplete, setStreamComplete] = useState(false);
   const [sending, setSending] = useState(false);
@@ -77,12 +80,16 @@ export default function DraftFollowupModal({
   const [objectionText, setObjectionText] = useState('');
   const [confirmAction, setConfirmAction] = useState<string | null>(null);
 
+  // Track whether WebSocket has delivered any data for this draft
+  const wsDeliveredRef = useRef(false);
+
   const startGeneration = useCallback(
     async (newTone: Tone, newLength: Length) => {
       setStatus('loading');
       setDraft('');
       setStreamComplete(false);
       setSendError('');
+      wsDeliveredRef.current = false;
       try {
         const res = await draftFollowup({
           dealId,
@@ -103,7 +110,8 @@ export default function DraftFollowupModal({
   );
 
   useEffect(() => {
-    startGeneration('friendly', 'medium');
+    startGeneration(defaultTone, defaultLength);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startGeneration]);
 
   const handleToneChange = (newTone: Tone) => {
@@ -126,6 +134,7 @@ export default function DraftFollowupModal({
     return () => clearTimeout(timer);
   }, [status]);
 
+  // WebSocket delivery (streaming deltas + completion)
   useRealtime(
     workspaceId ? `workspace:${workspaceId}` : '',
     (msg: RealtimeMessage) => {
@@ -133,20 +142,75 @@ export default function DraftFollowupModal({
       if (!msgDraftId || msgDraftId !== draftId) return;
 
       if (msg.type === 'followup.draft.delta') {
+        wsDeliveredRef.current = true;
         const delta = (msg.delta as string | undefined) ?? '';
         setDraft((prev) => prev + delta);
         setStatus((prev) => (prev === 'loading' ? 'complete' : prev));
       } else if (msg.type === 'followup.draft.complete') {
+        wsDeliveredRef.current = true;
         const text = (msg.draftText as string | undefined) ?? '';
         setDraft(text);
         setGeneratedDraft(text);
         setStreamComplete(true);
         setStatus('complete');
       } else if (msg.type === 'followup.draft.failed') {
+        wsDeliveredRef.current = true;
         setStatus('error');
       }
     },
   );
+
+  // Polling fallback: when WebSocket is unavailable (local dev, connection
+  // drop, etc.), poll GET /followup/draft/:draftId every 2 seconds.
+  useEffect(() => {
+    if (!draftId || status !== 'loading') return;
+
+    let cancelled = false;
+    let intervalId: ReturnType<typeof setInterval> | null = null;
+
+    const poll = async () => {
+      if (cancelled || wsDeliveredRef.current) return;
+      try {
+        const result = await fetchDraft(draftId).unwrap();
+        if (cancelled || wsDeliveredRef.current) return;
+
+        if (result.status === 'complete' && result.draftText) {
+          setDraft(result.draftText);
+          setGeneratedDraft(result.draftText);
+          setStreamComplete(true);
+          setStatus('complete');
+        } else if (result.status === 'failed') {
+          setStatus('error');
+        }
+      } catch {
+        // Poll failure is transient — next poll will retry
+      }
+    };
+
+    // Start polling after 3 seconds (give WebSocket a chance first)
+    const startDelay = setTimeout(() => {
+      if (cancelled || wsDeliveredRef.current) return;
+
+      void poll();
+      intervalId = setInterval(() => {
+        if (wsDeliveredRef.current) {
+          if (intervalId) clearInterval(intervalId);
+          intervalId = null;
+          return;
+        }
+        void poll();
+      }, 2000);
+    }, 3000);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(startDelay);
+      if (intervalId) {
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+    };
+  }, [draftId, status, fetchDraft]);
 
   const handleRefine = async (action: RefineAction, objection?: string) => {
     setRefining(true);
@@ -209,6 +273,7 @@ export default function DraftFollowupModal({
         html: body,
         fromEmail,
         inReplyTo,
+        dealId,
       }).unwrap();
       onSent?.();
       onClose();

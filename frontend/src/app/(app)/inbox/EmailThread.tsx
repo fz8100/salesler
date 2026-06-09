@@ -119,14 +119,14 @@ export default function EmailThread({
   const messages: ThreadEmail[] = (threadData?.emails ?? []).map((e) => ({
     emailId: e.emailId,
     threadId,
-    from: e.fromEmail ?? '',
+    from: e.from ?? '',
     fromName: e.fromName,
-    to: e.toEmail ? [e.toEmail] : [],
+    to: e.to ?? [],
     subject: e.subject,
-    bodyText: e.textBody,
-    bodyHtml: e.htmlBody,
-    snippet: '',
-    direction: 'inbound' as const,
+    bodyText: e.bodyText,
+    bodyHtml: e.bodyHtml,
+    snippet: e.snippet ?? '',
+    direction: e.direction ?? 'inbound',
     isRead: e.isRead,
     dealId: e.dealId,
     messageId: '',
@@ -379,15 +379,25 @@ export default function EmailThread({
         )}
 
         {!loading &&
-          messages.map((msg) => {
+          messages.map((msg, idx) => {
             const isOutbound = msg.direction === 'outbound';
             const initial = (msg.fromName?.[0] || msg.from[0] || '?').toUpperCase();
+            const isFirst = idx === 0;
 
             return (
               <div
                 key={msg.emailId}
-                className={cn('mb-6', isOutbound && 'pl-8')}
+                className={cn('mb-6 animate-fade-in-up', isOutbound && 'pl-8')}
+                style={{ animationDelay: `${idx * 60}ms` }}
               >
+                {/* Thread separator */}
+                {!isFirst && (
+                  <div className="mb-4 flex items-center gap-3">
+                    <div className="h-px flex-1 bg-slate-100" />
+                    <span className="text-[10px] font-medium text-slate-300 uppercase tracking-wide">reply</span>
+                    <div className="h-px flex-1 bg-slate-100" />
+                  </div>
+                )}
                 <div className="flex items-center gap-2">
                   <div
                     className={cn(

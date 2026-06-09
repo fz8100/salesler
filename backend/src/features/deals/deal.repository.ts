@@ -37,8 +37,9 @@ export const dealRepository = {
   ): Promise<{ items: DealRecord[]; cursor?: string }> {
     const limit = opts.limit ?? 50;
 
-    const filterParts: string[] = ['attribute_not_exists(deletedAt)'];
-    const names: Record<string, string> = {};
+    // Filter: only deal items (not activities which share the DEAL# SK prefix)
+    const filterParts: string[] = ['attribute_not_exists(deletedAt)', 'attribute_exists(#stage)'];
+    const names: Record<string, string> = { '#stage': 'stage' };
     const values: Record<string, unknown> = {
       ':pk': `WS#${workspaceId}`,
       ':prefix': 'DEAL#',
@@ -192,7 +193,8 @@ export const dealRepository = {
       new QueryCommand({
         TableName: TABLE,
         KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
-        FilterExpression: 'contactId = :contactId AND attribute_not_exists(deletedAt)',
+        FilterExpression: 'contactId = :contactId AND attribute_not_exists(deletedAt) AND attribute_exists(#stage)',
+        ExpressionAttributeNames: { '#stage': 'stage' },
         ExpressionAttributeValues: {
           ':pk': `WS#${workspaceId}`,
           ':prefix': 'DEAL#',
@@ -209,7 +211,8 @@ export const dealRepository = {
       new QueryCommand({
         TableName: TABLE,
         KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
-        FilterExpression: 'sourceEmailId = :emailId AND attribute_not_exists(deletedAt)',
+        FilterExpression: 'sourceEmailId = :emailId AND attribute_not_exists(deletedAt) AND attribute_exists(#stage)',
+        ExpressionAttributeNames: { '#stage': 'stage' },
         ExpressionAttributeValues: {
           ':pk': `WS#${workspaceId}`,
           ':prefix': 'DEAL#',

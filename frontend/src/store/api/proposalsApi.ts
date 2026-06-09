@@ -71,14 +71,19 @@ export const proposalsApi = createApi({
     }),
     getProposalStats: builder.query<ProposalStats, void>({
       query: () => ({ url: '/proposals/stats' }),
+      transformResponse: (res: { stats: ProposalStats }) => res.stats,
       providesTags: ['Proposals'],
     }),
     getProposal: builder.query<ProposalDetail, string>({
       query: (id) => ({ url: `/proposals/${id}` }),
+      transformResponse: (res: { proposal: ProposalDetail }) => res.proposal,
       providesTags: (_result, _error, id) => [{ type: 'ProposalDetail', id }],
     }),
     generateProposal: builder.mutation<{ proposalId: string }, GenerateProposalBody>({
       query: (body) => ({ url: '/proposals/generate', method: 'POST', body }),
+      transformResponse: (res: { proposal: { proposalId: string } }) => ({
+        proposalId: res.proposal.proposalId,
+      }),
       invalidatesTags: ['Proposals'],
     }),
     updateProposalTitle: builder.mutation<void, { id: string; title: string }>({
@@ -109,6 +114,9 @@ export const proposalsApi = createApi({
     }),
     duplicateProposal: builder.mutation<{ proposalId: string }, string>({
       query: (id) => ({ url: `/proposals/${id}/duplicate`, method: 'POST', body: {} }),
+      transformResponse: (res: { proposal: { proposalId: string } }) => ({
+        proposalId: res.proposal.proposalId,
+      }),
       invalidatesTags: ['Proposals'],
     }),
     deleteProposal: builder.mutation<void, string>({

@@ -9,8 +9,6 @@ import { ddb, TABLE } from '@/lib/ddb';
 import type {
   ProposalRecord,
   ProposalShareRecord,
-  ProposalViewEventRecord,
-  ProposalAcceptanceRecord,
   ProposalSection,
   ProposalPricing,
 } from './proposal.types';
@@ -78,13 +76,12 @@ export const proposalRepository = {
     }
 
     const hasFilter = filterParts.length > 0;
-    const fetchLimit = limit * 3; // over-fetch to account for filters + sort in app
+    const fetchLimit = limit * 3;
 
     let allItems: ProposalRecord[];
     let lastEvaluatedKey: Record<string, unknown> | undefined;
 
     if (hasFilter) {
-      // FilterExpression + Limit: paginate to get accurate count (M-31)
       const params = {
         TableName: TABLE,
         KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
@@ -114,7 +111,6 @@ export const proposalRepository = {
       allItems = accumulated;
       lastEvaluatedKey = exclusiveStartKey;
     } else {
-      // No FilterExpression — single query is sufficient
       const result = await ddb.send(
         new QueryCommand({
           TableName: TABLE,
@@ -134,7 +130,6 @@ export const proposalRepository = {
       lastEvaluatedKey = result.LastEvaluatedKey as Record<string, unknown> | undefined;
     }
 
-    // Sort in application layer — workspaces have small proposal counts
     if (opts.sort === 'oldest') {
       allItems = allItems.sort(
         (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
@@ -148,13 +143,11 @@ export const proposalRepository = {
     } else if (opts.sort === 'value') {
       allItems = allItems.sort((a, b) => b.pricing.totalCents - a.pricing.totalCents);
     } else {
-      // 'recent' — sort by updatedAt descending
       allItems = allItems.sort(
         (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
       );
     }
 
-    // Trim to requested limit
     const trimmed = allItems.slice(0, limit);
 
     const nextCursor = lastEvaluatedKey
@@ -228,7 +221,6 @@ export const proposalRepository = {
     updates: { content?: string; title?: string },
     updatedAt: string,
   ): Promise<void> {
-    // Load current proposal to find and update the section
     const result = await ddb.send(
       new GetCommand({
         TableName: TABLE,
@@ -264,6 +256,23 @@ export const proposalRepository = {
         ExpressionAttributeValues: {
           ':s': sections,
           ':u': updatedAt,
+        },
+      }),
+    );
+  },
+
+  async appendSection(workspaceId: string, sk: string, section: ProposalSection): Promise<void> {
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLE,
+        Key: { PK: `WS#${workspaceId}`, SK: sk },
+        UpdateExpression: 'SET #sections = list_append(if_not_exists(#sections, :empty), :newSection)',
+        ExpressionAttributeNames: {
+          '#sections': 'sections',
+        },
+        ExpressionAttributeValues: {
+          ':newSection': [section],
+          ':empty': [],
         },
       }),
     );
@@ -313,145 +322,5 @@ export const proposalRepository = {
         ExpressionAttributeValues: { ':r': true },
       }),
     );
-  },
-
-  // ─── View Events ───
-
-  async createViewEvent(event: ProposalViewEventRecord): Promise<void> {
-    // Reverse timestamp so newest events appear first when queried
-    const reverseTs = (9999999999999 - new Date(event.createdAt).getTime())
-      .toString()
-      .padStart(13, '0');
-
-    await ddb.send(
-      new PutCommand({
-        TableName: TABLE,
-        Item: {
-          PK: `WS#${event.workspaceId}`,
-          SK: `VIEWEVENT#${event.proposalId}#${reverseTs}#${event.eventId}`,
-          ...event,
-        },
-      }),
-    );
-  },
-
-  async listViewEvents(
-    workspaceId: string,
-    proposalId: string,
-    limit = 50,
-  ): Promise<ProposalViewEventRecord[]> {
-    const result = await ddb.send(
-      new QueryCommand({
-        TableName: TABLE,
-        KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
-        ExpressionAttributeValues: {
-          ':pk': `WS#${workspaceId}`,
-          ':prefix': `VIEWEVENT#${proposalId}#`,
-        },
-        Limit: limit,
-        ScanIndexForward: true, // reverse-ts ordering means ascending SK = descending time
-      }),
-    );
-    return (result.Items ?? []) as ProposalViewEventRecord[];
-  },
-
-  // ─── Acceptance ───
-
-  async createAcceptance(acceptance: ProposalAcceptanceRecord): Promise<void> {
-    await ddb.send(
-      new PutCommand({
-        TableName: TABLE,
-        Item: {
-          PK: `WS#${acceptance.workspaceId}`,
-          SK: `ACCEPTANCE#${acceptance.proposalId}`,
-          ...acceptance,
-        },
-        ConditionExpression: 'attribute_not_exists(PK)',
-      }),
-    );
-  },
-
-  async getAcceptance(
-    workspaceId: string,
-    proposalId: string,
-  ): Promise<ProposalAcceptanceRecord | null> {
-    const result = await ddb.send(
-      new GetCommand({
-        TableName: TABLE,
-        Key: {
-          PK: `WS#${workspaceId}`,
-          SK: `ACCEPTANCE#${proposalId}`,
-        },
-      }),
-    );
-    return (result.Item as ProposalAcceptanceRecord) ?? null;
-  },
-
-  // ─── Stats ───
-
-  async getStats(workspaceId: string): Promise<{
-    total: number;
-    draft: number;
-    sent: number;
-    viewed: number;
-    accepted: number;
-    rejected: number;
-    totalValueCents: number;
-  }> {
-    // Query all proposals for the workspace and aggregate in code
-    // Acceptable for small per-workspace counts
-    const result = await ddb.send(
-      new QueryCommand({
-        TableName: TABLE,
-        KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
-        ExpressionAttributeValues: {
-          ':pk': `WS#${workspaceId}`,
-          ':prefix': 'PROPOSAL#',
-        },
-        ProjectionExpression: '#status, pricing',
-        ExpressionAttributeNames: {
-          '#status': 'status',
-        },
-      }),
-    );
-
-    const items = (result.Items ?? []) as Array<{
-      status: string;
-      pricing: { totalCents: number };
-    }>;
-
-    const stats = {
-      total: items.length,
-      draft: 0,
-      sent: 0,
-      viewed: 0,
-      accepted: 0,
-      rejected: 0,
-      totalValueCents: 0,
-    };
-
-    for (const item of items) {
-      switch (item.status) {
-        case 'draft':
-        case 'generating':
-          stats.draft++;
-          break;
-        case 'sent':
-          stats.sent++;
-          break;
-        case 'viewed':
-          stats.viewed++;
-          break;
-        case 'accepted':
-          stats.accepted++;
-          break;
-        case 'rejected':
-          stats.rejected++;
-          break;
-      }
-      stats.totalValueCents += item.pricing?.totalCents ?? 0;
-    }
-
-    return stats;
   },
 };

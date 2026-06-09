@@ -9,7 +9,9 @@ import Button from '@/components/Button';
 import Badge from '@/components/Badge';
 import EmptyState from '@/components/EmptyState';
 import { useSnoozeAttentionMutation, useDismissAttentionMutation } from '@/store/api/dashboardApi';
-import { AlertTriangle } from 'lucide-react';
+import { useLazyGetDealEmailContextQuery } from '@/store/api/dealsApi';
+import { AlertTriangle, Sparkles } from 'lucide-react';
+import DraftFollowupModal from '@/app/(app)/deals/[id]/DraftFollowupModal';
 
 interface AttentionCard {
   dealId: string;
@@ -34,6 +36,34 @@ export default function NeedsAttentionList({ cards, onUpdate }: Props) {
   const [error, setError] = useState('');
   const [snoozeAttention] = useSnoozeAttentionMutation();
   const [dismissAttention] = useDismissAttentionMutation();
+  const [fetchEmailContext] = useLazyGetDealEmailContextQuery();
+
+  const [draftDeal, setDraftDeal] = useState<{ dealId: string; dealName: string } | null>(null);
+  const [emailContext, setEmailContext] = useState<{
+    threadId?: string;
+    replyToEmail?: string;
+    replySubject?: string;
+    fromEmail?: string;
+    inReplyTo?: string;
+  }>({});
+
+  const handleDraftReply = async (dealId: string, dealName: string) => {
+    try {
+      const ctx = await fetchEmailContext(dealId).unwrap();
+      if (ctx.hasEmailContext) {
+        setEmailContext({
+          threadId: ctx.threadId,
+          replyToEmail: ctx.replyToEmail,
+          replySubject: ctx.replySubject,
+          fromEmail: ctx.fromEmail,
+          inReplyTo: ctx.inReplyTo,
+        });
+      }
+    } catch {
+      // Proceed without email context
+    }
+    setDraftDeal({ dealId, dealName });
+  };
 
   const handleSnooze = async (dealId: string, duration: '1d' | '3d' | '1w') => {
     setError('');
@@ -102,6 +132,15 @@ export default function NeedsAttentionList({ cards, onUpdate }: Props) {
                 <div className="ml-3 flex items-center gap-2">
                   <Badge variant="warning" size="sm">{card.score}</Badge>
 
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleDraftReply(card.dealId, card.dealName)}
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    {t('draftReply')}
+                  </Button>
+
                   <div className="relative">
                     <Button
                       variant="ghost"
@@ -134,6 +173,23 @@ export default function NeedsAttentionList({ cards, onUpdate }: Props) {
           </div>
         )}
       </CardContent>
+
+      {draftDeal && (
+        <DraftFollowupModal
+          dealId={draftDeal.dealId}
+          dealName={draftDeal.dealName}
+          threadId={emailContext.threadId}
+          replyToEmail={emailContext.replyToEmail}
+          replySubject={emailContext.replySubject}
+          fromEmail={emailContext.fromEmail}
+          inReplyTo={emailContext.inReplyTo}
+          onClose={() => {
+            setDraftDeal(null);
+            setEmailContext({});
+          }}
+          onSent={() => onUpdate()}
+        />
+      )}
     </Card>
   );
 }

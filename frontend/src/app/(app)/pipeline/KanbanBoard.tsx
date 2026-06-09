@@ -143,13 +143,14 @@ function KanbanColumn({
       </div>
 
       {/* Cards */}
-      <div className="flex-1 space-y-2 overflow-y-auto p-2">
+      <div className="flex-1 space-y-2 overflow-y-auto p-2 stagger-children">
         {deals.map((deal) => (
           <DraggableDealCard
             key={deal.dealId}
             deal={deal}
             formatValue={formatValue}
             onClick={() => onDealClick(deal.dealId)}
+            columnTotal={totalValue}
           />
         ))}
         {deals.length === 0 && (
@@ -167,10 +168,12 @@ function DraggableDealCard({
   deal,
   formatValue,
   onClick,
+  columnTotal,
 }: {
   deal: Deal;
   formatValue: (cents: number) => string;
   onClick: () => void;
+  columnTotal?: number;
 }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: deal.dealId,
@@ -190,52 +193,81 @@ function DraggableDealCard({
       }}
       className={`transition-all duration-200 ${isDragging ? 'opacity-30 scale-95' : ''}`}
     >
-      <DealCard deal={deal} formatValue={formatValue} />
+      <DealCard deal={deal} formatValue={formatValue} columnTotal={columnTotal} />
     </div>
   );
+}
+
+function getDealHealthColor(daysInStage: number): string {
+  if (daysInStage <= 7) return '#10b981';   // green — active
+  if (daysInStage <= 21) return '#f59e0b';  // amber — stalling
+  return '#ef4444';                          // red — at risk
 }
 
 function DealCard({
   deal,
   formatValue,
   isDragOverlay,
+  columnTotal,
 }: {
   deal: Deal;
   formatValue: (cents: number) => string;
   isDragOverlay?: boolean;
+  columnTotal?: number;
 }) {
+  const healthColor = getDealHealthColor(deal.daysInStage);
+  const valuePercent = columnTotal && columnTotal > 0 ? Math.min((deal.value / columnTotal) * 100, 100) : 0;
+
   return (
     <Card
       variant={isDragOverlay ? 'raised' : 'ambient'}
       hover={!isDragOverlay}
       padding="none"
-      className={`cursor-pointer rounded-xl border-2 border-slate-200 transition-all duration-200 ${
+      className={`cursor-pointer rounded-xl border-2 border-slate-200 transition-all duration-200 overflow-hidden ${
         isDragOverlay ? 'shadow-lg rotate-2' : ''
       }`}
     >
-      <CardContent className="p-3">
-        <div className="flex items-start justify-between gap-2">
-          <Typography variant="bodySm" className="font-medium text-slate-900">{deal.name}</Typography>
-          <GripVertical className="h-4 w-4 flex-shrink-0 text-slate-300" />
-        </div>
-        {deal.companyName && (
-          <Typography variant="bodyXs" className="mt-0.5 text-slate-500">{deal.companyName}</Typography>
-        )}
-        <div className="mt-2 flex items-center justify-between">
-          <Typography variant="bodySm" as="span" className="font-semibold text-slate-700">
-            {formatValue(deal.value)}
-          </Typography>
-          <Badge variant="default" size="sm">{deal.daysInStage}d</Badge>
-        </div>
-        {deal.contactName && (
-          <div className="mt-1.5 flex items-center gap-1.5">
-            <div className="flex h-5 w-5 items-center justify-center rounded-full bg-accent-100">
-              <User className="h-3 w-3 text-accent-700" />
-            </div>
-            <Typography variant="bodyXs" as="span" className="text-slate-500">{deal.contactName}</Typography>
+      {/* Health indicator — thin left border */}
+      <div className="flex">
+        <div className="w-1 shrink-0 rounded-l-xl" style={{ backgroundColor: healthColor }} />
+        <CardContent className="flex-1 p-3">
+          <div className="flex items-start justify-between gap-2">
+            <Typography variant="bodySm" className="font-medium text-slate-900">{deal.name}</Typography>
+            <GripVertical className="h-4 w-4 flex-shrink-0 text-slate-300" />
           </div>
-        )}
-      </CardContent>
+          {deal.companyName && (
+            <Typography variant="bodyXs" className="mt-0.5 text-slate-500">{deal.companyName}</Typography>
+          )}
+          <div className="mt-2 flex items-center justify-between">
+            <Typography variant="bodySm" as="span" className="font-semibold text-slate-700">
+              {formatValue(deal.value)}
+            </Typography>
+            <Badge
+              variant={deal.daysInStage <= 7 ? 'success' : deal.daysInStage <= 21 ? 'warning' : 'danger'}
+              size="sm"
+            >
+              {deal.daysInStage}d
+            </Badge>
+          </div>
+          {deal.contactName && (
+            <div className="mt-1.5 flex items-center gap-1.5">
+              <div className="flex h-5 w-5 items-center justify-center rounded-full bg-accent-100">
+                <User className="h-3 w-3 text-accent-700" />
+              </div>
+              <Typography variant="bodyXs" as="span" className="text-slate-500">{deal.contactName}</Typography>
+            </div>
+          )}
+          {/* Value bar — % of column total */}
+          {valuePercent > 0 && (
+            <div className="mt-2 h-1 w-full rounded-full bg-slate-100">
+              <div
+                className="h-1 rounded-full transition-all duration-500"
+                style={{ width: `${valuePercent}%`, backgroundColor: healthColor }}
+              />
+            </div>
+          )}
+        </CardContent>
+      </div>
     </Card>
   );
 }

@@ -6,6 +6,7 @@ export const sendEmailSchema = z.object({
   html: z.string().min(1).max(100000),
   fromEmail: z.string().email().max(320),
   inReplyTo: z.string().max(500).optional(),
+  dealId: z.string().max(100).optional(),
 });
 
 export type SendEmailInput = z.infer<typeof sendEmailSchema>;

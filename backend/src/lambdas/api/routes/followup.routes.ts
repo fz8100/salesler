@@ -6,4 +6,5 @@ export const followupRouter = Router();
 followupRouter.use(authenticate);
 
 followupRouter.post('/draft', followupController.draftFollowup);
+followupRouter.get('/draft/:draftId', followupController.getDraft);
 followupRouter.post('/refine', followupController.refineFollowup);

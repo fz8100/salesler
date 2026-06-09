@@ -135,7 +135,8 @@
         "notePlaceholder": "Write a note...",
         "empty": "No activity yet",
         "loadMore": "Load more",
-        "byUser": "by {name}"
+        "byUser": "by {name}",
+        "draftReply": "Draft Reply"
       },
       "proposals": {
         "title": "Proposals",
@@ -468,6 +469,7 @@
           "polishing": "Polishing language..."
         },
         "estimatedTime": "~30 seconds",
+        "sectionsProgress": "{current} sections written",
         "error": "Generation failed",
         "errorDesc": "Something went wrong. Please try again.",
         "tryAgain": "Try Again"
@@ -513,7 +515,35 @@
       },
       "acceptedBanner": "Accepted by {name} on {date}",
       "readOnly": "This proposal has been sent and cannot be edited.",
-      "generatingState": "Your proposal is being generated..."
+      "generatingState": "Your proposal is being generated...",
+      "downloadPdf": "Download PDF"
+    },
+    "sectionTypes": {
+      "executive_summary": "Executive Summary",
+      "investment": "Investment",
+      "terms": "Terms",
+      "next_steps": "Next Steps",
+      "about_you": "About Us",
+      "understanding": "Understanding Your Needs",
+      "scope_of_service": "Scope of Service",
+      "deliverables": "Deliverables",
+      "timeline_milestones": "Timeline & Milestones",
+      "why_work_with_me": "Why Work With Us",
+      "project_overview": "Project Overview",
+      "approach": "Our Approach",
+      "timeline_phases": "Timeline & Phases",
+      "team": "Team",
+      "risks_assumptions": "Risks & Assumptions",
+      "acceptance_criteria": "Acceptance Criteria",
+      "service_description": "Service Description",
+      "monthly_deliverables": "Monthly Deliverables",
+      "sla_response_times": "SLA & Response Times",
+      "contract_terms": "Contract Terms",
+      "out_of_scope": "Out of Scope",
+      "cover": "Cover",
+      "text": "Content",
+      "pricing": "Pricing",
+      "signature": "Signature"
     },
     "public": {
       "preparedFor": "Prepared for",
@@ -553,6 +583,7 @@
       "poweredBy": "Powered by Salesler",
       "questions": "Questions? Reply to the email.",
       "print": "Print",
+      "downloadPdf": "Download PDF",
       "pricingTable": {
         "description": "Description",
         "quantity": "Qty",
@@ -1344,7 +1375,11 @@
       "upgradeTitle": "AI Daily Brief",
       "upgradeDescription": "Get a personalized daily sales brief powered by AI. Upgrade to Pro to unlock.",
       "upgradeCta": "Upgrade to Pro",
-      "settings": "Brief settings"
+      "settings": "Brief settings",
+      "priorityDeals": "Priority Deals",
+      "draftReply": "Draft Reply",
+      "generateNow": "Generate Now",
+      "emptyDescription": "Get your personalized AI sales brief with deal priorities and next steps."
     },
     "attention": {
       "title": "Needs Attention",
@@ -1354,7 +1389,10 @@
       "snooze1d": "1 day",
       "snooze3d": "3 days",
       "snooze1w": "1 week",
-      "score": "Urgency"
+      "score": "Urgency",
+      "draftReply": "Draft Reply",
+      "snoozeError": "Failed to snooze",
+      "dismissError": "Failed to dismiss"
     },
     "reminders": {
       "title": "Reminders",

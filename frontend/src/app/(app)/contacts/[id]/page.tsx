@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
-  ChevronLeft,
   Mail,
   Phone,
   Briefcase,
@@ -28,6 +27,7 @@ import {
   useDeleteContactMutation,
   useDeleteCompanyMutation,
 } from '@/store/api/contactsApi';
+import { useSetPageHeader } from '@/contexts/PageHeaderContext';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
@@ -77,6 +77,14 @@ export default function ContactDetailPage() {
   } = useGetCompanyQuery(id);
 
   const contactHadError = !contactLoading && contactError != null;
+
+  const displayName = contactData?.displayName ?? companyData?.name ?? t('title');
+  useSetPageHeader({
+    title: displayName,
+    showBackButton: true,
+    onBack: () => router.push('/contacts'),
+    backLabel: t('backToContacts'),
+  });
 
   const [updateContact] = useUpdateContactMutation();
   const [updateCompany] = useUpdateCompanyMutation();
@@ -180,13 +188,6 @@ export default function ContactDetailPage() {
   if (notFound) {
     return (
       <section className="p-6">
-        <button
-          onClick={() => router.push('/contacts')}
-          className="mb-4 flex items-center gap-1.5 text-sm text-slate-500 transition-all duration-200 hover:text-slate-700"
-        >
-          <ChevronLeft className="h-4 w-4" />
-          {t('backToContacts')}
-        </button>
         <Card padding="lg" className="rounded-xl text-center">
           <AlertCircle className="mx-auto mb-3 h-10 w-10 text-slate-300" />
           <Typography variant="h3" className="text-slate-400">{t('errors.notFound')}</Typography>
@@ -204,15 +205,6 @@ export default function ContactDetailPage() {
 
   return (
     <section className="p-6">
-      {/* Back button */}
-      <button
-        onClick={() => router.push('/contacts')}
-        className="mb-4 flex items-center gap-1.5 text-sm text-slate-500 transition-all duration-200 hover:text-slate-700"
-      >
-        <ChevronLeft className="h-4 w-4" />
-        {t('backToContacts')}
-      </button>
-
       {saveSuccess && (
         <div className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
           <CheckCircle className="h-4 w-4 shrink-0 text-emerald-500" />

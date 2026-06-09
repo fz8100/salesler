@@ -15,7 +15,7 @@ async function getWorkspaceTier(workspaceId: string): Promise<Tier> {
   const result = await ddb.send(
     new GetCommand({
       TableName: TABLE,
-      Key: { PK: `WS#${workspaceId}`, SK: 'WORKSPACE' },
+      Key: { PK: `WS#${workspaceId}`, SK: 'PROFILE' },
       ProjectionExpression: 'tier',
     }),
   );

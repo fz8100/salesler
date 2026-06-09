@@ -1,6 +1,8 @@
 // Proposal generation prompts — versioned with git, never stored in DDB.
 
-export const PROPOSAL_PROMPT_VERSION = 'v1.0';
+import type { ProposalTemplate } from '@/features/proposals/proposal.types';
+
+export const PROPOSAL_PROMPT_VERSION = 'v2.0';
 
 export const PROPOSAL_SYSTEM_PROMPT = `You are an expert sales proposal writer with 20 years of experience closing enterprise and SMB deals. You write proposals that are clear, persuasive, and client-focused.
 
@@ -18,20 +20,58 @@ TONE GUIDE:
 - direct: Short sentences, bullet-friendly, no preamble, gets to the point fast
 - detailed: Thorough explanations, anticipates questions, educates the reader
 
-PROPOSAL STRUCTURE — always include these section types in order:
-1. cover — title and executive summary (2-4 sentences max). Start with the client's problem, not your company.
-2. text — "The Challenge" (their situation), then "Our Approach" (how you solve it), then "Why Us" (proof points, not platitudes)
-3. pricing — narrative description of the pricing (the pricing table is shown separately — your content should explain the value, payment terms, and what's included/excluded)
-4. terms — clear engagement terms: start date, revision rounds, payment schedule, what happens after delivery
-5. signature — acceptance section with placeholder text for signatures
-
 IMPORTANT:
 - Generate high-quality, client-ready content that could actually be sent tomorrow
 - Reference the client's name, company, and deal context when provided
 - The brief is your primary source of truth — incorporate its details faithfully
 - Do not fabricate specific claims you cannot support from the brief
-- For the cover section, keep it concise — 2-4 sentences, not a wall of text
+- For executive_summary, keep it concise — 2-4 sentences, not a wall of text
+- The "investment" section should explain the value, payment terms, and what's included/excluded (the pricing table is shown separately)
 - Output ONLY the structured JSON tool call — no preamble, no commentary`.trim();
+
+const TEMPLATE_PROMPTS: Record<ProposalTemplate, string> = {
+  service: `
+TEMPLATE: SERVICE PROPOSAL — Generate exactly 10 sections in this order:
+1. executive_summary — 2-4 sentences. Start with the client's problem, not your company.
+2. about_you — Brief intro of who you are and your relevant expertise. 2-3 paragraphs.
+3. understanding — Demonstrate you understand their situation, challenges, and goals.
+4. scope_of_service — Detailed description of what you will deliver. Use bullets.
+5. deliverables — Concrete list of tangible outputs the client will receive.
+6. timeline_milestones — Key dates, phases, and checkpoints. Use a timeline format.
+7. investment — Pricing narrative explaining value and payment terms.
+8. why_work_with_me — Proof points, case studies, differentiators. Not platitudes.
+9. next_steps — Clear action items to move forward. What happens after they sign.
+10. terms — Engagement terms: start date, revisions, payment schedule, IP ownership.`.trim(),
+
+  project: `
+TEMPLATE: PROJECT PROPOSAL — Generate exactly 10 sections in this order:
+1. executive_summary — 2-4 sentences. Start with the client's problem, not your company.
+2. project_overview — High-level description of the project, goals, and success criteria.
+3. approach — Your methodology and how you'll execute. Be specific, not generic.
+4. deliverables — Concrete list of tangible outputs the client will receive.
+5. timeline_phases — Project phases with dates, milestones, and dependencies.
+6. investment — Pricing narrative explaining value and payment terms.
+7. team — Key team members, their roles, and relevant experience.
+8. risks_assumptions — Known risks and assumptions. Show you've thought ahead.
+9. acceptance_criteria — How the client will know the project is complete and successful.
+10. terms — Engagement terms: start date, revisions, payment schedule, IP ownership.`.trim(),
+
+  retainer: `
+TEMPLATE: RETAINER AGREEMENT — Generate exactly 9 sections in this order:
+1. executive_summary — 2-4 sentences. Start with the client's problem, not your company.
+2. service_description — What the retainer covers. Be specific about scope.
+3. monthly_deliverables — What the client receives each month. Use bullets.
+4. sla_response_times — Response time commitments, availability, communication cadence.
+5. investment — Monthly pricing narrative, payment terms, billing cycle.
+6. contract_terms — Duration, renewal, termination notice, rate adjustments.
+7. out_of_scope — What is NOT included. Prevents scope creep.
+8. next_steps — Clear action items to move forward. What happens after they sign.
+9. terms — Legal terms: liability, confidentiality, IP ownership, dispute resolution.`.trim(),
+};
+
+export function getTemplateSystemPrompt(template: ProposalTemplate): string {
+  return `${PROPOSAL_SYSTEM_PROMPT}\n\n${TEMPLATE_PROMPTS[template]}`;
+}
 
 export const SECTION_REFINE_SYSTEM_PROMPT = `You are an expert proposal editor. You rewrite sections of sales proposals based on the user's instruction.
 

@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import Badge from '@/components/Badge';
 import Button from '@/components/Button';
 import Table, { type Column } from '@/components/Table';
+import { Mail, Phone, Target } from 'lucide-react';
 
 interface Contact {
   contactId: string;
@@ -62,14 +63,39 @@ export default function ContactList({
       accessor: 'displayName',
       sortable: true,
       render: (row) => (
-        <button
-          type="button"
-          className="flex items-center gap-3 transition-all duration-200 hover:opacity-80"
-          onClick={() => handleClick(row.contactId)}
-        >
-          <AvatarInitials firstName={row.firstName} lastName={row.lastName} />
-          <span className="text-sm font-medium text-slate-900">{row.displayName}</span>
-        </button>
+        <div className="group flex items-center gap-3">
+          <button
+            type="button"
+            className="flex items-center gap-3 transition-all duration-200 hover:opacity-80"
+            onClick={() => handleClick(row.contactId)}
+          >
+            <AvatarInitials firstName={row.firstName} lastName={row.lastName} />
+            <span className="text-sm font-medium text-slate-900">{row.displayName}</span>
+          </button>
+          {/* Hover actions */}
+          <div className="ml-auto hidden items-center gap-1 opacity-0 transition-opacity group-hover:flex group-hover:opacity-100">
+            {row.email && (
+              <a
+                href={`mailto:${row.email}`}
+                onClick={(e) => e.stopPropagation()}
+                className="flex h-6 w-6 items-center justify-center rounded text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+                title="Email"
+              >
+                <Mail className="h-3.5 w-3.5" />
+              </a>
+            )}
+            {row.phone && (
+              <a
+                href={`tel:${row.phone}`}
+                onClick={(e) => e.stopPropagation()}
+                className="flex h-6 w-6 items-center justify-center rounded text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+                title="Call"
+              >
+                <Phone className="h-3.5 w-3.5" />
+              </a>
+            )}
+          </div>
+        </div>
       ),
     },
     {

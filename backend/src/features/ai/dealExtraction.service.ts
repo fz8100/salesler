@@ -217,7 +217,7 @@ export const dealExtractionService = {
                 ...(wsStageNames.length > 0 ? { enum: wsStageNames } : {}),
                 description: `Estimated pipeline stage based on email content. Available stages: ${wsStageNames.join(', ')}`,
               },
-              value: { type: ['number', 'null'], description: 'Deal value in dollars if mentioned, else null' },
+              value: { type: ['number', 'null'], description: 'Deal value in dollars ONLY if an explicit monetary amount is stated in the email (e.g. "$10,000", "10k budget"). Must be null if no specific amount is mentioned — never guess or estimate.' },
               summary: { type: 'string', description: 'One-sentence deal summary' },
               confidence: { type: 'number', description: '0.0-1.0 confidence in extraction accuracy' },
               isNewDeal: { type: 'boolean', description: 'Whether this should be a brand-new deal' },

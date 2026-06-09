@@ -44,7 +44,6 @@ export interface SessionRecord {
   lastUsedAt: string;
   expiresAt: number; // Unix seconds (TTL)
   revokedAt?: string;
-  lastRotatedAt?: number;
 }
 
 export interface LoginResult {

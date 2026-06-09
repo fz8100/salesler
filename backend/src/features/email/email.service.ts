@@ -69,6 +69,7 @@ export const emailService = {
     workspaceId: string,
     integrationEmail: string,
     message: ImapMessage,
+    opts?: { skipClassificationEvent?: boolean },
   ): Promise<EmailRecord | null> {
     const messageId = message.envelope.messageId ?? `generated-${ulid()}`;
 
@@ -140,15 +141,20 @@ export const emailService = {
       throw err;
     }
 
-    // Publish domain event for downstream processing (AI classification in Sprint 11)
-    await publishEvent('email.received', {
-      workspaceId,
-      emailId,
-      threadId,
-      from: fromAddr,
-      subject: email.subject,
-      direction,
-    });
+    // Publish domain event for downstream processing (AI classification).
+    // When emails are ingested in bulk (IMAP sync), the caller passes
+    // skipClassificationEvent=true and fires a single batch event after
+    // the loop to avoid per-email API calls.
+    if (!opts?.skipClassificationEvent) {
+      await publishEvent('email.received', {
+        workspaceId,
+        emailId,
+        threadId,
+        from: fromAddr,
+        subject: email.subject,
+        direction,
+      });
+    }
 
     // Broadcast real-time event to inbox subscribers (fire-and-forget)
     publishRealtimeEvent([`workspace:${workspaceId}`], {

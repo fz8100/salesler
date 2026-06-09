@@ -16,12 +16,14 @@ export interface Email {
 
 export interface ThreadEmail {
   emailId: string;
-  fromEmail: string;
+  from: string;
   fromName?: string;
-  toEmail: string;
+  to: string[];
   subject: string;
-  htmlBody?: string;
-  textBody?: string;
+  bodyHtml?: string;
+  bodyText?: string;
+  snippet: string;
+  direction: 'inbound' | 'outbound';
   isRead: boolean;
   dealId?: string;
   receivedAt: string;
@@ -33,6 +35,7 @@ export interface SendEmailBody {
   html: string;
   fromEmail: string;
   inReplyTo?: string;
+  dealId?: string;
 }
 
 export const inboxApi = createApi({

@@ -1,5 +1,5 @@
 import { ulid } from 'ulid';
-import { GetCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
+import { GetCommand, UpdateCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
 import { anthropic, MODELS } from '@/lib/ai';
 import { ddb, TABLE } from '@/lib/ddb';
 import { publishEvent } from '@/lib/eventbridge';
@@ -8,6 +8,7 @@ import { TierLimitError } from '@/lib/errors';
 import { TIER_LIMITS } from '@/constants';
 import { recordUsage } from '@/features/ai/usage.service';
 import { dealRepository } from '@/features/deals/deal.repository';
+import { contactRepository } from '@/features/contacts/contact.repository';
 import { emailRepository } from '@/features/email/email.repository';
 import { FOLLOWUP_SYSTEM_PROMPT, FOLLOWUP_REFINE_SYSTEM_PROMPT } from '@/features/ai/followup.prompts';
 import { getBrandVoiceSystemBlock } from '@/features/workspaces/brandVoice.helper';
@@ -25,12 +26,91 @@ async function getWorkspaceTierLocal(workspaceId: string): Promise<Tier> {
   const result = await ddb.send(
     new GetCommand({
       TableName: TABLE,
-      Key: { PK: `WS#${workspaceId}`, SK: 'WORKSPACE' },
+      Key: { PK: `WS#${workspaceId}`, SK: 'PROFILE' },
       ProjectionExpression: 'tier',
     }),
   );
   return ((result.Item as { tier?: Tier } | undefined)?.tier) ?? 'free';
 }
+
+// ── Draft persistence ──────────────────────────────────────────────
+// Stores the draft in DynamoDB so the frontend can poll for it when
+// WebSocket is unavailable (local dev, connection drop, etc.).
+
+export type DraftStatus = 'generating' | 'complete' | 'failed';
+
+interface StoredDraft {
+  draftId: string;
+  status: DraftStatus;
+  draftText?: string;
+  error?: string;
+}
+
+async function createDraftRecord(
+  workspaceId: string,
+  draftId: string,
+): Promise<void> {
+  const expiresAt = Math.floor(Date.now() / 1000) + 24 * 3600; // 24h TTL
+  await ddb.send(
+    new PutCommand({
+      TableName: TABLE,
+      Item: {
+        PK: `WS#${workspaceId}`,
+        SK: `DRAFT#${draftId}`,
+        draftId,
+        status: 'generating' as DraftStatus,
+        createdAt: new Date().toISOString(),
+        expiresAt,
+      },
+    }),
+  );
+}
+
+async function updateDraftRecord(
+  workspaceId: string,
+  draftId: string,
+  status: DraftStatus,
+  draftText?: string,
+  error?: string,
+): Promise<void> {
+  const updates = ['SET #status = :s'];
+  const names: Record<string, string> = { '#status': 'status' };
+  const values: Record<string, unknown> = { ':s': status };
+
+  if (draftText !== undefined) {
+    updates.push('draftText = :t');
+    values[':t'] = draftText;
+  }
+  if (error !== undefined) {
+    updates.push('error = :e');
+    values[':e'] = error;
+  }
+
+  await ddb.send(
+    new UpdateCommand({
+      TableName: TABLE,
+      Key: { PK: `WS#${workspaceId}`, SK: `DRAFT#${draftId}` },
+      UpdateExpression: updates.join(', '),
+      ExpressionAttributeNames: names,
+      ExpressionAttributeValues: values,
+    }),
+  );
+}
+
+async function getDraftRecord(
+  workspaceId: string,
+  draftId: string,
+): Promise<StoredDraft | null> {
+  const result = await ddb.send(
+    new GetCommand({
+      TableName: TABLE,
+      Key: { PK: `WS#${workspaceId}`, SK: `DRAFT#${draftId}` },
+    }),
+  );
+  return (result.Item as StoredDraft) ?? null;
+}
+
+// ── Context building ──────────────────────────────────────────────
 
 async function buildFollowupContext(
   workspaceId: string,
@@ -47,6 +127,14 @@ async function buildFollowupContext(
       ctx.dealValue = deal.value;
       ctx.contactName = deal.contactName;
       ctx.companyName = deal.companyName;
+
+      // Fetch contact title/role if available
+      if (deal.contactId) {
+        const contact = await contactRepository.getById(workspaceId, deal.contactId);
+        if (contact?.title) {
+          ctx.contactTitle = contact.title;
+        }
+      }
     }
   }
 
@@ -61,6 +149,15 @@ async function buildFollowupContext(
       snippet: e.snippet,
       receivedAt: e.receivedAt,
     }));
+  }
+
+  // Fetch sample sent emails from the user to mimic writing style.
+  // Uses a lightweight scan of the workspace's most recent outbound emails.
+  const sentPage = await emailRepository.listSent(workspaceId, 5);
+  if (sentPage.length > 0) {
+    ctx.sampleUserWriting = sentPage
+      .map((e) => (e.bodyText ?? e.snippet).slice(0, 300).trim())
+      .filter(Boolean);
   }
 
   return ctx;
@@ -80,11 +177,21 @@ function buildUserPrompt(ctx: FollowupContext, tone: string, length: string): st
   ];
 
   if (ctx.contactName) {
-    lines.push(`Prospect: ${ctx.contactName}${ctx.companyName ? ` at ${ctx.companyName}` : ''}`);
+    let prospectLine = `Prospect: ${ctx.contactName}`;
+    if (ctx.contactTitle) prospectLine += `, ${ctx.contactTitle}`;
+    if (ctx.companyName) prospectLine += ` at ${ctx.companyName}`;
+    lines.push(prospectLine);
   }
   if (ctx.dealName) lines.push(`Deal: ${ctx.dealName}`);
   if (ctx.dealStage) lines.push(`Current stage: ${ctx.dealStage}`);
   if (ctx.dealValue) lines.push(`Deal value: $${Math.round(ctx.dealValue / 100).toLocaleString()}`);
+
+  if (ctx.sampleUserWriting && ctx.sampleUserWriting.length > 0) {
+    lines.push('', 'Sample emails by this user (mimic their writing style):');
+    for (const sample of ctx.sampleUserWriting) {
+      lines.push(`---\n${sample}`);
+    }
+  }
 
   if (ctx.threadMessages && ctx.threadMessages.length > 0) {
     lines.push('', 'Email thread (oldest first):');
@@ -98,6 +205,8 @@ function buildUserPrompt(ctx: FollowupContext, tone: string, length: string): st
   lines.push('', 'Write the follow-up email reply now.');
   return lines.join('\n');
 }
+
+// ── Service methods ──────────────────────────────────────────────
 
 export const followupDraftService = {
   async checkAndIncrementQuota(workspaceId: string): Promise<void> {
@@ -145,6 +254,9 @@ export const followupDraftService = {
   async requestDraft(ctx: AuthContext, input: DraftFollowupInput): Promise<string> {
     const draftId = `fd_${ulid()}`;
 
+    // Persist draft record so the frontend can poll for it
+    await createDraftRecord(ctx.workspaceId, draftId);
+
     const detail: FollowupDraftEventDetail = {
       draftId,
       workspaceId: ctx.workspaceId,
@@ -159,6 +271,21 @@ export const followupDraftService = {
     logger.info('Follow-up draft requested via EventBridge', { draftId, workspaceId: ctx.workspaceId });
 
     return draftId;
+  },
+
+  /** Fetch the stored draft status/text for polling. */
+  async getDraft(workspaceId: string, draftId: string): Promise<StoredDraft | null> {
+    return getDraftRecord(workspaceId, draftId);
+  },
+
+  /** Mark draft as complete in DDB (called by ai-worker after generation). */
+  async completeDraft(workspaceId: string, draftId: string, draftText: string): Promise<void> {
+    await updateDraftRecord(workspaceId, draftId, 'complete', draftText);
+  },
+
+  /** Mark draft as failed in DDB (called by ai-worker on error). */
+  async failDraft(workspaceId: string, draftId: string, error: string): Promise<void> {
+    await updateDraftRecord(workspaceId, draftId, 'failed', undefined, error);
   },
 
   async generateDraft(

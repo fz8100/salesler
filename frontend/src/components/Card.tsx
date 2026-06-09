@@ -2,7 +2,7 @@ import { cn } from '@/lib/cn';
 import { type HTMLAttributes, type ElementType } from 'react';
 
 interface CardProps extends HTMLAttributes<HTMLElement> {
-  variant?: 'ambient' | 'raised' | 'flat' | 'glass';
+  variant?: 'ambient' | 'raised' | 'flat' | 'glass' | 'interactive';
   hover?: boolean;
   padding?: 'none' | 'sm' | 'md' | 'lg';
   as?: ElementType;
@@ -19,12 +19,13 @@ export default function Card({
   return (
     <Element
       className={cn(
-        'rounded-xl border border-slate-200',
-        variant === 'ambient' && 'bg-white shadow-ambient',
-        variant === 'raised' && 'bg-white shadow-raised',
-        variant === 'flat' && 'bg-white shadow-none',
+        'rounded-2xl border border-slate-100 bg-white',
+        variant === 'ambient' && 'shadow-[0_1px_3px_0_rgb(0_0_0/0.04)]',
+        variant === 'raised' && 'shadow-raised',
+        variant === 'flat' && 'shadow-none',
         variant === 'glass' && 'glass border-white/20 shadow-ambient',
-        hover && 'hover:shadow-xl hover:-translate-y-1 transition-all duration-200 cursor-pointer',
+        variant === 'interactive' && 'shadow-[0_1px_3px_0_rgb(0_0_0/0.04)] transition-all duration-200 hover:shadow-raised hover:-translate-y-0.5 hover:border-accent-200 cursor-pointer',
+        hover && variant !== 'interactive' && 'hover:shadow-raised hover:-translate-y-0.5 transition-all duration-200 cursor-pointer',
         padding === 'sm' && 'p-3',
         padding === 'md' && 'p-4 sm:p-5',
         padding === 'lg' && 'p-6 sm:p-8',
@@ -42,7 +43,7 @@ export function CardHeader({
 }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn('flex flex-col gap-1.5 p-5 pb-0', className)}
+      className={cn('flex flex-col gap-1.5 px-6 pt-5 pb-0', className)}
       {...rest}
     />
   );
@@ -54,7 +55,7 @@ export function CardTitle({
 }: HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h3
-      className={cn('text-lg font-semibold text-slate-900', className)}
+      className={cn('text-base font-semibold text-slate-900', className)}
       {...rest}
     />
   );
@@ -78,7 +79,7 @@ export function CardContent({
 }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn('p-5', className)}
+      className={cn('px-6 py-5', className)}
       {...rest}
     />
   );
@@ -90,7 +91,7 @@ export function CardFooter({
 }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn('flex items-center p-5 pt-0', className)}
+      className={cn('flex items-center px-6 pb-5 pt-0', className)}
       {...rest}
     />
   );

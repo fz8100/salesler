@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 
 import { useRealtime } from '@/hooks/useRealtime';
+import { useSetPageHeader } from '@/contexts/PageHeaderContext';
 import {
   useListProposalsQuery,
   useGetProposalStatsQuery,
@@ -23,6 +24,7 @@ import Badge from '@/components/Badge';
 import EmptyState from '@/components/EmptyState';
 import Tabs from '@/components/Tabs';
 
+import { cn } from '@/lib/cn';
 import { Plus, Search, FileText, MoreVertical, Eye, Copy, Trash2 } from 'lucide-react';
 
 interface Proposal {
@@ -72,6 +74,46 @@ const STATUS_BADGE_MAP: Record<Proposal['status'], 'default' | 'success' | 'warn
   accepted: 'success',
   rejected: 'danger',
 };
+
+const STATUS_COLOR_BAR: Record<Proposal['status'], string> = {
+  generating: '#94a3b8',
+  draft: '#94a3b8',
+  sent: '#3b82f6',
+  viewed: '#f59e0b',
+  accepted: '#10b981',
+  rejected: '#ef4444',
+};
+
+const PROGRESS_STEPS = ['draft', 'sent', 'viewed', 'accepted'] as const;
+
+function ProposalProgressDots({ status }: { status: Proposal['status'] }) {
+  const stepIndex = PROGRESS_STEPS.indexOf(status as typeof PROGRESS_STEPS[number]);
+  const activeIndex = status === 'rejected' ? 2 : stepIndex;
+
+  return (
+    <div className="flex items-center gap-1">
+      {PROGRESS_STEPS.map((step, i) => (
+        <div key={step} className="flex items-center">
+          <div
+            className={cn(
+              'h-1.5 w-1.5 rounded-full transition-colors',
+              i <= activeIndex ? 'bg-accent-500' : 'bg-slate-200',
+              status === 'rejected' && i === activeIndex && 'bg-red-500',
+            )}
+          />
+          {i < PROGRESS_STEPS.length - 1 && (
+            <div
+              className={cn(
+                'h-0.5 w-3 transition-colors',
+                i < activeIndex ? 'bg-accent-300' : 'bg-slate-200',
+              )}
+            />
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function ProposalCardSkeleton() {
   return (
@@ -150,6 +192,7 @@ function ActionsMenu({ onOpen, onDuplicate, onDelete, t }: ActionsMenuProps) {
 
 export default function ProposalsPage() {
   const t = useTranslations('proposals');
+  useSetPageHeader({ title: t('title') });
   const router = useRouter();
   const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
@@ -238,9 +281,8 @@ export default function ProposalsPage() {
 
   return (
     <section className="flex h-full flex-col p-6">
-      {/* Header */}
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <Typography variant="h1">{t('title')}</Typography>
+      {/* Actions */}
+      <div className="mb-6 flex items-center justify-end">
         <Button size="sm" iconLeft={<Plus className="h-4 w-4" />} onClick={() => router.push('/proposals/new')}>
           {t('newProposal')}
         </Button>
@@ -328,14 +370,19 @@ export default function ProposalsPage() {
 
       {/* Proposals list */}
       {!loading && proposals.length > 0 && (
-        <div className="space-y-3">
+        <div className="space-y-3 stagger-children">
           {proposals.map((proposal) => (
             <Card
               key={proposal.proposalId}
               hover
-              className="cursor-pointer rounded-xl transition-all duration-200"
+              className="cursor-pointer rounded-xl transition-all duration-200 overflow-hidden"
               onClick={() => router.push(`/proposals/${proposal.proposalId}`)}
             >
+              {/* Status color bar */}
+              <div
+                className="h-1 w-full"
+                style={{ backgroundColor: STATUS_COLOR_BAR[proposal.status] }}
+              />
               <div className="flex items-start justify-between gap-4 p-4">
                 <div className="min-w-0 flex-1">
                   <div className="mb-1 flex flex-wrap items-center gap-2">
@@ -345,6 +392,11 @@ export default function ProposalsPage() {
                     <Badge variant={STATUS_BADGE_MAP[proposal.status]} size="sm">
                       {t(`status.${proposal.status}`)}
                     </Badge>
+                    {proposal.pricing.totalCents > 0 && (
+                      <Typography variant="bodySm" className="font-bold text-slate-800 tabular-nums">
+                        {formatCurrency(proposal.pricing.totalCents)}
+                      </Typography>
+                    )}
                   </div>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                     {(proposal.contactName || proposal.contactEmail) && (
@@ -357,9 +409,6 @@ export default function ProposalsPage() {
                         {proposal.dealName}
                       </Typography>
                     )}
-                    <Typography variant="bodyXs" className="font-medium text-slate-700 tabular-nums">
-                      {t('card.value')}: {formatCurrency(proposal.pricing.totalCents)}
-                    </Typography>
                     {proposal.viewCount > 0 && (
                       <Typography variant="bodyXs" className="text-slate-500">
                         <Eye className="mr-1 inline h-3 w-3" />
@@ -382,9 +431,12 @@ export default function ProposalsPage() {
                       </Typography>
                     )}
                   </div>
-                  <Typography variant="bodyXs" className="mt-1 text-slate-400">
-                    {format(new Date(proposal.createdAt), 'MMM d, yyyy')}
-                  </Typography>
+                  <div className="mt-2 flex items-center justify-between">
+                    <Typography variant="bodyXs" className="text-slate-400">
+                      {format(new Date(proposal.createdAt), 'MMM d, yyyy')}
+                    </Typography>
+                    <ProposalProgressDots status={proposal.status} />
+                  </div>
                 </div>
                 <ActionsMenu
                   t={t}

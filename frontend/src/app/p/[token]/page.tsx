@@ -12,7 +12,7 @@ export interface PublicProposalData {
   preparedBy?: string;
   sections: Array<{
     id: string;
-    type: 'cover' | 'text' | 'pricing' | 'terms' | 'signature';
+    type: string;
     title: string;
     content: string;
     order: number;

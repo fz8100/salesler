@@ -22,6 +22,7 @@ dealRouter.delete('/:id', dealController.deleteDeal);
 dealRouter.post('/:id/close', dealController.closeDeal);
 dealRouter.post('/:id/mark-not-deal', dealController.markNotDeal);
 dealRouter.get('/:id/provenance', dealController.getProvenance);
+dealRouter.get('/:id/email-context', dealController.getEmailContext);
 
 // Deal activities
 dealRouter.get('/:id/activities', dealController.listActivities);
