@@ -157,4 +157,15 @@ export const calendarController = {
       next(err);
     }
   },
+
+  // S17.03: AI-generated prep notes for a calendar event
+  async getPrepNotes(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const params = eventIdParamSchema.parse(req.params);
+      const notes = await calendarService.getPrepNotes(req.auth, params.eventId);
+      ok(res, { notes });
+    } catch (err) {
+      next(err);
+    }
+  },
 };

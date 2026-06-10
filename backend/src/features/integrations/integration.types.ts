@@ -10,6 +10,9 @@ export interface IntegrationRecord {
   email: string;
   status: IntegrationStatus;
   encryptedCredentials?: string;
+  syncFrequencySeconds?: number;
+  initialSyncDays?: number;
+  lastSyncedUid?: number;
   lastSuccessAt?: string;
   lastFailureAt?: string;
   lastError?: string;
@@ -19,4 +22,17 @@ export interface IntegrationRecord {
   disconnectedAt?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface SyncEventRecord {
+  workspaceId: string;
+  integrationEmail: string;
+  syncId: string;
+  status: 'started' | 'completed' | 'failed';
+  emailsFetched?: number;
+  emailsIngested?: number;
+  durationMs?: number;
+  error?: string;
+  startedAt: string;
+  completedAt?: string;
 }

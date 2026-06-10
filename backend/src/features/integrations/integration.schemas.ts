@@ -6,3 +6,10 @@ export const gmailConnectSchema = z.object({
 });
 
 export type GmailConnectInput = z.infer<typeof gmailConnectSchema>;
+
+export const gmailConfigUpdateSchema = z.object({
+  syncFrequencySeconds: z.number().int().min(300).max(86400).optional(),
+  initialSyncDays: z.number().int().min(1).max(90).optional(),
+});
+
+export type GmailConfigUpdateInput = z.infer<typeof gmailConfigUpdateSchema>;

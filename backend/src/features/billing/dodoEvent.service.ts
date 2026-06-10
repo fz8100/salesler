@@ -100,6 +100,10 @@ export const dodoEventService = {
       case 'payment.failed':
         await this.handlePaymentFailed(payload.data);
         break;
+      // S20.03: Handle customer payment method updates from Dodo portal
+      case 'customer.updated':
+        await this.handleCustomerUpdated(payload.data);
+        break;
       default:
         logger.warn('Unhandled Dodo event type', { type: payload.type });
     }
@@ -211,6 +215,24 @@ export const dodoEventService = {
     await publishRealtimeEvent([`workspace:${sub.workspaceId}`], {
       type: REALTIME_EVENTS.BILLING_PAYMENT_FAILED,
     });
+  },
+
+  // S20.03: Sync customer info changes from Dodo portal
+  async handleCustomerUpdated(data: DodoWebhookData): Promise<void> {
+    const sub = await resolveSubscription(data);
+    if (!sub) return;
+
+    // Re-activate if payment method was updated and subscription was past_due
+    if (sub.status === 'past_due') {
+      await billingRepository.updateSubscription(sub.workspaceId, {
+        status: 'active',
+        updatedAt: new Date().toISOString(),
+      });
+      logger.info('Subscription re-activated after customer update', {
+        workspaceId: sub.workspaceId,
+        customerId: data.customer.customer_id,
+      });
+    }
   },
 };
 

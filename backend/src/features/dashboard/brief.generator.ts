@@ -6,6 +6,7 @@ import { dealRepository } from '@/features/deals/deal.repository';
 import { activityRepository } from '@/features/deals/activity.repository';
 import { userRepository } from '@/features/auth/auth.repository';
 import { getBrandVoiceSystemBlock } from '@/features/workspaces/brandVoice.helper';
+import { dispatchNotification } from '@/features/notifications/notification.dispatcher';
 import { dashboardRepository } from './dashboard.repository';
 import { BRIEF_SYSTEM_PROMPT, buildBriefUserPrompt } from './brief.prompts';
 import type { BriefRecord } from './dashboard.types';
@@ -45,6 +46,13 @@ export async function generateBriefForUser(
   const wins = allDeals.filter(
     (d) => d.status === 'won' && d.wonLostAt && d.wonLostAt >= sevenDaysAgo,
   );
+
+  // S15.06: Skip brief generation if there's no meaningful activity
+  // Only skip for scheduler-triggered briefs (regenerateCount === 0 and no existing brief)
+  if (!existing && recentActivities.length === 0 && wins.length === 0 && openDeals.length === 0) {
+    logger.info('Brief skipped — no activity to report', { workspaceId, userId, date: today });
+    return null;
+  }
 
   const userPrompt = buildBriefUserPrompt({
     userName: user.name.split(' ')[0] ?? user.name,
@@ -113,6 +121,18 @@ export async function generateBriefForUser(
     };
 
     await dashboardRepository.putBrief(brief);
+
+    // S19.07: Dispatch daily_brief notification
+    dispatchNotification({
+      type: 'daily_brief',
+      workspaceId,
+      recipientUserIds: [userId],
+      title: 'Your daily brief is ready',
+      body: `${openDeals.length} open deal${openDeals.length !== 1 ? 's' : ''}, ${wins.length} win${wins.length !== 1 ? 's' : ''} this week`,
+      linkUrl: '/dashboard',
+      idempotencyKey: `daily_brief:${workspaceId}:${userId}:${today}`,
+    }).catch((err) => logger.warn('Failed to dispatch daily_brief notification', { err }));
+
     logger.info('Brief generated', { workspaceId, userId, date: today });
     return brief;
   } catch (err) {

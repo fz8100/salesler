@@ -200,9 +200,12 @@ function buildUserPrompt(ctx: FollowupContext, tone: string, length: string): st
       const body = (msg.bodyText ?? msg.snippet).slice(0, 500).trim();
       lines.push(`\n[${sender}]:\n${body}`);
     }
+    lines.push('', 'Write the follow-up email reply now.');
+  } else {
+    // Cold outreach: no prior thread exists
+    lines.push('', 'There is no prior email thread with this prospect. Write an initial cold outreach email (not a reply). Introduce the value proposition and suggest a next step.');
   }
 
-  lines.push('', 'Write the follow-up email reply now.');
   return lines.join('\n');
 }
 
@@ -311,7 +314,7 @@ export const followupDraftService = {
     let draftText = '';
 
     const stream = anthropic.messages.stream({
-      model: MODELS.HAIKU,
+      model: MODELS.SONNET,
       max_tokens: 600,
       system: systemBlocks,
       messages: [{ role: 'user', content: userPrompt }],
@@ -332,7 +335,7 @@ export const followupDraftService = {
     recordUsage({
       workspaceId,
       feature: 'followup_draft',
-      model: MODELS.HAIKU,
+      model: MODELS.SONNET,
       usage: {
         input_tokens: finalMessage.usage.input_tokens,
         output_tokens: finalMessage.usage.output_tokens,
@@ -368,7 +371,7 @@ export const followupDraftService = {
     if (refineVoiceBlock) refineSystemBlocks.push(refineVoiceBlock);
 
     const response = await anthropic.messages.create({
-      model: MODELS.HAIKU,
+      model: MODELS.SONNET,
       max_tokens: 600,
       system: refineSystemBlocks,
       messages: [{ role: 'user', content: userPrompt }],
@@ -384,7 +387,7 @@ export const followupDraftService = {
     recordUsage({
       workspaceId: ctx.workspaceId,
       feature: 'followup_refine',
-      model: MODELS.HAIKU,
+      model: MODELS.SONNET,
       usage: {
         input_tokens: response.usage.input_tokens,
         output_tokens: response.usage.output_tokens,

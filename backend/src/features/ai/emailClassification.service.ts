@@ -5,6 +5,7 @@ import { ddb, TABLE } from '@/lib/ddb';
 import { logger } from '@/lib/logger';
 import { PutCommand, GetCommand } from '@aws-sdk/lib-dynamodb';
 import { recordUsage } from './usage.service';
+import { checkRateLimit } from '@/lib/rateLimit';
 import {
   CLASSIFICATION_SYSTEM_PROMPT,
   CLASSIFICATION_PROMPT_VERSION,
@@ -207,7 +208,7 @@ export const emailClassificationService = {
     const response = await anthropic.messages.create({
       model: MODELS.HAIKU,
       max_tokens: 200,
-      system: CLASSIFICATION_SYSTEM_PROMPT,
+      system: [{ type: 'text', text: CLASSIFICATION_SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
       tools: [
         {
           name: 'classify_email',
@@ -324,9 +325,18 @@ export const emailClassificationService = {
       return results;
     }
 
+    // S11.11: Rate-limit batch classification per workspace (max 10 batch calls per 60s)
+    await checkRateLimit(`classify:batch:${workspaceId}`, 10, 60);
+
     // Phase 2: Batch AI classification in chunks of CLASSIFICATION_BATCH_SIZE
     for (let i = 0; i < needsClassification.length; i += CLASSIFICATION_BATCH_SIZE) {
       const batch = needsClassification.slice(i, i + CLASSIFICATION_BATCH_SIZE);
+
+      // S11.11: Inter-chunk delay to avoid API rate limits (skip for first chunk)
+      if (i > 0) {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+
       const batchResults = await classifyBatchChunk(workspaceId, batch);
 
       for (const [messageId, result] of batchResults) {
@@ -394,7 +404,7 @@ async function classifyBatchChunk(
   const response = await anthropic.messages.create({
     model: MODELS.HAIKU,
     max_tokens: 150 * batch.length,
-    system: CLASSIFICATION_SYSTEM_PROMPT,
+    system: [{ type: 'text', text: CLASSIFICATION_SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
     tools: [
       {
         name: 'classify_emails',

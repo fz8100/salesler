@@ -30,7 +30,7 @@ export interface ReminderRecord {
   dealId: string;
   dealName: string;
   dealValue: number;
-  type: 'stale_deal' | 'proposal_no_reply' | 'high_value_stalled';
+  type: 'stale_deal' | 'proposal_no_reply' | 'high_value_stalled' | 'meeting_followup' | 're_engagement';
   title: string;
   description: string;
   status: 'active' | 'snoozed' | 'dismissed' | 'resolved';

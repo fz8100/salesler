@@ -85,6 +85,8 @@ export const emailRepository = {
       search?: string;
       linked?: boolean;
       isSalesEmail?: boolean;
+      sortBy?: 'date' | 'from' | 'subject';
+      sortOrder?: 'asc' | 'desc';
     } = {},
   ): Promise<{ items: EmailRecord[]; cursor?: string }> {
     const limit = opts.limit ?? 50;
@@ -118,6 +120,13 @@ export const emailRepository = {
       values[':isSalesEmail'] = true;
     }
 
+    // For date sort, DDB reverse-timestamp SK gives newest-first by default.
+    // ScanIndexForward=true gives oldest-first (ascending).
+    const isDateSort = !opts.sortBy || opts.sortBy === 'date';
+    const wantAsc = opts.sortOrder === 'asc';
+    // Default DDB order is newest-first (desc). Flip if asc requested.
+    const scanForward = isDateSort ? wantAsc : false;
+
     const result = await ddb.send(
       new QueryCommand({
         TableName: TABLE,
@@ -130,13 +139,26 @@ export const emailRepository = {
           ? { ExpressionAttributeNames: names }
           : {}),
         Limit: limit,
+        ScanIndexForward: scanForward,
         ...(opts.cursor
           ? { ExclusiveStartKey: JSON.parse(Buffer.from(opts.cursor, 'base64url').toString()) }
           : {}),
       }),
     );
 
-    const items = (result.Items ?? []) as EmailRecord[];
+    let items = (result.Items ?? []) as EmailRecord[];
+
+    // In-memory sort for non-date fields (no GSI available)
+    if (!isDateSort && items.length > 1) {
+      const field = opts.sortBy!;
+      items.sort((a, b) => {
+        const av = field === 'from' ? (a.from ?? '') : (a.subject ?? '');
+        const bv = field === 'from' ? (b.from ?? '') : (b.subject ?? '');
+        const cmp = av.localeCompare(bv);
+        return wantAsc ? cmp : -cmp;
+      });
+    }
+
     const nextCursor = result.LastEvaluatedKey
       ? Buffer.from(JSON.stringify(result.LastEvaluatedKey)).toString('base64url')
       : undefined;
@@ -181,14 +203,20 @@ export const emailRepository = {
     workspaceId: string,
     sk: string,
     dealId: string | null,
+    dealName?: string,
   ): Promise<void> {
     if (dealId) {
+      const expr = dealName
+        ? 'SET dealId = :d, dealName = :dn'
+        : 'SET dealId = :d';
+      const values: Record<string, unknown> = { ':d': dealId };
+      if (dealName) values[':dn'] = dealName;
       await ddb.send(
         new UpdateCommand({
           TableName: TABLE,
           Key: { PK: `WS#${workspaceId}`, SK: sk },
-          UpdateExpression: 'SET dealId = :d',
-          ExpressionAttributeValues: { ':d': dealId },
+          UpdateExpression: expr,
+          ExpressionAttributeValues: values,
         }),
       );
     } else {
@@ -196,7 +224,7 @@ export const emailRepository = {
         new UpdateCommand({
           TableName: TABLE,
           Key: { PK: `WS#${workspaceId}`, SK: sk },
-          UpdateExpression: 'REMOVE dealId',
+          UpdateExpression: 'REMOVE dealId, dealName',
         }),
       );
     }
@@ -259,6 +287,28 @@ export const emailRepository = {
     }
 
     return accumulated.slice(0, limit);
+  },
+
+  async archive(workspaceId: string, sk: string): Promise<void> {
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLE,
+        Key: { PK: `WS#${workspaceId}`, SK: sk },
+        UpdateExpression: 'SET archivedAt = :now',
+        ExpressionAttributeValues: { ':now': new Date().toISOString() },
+      }),
+    );
+  },
+
+  async snooze(workspaceId: string, sk: string, until: string): Promise<void> {
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLE,
+        Key: { PK: `WS#${workspaceId}`, SK: sk },
+        UpdateExpression: 'SET snoozedUntil = :until',
+        ExpressionAttributeValues: { ':until': until },
+      }),
+    );
   },
 
   async updateClassification(

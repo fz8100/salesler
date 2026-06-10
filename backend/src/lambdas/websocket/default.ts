@@ -53,7 +53,7 @@ export const handler: APIGatewayProxyWebsocketHandlerV2 = async (event) => {
         // Authenticate a connection that was opened without a query-param token
         try {
           const claims = verifyJwt(parsed.token);
-          const expiresAt = Math.floor(Date.now() / 1000) + 24 * 3600;
+          const expiresAt = Math.floor(Date.now() / 1000) + 2 * 3600;
           await ddb.send(
             new UpdateCommand({
               TableName: TABLE,
@@ -82,12 +82,27 @@ export const handler: APIGatewayProxyWebsocketHandlerV2 = async (event) => {
       }
 
       case 'ping': {
-        await wsClient.send(
-          new PostToConnectionCommand({
-            ConnectionId: connectionId,
-            Data: Buffer.from(JSON.stringify({ type: 'pong', timestamp: Date.now() })),
-          }),
-        );
+        // Refresh connection TTL on heartbeat (presence keepalive)
+        const pingExpiry = Math.floor(Date.now() / 1000) + 2 * 3600;
+        await Promise.all([
+          ddb.send(
+            new UpdateCommand({
+              TableName: TABLE,
+              Key: { PK: `CONN#${connectionId}`, SK: 'META' },
+              UpdateExpression: 'SET expiresAt = :exp, lastSeenAt = :now',
+              ExpressionAttributeValues: {
+                ':exp': pingExpiry,
+                ':now': new Date().toISOString(),
+              },
+            }),
+          ),
+          wsClient.send(
+            new PostToConnectionCommand({
+              ConnectionId: connectionId,
+              Data: Buffer.from(JSON.stringify({ type: 'pong', timestamp: Date.now() })),
+            }),
+          ),
+        ]);
         break;
       }
 
@@ -98,7 +113,7 @@ export const handler: APIGatewayProxyWebsocketHandlerV2 = async (event) => {
         const authorized = authChecks.filter((r) => r.ok).map((r) => r.ch);
         if (authorized.length === 0) break;
 
-        const expiresAt = Math.floor(Date.now() / 1000) + 24 * 3600;
+        const expiresAt = Math.floor(Date.now() / 1000) + 2 * 3600;
         const items: { PK: string; SK: string; [k: string]: unknown }[] = [];
 
         for (const channel of authorized) {

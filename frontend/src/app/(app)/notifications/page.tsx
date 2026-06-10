@@ -69,12 +69,13 @@ export default function NotificationsPage() {
   const [markRead] = useMarkReadMutation();
   const [markAllRead] = useMarkAllReadMutation();
 
+  // S19.09: Use notificationId and linkUrl from backend
   const baseNotifications: NotificationItem[] = (data?.notifications ?? []).map((n) => ({
-    notificationId: n.id,
+    notificationId: n.notificationId,
     type: n.type,
     title: n.title,
     body: n.body,
-    linkUrl: undefined,
+    linkUrl: n.linkUrl,
     read: n.read,
     createdAt: n.createdAt,
   }));
@@ -105,11 +106,11 @@ export default function NotificationsPage() {
     const result = await triggerLoadMore({ cursor, limit: 20 });
     if (result.data) {
       const newNotifs: NotificationItem[] = result.data.notifications.map((n) => ({
-        notificationId: n.id,
+        notificationId: n.notificationId,
         type: n.type,
         title: n.title,
         body: n.body,
-        linkUrl: undefined,
+        linkUrl: n.linkUrl,
         read: n.read,
         createdAt: n.createdAt,
       }));

@@ -4,8 +4,23 @@ import { saleslerBaseQuery } from '../baseQuery';
 export interface GmailIntegration {
   email: string;
   status: 'active' | 'error' | 'disconnected';
-  lastSyncAt?: string;
+  lastSuccessAt?: string;
+  lastFailureAt?: string;
+  lastError?: string;
+  syncFrequencySeconds?: number;
+  consecutiveFailures?: number;
   errorMessage?: string;
+}
+
+export interface SyncEvent {
+  syncId: string;
+  status: 'started' | 'completed' | 'failed';
+  emailsFetched?: number;
+  emailsIngested?: number;
+  durationMs?: number;
+  error?: string;
+  startedAt: string;
+  completedAt?: string;
 }
 
 export interface CalendarStatus {
@@ -16,11 +31,12 @@ export interface CalendarStatus {
   lastError?: string;
 }
 
+// S17.07: Field names aligned with backend CalendarEventRecord (start/end not startAt/endAt)
 export interface CalendarEvent {
   eventId: string;
   title: string;
-  startAt: string;
-  endAt: string;
+  start: string;
+  end: string;
   attendees?: { email: string; name?: string }[];
   dealId?: string;
   dealName?: string;
@@ -71,9 +87,32 @@ export const integrationsApi = createApi({
     disconnectGmail: builder.mutation<void, string>({
       query: (email) => ({
         url: `/integrations/gmail/disconnect`,
+        method: 'DELETE',
+        params: { email },
+      }),
+      invalidatesTags: ['Gmail'],
+    }),
+    triggerGmailSync: builder.mutation<void, string>({
+      query: (email) => ({
+        url: '/integrations/gmail/sync-now',
         method: 'POST',
         params: { email },
         body: {},
+      }),
+      invalidatesTags: ['Gmail'],
+    }),
+    getGmailSyncLog: builder.query<{ events: SyncEvent[] }, { email: string; limit?: number }>({
+      query: ({ email, limit = 20 }) => ({
+        url: '/integrations/gmail/sync-log',
+        params: { email, limit },
+      }),
+    }),
+    updateGmailConfig: builder.mutation<void, { email: string; syncFrequencySeconds?: number }>({
+      query: ({ email, ...body }) => ({
+        url: '/integrations/gmail/config',
+        method: 'PUT',
+        params: { email },
+        body,
       }),
       invalidatesTags: ['Gmail'],
     }),
@@ -92,6 +131,15 @@ export const integrationsApi = createApi({
       }),
       providesTags: ['CalendarEvents'],
     }),
+    // S17.08: Link a calendar event to a deal
+    linkCalendarEvent: builder.mutation<void, { eventId: string; dealId: string }>({
+      query: ({ eventId, dealId }) => ({
+        url: `/calendar/events/${eventId}/link-deal`,
+        method: 'POST',
+        body: { dealId },
+      }),
+      invalidatesTags: ['CalendarEvents'],
+    }),
     unlinkCalendarEvent: builder.mutation<void, string>({
       query: (eventId) => ({
         url: `/calendar/events/${eventId}/unlink`,
@@ -102,6 +150,15 @@ export const integrationsApi = createApi({
     }),
     disconnectCalendar: builder.mutation<void, void>({
       query: () => ({ url: '/calendar/disconnect', method: 'DELETE' }),
+      invalidatesTags: ['Calendar'],
+    }),
+    // S17.05: List available Google Calendars and update sync config
+    getCalendarList: builder.query<{ calendars: { calendarId: string; name: string; primary: boolean; selected: boolean }[] }, void>({
+      query: () => ({ url: '/calendar/calendars' }),
+      providesTags: ['Calendar'],
+    }),
+    updateCalendarConfig: builder.mutation<void, { selectedCalendarIds: string[] }>({
+      query: (body) => ({ url: '/calendar/config', method: 'PATCH', body }),
       invalidatesTags: ['Calendar'],
     }),
     // Slack
@@ -142,11 +199,17 @@ export const {
   useTestGmailConnectionMutation,
   useConnectGmailMutation,
   useDisconnectGmailMutation,
+  useTriggerGmailSyncMutation,
+  useGetGmailSyncLogQuery,
+  useUpdateGmailConfigMutation,
   useGetCalendarStatusQuery,
   useGetCalendarAuthUrlQuery,
   useGetCalendarEventsQuery,
+  useLinkCalendarEventMutation,
   useUnlinkCalendarEventMutation,
   useDisconnectCalendarMutation,
+  useGetCalendarListQuery,
+  useUpdateCalendarConfigMutation,
   useGetSlackStatusQuery,
   useGetSlackChannelsQuery,
   useGetSlackAuthUrlQuery,

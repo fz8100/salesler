@@ -5,19 +5,24 @@ import { logger } from './logger';
 const ses = new SESClient({ region: env.AWS_REGION });
 
 const FROM_EMAIL = env.FROM_EMAIL ?? `noreply@${new URL(env.APP_URL).hostname}`;
+// S19.13: Separate sender for notification emails (falls back to general FROM_EMAIL)
+const NOTIFICATION_FROM_EMAIL = env.NOTIFICATION_FROM_EMAIL ?? FROM_EMAIL;
 
 interface SendEmailParams {
   to: string;
   subject: string;
   html: string;
+  from?: string;
 }
 
 export const sesService = {
-  async sendEmail({ to, subject, html }: SendEmailParams): Promise<void> {
+  NOTIFICATION_FROM_EMAIL,
+
+  async sendEmail({ to, subject, html, from }: SendEmailParams): Promise<void> {
     try {
       await ses.send(
         new SendEmailCommand({
-          Source: FROM_EMAIL,
+          Source: from ?? FROM_EMAIL,
           Destination: { ToAddresses: [to] },
           Message: {
             Subject: { Data: subject, Charset: 'UTF-8' },
@@ -144,6 +149,48 @@ export const sesService = {
           <a href="${escapeHtml(env.APP_URL)}/notifications" style="${btnStyle}">View All</a>
         </p>
         <p style="color:#64748b;font-size:14px">Manage preferences in <a href="${escapeHtml(env.APP_URL)}/settings/notifications">Settings</a>.</p>
+      `);
+    },
+
+    dailyBrief({
+      name,
+      date,
+      narrative,
+      priorityDeals,
+      totalOpenDeals,
+      totalOpenValue,
+    }: {
+      name: string;
+      date: string;
+      narrative: string;
+      priorityDeals: Array<{ dealId: string; name: string; reason: string }>;
+      totalOpenDeals: number;
+      totalOpenValue: number;
+    }): string {
+      const dealListHtml = priorityDeals.length > 0
+        ? `<h3 style="color:#0f172a;font-size:15px;margin:24px 0 12px">Priority Deals</h3>
+           <ul style="padding-left:20px;list-style:disc">${priorityDeals
+            .map(
+              (d) =>
+                `<li style="margin-bottom:8px"><a href="${escapeHtml(env.APP_URL)}/deals/${escapeHtml(d.dealId)}" style="color:#10b981;font-weight:600">${escapeHtml(d.name)}</a><br/><span style="color:#64748b;font-size:13px">${escapeHtml(d.reason)}</span></li>`,
+            )
+            .join('')}</ul>`
+        : '';
+      const pipelineValue = totalOpenValue >= 100_00
+        ? `$${(totalOpenValue / 100).toLocaleString('en-US', { maximumFractionDigits: 0 })}`
+        : `$${(totalOpenValue / 100).toFixed(0)}`;
+      return emailWrapper(`
+        <h2>Your Daily Brief &mdash; ${escapeHtml(date)}</h2>
+        <p>Hi ${escapeHtml(name)},</p>
+        <div style="background-color:#f0fdf4;border-radius:8px;padding:16px;margin:16px 0;color:#166534;font-size:14px;line-height:1.6">
+          ${escapeHtml(narrative)}
+        </div>
+        <p style="color:#64748b;font-size:13px"><strong>${totalOpenDeals}</strong> open deal${totalOpenDeals !== 1 ? 's' : ''} &middot; <strong>${pipelineValue}</strong> pipeline value</p>
+        ${dealListHtml}
+        <p style="text-align:center;margin:32px 0">
+          <a href="${escapeHtml(env.APP_URL)}/dashboard" style="${btnStyle}">Open Dashboard</a>
+        </p>
+        <p style="color:#64748b;font-size:14px">You can manage brief preferences in <a href="${escapeHtml(env.APP_URL)}/settings">Settings</a>.</p>
       `);
     },
 

@@ -1,20 +1,22 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { saleslerBaseQuery } from '../baseQuery';
 
+// S19.09: Aligned with backend NotificationRecord fields
 export interface NotificationItem {
-  id: string;
+  notificationId: string;
   type: string;
   title: string;
   body: string;
   read: boolean;
-  entityId?: string;
-  entityType?: string;
+  linkUrl?: string;
+  metadata?: Record<string, unknown>;
   createdAt: string;
 }
 
+// S19.10: Aligned with backend NotificationPreferencesRecord
 export interface NotificationPreferences {
-  preferences: Record<string, { inApp: boolean; email: boolean }>;
-  quietHours?: { enabled: boolean; from: string; to: string };
+  preferences: Record<string, { inApp: boolean; email: 'realtime' | 'digest' | 'weekly' | 'off' }>;
+  quietHours: { enabled: boolean; startHour: number; endHour: number; timezone: string };
   sound: boolean;
 }
 

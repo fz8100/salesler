@@ -7,6 +7,8 @@ import {
   useGetCalendarStatusQuery,
   useLazyGetCalendarAuthUrlQuery,
   useDisconnectCalendarMutation,
+  useGetCalendarListQuery,
+  useUpdateCalendarConfigMutation,
 } from '@/store/api/integrationsApi';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
@@ -21,6 +23,10 @@ export default function CalendarIntegration() {
   const { data: status, isLoading: loading } = useGetCalendarStatusQuery();
   const [triggerGetAuthUrl, { isFetching: connecting }] = useLazyGetCalendarAuthUrlQuery();
   const [disconnectCalendar, { isLoading: disconnecting }] = useDisconnectCalendarMutation();
+  // S17.05: Calendar selection
+  const isConnected = status?.connected || status?.status === 'error';
+  const { data: calendarList } = useGetCalendarListQuery(undefined, { skip: !isConnected });
+  const [updateConfig, { isLoading: savingConfig }] = useUpdateCalendarConfigMutation();
 
   const handleConnect = async () => {
     setError('');
@@ -44,7 +50,18 @@ export default function CalendarIntegration() {
     }
   };
 
-  const isConnected = status?.connected || status?.status === 'error';
+  const handleToggleCalendar = async (calendarId: string, isSelected: boolean) => {
+    if (!calendarList?.calendars) return;
+    const currentIds = calendarList.calendars.filter((c) => c.selected).map((c) => c.calendarId);
+    const newIds = isSelected
+      ? [...currentIds, calendarId]
+      : currentIds.filter((id) => id !== calendarId);
+    try {
+      await updateConfig({ selectedCalendarIds: newIds }).unwrap();
+    } catch {
+      setError(t('errors.generic'));
+    }
+  };
 
   return (
     <Card>
@@ -132,6 +149,34 @@ export default function CalendarIntegration() {
                   </Button>
                 </div>
               )}
+            </div>
+          </div>
+        )}
+
+        {/* S17.05: Calendar selection checkboxes */}
+        {!loading && isConnected && calendarList?.calendars && calendarList.calendars.length > 0 && (
+          <div className="mt-4">
+            <Typography variant="bodySm" className="mb-2 font-medium text-slate-700">
+              {t('selectCalendars')}
+            </Typography>
+            <div className="space-y-2 rounded-xl border-2 border-slate-200 p-3">
+              {calendarList.calendars.map((cal) => (
+                <label key={cal.calendarId} className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={cal.selected}
+                    disabled={savingConfig}
+                    onChange={(e) => handleToggleCalendar(cal.calendarId, e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-accent-600 focus:ring-accent-500"
+                  />
+                  <span className="text-sm text-slate-700">
+                    {cal.name}
+                    {cal.primary && (
+                      <span className="ml-1 text-xs text-slate-400">(Primary)</span>
+                    )}
+                  </span>
+                </label>
+              ))}
             </div>
           </div>
         )}

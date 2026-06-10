@@ -33,7 +33,15 @@ export const publicProposalApi = createApi({
         body: { reason: body.reason || undefined },
       }),
     }),
+    // S12.07: Scroll depth tracking
+    recordScrollDepth: builder.mutation<void, { token: string; scrollDepth: number; timeOnPageMs: number }>({
+      query: ({ token, ...body }) => ({
+        url: `/p/${token}/scroll-depth`,
+        method: 'POST',
+        body,
+      }),
+    }),
   }),
 });
 
-export const { useSignProposalMutation, useDeclineProposalMutation } = publicProposalApi;
+export const { useSignProposalMutation, useDeclineProposalMutation, useRecordScrollDepthMutation } = publicProposalApi;

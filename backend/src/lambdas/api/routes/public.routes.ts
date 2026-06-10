@@ -7,5 +7,6 @@ export const publicRouter = Router();
 
 publicRouter.get('/:token', publicProposalController.getProposal);
 publicRouter.post('/:token/view-event', publicProposalController.recordView);
+publicRouter.post('/:token/scroll-depth', publicProposalController.recordScrollDepth);
 publicRouter.post('/:token/sign', publicProposalController.signProposal);
 publicRouter.post('/:token/decline', publicProposalController.declineProposal);

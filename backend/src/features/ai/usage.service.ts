@@ -7,6 +7,7 @@ export async function recordUsage(opts: {
   workspaceId: string;
   feature: string;
   model: keyof typeof PRICING;
+  userId?: string;
   usage: {
     input_tokens: number;
     output_tokens: number;
@@ -28,12 +29,17 @@ export async function recordUsage(opts: {
       TableName: TABLE,
       Key: { PK: `WS#${opts.workspaceId}`, SK: `AI_COST#${yearMonth}` },
       UpdateExpression:
-        'ADD totalCostCents :c, totalInputTokens :i, totalOutputTokens :o, totalCacheReadTokens :cr',
+        'ADD totalCostCents :c, totalInputTokens :i, totalOutputTokens :o, totalCacheReadTokens :cr SET lastModel = :m, lastFeature = :f, updatedAt = :now' +
+        (opts.userId ? ', lastUserId = :uid' : ''),
       ExpressionAttributeValues: {
         ':c': Math.ceil(costCents),
         ':i': opts.usage.input_tokens,
         ':o': opts.usage.output_tokens,
         ':cr': opts.usage.cache_read_input_tokens ?? 0,
+        ':m': opts.model,
+        ':f': opts.feature,
+        ':now': new Date().toISOString(),
+        ...(opts.userId ? { ':uid': opts.userId } : {}),
       },
     }),
   );
@@ -41,6 +47,7 @@ export async function recordUsage(opts: {
   logger.info('AI call recorded', {
     feature: opts.feature,
     model: opts.model,
+    userId: opts.userId,
     workspaceId: opts.workspaceId,
     inputTokens: opts.usage.input_tokens,
     outputTokens: opts.usage.output_tokens,

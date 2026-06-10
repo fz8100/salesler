@@ -59,12 +59,12 @@ export default function TodaySchedule() {
   const loading = statusLoading || (connected && eventsLoading);
   const error = statusError;
 
-  // Map API event shape to local interface
+  // S17.07: Map API event shape to local interface (start/end aligned with backend)
   const events: CalendarEvent[] = (eventsData?.events ?? []).map((e) => ({
     eventId: e.eventId,
     title: e.title,
-    start: e.startAt,
-    end: e.endAt,
+    start: e.start,
+    end: e.end,
     allDay: false,
     attendees: (e.attendees ?? []).map((a) => ({
       email: a.email,

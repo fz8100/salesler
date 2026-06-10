@@ -33,6 +33,8 @@ export interface WebhookEventRecord {
   eventType: string;
   processed: boolean;
   processedAt?: string;
+  // S20.06: Store raw payload for debugging/audit
+  payload?: Record<string, unknown>;
   expiresAt: number; // TTL — 30 days
 }
 

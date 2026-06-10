@@ -11,6 +11,9 @@ import {
   createStageSchema,
   updateStageSchema,
   reorderStagesSchema,
+  snoozeDealSchema,
+  bulkUpdateSchema,
+  bulkDeleteSchema,
 } from './deal.schemas';
 
 export const dealController = {
@@ -144,6 +147,68 @@ export const dealController = {
     }
   },
 
+  // ─── Snooze / Duplicate / Bulk ───
+
+  async snoozeDeal(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const input = snoozeDealSchema.parse(req.body);
+      await dealService.snoozeDeal(req.auth, req.params.id, input.until);
+      ok(res, { message: 'Deal snoozed' });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async unsnoozeDeal(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      await dealService.unsnoozeDeal(req.auth, req.params.id);
+      ok(res, { message: 'Deal unsnoozed' });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async duplicateDeal(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const deal = await dealService.duplicateDeal(req.auth, req.params.id);
+      created(res, deal);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async bulkUpdate(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const input = bulkUpdateSchema.parse(req.body);
+      const result = await dealService.bulkUpdate(req.auth, input);
+      ok(res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async bulkDelete(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const input = bulkDeleteSchema.parse(req.body);
+      const result = await dealService.bulkDelete(req.auth, input);
+      ok(res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async exportCSV(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { stage, q } = req.query as { stage?: string; q?: string };
+      const csv = await dealService.exportDealsCSV(req.auth, { stage, q });
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', 'attachment; filename="deals.csv"');
+      res.send(csv);
+    } catch (err) {
+      next(err);
+    }
+  },
+
   // ─── Activities ───
 
   async listActivities(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -203,6 +268,15 @@ export const dealController = {
     try {
       await dealService.deleteStage(req.auth, req.params.stageId);
       noContent(res);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async resetStages(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const stages = await dealService.resetStages(req.auth);
+      ok(res, { stages });
     } catch (err) {
       next(err);
     }

@@ -1,12 +1,16 @@
 import { randomUUID } from 'node:crypto';
+import { ulid } from 'ulid';
 import { logger } from '@/lib/logger';
 import { decrypt } from '@/lib/crypto';
+import { anthropic, MODELS } from '@/lib/ai';
 import { integrationRepository } from '@/features/integrations/integration.repository';
 import { contactRepository } from '@/features/contacts/contact.repository';
 import { dealRepository } from '@/features/deals/deal.repository';
 import { activityRepository } from '@/features/deals/activity.repository';
+import { stagesRepository } from '@/features/deals/stages.repository';
 import { publishRealtimeEvent } from '@/lib/eventbridge';
 import { REALTIME_EVENTS } from '@/constants/realtimeEvents';
+import { recordUsage } from '@/features/ai/usage.service';
 import { slackRepository } from './slack.repository';
 import { getUserInfo } from './slack.api';
 import type { SlackCredentials } from './slack.types';
@@ -106,6 +110,88 @@ export async function processSlackEvent(payload: SlackEventPayload): Promise<voi
       }
     } catch (err) {
       logger.warn('Failed to look up Slack user', { userId: event.user }, err);
+    }
+  }
+
+  // S18.02: AI classification for messages from unknown contacts
+  if (!contactId && event.text && event.text.length > 20) {
+    try {
+      const classifyResponse = await anthropic.messages.create({
+        model: MODELS.HAIKU,
+        max_tokens: 200,
+        system: 'You classify Slack messages as sales-relevant or not. Respond with JSON: { "isSales": boolean, "confidence": number (0-1), "reasoning": string }',
+        messages: [{ role: 'user', content: `Classify this Slack message:\n\n${event.text.slice(0, 1000)}` }],
+      });
+
+      const responseText = classifyResponse.content
+        .filter((b) => b.type === 'text')
+        .map((b) => b.text)
+        .join('');
+
+      recordUsage({
+        workspaceId: integration.workspaceId,
+        feature: 'slack_classification',
+        model: MODELS.HAIKU,
+        usage: {
+          input_tokens: classifyResponse.usage.input_tokens,
+          output_tokens: classifyResponse.usage.output_tokens,
+        },
+      }).catch((err) => logger.warn('Failed to record AI usage', { err }));
+
+      const parsed = JSON.parse(responseText);
+      if (parsed.isSales && parsed.confidence >= 0.8 && slackUserEmail) {
+        // Auto-create contact and deal for high-confidence sales messages
+        const ctId = `ct_${ulid()}`;
+        const ctNow = new Date().toISOString();
+        await contactRepository.create({
+          contactId: ctId,
+          workspaceId: integration.workspaceId,
+          type: 'person',
+          email: slackUserEmail,
+          firstName: '',
+          lastName: '',
+          displayName: slackUserEmail,
+          tags: [],
+          source: 'auto_slack',
+          _search: slackUserEmail.toLowerCase(),
+          createdAt: ctNow,
+          updatedAt: ctNow,
+        });
+        contactId = ctId;
+
+        const stagesRecord = await stagesRepository.get(integration.workspaceId);
+        const firstStage = stagesRecord.stages.find((s) => !s.isTerminal);
+        if (firstStage) {
+          const newDealId = `dl_${ulid()}`;
+          await dealRepository.create({
+            dealId: newDealId,
+            workspaceId: integration.workspaceId,
+            name: `Slack lead — ${slackUserEmail}`,
+            value: 0,
+            stage: firstStage.id,
+            stageName: firstStage.name,
+            contactId: ctId,
+            contactName: slackUserEmail,
+            tags: [],
+            source: 'auto_slack',
+            sourceClassifierConfidence: parsed.confidence,
+            status: 'open',
+            daysInStage: 0,
+            stageEnteredAt: ctNow,
+            _search: slackUserEmail.toLowerCase(),
+            createdAt: ctNow,
+            updatedAt: ctNow,
+          });
+          dealId = newDealId;
+          logger.info('Deal auto-created from Slack AI classification', {
+            workspaceId: integration.workspaceId,
+            dealId: newDealId,
+            confidence: parsed.confidence,
+          });
+        }
+      }
+    } catch (err) {
+      logger.warn('Slack AI classification failed', { err });
     }
   }
 

@@ -14,10 +14,12 @@ import {
   CreditCard,
   Bell,
   ScrollText,
+  GitBranch,
 } from 'lucide-react';
 
 const NAV_ITEMS = [
   { key: 'workspace', href: '/settings/workspace', icon: <Building2 className="h-4 w-4" /> },
+  { key: 'pipeline', href: '/settings/pipeline', icon: <GitBranch className="h-4 w-4" /> },
   { key: 'brandVoice', href: '/settings/brand-voice', icon: <Paintbrush className="h-4 w-4" /> },
   { key: 'team', href: '/settings/team', icon: <Users className="h-4 w-4" /> },
   { key: 'integrations', href: '/settings/integrations', icon: <Plug className="h-4 w-4" /> },

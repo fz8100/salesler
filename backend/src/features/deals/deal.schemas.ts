@@ -71,3 +71,27 @@ export const reorderStagesSchema = z.object({
 });
 
 export type ReorderStagesInput = z.infer<typeof reorderStagesSchema>;
+
+export const snoozeDealSchema = z.object({
+  until: z.string().datetime(),
+});
+
+export type SnoozeDealInput = z.infer<typeof snoozeDealSchema>;
+
+export const bulkUpdateSchema = z.object({
+  dealIds: z.array(z.string()).min(1).max(100),
+  updates: z.object({
+    stage: z.string().optional(),
+    ownerId: z.string().optional(),
+    ownerName: z.string().optional(),
+    tags: z.array(z.string().max(50)).max(20).optional(),
+  }),
+});
+
+export type BulkUpdateInput = z.infer<typeof bulkUpdateSchema>;
+
+export const bulkDeleteSchema = z.object({
+  dealIds: z.array(z.string()).min(1).max(100),
+});
+
+export type BulkDeleteInput = z.infer<typeof bulkDeleteSchema>;

@@ -8,6 +8,8 @@ export interface BrandVoice {
   samples: [string, string, string];
   industry?: string;
   customerType?: string;
+  // S16.01: Cache key for AI prompt memoization
+  cacheKey?: string;
   lastUpdatedAt: string;
 }
 

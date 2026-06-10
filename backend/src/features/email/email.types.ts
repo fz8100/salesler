@@ -1,3 +1,5 @@
+export type InboxChannel = 'email' | 'linkedin' | 'whatsapp';
+
 export interface EmailRecord {
   emailId: string;
   workspaceId: string;
@@ -13,9 +15,13 @@ export interface EmailRecord {
   bodyHtml?: string;
   snippet: string;
   direction: 'inbound' | 'outbound';
+  channel: InboxChannel;
   isRead: boolean;
   dealId?: string;
+  dealName?: string;
   contactId?: string;
+  archivedAt?: string;
+  snoozedUntil?: string;
   _search: string;
   receivedAt: string;
   createdAt: string;

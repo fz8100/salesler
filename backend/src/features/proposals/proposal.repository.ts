@@ -287,6 +287,54 @@ export const proposalRepository = {
     );
   },
 
+  // S12.12: Version history — store section snapshots before edits
+  async createVersionSnapshot(
+    workspaceId: string,
+    proposalId: string,
+    sectionId: string,
+    previousContent: string,
+    previousTitle: string,
+    editedBy?: string,
+  ): Promise<void> {
+    const reverseTs = (9999999999999 - Date.now()).toString().padStart(13, '0');
+    const now = new Date().toISOString();
+    await ddb.send(
+      new PutCommand({
+        TableName: TABLE,
+        Item: {
+          PK: `WS#${workspaceId}`,
+          SK: `PVER#${proposalId}#${reverseTs}`,
+          proposalId,
+          sectionId,
+          content: previousContent,
+          title: previousTitle,
+          editedBy,
+          createdAt: now,
+          expiresAt: Math.floor(Date.now() / 1000) + 90 * 24 * 60 * 60, // 90-day TTL
+        },
+      }),
+    );
+  },
+
+  async listVersions(
+    workspaceId: string,
+    proposalId: string,
+    limit = 20,
+  ): Promise<Array<{ sectionId: string; content: string; title: string; editedBy?: string; createdAt: string }>> {
+    const result = await ddb.send(
+      new QueryCommand({
+        TableName: TABLE,
+        KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
+        ExpressionAttributeValues: {
+          ':pk': `WS#${workspaceId}`,
+          ':prefix': `PVER#${proposalId}#`,
+        },
+        Limit: limit,
+      }),
+    );
+    return (result.Items ?? []) as Array<{ sectionId: string; content: string; title: string; editedBy?: string; createdAt: string }>;
+  },
+
   // ─── Share Token Methods ───
 
   async createShare(share: ProposalShareRecord): Promise<void> {

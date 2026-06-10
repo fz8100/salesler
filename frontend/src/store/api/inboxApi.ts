@@ -5,12 +5,16 @@ export interface Email {
   emailId: string;
   threadId: string;
   subject: string;
-  fromEmail: string;
+  from: string;
   fromName?: string;
   snippet?: string;
+  channel?: 'email' | 'linkedin' | 'whatsapp';
   isRead: boolean;
+  isSalesEmail?: boolean;
   dealId?: string;
   dealName?: string;
+  archivedAt?: string;
+  snoozedUntil?: string;
   receivedAt: string;
 }
 
@@ -45,11 +49,18 @@ export const inboxApi = createApi({
   endpoints: (builder) => ({
     listEmails: builder.query<
       { emails: Email[]; cursor?: string },
-      { q?: string; filter?: string; cursor?: string; limit?: number }
+      { q?: string; unread?: boolean; linked?: boolean; isSalesEmail?: boolean; cursor?: string; limit?: number }
     >({
-      query: ({ q, filter, cursor, limit = 25 }) => ({
+      query: ({ q, unread, linked, isSalesEmail, cursor, limit = 25 }) => ({
         url: '/email',
-        params: { q, filter, cursor, limit },
+        params: {
+          q,
+          unread: unread !== undefined ? String(unread) : undefined,
+          linked: linked !== undefined ? String(linked) : undefined,
+          isSalesEmail: isSalesEmail !== undefined ? String(isSalesEmail) : undefined,
+          cursor,
+          limit,
+        },
       }),
       providesTags: ['Emails'],
     }),
@@ -68,6 +79,48 @@ export const inboxApi = createApi({
     sendEmail: builder.mutation<void, SendEmailBody>({
       query: (body) => ({ url: '/email/send', method: 'POST', body }),
     }),
+    // S9.06: Archive
+    archiveEmail: builder.mutation<void, string>({
+      query: (emailId) => ({ url: `/email/${emailId}/archive`, method: 'POST', body: {} }),
+      invalidatesTags: ['Emails'],
+    }),
+    // S9.07: Snooze
+    snoozeEmail: builder.mutation<void, { emailId: string; until: string }>({
+      query: ({ emailId, until }) => ({
+        url: `/email/${emailId}/snooze`,
+        method: 'POST',
+        body: { until },
+      }),
+      invalidatesTags: ['Emails'],
+    }),
+    // S9.08: Unlink deal
+    unlinkDeal: builder.mutation<void, string>({
+      query: (emailId) => ({ url: `/email/${emailId}/deal`, method: 'DELETE' }),
+      invalidatesTags: ['Emails'],
+    }),
+    // S11.09: Classification feedback
+    submitClassificationFeedback: builder.mutation<
+      { success: boolean },
+      { emailId: string; correctedClass: 'sales' | 'not_sales' }
+    >({
+      query: ({ emailId, correctedClass }) => ({
+        url: `/email/${emailId}/feedback`,
+        method: 'POST',
+        body: { correctedClass },
+      }),
+    }),
+    // S9.10: Create deal from conversation
+    createDealFromEmail: builder.mutation<
+      { deal: { dealId: string; name: string } },
+      { emailId: string; name?: string; stage?: string }
+    >({
+      query: ({ emailId, ...body }) => ({
+        url: `/email/${emailId}/deal`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Emails'],
+    }),
   }),
 });
 
@@ -77,4 +130,9 @@ export const {
   useGetThreadQuery,
   useUpdateEmailMutation,
   useSendEmailMutation,
+  useArchiveEmailMutation,
+  useSnoozeEmailMutation,
+  useUnlinkDealMutation,
+  useCreateDealFromEmailMutation,
+  useSubmitClassificationFeedbackMutation,
 } = inboxApi;

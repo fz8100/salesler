@@ -10,6 +10,7 @@ import {
   useGetSubscriptionQuery,
   useReactivateSubscriptionMutation,
   useGetBillingPortalMutation,
+  useChangeBillingCycleMutation,
 } from '@/store/api/settingsApi';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
@@ -30,6 +31,8 @@ export default function BillingPage() {
   const { data: sub, isLoading: loading, refetch } = useGetSubscriptionQuery();
   const [reactivateSubscription, { isLoading: reactivating }] = useReactivateSubscriptionMutation();
   const [getBillingPortal] = useGetBillingPortalMutation();
+  // S20.10: Switch billing cycle
+  const [changeBillingCycle, { isLoading: changingCycle }] = useChangeBillingCycleMutation();
 
   useEffect(() => {
     if (searchParams.get('success') === 'true') {
@@ -181,6 +184,24 @@ export default function BillingPage() {
                 </Typography>
               )}
             </div>
+          )}
+
+          {/* S20.10: Switch billing cycle button */}
+          {!isFree && !isCanceled && isOwner && subAny.billingCycle === 'monthly' && (
+            <Button
+              variant="secondary"
+              size="sm"
+              className="mt-3 active:scale-95"
+              loading={changingCycle}
+              onClick={async () => {
+                try {
+                  await changeBillingCycle({ billingCycle: 'annual' }).unwrap();
+                  refetch();
+                } catch {}
+              }}
+            >
+              {t('currentPlan.switchToAnnual')}
+            </Button>
           )}
 
           {subAny.seats?.addOns > 0 && (

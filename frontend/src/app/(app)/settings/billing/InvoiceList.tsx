@@ -28,15 +28,16 @@ export default function InvoiceList() {
   const { data, isLoading: loading } = useListInvoicesQuery({ limit: 12 });
   const [triggerLoadMore, { isFetching: loadingMore }] = useLazyListInvoicesQuery();
 
+  // S20.13: Map using correct backend field names (date, periodStart, periodEnd)
   const baseInvoices: Invoice[] = (data?.invoices ?? []).map((inv) => ({
     invoiceId: inv.invoiceId,
     amount: inv.amount,
     currency: inv.currency,
     status: inv.status as Invoice['status'],
-    date: inv.createdAt,
+    date: inv.date,
     pdfUrl: inv.pdfUrl,
-    periodStart: inv.createdAt,
-    periodEnd: inv.createdAt,
+    periodStart: inv.periodStart,
+    periodEnd: inv.periodEnd,
   }));
 
   const invoices: Invoice[] = [...baseInvoices, ...extraInvoices];
@@ -51,10 +52,10 @@ export default function InvoiceList() {
         amount: inv.amount,
         currency: inv.currency,
         status: inv.status as Invoice['status'],
-        date: inv.createdAt,
+        date: inv.date,
         pdfUrl: inv.pdfUrl,
-        periodStart: inv.createdAt,
-        periodEnd: inv.createdAt,
+        periodStart: inv.periodStart,
+        periodEnd: inv.periodEnd,
       }));
       setExtraInvoices((prev) => [...prev, ...newInvoices]);
       setLoadMoreCursor(result.data.cursor);

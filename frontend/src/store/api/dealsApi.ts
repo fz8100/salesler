@@ -14,11 +14,15 @@ export interface Deal {
   companyName?: string;
   closeDate?: string;
   notes?: string;
+  notesEditedBy?: string;
+  snoozedUntil?: string;
   tags: string[];
   source: 'auto_email' | 'manual' | 'imported';
   sourceEmailId?: string;
   sourceClassifierConfidence?: number;
   userArchived?: boolean;
+  ownerId?: string;
+  ownerName?: string;
   status: 'open' | 'won' | 'lost';
   daysInStage: number;
   lastActivityAt?: string;
@@ -38,7 +42,8 @@ export interface PipelineStage {
 export interface Activity {
   activityId: string;
   type: string;
-  body?: string;
+  title: string;
+  description?: string;
   userName?: string;
   metadata?: Record<string, unknown>;
   createdAt: string;
@@ -138,6 +143,58 @@ export const dealsApi = createApi({
         dispatch(dashboardApi.util.invalidateTags(['Stats', 'Activity', 'Attention']));
       },
     }),
+    // Snooze
+    snoozeDeal: builder.mutation<void, { id: string; until: string }>({
+      query: ({ id, until }) => ({ url: `/deals/${id}/snooze`, method: 'POST', body: { until } }),
+      invalidatesTags: (_result, _error, { id }) => ['Deals', { type: 'DealDetail', id }],
+    }),
+    unsnoozeDeal: builder.mutation<void, string>({
+      query: (id) => ({ url: `/deals/${id}/unsnooze`, method: 'POST', body: {} }),
+      invalidatesTags: (_result, _error, id) => ['Deals', { type: 'DealDetail', id }],
+    }),
+    // Duplicate
+    duplicateDeal: builder.mutation<Deal, string>({
+      query: (id) => ({ url: `/deals/${id}/duplicate`, method: 'POST', body: {} }),
+      invalidatesTags: ['Deals'],
+    }),
+    // Bulk operations
+    bulkUpdateDeals: builder.mutation<{ updated: number }, { dealIds: string[]; updates: { stage?: string; ownerId?: string; ownerName?: string; tags?: string[] } }>({
+      query: (body) => ({ url: '/deals/bulk-update', method: 'POST', body }),
+      invalidatesTags: ['Deals'],
+    }),
+    bulkDeleteDeals: builder.mutation<{ deleted: number }, { dealIds: string[] }>({
+      query: (body) => ({ url: '/deals/bulk-delete', method: 'POST', body }),
+      invalidatesTags: ['Deals'],
+    }),
+    // Export
+    exportDealsCSV: builder.query<string, { stage?: string; q?: string }>({
+      query: ({ stage, q }) => ({
+        url: '/deals/export',
+        params: { stage, q },
+        responseHandler: (response: Response) => response.text(),
+      }),
+    }),
+    // Stage management
+    createStage: builder.mutation<{ stage: PipelineStage }, { name: string; color: string }>({
+      query: (body) => ({ url: '/deals/stages', method: 'POST', body }),
+      invalidatesTags: ['Stages'],
+    }),
+    updateStage: builder.mutation<void, { stageId: string; name?: string; color?: string }>({
+      query: ({ stageId, ...body }) => ({ url: `/deals/stages/${stageId}`, method: 'PATCH', body }),
+      invalidatesTags: ['Stages'],
+    }),
+    deleteStage: builder.mutation<void, string>({
+      query: (stageId) => ({ url: `/deals/stages/${stageId}`, method: 'DELETE' }),
+      invalidatesTags: ['Stages'],
+    }),
+    reorderStages: builder.mutation<{ stages: PipelineStage[] }, { stageIds: string[] }>({
+      query: (body) => ({ url: '/deals/stages/reorder', method: 'POST', body }),
+      invalidatesTags: ['Stages'],
+    }),
+    resetStages: builder.mutation<{ stages: PipelineStage[] }, void>({
+      query: () => ({ url: '/deals/stages/reset', method: 'POST', body: {} }),
+      invalidatesTags: ['Stages'],
+    }),
     // Timeline / Activities
     getDealActivities: builder.query<
       { activities: Activity[]; cursor?: string },
@@ -196,6 +253,13 @@ export const dealsApi = createApi({
     >({
       query: (dealId) => ({ url: `/deals/${dealId}/email-context` }),
     }),
+    // AI followup usage (pre-emptive quota check)
+    getFollowupUsage: builder.query<
+      { used: number; limit: number | null; remaining: number | null; tier: string },
+      void
+    >({
+      query: () => ({ url: '/followup/usage' }),
+    }),
     // AI draft followup
     draftFollowup: builder.mutation<
       { draftId: string; status: string },
@@ -236,6 +300,17 @@ export const {
   useCloseDealMutation,
   useMarkNotDealMutation,
   useDeleteDealMutation,
+  useSnoozeDealMutation,
+  useUnsnoozeDealMutation,
+  useDuplicateDealMutation,
+  useBulkUpdateDealsMutation,
+  useBulkDeleteDealsMutation,
+  useLazyExportDealsCSVQuery,
+  useCreateStageMutation,
+  useUpdateStageMutation,
+  useDeleteStageMutation,
+  useReorderStagesMutation,
+  useResetStagesMutation,
   useGetDealActivitiesQuery,
   useAddActivityNoteMutation,
   useListVoiceMemosQuery,
@@ -243,6 +318,7 @@ export const {
   useGetVoiceUsageQuery,
   useStartVoiceUploadMutation,
   useFinalizeVoiceUploadMutation,
+  useGetFollowupUsageQuery,
   useDraftFollowupMutation,
   useLazyGetFollowupDraftQuery,
   useRefineFollowupMutation,

@@ -22,6 +22,18 @@ export async function getSignedDownloadUrl(key: string, expiresIn = 3600): Promi
   return getSignedUrl(s3, command, { expiresIn });
 }
 
+export async function putObject(key: string, body: Buffer | string, contentType: string): Promise<void> {
+  await s3.send(
+    new PutObjectCommand({
+      Bucket: env.S3_BUCKET,
+      Key: key,
+      Body: body,
+      ContentType: contentType,
+      ServerSideEncryption: 'aws:kms',
+    }),
+  );
+}
+
 export async function deleteObject(key: string): Promise<void> {
   await s3.send(
     new DeleteObjectCommand({

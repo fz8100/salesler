@@ -1,14 +1,16 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import Badge from '@/components/Badge';
 import { addRealtimeStatusListener, type RealtimeStatus } from '@/hooks/useRealtime';
-import { WifiOff, AlertTriangle, RefreshCw } from 'lucide-react';
+import { WifiOff, AlertTriangle, RefreshCw, Wifi } from 'lucide-react';
 
 export default function ConnectionStatus() {
   const t = useTranslations('realtime');
   const [browserOnline, setBrowserOnline] = useState(true);
   const [wsStatus, setWsStatus] = useState<RealtimeStatus>('connected');
+  const [showConnected, setShowConnected] = useState(false);
+  const prevStatusRef = useRef<RealtimeStatus>('connected');
 
   useEffect(() => {
     const handleOnline = () => setBrowserOnline(true);
@@ -17,7 +19,15 @@ export default function ConnectionStatus() {
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
 
-    const removeListener = addRealtimeStatusListener(setWsStatus);
+    const removeListener = addRealtimeStatusListener((status) => {
+      // Show brief "Connected" indicator when recovering from a disconnected state
+      if (status === 'connected' && prevStatusRef.current !== 'connected') {
+        setShowConnected(true);
+        setTimeout(() => setShowConnected(false), 3000);
+      }
+      prevStatusRef.current = status;
+      setWsStatus(status);
+    });
 
     return () => {
       window.removeEventListener('online', handleOnline);
@@ -30,20 +40,23 @@ export default function ConnectionStatus() {
   const isOffline = !browserOnline;
   const isReconnecting = wsStatus === 'connecting' && browserOnline;
 
-  if (!isOffline && !isDegraded && !isReconnecting) return null;
+  if (!isOffline && !isDegraded && !isReconnecting && !showConnected) return null;
 
   let message = t('reconnecting');
   let icon = <RefreshCw className="h-4 w-4 animate-spin" />;
-  let variant: 'warning' | 'danger' = 'warning';
+  let variant: 'warning' | 'danger' | 'success' = 'warning';
 
   if (isOffline) {
     message = t('offline');
     icon = <WifiOff className="h-4 w-4" />;
     variant = 'danger';
-  }
-  if (isDegraded) {
+  } else if (isDegraded) {
     message = t('degraded');
     icon = <AlertTriangle className="h-4 w-4" />;
+  } else if (showConnected && !isReconnecting) {
+    message = t('connected');
+    icon = <Wifi className="h-4 w-4" />;
+    variant = 'success';
   }
 
   return (

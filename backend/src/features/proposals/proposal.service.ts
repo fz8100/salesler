@@ -9,6 +9,7 @@ import { dispatchNotification } from '@/features/notifications/notification.disp
 import { membershipRepository } from '@/features/workspaces/membership.repository';
 import { env } from '@/lib/env';
 import { sesService } from '@/lib/ses';
+import { putObject } from '@/lib/s3';
 import { auditLog } from '@/features/audit/audit.service';
 import type { AuthContext } from '@/features/auth/auth.types';
 import { proposalRepository } from './proposal.repository';
@@ -171,6 +172,16 @@ export const proposalService = {
     }
 
     const now = new Date().toISOString();
+
+    // S12.12: Save version snapshot before overwriting (fire-and-forget)
+    proposalRepository.createVersionSnapshot(
+      ctx.workspaceId,
+      proposalId,
+      sectionId,
+      section.content,
+      section.title,
+      ctx.userId,
+    ).catch((err) => logger.warn('Failed to create version snapshot', { err, proposalId, sectionId }));
 
     await proposalRepository.updateSection(
       ctx.workspaceId,
@@ -474,6 +485,15 @@ export const proposalService = {
     }
 
     if (new Date(share.expiresAt) < new Date()) {
+      // Emit proposal.expired event (fire-and-forget)
+      publishRealtimeEvent([`workspace:${share.workspaceId}`], {
+        type: REALTIME_EVENTS.PROPOSAL_EXPIRED,
+        proposalId: share.proposalId,
+        workspaceId: share.workspaceId,
+        expiredAt: share.expiresAt,
+      }).catch((err) =>
+        logger.warn('Failed to broadcast proposal expired event', { err, proposalId: share.proposalId }),
+      );
       throw new ValidationError('This proposal link has expired');
     }
 
@@ -582,6 +602,27 @@ export const proposalService = {
     });
   },
 
+  // S12.07: Record scroll depth data
+  async recordScrollDepth(
+    token: string,
+    data: { scrollDepth: number; timeOnPageMs: number; ip?: string; userAgent?: string },
+  ): Promise<void> {
+    const share = await proposalRepository.getShareByToken(token);
+    if (!share || share.revoked || new Date(share.expiresAt) < new Date()) return;
+
+    await proposalAnalyticsRepository.createViewEvent({
+      eventId: ulid(),
+      proposalId: share.proposalId,
+      workspaceId: share.workspaceId,
+      token,
+      ip: data.ip,
+      userAgent: data.userAgent,
+      scrollDepth: data.scrollDepth,
+      timeOnPageMs: data.timeOnPageMs,
+      createdAt: new Date().toISOString(),
+    });
+  },
+
   // ─── Public: Accept Proposal (Sign) ───
 
   async acceptProposal(
@@ -620,6 +661,19 @@ export const proposalService = {
 
     const now = new Date().toISOString();
 
+    // S12.08: Upload signature to S3 with KMS encryption instead of storing in DDB
+    let signatureS3Key: string | undefined;
+    try {
+      const signatureBuffer = Buffer.from(
+        input.signatureBase64.replace(/^data:image\/\w+;base64,/, ''),
+        'base64',
+      );
+      signatureS3Key = `signatures/${share.workspaceId}/${share.proposalId}/${ulid()}.png`;
+      await putObject(signatureS3Key, signatureBuffer, 'image/png');
+    } catch (err) {
+      logger.warn('Failed to upload signature to S3, falling back to DDB', { err });
+    }
+
     // Store acceptance record (atomic with condition — prevents double-sign race)
     await proposalAnalyticsRepository.createAcceptance({
       proposalId: share.proposalId,
@@ -627,7 +681,8 @@ export const proposalService = {
       signerName: input.name,
       signerEmail: input.email,
       signerTitle: input.title,
-      signatureBase64: input.signatureBase64,
+      signatureBase64: signatureS3Key ? '' : input.signatureBase64, // Clear if stored in S3
+      signatureS3Key,
       ip,
       userAgent,
       createdAt: now,
@@ -641,16 +696,28 @@ export const proposalService = {
       updatedAt: now,
     });
 
-    // Broadcast realtime event (fire-and-forget)
-    publishRealtimeEvent([`workspace:${share.workspaceId}`], {
-      type: REALTIME_EVENTS.PROPOSAL_ACCEPTED,
+    // Broadcast realtime events (fire-and-forget)
+    const signedPayload = {
       proposalId: share.proposalId,
       workspaceId: share.workspaceId,
       signerName: input.name,
       signerEmail: input.email,
       acceptedAt: now,
+    };
+    publishRealtimeEvent([`workspace:${share.workspaceId}`], {
+      type: REALTIME_EVENTS.PROPOSAL_ACCEPTED,
+      ...signedPayload,
     }).catch((err) =>
       logger.warn('Failed to broadcast proposal accepted event', {
+        err,
+        proposalId: share.proposalId,
+      }),
+    );
+    publishRealtimeEvent([`workspace:${share.workspaceId}`], {
+      type: REALTIME_EVENTS.PROPOSAL_SIGNED,
+      ...signedPayload,
+    }).catch((err) =>
+      logger.warn('Failed to broadcast proposal signed event', {
         err,
         proposalId: share.proposalId,
       }),

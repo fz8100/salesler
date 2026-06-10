@@ -125,8 +125,12 @@ function RealtimeToastListener() {
       addToast('New deal created', 'success');
     } else if (msg.type === 'proposal.viewed') {
       addToast('Proposal viewed by client', 'info');
-    } else if (msg.type === 'proposal.accepted') {
-      addToast('Proposal accepted!', 'success');
+    } else if (msg.type === 'proposal.accepted' || msg.type === 'proposal.signed') {
+      addToast('Proposal signed!', 'success');
+    } else if (msg.type === 'proposal.rejected') {
+      addToast('Proposal declined', 'warning');
+    } else if (msg.type === 'proposal.expired') {
+      addToast('Proposal link expired', 'warning');
     } else if (msg.type === 'email.received') {
       addToast('New email received', 'info');
     }
@@ -279,6 +283,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   // Sync from localStorage after hydration to avoid server/client mismatch
   useEffect(() => {
     setCollapsed(localStorage.getItem('sidebar-collapsed') === 'true');
+  }, []);
+
+  // S19.11: Register service worker for push notifications
+  useEffect(() => {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
   }, []);
 
   const togglePalette = useCallback(() => setPaletteOpen((prev) => !prev), []);

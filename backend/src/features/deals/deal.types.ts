@@ -14,6 +14,8 @@ export interface DealRecord {
   closeDate?: string;
   notes?: string;
   notesEditedAt?: string;
+  notesEditedBy?: string;
+  snoozedUntil?: string;
   tags: string[];
   source: 'auto_email' | 'manual' | 'imported';
   sourceEmailId?: string;         // emailId that triggered auto-creation

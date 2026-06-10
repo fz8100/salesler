@@ -173,6 +173,28 @@ export const gmailService = {
     logger.info('Gmail disconnected', { workspaceId: ctx.workspaceId, email });
   },
 
+  async triggerSync(ctx: AuthContext, email: string): Promise<void> {
+    if (!email) {
+      throw new ValidationError('Email is required');
+    }
+
+    const existing = await integrationRepository.get(ctx.workspaceId, 'gmail', ctx.userId, email);
+    if (!existing || existing.status !== 'connected') {
+      throw new NotFoundError('Active Gmail integration not found');
+    }
+
+    // Publish an EventBridge event to trigger the scheduled sync for this specific integration
+    const { publishEvent } = await import('@/lib/eventbridge');
+    await publishEvent('integration.sync_requested', {
+      workspaceId: ctx.workspaceId,
+      type: 'gmail',
+      userId: ctx.userId,
+      email,
+    });
+
+    logger.info('Manual sync triggered', { workspaceId: ctx.workspaceId, email });
+  },
+
   async getStatus(ctx: AuthContext): Promise<
     (Omit<IntegrationRecord, 'encryptedCredentials' | 'status'> & { status: string })[]
   > {

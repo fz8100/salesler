@@ -13,7 +13,7 @@ import {
 } from '@dnd-kit/core';
 import { useDroppable } from '@dnd-kit/core';
 import { useDraggable } from '@dnd-kit/core';
-import { GripVertical, User } from 'lucide-react';
+import { GripVertical, Sparkles, User } from 'lucide-react';
 import Typography from '@/components/Typography';
 import Badge from '@/components/Badge';
 import Card, { CardContent } from '@/components/Card';
@@ -232,7 +232,19 @@ function DealCard({
         <div className="w-1 shrink-0 rounded-l-xl" style={{ backgroundColor: healthColor }} />
         <CardContent className="flex-1 p-3">
           <div className="flex items-start justify-between gap-2">
-            <Typography variant="bodySm" className="font-medium text-slate-900">{deal.name}</Typography>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <Typography variant="bodySm" className="font-medium text-slate-900 truncate">{deal.name}</Typography>
+              {deal.source === 'auto_email' && (
+                <Badge
+                  variant="info"
+                  size="sm"
+                  icon={<Sparkles className="h-2.5 w-2.5" />}
+                  className="flex-shrink-0"
+                >
+                  AI
+                </Badge>
+              )}
+            </div>
             <GripVertical className="h-4 w-4 flex-shrink-0 text-slate-300" />
           </div>
           {deal.companyName && (

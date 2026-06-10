@@ -122,7 +122,7 @@ async function dispatchToUser(
 
   // ── Email ──
   if (channelPref.email !== 'off' || isCritical) {
-    if (channelPref.email === 'digest' && !isCritical) {
+    if ((channelPref.email === 'digest' || channelPref.email === 'weekly') && !isCritical) {
       await pushRepository.enqueueDigest(userId, payload.workspaceId, {
         type: payload.type,
         title: payload.title,
@@ -170,6 +170,7 @@ async function sendNotificationEmail(
       to: user.email,
       subject: payload.title,
       html,
+      from: sesService.NOTIFICATION_FROM_EMAIL,
     });
   } catch (err) {
     logger.warn('Failed to send notification email', { userId, err });

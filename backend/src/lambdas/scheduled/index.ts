@@ -9,9 +9,12 @@ import { membershipRepository } from '@/features/workspaces/membership.repositor
 import { userRepository } from '@/features/auth/auth.repository';
 import { generateBriefForUser } from '@/features/dashboard/brief.generator';
 import { detectForWorkspace } from '@/features/dashboard/reminder.detector';
+import { sesService } from '@/lib/ses';
 import { processDigests } from '@/features/notifications/digest.processor';
 import { reconcileDodoSubscriptions } from '@/features/billing/dodoReconciliation';
 import { nudgeService } from '@/features/onboarding/nudge.service';
+import { voiceRepository } from '@/features/voice/voice.repository';
+import { deleteObject } from '@/lib/s3';
 
 export const handler = async (): Promise<void> => {
   logger.info('Scheduled job started');
@@ -49,7 +52,32 @@ export const handler = async (): Promise<void> => {
                 const userLocalHour = getHourInTimezone(userTimezone);
                 if (userLocalHour !== briefHour) return;
 
-                await generateBriefForUser(workspace.workspaceId, member.userId);
+                const brief = await generateBriefForUser(workspace.workspaceId, member.userId);
+
+                // S15.03: Send brief via email after successful generation
+                if (brief && user.email) {
+                  try {
+                    const html = sesService.templates.dailyBrief({
+                      name: user.name.split(' ')[0] ?? user.name,
+                      date: brief.date,
+                      narrative: brief.narrative,
+                      priorityDeals: brief.priorityDeals,
+                      totalOpenDeals: brief.totalOpenDeals,
+                      totalOpenValue: brief.totalOpenValue,
+                    });
+                    await sesService.sendEmail({
+                      to: user.email,
+                      subject: `Your Daily Brief — ${brief.date}`,
+                      html,
+                    });
+                  } catch (emailErr) {
+                    logger.warn('Brief email delivery failed', {
+                      workspaceId: workspace.workspaceId,
+                      userId: member.userId,
+                      error: emailErr,
+                    });
+                  }
+                }
               } catch (err) {
                 logger.error('Brief generation failed for user', {
                   workspaceId: workspace.workspaceId,
@@ -94,6 +122,42 @@ export const handler = async (): Promise<void> => {
     }
   } catch (err) {
     logger.error('Dodo reconciliation failed', { error: err });
+  }
+
+  // S14.04: Voice memo audio S3 cleanup — run once per 24h
+  try {
+    const shouldCleanup = await checkAndSetReconciliation('voice_audio_cleanup', 24 * 3600 * 1000);
+    if (shouldCleanup) {
+      let totalCleaned = 0;
+      for (const workspace of workspaces) {
+        try {
+          const expired = await voiceRepository.listExpiredAudio(workspace.workspaceId);
+          for (const memo of expired) {
+            try {
+              await deleteObject(memo.audioS3Key);
+              await voiceRepository.clearAudioKey(workspace.workspaceId, memo.memoId);
+              totalCleaned++;
+            } catch (err) {
+              logger.warn('Failed to clean up voice memo audio', {
+                workspaceId: workspace.workspaceId,
+                memoId: memo.memoId,
+                error: err,
+              });
+            }
+          }
+        } catch (err) {
+          logger.warn('Failed to list expired audio for workspace', {
+            workspaceId: workspace.workspaceId,
+            error: err,
+          });
+        }
+      }
+      if (totalCleaned > 0) {
+        logger.info(`Voice audio cleanup: deleted ${totalCleaned} expired audio files`);
+      }
+    }
+  } catch (err) {
+    logger.error('Voice audio cleanup failed', { error: err });
   }
 
   logger.info('Scheduled job completed');

@@ -47,6 +47,7 @@ export async function processDigests(workspaces: WorkspaceSummary[]): Promise<vo
             to: user.email,
             subject: `Salesler: ${items.length} notification${items.length === 1 ? '' : 's'}`,
             html,
+            from: sesService.NOTIFICATION_FROM_EMAIL,
           });
 
           sent++;

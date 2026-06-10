@@ -11,6 +11,7 @@ import {
   notificationConfigSchema,
 } from './slack.schemas';
 import { processSlackEvent } from './slack.events';
+import { processSlashCommand } from './slack.commands';
 
 const callbackQuerySchema = z.object({
   code: z.string().min(1),
@@ -146,6 +147,32 @@ export const slackController = {
     } catch (err) {
       next(err);
     }
+  },
+
+  // S18.01: Handle /salesos slash commands from Slack
+  async slashCommand(req: Request, res: Response, _next: NextFunction): Promise<void> {
+    if (!verifySlackSignature(req)) {
+      logger.warn('Slack slash command signature verification failed');
+      res.status(401).json({ error: 'Invalid signature' });
+      return;
+    }
+
+    const body = req.body as Record<string, string>;
+    const { text, team_id, user_id, response_url } = body;
+
+    // Respond immediately — process asynchronously
+    res.status(200).json({ response_type: 'ephemeral', text: 'Processing...' });
+
+    setImmediate(() => {
+      processSlashCommand({
+        text: text ?? '',
+        teamId: team_id ?? '',
+        userId: user_id ?? '',
+        responseUrl: response_url ?? '',
+      }).catch((err) => {
+        logger.error('Failed to process slash command', err, { teamId: team_id });
+      });
+    });
   },
 
   async webhook(req: Request, res: Response, _next: NextFunction): Promise<void> {

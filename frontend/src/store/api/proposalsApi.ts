@@ -11,7 +11,7 @@ export interface ProposalSection {
 export interface Proposal {
   proposalId: string;
   title: string;
-  status: 'draft' | 'generating' | 'ready' | 'sent' | 'viewed' | 'accepted' | 'declined';
+  status: 'draft' | 'generating' | 'ready' | 'sent' | 'viewed' | 'accepted' | 'signed' | 'declined' | 'rejected' | 'expired';
   dealId?: string;
   dealName?: string;
   contactName?: string;
@@ -38,6 +38,17 @@ export interface ProposalStats {
   winRate: number;
 }
 
+// S12.03: Proposal template types
+export interface ProposalTemplate {
+  templateId: string;
+  name: string;
+  description?: string;
+  baseTemplate: string;
+  tone: string;
+  usageCount: number;
+  createdAt: string;
+}
+
 export interface GenerateProposalBody {
   title: string;
   template: string;
@@ -57,7 +68,7 @@ export interface GenerateProposalBody {
 export const proposalsApi = createApi({
   reducerPath: 'proposalsApi',
   baseQuery: saleslerBaseQuery,
-  tagTypes: ['Proposals', 'ProposalDetail'],
+  tagTypes: ['Proposals', 'ProposalDetail', 'ProposalTemplates'],
   endpoints: (builder) => ({
     listProposals: builder.query<
       { proposals: Proposal[] },
@@ -139,6 +150,22 @@ export const proposalsApi = createApi({
         body,
       }),
     }),
+
+    // S12.03: Proposal templates
+    listTemplates: builder.query<ProposalTemplate[], void>({
+      query: () => ({ url: '/proposals/templates' }),
+      transformResponse: (res: { templates: ProposalTemplate[] }) => res.templates,
+      providesTags: ['ProposalTemplates'],
+    }),
+    saveAsTemplate: builder.mutation<ProposalTemplate, { proposalId: string; name: string; description?: string }>({
+      query: (body) => ({ url: '/proposals/templates', method: 'POST', body }),
+      transformResponse: (res: { template: ProposalTemplate }) => res.template,
+      invalidatesTags: ['ProposalTemplates'],
+    }),
+    deleteTemplate: builder.mutation<void, string>({
+      query: (id) => ({ url: `/proposals/templates/${id}`, method: 'DELETE' }),
+      invalidatesTags: ['ProposalTemplates'],
+    }),
   }),
 });
 
@@ -155,4 +182,7 @@ export const {
   useDeleteProposalMutation,
   useSuggestProposalTitleMutation,
   useAiEditSectionMutation,
+  useListTemplatesQuery,
+  useSaveAsTemplateMutation,
+  useDeleteTemplateMutation,
 } = proposalsApi;

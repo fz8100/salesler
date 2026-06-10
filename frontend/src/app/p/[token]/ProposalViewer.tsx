@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import DOMPurify from 'dompurify';
 import { CheckCircle, Printer, Download } from 'lucide-react';
@@ -59,10 +59,12 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
     return () => clearInterval(interval);
   }, [token]);
 
+  // S12.07: Scroll depth tracking via dedicated endpoint
   useEffect(() => {
     if (!token) return;
     const reported = new Set<number>();
     const milestones = [25, 50, 75, 100];
+    const pageLoadTime = Date.now();
 
     const handleScroll = () => {
       const scrolled = window.scrollY + window.innerHeight;
@@ -71,10 +73,13 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
       for (const milestone of milestones) {
         if (percent >= milestone && !reported.has(milestone)) {
           reported.add(milestone);
-          fetch(`${apiUrl}/p/${token}/view-event`, {
+          fetch(`${apiUrl}/p/${token}/scroll-depth`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ type: 'scroll_depth', percent: milestone }),
+            body: JSON.stringify({
+              scrollDepth: milestone,
+              timeOnPageMs: Date.now() - pageLoadTime,
+            }),
           }).catch(() => {});
         }
       }
@@ -138,6 +143,46 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
       </div>
     );
   }
+
+  // S12.09: Section-level visibility tracking via Intersection Observer
+  const sectionTimers = useRef<Map<string, number>>(new Map());
+  const reportedSections = useRef<Set<string>>(new Set());
+
+  const sectionRef = useCallback((el: HTMLDivElement | null) => {
+    if (!el || !token) return;
+    const sectionId = el.dataset.sectionId;
+    if (!sectionId) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            if (!sectionTimers.current.has(sectionId)) {
+              sectionTimers.current.set(sectionId, Date.now());
+            }
+          } else {
+            const startTime = sectionTimers.current.get(sectionId);
+            if (startTime && !reportedSections.current.has(sectionId)) {
+              const dwellMs = Date.now() - startTime;
+              if (dwellMs >= 2000) {
+                reportedSections.current.add(sectionId);
+                fetch(`${apiUrl}/p/${token}/scroll-depth`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ scrollDepth: 0, timeOnPageMs: dwellMs }),
+                }).catch(() => {});
+              }
+              sectionTimers.current.delete(sectionId);
+            }
+          }
+        }
+      },
+      { threshold: 0.3 },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [token]);
 
   const sortedSections = [...(data.sections || [])].sort((a, b) => a.order - b.order);
   const nonSignableStatuses = ['accepted', 'rejected', 'expired', 'revoked'];
@@ -224,7 +269,7 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
 
           <div className="space-y-10">
             {sortedSections.map((section) => (
-              <div key={section.id}>
+              <div key={section.id} ref={sectionRef} data-section-id={section.id}>
                 <h2 className="mb-4 text-xl font-semibold text-slate-900">{section.title}</h2>
                 {isPricingType(section.type) ? (
                   <PricingTable pricing={data.pricing} />

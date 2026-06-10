@@ -4,6 +4,9 @@ import { notificationController } from '@/features/notifications/notification.co
 
 export const notificationRouter = Router();
 
+// S19.04: One-click unsubscribe (no auth — token-based, RFC 8058)
+notificationRouter.post('/unsubscribe', notificationController.unsubscribe);
+
 notificationRouter.use(authenticate);
 
 notificationRouter.get('/', notificationController.list);

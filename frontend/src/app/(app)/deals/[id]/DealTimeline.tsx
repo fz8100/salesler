@@ -12,6 +12,7 @@ import {
   Mail,
   Send,
   StickyNote,
+  MessageSquare,
 } from 'lucide-react';
 import { useGetDealActivitiesQuery, useAddActivityNoteMutation, useLazyGetDealEmailContextQuery } from '@/store/api/dealsApi';
 import Typography from '@/components/Typography';
@@ -39,7 +40,20 @@ const typeIconBg: Record<string, string> = {
   status_changed: 'bg-purple-100 text-purple-600',
   email_received: 'bg-cyan-100 text-cyan-600',
   email_sent: 'bg-cyan-100 text-cyan-600',
+  // S18.04: Slack message activity types
+  slack_received: 'bg-violet-100 text-violet-600',
+  slack_sent: 'bg-violet-100 text-violet-600',
 };
+
+const ACTIVITY_TYPE_FILTERS = [
+  { type: 'all', label: 'All' },
+  { type: 'note_added', label: 'Notes' },
+  { type: 'email_received,email_sent', label: 'Emails' },
+  { type: 'slack_received,slack_sent', label: 'Slack' },
+  { type: 'stage_changed', label: 'Stage Changes' },
+  { type: 'status_changed', label: 'Status' },
+  { type: 'value_updated', label: 'Value Changes' },
+];
 
 export default function DealTimeline({ dealId }: { dealId: string }) {
   const t = useTranslations('deals.detail.timeline');
@@ -48,6 +62,7 @@ export default function DealTimeline({ dealId }: { dealId: string }) {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [noteText, setNoteText] = useState('');
   const [addingNote, setAddingNote] = useState(false);
+  const [typeFilter, setTypeFilter] = useState('all');
 
   const { data, isLoading, isFetching } = useGetDealActivitiesQuery({ dealId, cursor, limit: 50 });
   const [addActivityNote] = useAddActivityNoteMutation();
@@ -127,6 +142,23 @@ export default function DealTimeline({ dealId }: { dealId: string }) {
         </CardTitle>
       </CardHeader>
       <CardContent>
+        {/* Activity type filter chips (S7.19) */}
+        <div className="mb-3 flex flex-wrap gap-2">
+          {ACTIVITY_TYPE_FILTERS.map((f) => (
+            <button
+              key={f.type}
+              onClick={() => setTypeFilter(f.type)}
+              className={`rounded-full px-3 py-1 text-xs font-medium transition-all duration-200 ${
+                typeFilter === f.type
+                  ? 'bg-emerald-100 text-emerald-700'
+                  : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+
         {/* Add note */}
         <div className="mb-4 flex gap-2">
           <Input
@@ -172,7 +204,13 @@ export default function DealTimeline({ dealId }: { dealId: string }) {
 
         {!loading && activities.length > 0 && (
           <div className="space-y-1">
-            {activities.map((activity) => (
+            {activities
+              .filter((a) => {
+                if (typeFilter === 'all') return true;
+                const types = typeFilter.split(',');
+                return types.includes(a.type);
+              })
+              .map((activity) => (
               <div
                 key={activity.activityId}
                 className="flex gap-3 rounded-xl p-3 transition-all duration-200 hover:bg-slate-50"
@@ -268,6 +306,9 @@ function ActivityIcon({ type }: { type: string }) {
       return <Mail className={iconClass} />;
     case 'email_sent':
       return <Send className={iconClass} />;
+    case 'slack_received':
+    case 'slack_sent':
+      return <MessageSquare className={iconClass} />;
     default:
       return <Clock className={iconClass} />;
   }

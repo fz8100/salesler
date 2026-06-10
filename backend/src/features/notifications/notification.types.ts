@@ -3,17 +3,27 @@ export type NotificationType =
   | 'proposal_viewed'
   | 'proposal_signed'
   | 'deal_slipping'
+  | 'deal_won'
+  | 'deal_lost'
   | 'smart_reminder'
   | 'deal_auto_created'
   | 'daily_brief'
   | 'voice_transcribed'
   | 'member_joined'
   | 'member_removed'
+  // S19.08: Additional notification types
+  | 'member_invited'
+  | 'deal_assignment'
+  | 'action_items_extracted'
+  | 'ai_quota_warning'
+  | 'trial_ending'
+  | 'product_updates'
+  | 'workspace_removal'
   | 'integration_disconnected'
   | 'billing_failure'
   | 'security_alert';
 
-export type EmailFrequency = 'realtime' | 'digest' | 'off';
+export type EmailFrequency = 'realtime' | 'digest' | 'weekly' | 'off';
 
 export interface ChannelPreference {
   inApp: boolean;
@@ -41,6 +51,8 @@ export interface NotificationRecord {
   title: string;
   body: string;
   linkUrl?: string;
+  // S19.01: Optional icon URL for custom notification icons
+  iconUrl?: string;
   metadata?: Record<string, unknown>;
   read: boolean;
   readAt?: string;
@@ -87,8 +99,17 @@ export const DEFAULT_PREFERENCES: Record<string, ChannelPreference> = {
   deal_auto_created: { inApp: true, email: 'off' },
   daily_brief: { inApp: true, email: 'realtime' },
   voice_transcribed: { inApp: true, email: 'off' },
+  deal_won: { inApp: true, email: 'realtime' },
+  deal_lost: { inApp: true, email: 'digest' },
   member_joined: { inApp: true, email: 'off' },
   member_removed: { inApp: true, email: 'off' },
+  member_invited: { inApp: true, email: 'realtime' },
+  deal_assignment: { inApp: true, email: 'realtime' },
+  action_items_extracted: { inApp: true, email: 'off' },
+  ai_quota_warning: { inApp: true, email: 'realtime' },
+  trial_ending: { inApp: true, email: 'realtime' },
+  product_updates: { inApp: true, email: 'digest' },
+  workspace_removal: { inApp: true, email: 'realtime' },
   integration_disconnected: { inApp: true, email: 'realtime' },
   billing_failure: { inApp: true, email: 'realtime' },
   security_alert: { inApp: true, email: 'realtime' },

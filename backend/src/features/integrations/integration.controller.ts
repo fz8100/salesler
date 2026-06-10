@@ -1,7 +1,8 @@
 import type { Request, Response, NextFunction } from 'express';
 import { ok, created, noContent } from '@/lib/response';
 import { gmailService } from './gmail.service';
-import { gmailConnectSchema } from './integration.schemas';
+import { gmailConnectSchema, gmailConfigUpdateSchema } from './integration.schemas';
+import { integrationRepository } from './integration.repository';
 
 export const integrationController = {
   async testGmail(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -38,6 +39,44 @@ export const integrationController = {
     try {
       const integrations = await gmailService.getStatus(req.auth);
       ok(res, { integrations });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async syncNow(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const email = req.query.email as string;
+      await gmailService.triggerSync(req.auth, email);
+      ok(res, { message: 'Sync triggered' });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async getSyncLog(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const email = req.query.email as string;
+      const limit = req.query.limit ? Number(req.query.limit) : 20;
+      const events = await integrationRepository.listSyncEvents(req.auth.workspaceId, email, limit);
+      ok(res, { events });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async updateGmailConfig(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const email = req.query.email as string;
+      const input = gmailConfigUpdateSchema.parse(req.body);
+      await integrationRepository.updateConfig(
+        req.auth.workspaceId,
+        'gmail',
+        req.auth.userId,
+        email,
+        input,
+      );
+      ok(res, { message: 'Config updated' });
     } catch (err) {
       next(err);
     }

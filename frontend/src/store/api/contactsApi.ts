@@ -87,7 +87,7 @@ export interface ContactActivity {
 export interface ContactProposal {
   proposalId: string;
   title: string;
-  status: 'draft' | 'generating' | 'ready' | 'sent' | 'viewed' | 'accepted' | 'declined';
+  status: 'draft' | 'generating' | 'ready' | 'sent' | 'viewed' | 'accepted' | 'signed' | 'declined' | 'rejected' | 'expired';
   dealId?: string;
   dealName?: string;
   createdAt: string;

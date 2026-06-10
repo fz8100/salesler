@@ -31,6 +31,8 @@ export const listEmailsQuerySchema = z.object({
     .string()
     .optional()
     .transform((v) => (v === 'true' ? true : v === 'false' ? false : undefined)),
+  sortBy: z.enum(['date', 'from', 'subject']).optional(),
+  sortOrder: z.enum(['asc', 'desc']).optional(),
 });
 
 export type ListEmailsQuery = z.infer<typeof listEmailsQuerySchema>;
@@ -41,3 +43,16 @@ export const updateEmailSchema = z.object({
 });
 
 export type UpdateEmailInput = z.infer<typeof updateEmailSchema>;
+
+export const snoozeEmailSchema = z.object({
+  until: z.string().datetime(),
+});
+
+export type SnoozeEmailInput = z.infer<typeof snoozeEmailSchema>;
+
+export const createDealFromEmailSchema = z.object({
+  name: z.string().min(1).max(200).optional(),
+  stage: z.string().min(1).optional(),
+});
+
+export type CreateDealFromEmailInput = z.infer<typeof createDealFromEmailSchema>;

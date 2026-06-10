@@ -9,14 +9,14 @@ import Button from '@/components/Button';
 import Badge from '@/components/Badge';
 import EmptyState from '@/components/EmptyState';
 import { useSnoozeReminderMutation, useDismissReminderMutation } from '@/store/api/dashboardApi';
-import { Clock, FileText, DollarSign, BellRing } from 'lucide-react';
+import { Clock, FileText, DollarSign, BellRing, CalendarCheck, UserRoundSearch } from 'lucide-react';
 
 interface Reminder {
   reminderId: string;
   dealId: string;
   dealName: string;
   dealValue: number;
-  type: 'stale_deal' | 'proposal_no_reply' | 'high_value_stalled';
+  type: 'stale_deal' | 'proposal_no_reply' | 'high_value_stalled' | 'meeting_followup' | 're_engagement';
   title: string;
   description: string;
   status: string;
@@ -33,6 +33,8 @@ const TYPE_CONFIG: Record<string, { icon: React.ReactNode; color: string }> = {
   stale_deal: { icon: <Clock className="h-4 w-4" />, color: 'border-l-amber-400' },
   proposal_no_reply: { icon: <FileText className="h-4 w-4" />, color: 'border-l-blue-400' },
   high_value_stalled: { icon: <DollarSign className="h-4 w-4" />, color: 'border-l-rose-400' },
+  meeting_followup: { icon: <CalendarCheck className="h-4 w-4" />, color: 'border-l-violet-400' },
+  re_engagement: { icon: <UserRoundSearch className="h-4 w-4" />, color: 'border-l-teal-400' },
 };
 
 const SNOOZE_DURATION_DAYS: Record<'1d' | '3d' | '1w', number> = {

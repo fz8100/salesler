@@ -20,7 +20,10 @@ import type {
   AddNoteInput,
   CreateStageInput,
   UpdateStageInput,
+  BulkUpdateInput,
+  BulkDeleteInput,
 } from './deal.schemas';
+import { DEFAULT_STAGES } from './deal.types';
 
 function buildSearchField(parts: (string | undefined)[]): string {
   return parts.filter(Boolean).join(' ').toLowerCase();
@@ -309,8 +312,9 @@ export const dealService = {
     // Dispatch in-app/email/push notifications to all workspace members
     membershipRepository.listByWorkspace(ctx.workspaceId).then((members) => {
       const valueFmt = existing.value ? ` ($${(existing.value / 100).toLocaleString()})` : '';
+      // S19.15: Use deal_won / deal_lost notification types
       dispatchNotification({
-        type: input.result === 'won' ? 'proposal_signed' : 'deal_slipping',
+        type: input.result === 'won' ? 'deal_won' : 'deal_lost',
         workspaceId: ctx.workspaceId,
         recipientUserIds: members.map((m) => m.userId),
         title: input.result === 'won'
@@ -583,6 +587,233 @@ export const dealService = {
       aiSuggestedStage: deal.aiSuggestedStage,
       source: deal.source,
     };
+  },
+
+  // ─── Snooze ───
+
+  async snoozeDeal(ctx: AuthContext, dealId: string, until: string): Promise<void> {
+    const existing = await dealRepository.getById(ctx.workspaceId, dealId);
+    if (!existing || existing.deletedAt) {
+      throw new NotFoundError('Deal not found');
+    }
+
+    const now = new Date().toISOString();
+    await dealRepository.update(ctx.workspaceId, dealId, {
+      snoozedUntil: until,
+      updatedAt: now,
+    });
+
+    await activityRepository.create({
+      activityId: `act_${ulid()}`,
+      dealId,
+      workspaceId: ctx.workspaceId,
+      type: 'status_changed',
+      title: `Deal snoozed until ${new Date(until).toLocaleDateString()}`,
+      metadata: { snoozedUntil: until },
+      userId: ctx.userId,
+      userName: undefined,
+      createdAt: now,
+    });
+
+    logger.info('Deal snoozed', { dealId, until, workspaceId: ctx.workspaceId });
+  },
+
+  async unsnoozeDeal(ctx: AuthContext, dealId: string): Promise<void> {
+    const existing = await dealRepository.getById(ctx.workspaceId, dealId);
+    if (!existing || existing.deletedAt) {
+      throw new NotFoundError('Deal not found');
+    }
+
+    const now = new Date().toISOString();
+    await dealRepository.update(ctx.workspaceId, dealId, {
+      snoozedUntil: '',
+      updatedAt: now,
+    });
+
+    logger.info('Deal unsnoozed', { dealId, workspaceId: ctx.workspaceId });
+  },
+
+  // ─── Duplicate ───
+
+  async duplicateDeal(ctx: AuthContext, dealId: string): Promise<DealRecord> {
+    const existing = await dealRepository.getById(ctx.workspaceId, dealId);
+    if (!existing || existing.deletedAt) {
+      throw new NotFoundError('Deal not found');
+    }
+
+    const newDealId = `dl_${ulid()}`;
+    const now = new Date().toISOString();
+
+    const duplicate: DealRecord = {
+      ...existing,
+      dealId: newDealId,
+      name: `${existing.name} (copy)`,
+      status: 'open',
+      wonLostReason: undefined,
+      wonLostAt: undefined,
+      snoozedUntil: undefined,
+      source: 'manual',
+      sourceEmailId: undefined,
+      sourceClassifierConfidence: undefined,
+      aiSuggestedStage: undefined,
+      userArchived: undefined,
+      deletedAt: undefined,
+      daysInStage: 0,
+      stageEnteredAt: now,
+      _search: buildSearchField([`${existing.name} (copy)`, existing.contactName, existing.companyName]),
+      lastActivityAt: undefined,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    await dealRepository.create(duplicate);
+
+    await activityRepository.create({
+      activityId: `act_${ulid()}`,
+      dealId: newDealId,
+      workspaceId: ctx.workspaceId,
+      type: 'created',
+      title: `Deal duplicated from "${existing.name}"`,
+      metadata: { originalDealId: dealId },
+      userId: ctx.userId,
+      userName: undefined,
+      createdAt: now,
+    });
+
+    publishRealtimeEvent([`workspace:${ctx.workspaceId}`], {
+      type: REALTIME_EVENTS.DEAL_CREATED,
+      dealId: newDealId,
+      workspaceId: ctx.workspaceId,
+      deal: {
+        dealId: newDealId,
+        name: duplicate.name,
+        value: duplicate.value,
+        stage: duplicate.stage,
+        stageName: duplicate.stageName,
+        status: duplicate.status,
+      },
+    }).catch((err) => logger.warn('Failed to publish deal.created realtime event', { err, dealId: newDealId }));
+
+    logger.info('Deal duplicated', { originalDealId: dealId, newDealId, workspaceId: ctx.workspaceId });
+    return duplicate;
+  },
+
+  // ─── Bulk Operations ───
+
+  async bulkUpdate(ctx: AuthContext, input: BulkUpdateInput): Promise<{ updated: number }> {
+    let updated = 0;
+    const now = new Date().toISOString();
+
+    // Validate stage if provided
+    let newStage: PipelineStage | undefined;
+    if (input.updates.stage) {
+      const stagesRecord = await stagesRepository.get(ctx.workspaceId);
+      newStage = stagesRecord.stages.find((s) => s.id === input.updates.stage);
+      if (!newStage) {
+        throw new NotFoundError('Pipeline stage not found');
+      }
+      if (newStage.isTerminal) {
+        throw new ValidationError('Cannot bulk-move deals to a terminal stage. Use close deal instead.');
+      }
+    }
+
+    for (const dealId of input.dealIds) {
+      const deal = await dealRepository.getById(ctx.workspaceId, dealId);
+      if (!deal || deal.deletedAt) continue;
+
+      const updates: Record<string, unknown> = { updatedAt: now };
+
+      if (newStage && newStage.id !== deal.stage) {
+        updates.stage = newStage.id;
+        updates.stageName = newStage.name;
+        updates.stageEnteredAt = now;
+        updates.daysInStage = 0;
+      }
+      if (input.updates.ownerId !== undefined) {
+        updates.ownerId = input.updates.ownerId;
+        updates.ownerName = input.updates.ownerName;
+      }
+      if (input.updates.tags) {
+        updates.tags = input.updates.tags;
+      }
+
+      await dealRepository.update(ctx.workspaceId, dealId, updates as Parameters<typeof dealRepository.update>[2]);
+      updated++;
+    }
+
+    logger.info('Bulk update complete', { count: updated, workspaceId: ctx.workspaceId });
+    return { updated };
+  },
+
+  async bulkDelete(ctx: AuthContext, input: BulkDeleteInput): Promise<{ deleted: number }> {
+    let deleted = 0;
+
+    for (const dealId of input.dealIds) {
+      const deal = await dealRepository.getById(ctx.workspaceId, dealId);
+      if (!deal || deal.deletedAt) continue;
+
+      await dealRepository.softDelete(ctx.workspaceId, dealId);
+      deleted++;
+    }
+
+    publishRealtimeEvent([`workspace:${ctx.workspaceId}`], {
+      type: REALTIME_EVENTS.DEAL_UPDATED,
+      workspaceId: ctx.workspaceId,
+      bulk: true,
+      dealIds: input.dealIds,
+    }).catch((err) => logger.warn('Failed to publish bulk delete realtime event', { err }));
+
+    logger.info('Bulk delete complete', { count: deleted, workspaceId: ctx.workspaceId });
+    return { deleted };
+  },
+
+  // ─── CSV Export ───
+
+  async exportDealsCSV(
+    ctx: AuthContext,
+    opts: { stage?: string; q?: string },
+  ): Promise<string> {
+    // Fetch all matching deals (up to 5000)
+    const result = await dealRepository.list(ctx.workspaceId, {
+      search: opts.q,
+      stage: opts.stage,
+      limit: 5000,
+    });
+
+    const headers = ['Deal Name', 'Value ($)', 'Stage', 'Contact', 'Company', 'Status', 'Created', 'Close Date', 'Tags'];
+    const rows = result.items.map((d) => [
+      `"${(d.name ?? '').replace(/"/g, '""')}"`,
+      (d.value / 100).toFixed(2),
+      d.stageName,
+      `"${(d.contactName ?? '').replace(/"/g, '""')}"`,
+      `"${(d.companyName ?? '').replace(/"/g, '""')}"`,
+      d.status,
+      d.createdAt,
+      d.closeDate ?? '',
+      `"${d.tags.join(', ')}"`,
+    ]);
+
+    return [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+  },
+
+  // ─── Reset Stages ───
+
+  async resetStages(ctx: AuthContext): Promise<PipelineStage[]> {
+    if (ctx.role !== 'owner') {
+      throw new AuthorizationError('Only workspace owners can reset stages');
+    }
+
+    await stagesRepository.save(ctx.workspaceId, [...DEFAULT_STAGES]);
+
+    auditLog(ctx, {
+      eventType: 'stage.reset',
+      entityType: 'stage',
+      entityId: ctx.workspaceId,
+      metadata: {},
+    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+
+    logger.info('Stages reset to defaults', { workspaceId: ctx.workspaceId });
+    return [...DEFAULT_STAGES];
   },
 
   async reorderStages(ctx: AuthContext, stageIds: string[]): Promise<PipelineStage[]> {

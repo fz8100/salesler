@@ -65,12 +65,14 @@ export default function NotificationBell({ dark = false }: { dark?: boolean } = 
   const [markRead] = useMarkReadMutation();
   const [markAllRead] = useMarkAllReadMutation();
 
+  // S19.09: Use notificationId from backend (not id)
   const notifications: NotificationData[] = (notifData?.notifications ?? []).map((n) => ({
-    notificationId: n.id,
+    notificationId: n.notificationId,
     type: n.type,
     title: n.title,
     body: n.body,
     read: n.read,
+    linkUrl: n.linkUrl,
     createdAt: n.createdAt,
   }));
 

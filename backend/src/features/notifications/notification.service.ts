@@ -1,4 +1,7 @@
+import jwt from 'jsonwebtoken';
 import type { AuthContext } from '@/features/auth/auth.types';
+import { env } from '@/lib/env';
+import { logger } from '@/lib/logger';
 import { notificationRepository } from './notification.repository';
 import { pushRepository } from './push.repository';
 import {
@@ -139,5 +142,53 @@ export const notificationService = {
   async getUnreadCount(ctx: AuthContext): Promise<{ count: number }> {
     const count = await notificationRepository.getUnreadCount(ctx.userId, ctx.workspaceId);
     return { count };
+  },
+
+  // S19.04: Generate signed unsubscribe token for email headers
+  generateUnsubscribeToken(userId: string, workspaceId: string): string {
+    return jwt.sign(
+      { sub: userId, ws: workspaceId, purpose: 'unsubscribe' },
+      env.JWT_PRIVATE_KEY.replace(/\\n/g, '\n'),
+      { algorithm: 'ES256', expiresIn: '90d' },
+    );
+  },
+
+  // S19.04: One-click email unsubscribe (no auth — token-based)
+  async unsubscribe(token: string): Promise<void> {
+    try {
+      const payload = jwt.verify(
+        token,
+        env.JWT_PUBLIC_KEY.replace(/\\n/g, '\n'),
+        { algorithms: ['ES256'] },
+      ) as { sub: string; ws: string; purpose: string };
+
+      if (payload.purpose !== 'unsubscribe') {
+        throw new Error('Invalid token purpose');
+      }
+
+      // Set all email preferences to 'off' for this user+workspace
+      const existing = await notificationRepository.getPreferences(payload.sub, payload.ws);
+      const current = existing ?? {
+        userId: payload.sub,
+        workspaceId: payload.ws,
+        preferences: { ...DEFAULT_PREFERENCES },
+        quietHours: { ...DEFAULT_QUIET_HOURS },
+        sound: false,
+        updatedAt: new Date().toISOString(),
+      };
+
+      for (const key of Object.keys(current.preferences)) {
+        if ((CRITICAL_TYPES as ReadonlySet<string>).has(key)) continue;
+        current.preferences[key] = { ...current.preferences[key], email: 'off' };
+      }
+
+      current.updatedAt = new Date().toISOString();
+      await notificationRepository.upsertPreferences(current);
+
+      logger.info('User unsubscribed via email link', { userId: payload.sub, workspaceId: payload.ws });
+    } catch (err) {
+      logger.warn('Invalid unsubscribe token', { err });
+      throw new Error('Invalid or expired unsubscribe link');
+    }
   },
 };

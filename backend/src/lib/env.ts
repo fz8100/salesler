@@ -43,6 +43,7 @@ const schema = z.object({
   ADMIN_URL: z.string().url().optional(),
 
   FROM_EMAIL: z.string().email().optional(),
+  NOTIFICATION_FROM_EMAIL: z.string().email().optional(),
 
   PORT: z.coerce.number().default(3001),
 });

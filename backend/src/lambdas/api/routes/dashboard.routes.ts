@@ -1,13 +1,14 @@
 import { Router } from 'express';
 import { authenticate } from '../middleware/authenticate';
+import { requireTier } from '../middleware/requireTier';
 import { dashboardController } from '@/features/dashboard/dashboard.controller';
 
 export const dashboardRouter = Router();
 dashboardRouter.use(authenticate);
 
-// Brief
-dashboardRouter.get('/brief', dashboardController.getBrief);
-dashboardRouter.post('/brief/regenerate', dashboardController.regenerateBrief);
+// Brief (pro+ only)
+dashboardRouter.get('/brief', requireTier('pro'), dashboardController.getBrief);
+dashboardRouter.post('/brief/regenerate', requireTier('pro'), dashboardController.regenerateBrief);
 
 // Attention
 dashboardRouter.get('/attention', dashboardController.getAttention);

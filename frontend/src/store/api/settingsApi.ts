@@ -27,9 +27,10 @@ export interface Invite {
   createdAt: string;
 }
 
+// S16.07: description is optional to match backend BrandVoice type
 export interface BrandVoiceData {
   tone: string;
-  description: string;
+  description?: string;
   samples: [string, string, string];
   industry?: string;
   customerType?: string;
@@ -63,13 +64,16 @@ export interface Subscription {
   cancelAt?: string;
 }
 
+// S20.13: Aligned with backend InvoiceRecord fields
 export interface Invoice {
   invoiceId: string;
   amount: number;
   currency: string;
   status: 'paid' | 'pending' | 'failed';
   pdfUrl?: string;
-  createdAt: string;
+  date: string;
+  periodStart: string;
+  periodEnd: string;
 }
 
 export const settingsApi = createApi({
@@ -212,6 +216,11 @@ export const settingsApi = createApi({
       query: (body) => ({ url: '/billing/cancel', method: 'POST', body }),
       invalidatesTags: ['Subscription'],
     }),
+    // S20.10: Switch billing cycle (monthly <-> annual)
+    changeBillingCycle: builder.mutation<{ prorationAmount?: number }, { billingCycle: 'monthly' | 'annual' }>({
+      query: (body) => ({ url: '/billing/change-cycle', method: 'POST', body }),
+      invalidatesTags: ['Subscription'],
+    }),
     // Audit Log Export (blob download — uses custom queryFn)
     exportAuditLog: builder.mutation<
       string,
@@ -270,5 +279,6 @@ export const {
   useGetBillingPortalMutation,
   useReactivateSubscriptionMutation,
   useCancelSubscriptionMutation,
+  useChangeBillingCycleMutation,
   useExportAuditLogMutation,
 } = settingsApi;

@@ -88,10 +88,11 @@ async function pollOne(integration: IntegrationRecord): Promise<void> {
       lock = await client.getMailboxLock(mailbox);
     }
     try {
-      // Poll since last success, or last 30 days for first run
+      // Poll since last success, or configurable initial window (default 30 days)
+      const initialDays = integration.initialSyncDays ?? 30;
       const since = integration.lastSuccessAt
         ? new Date(integration.lastSuccessAt)
-        : new Date(Date.now() - 30 * 24 * 3600 * 1000);
+        : new Date(Date.now() - initialDays * 24 * 3600 * 1000);
 
       const uids = await client.search({ since });
 

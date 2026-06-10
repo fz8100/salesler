@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useAppSelector } from '@/store/hooks';
 import { useRealtime, type RealtimeMessage } from '@/hooks/useRealtime';
-import { useDraftFollowupMutation, useRefineFollowupMutation, useLazyGetFollowupDraftQuery } from '@/store/api/dealsApi';
+import { useDraftFollowupMutation, useRefineFollowupMutation, useLazyGetFollowupDraftQuery, useGetFollowupUsageQuery } from '@/store/api/dealsApi';
 import { useGetWorkspaceQuery } from '@/store/api/settingsApi';
 import { useSendEmailMutation } from '@/store/api/inboxApi';
 import { cn } from '@/lib/cn';
@@ -56,6 +56,7 @@ export default function DraftFollowupModal({
   const workspaceId = user?.workspaceId ?? '';
 
   const { data: workspaceData } = useGetWorkspaceQuery(workspaceId, { skip: !workspaceId });
+  const { data: usageData } = useGetFollowupUsageQuery();
   const [draftFollowup] = useDraftFollowupMutation();
   const [refineFollowup] = useRefineFollowupMutation();
   const [sendEmail] = useSendEmailMutation();
@@ -64,6 +65,9 @@ export default function DraftFollowupModal({
   const emailSignature = workspaceData?.emailSignature ?? '';
   const defaultTone: Tone = workspaceData?.followupDefaultTone ?? 'friendly';
   const defaultLength: Length = workspaceData?.followupDefaultLength ?? 'medium';
+
+  // Pre-emptive quota check: if remaining is 0 at modal open, show tier limit immediately
+  const quotaExhausted = usageData?.remaining !== null && usageData?.remaining !== undefined && usageData.remaining <= 0;
 
   const [status, setStatus] = useState<GenerationStatus>('idle');
   const [draft, setDraft] = useState('');
@@ -79,6 +83,13 @@ export default function DraftFollowupModal({
   const [showObjectionInput, setShowObjectionInput] = useState(false);
   const [objectionText, setObjectionText] = useState('');
   const [confirmAction, setConfirmAction] = useState<string | null>(null);
+
+  // Pre-emptive tier limit: if quota is exhausted, show immediately
+  useEffect(() => {
+    if (quotaExhausted && status === 'idle') {
+      setStatus('tierLimit');
+    }
+  }, [quotaExhausted, status]);
 
   // Track whether WebSocket has delivered any data for this draft
   const wsDeliveredRef = useRef(false);

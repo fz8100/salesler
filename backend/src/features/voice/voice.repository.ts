@@ -156,4 +156,39 @@ export const voiceRepository = {
       }),
     );
   },
+
+  // S14.04: List voice memos with expired audio retention (for S3 cleanup)
+  async listExpiredAudio(workspaceId: string): Promise<Array<{ memoId: string; audioS3Key: string }>> {
+    const nowSeconds = Math.floor(Date.now() / 1000);
+    const result = await ddb.send(
+      new QueryCommand({
+        TableName: TABLE,
+        KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
+        FilterExpression: '#deleteAt <= :now AND attribute_exists(#s3key)',
+        ExpressionAttributeNames: {
+          '#deleteAt': 'audioDeleteAt',
+          '#s3key': 'audioS3Key',
+        },
+        ExpressionAttributeValues: {
+          ':pk': `WS#${workspaceId}`,
+          ':prefix': 'VOICE_MEMO#',
+          ':now': nowSeconds,
+        },
+        ProjectionExpression: 'memoId, audioS3Key',
+      }),
+    );
+    return (result.Items ?? []) as Array<{ memoId: string; audioS3Key: string }>;
+  },
+
+  // S14.04: Clear audioS3Key after S3 deletion (record stays for transcript until DDB TTL)
+  async clearAudioKey(workspaceId: string, memoId: string): Promise<void> {
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLE,
+        Key: { PK: `WS#${workspaceId}`, SK: `VOICE_MEMO#${memoId}` },
+        UpdateExpression: 'REMOVE #s3key',
+        ExpressionAttributeNames: { '#s3key': 'audioS3Key' },
+      }),
+    );
+  },
 };

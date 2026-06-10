@@ -214,6 +214,41 @@ export const calendarRepository = {
     );
   },
 
+  // S17.04: Find all events linked to a specific deal
+  async listByDeal(
+    workspaceId: string,
+    dealId: string,
+  ): Promise<CalendarEventRecord[]> {
+    const items: CalendarEventRecord[] = [];
+    let lastKey: Record<string, unknown> | undefined;
+
+    do {
+      const result = await ddb.send(
+        new QueryCommand({
+          TableName: TABLE,
+          KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
+          FilterExpression: 'linkedDealId = :dealId AND #status <> :cancelled AND attribute_not_exists(deletedAt)',
+          ExpressionAttributeNames: { '#status': 'status' },
+          ExpressionAttributeValues: {
+            ':pk': buildPK(workspaceId),
+            ':prefix': SK_PREFIX,
+            ':dealId': dealId,
+            ':cancelled': 'cancelled',
+          },
+          Limit: 200,
+          ...(lastKey ? { ExclusiveStartKey: lastKey } : {}),
+        }),
+      );
+
+      for (const item of result.Items ?? []) {
+        items.push(stripDdbFields(item as Record<string, unknown>) as unknown as CalendarEventRecord);
+      }
+      lastKey = result.LastEvaluatedKey;
+    } while (lastKey);
+
+    return items.sort((a, b) => b.start.localeCompare(a.start)); // newest first
+  },
+
   async softDeleteByUser(workspaceId: string, userId: string): Promise<void> {
     const now = new Date().toISOString();
     let lastKey: Record<string, unknown> | undefined;

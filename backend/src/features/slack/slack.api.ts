@@ -51,6 +51,13 @@ interface SlackUser {
   is_bot: boolean;
 }
 
+// S18.05: Retry with exponential backoff and rate-limit handling
+const MAX_RETRIES = 3;
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function slackFetch<T>(
   method: string,
   token: string,
@@ -73,18 +80,44 @@ async function slackFetch<T>(
     ...(body ? { body: JSON.stringify(body) } : {}),
   };
 
-  const res = await fetch(url.toString(), options);
-  if (!res.ok) {
-    throw new ExternalServiceError(`Slack API ${method} HTTP ${res.status}`);
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    const res = await fetch(url.toString(), options);
+
+    // Handle rate limiting (429)
+    if (res.status === 429) {
+      const retryAfter = Number(res.headers.get('retry-after') ?? '1');
+      const waitMs = retryAfter * 1000;
+      logger.warn('Slack API rate limited', { method, retryAfter, attempt });
+      if (attempt < MAX_RETRIES) {
+        await delay(waitMs);
+        continue;
+      }
+      throw new ExternalServiceError(`Slack API ${method}: rate limited after ${MAX_RETRIES} retries`);
+    }
+
+    // Retry on transient errors (5xx)
+    if (res.status >= 500 && attempt < MAX_RETRIES) {
+      const backoff = Math.pow(2, attempt) * 500;
+      logger.warn('Slack API server error, retrying', { method, status: res.status, attempt, backoff });
+      await delay(backoff);
+      continue;
+    }
+
+    if (!res.ok) {
+      throw new ExternalServiceError(`Slack API ${method} HTTP ${res.status}`);
+    }
+
+    const json = (await res.json()) as { ok: boolean; error?: string } & T;
+    if (!json.ok) {
+      logger.warn('Slack API error', { method, error: json.error });
+      throw new ExternalServiceError(`Slack API ${method}: ${json.error}`);
+    }
+
+    return json;
   }
 
-  const json = (await res.json()) as { ok: boolean; error?: string } & T;
-  if (!json.ok) {
-    logger.warn('Slack API error', { method, error: json.error });
-    throw new ExternalServiceError(`Slack API ${method}: ${json.error}`);
-  }
-
-  return json;
+  // Should never reach here, but TypeScript needs it
+  throw new ExternalServiceError(`Slack API ${method}: max retries exceeded`);
 }
 
 export function buildOAuthUrl(state: string): string {

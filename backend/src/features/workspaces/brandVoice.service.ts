@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { anthropic, MODELS } from '@/lib/ai';
 import { logger } from '@/lib/logger';
 import { AuthorizationError } from '@/lib/errors';
@@ -8,6 +9,12 @@ import { membershipRepository } from './membership.repository';
 import type { AuthContext } from '@/features/auth/auth.types';
 import type { BrandVoice } from './workspace.types';
 import type { UpdateBrandVoiceInput, BrandVoicePreviewInput } from './brandVoice.schemas';
+
+// S16.01: Deterministic cache key for AI prompt memoization
+function computeCacheKey(bv: BrandVoice): string {
+  const payload = JSON.stringify({ tone: bv.tone, description: bv.description, samples: bv.samples, industry: bv.industry, customerType: bv.customerType });
+  return createHash('sha256').update(payload).digest('hex').slice(0, 16);
+}
 
 const DEFAULT_BRAND_VOICE: BrandVoice = {
   tone: 'professional',
@@ -30,9 +37,8 @@ export const brandVoiceService = {
   async update(ctx: AuthContext, input: UpdateBrandVoiceInput): Promise<BrandVoice> {
     const membership = await membershipRepository.get(ctx.workspaceId, ctx.userId);
     if (!membership) throw new AuthorizationError();
-    if (membership.role !== 'owner') {
-      throw new AuthorizationError('Only workspace owners can update brand voice');
-    }
+
+    // S16.04: All workspace members can update brand voice (not owner-only)
 
     // Tier check: free users cannot edit brand voice
     if (ctx.tier === 'free') {
@@ -50,6 +56,8 @@ export const brandVoiceService = {
       customerType: input.customerType !== undefined ? input.customerType : current.customerType,
       lastUpdatedAt: new Date().toISOString(),
     };
+    // S16.01: Compute cache key for AI prompt memoization
+    updated.cacheKey = computeCacheKey(updated);
 
     // If tone is 'custom' but no description, fall back to professional
     if (updated.tone === 'custom' && !updated.description) {
@@ -72,6 +80,7 @@ export const brandVoiceService = {
     return updated;
   },
 
+  // S16.03: Streaming SSE preview (non-streaming fallback also supported)
   async preview(ctx: AuthContext, input: BrandVoicePreviewInput): Promise<string> {
     const membership = await membershipRepository.get(ctx.workspaceId, ctx.userId);
     if (!membership) throw new AuthorizationError();
@@ -80,28 +89,14 @@ export const brandVoiceService = {
       throw new AuthorizationError('Brand voice preview requires Solo plan or higher');
     }
 
-    const workspace = await workspaceRepository.getById(ctx.workspaceId);
-    const voice = workspace?.brandVoice ?? { ...DEFAULT_BRAND_VOICE };
-    const voiceContext = buildBrandVoiceBlock(voice);
-
-    const contextPrompts: Record<string, string> = {
-      email: 'Write a 3-sentence sample follow-up email to a prospect who attended a demo last week. Show how the brand voice sounds in practice.',
-      proposal: 'Write a 3-sentence sample proposal introduction paragraph. Show how the brand voice sounds in practice.',
-      reminder: 'Write a 2-sentence sample deal nudge/reminder. Show how the brand voice sounds in practice.',
-    };
+    const { system, userPrompt } = await this._buildPreviewParams(ctx, input);
 
     const response = await anthropic.messages.create({
       model: MODELS.HAIKU,
       max_tokens: 300,
       temperature: 0.5,
-      system: [
-        {
-          type: 'text',
-          text: `You generate short writing samples that demonstrate a brand voice. Output ONLY the sample text, no labels or commentary.\n\n${voiceContext}`,
-          cache_control: { type: 'ephemeral' },
-        },
-      ],
-      messages: [{ role: 'user', content: contextPrompts[input.context] ?? contextPrompts.email }],
+      system,
+      messages: [{ role: 'user', content: userPrompt }],
     });
 
     const preview = response.content
@@ -124,12 +119,71 @@ export const brandVoiceService = {
     return preview;
   },
 
+  // S16.03: Return an AsyncIterable stream for SSE preview
+  async *previewStream(ctx: AuthContext, input: BrandVoicePreviewInput): AsyncGenerator<string> {
+    const membership = await membershipRepository.get(ctx.workspaceId, ctx.userId);
+    if (!membership) throw new AuthorizationError();
+
+    if (ctx.tier === 'free') {
+      throw new AuthorizationError('Brand voice preview requires Solo plan or higher');
+    }
+
+    const { system, userPrompt } = await this._buildPreviewParams(ctx, input);
+
+    const stream = anthropic.messages.stream({
+      model: MODELS.HAIKU,
+      max_tokens: 300,
+      temperature: 0.5,
+      system,
+      messages: [{ role: 'user', content: userPrompt }],
+    });
+
+    for await (const event of stream) {
+      if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
+        yield event.delta.text;
+      }
+    }
+
+    const finalMessage = await stream.finalMessage();
+    recordUsage({
+      workspaceId: ctx.workspaceId,
+      feature: 'brand_voice_preview',
+      model: MODELS.HAIKU,
+      usage: {
+        input_tokens: finalMessage.usage.input_tokens,
+        output_tokens: finalMessage.usage.output_tokens,
+      },
+    }).catch((err) => logger.warn('Failed to record brand voice preview usage', { err }));
+  },
+
+  async _buildPreviewParams(ctx: AuthContext, input: BrandVoicePreviewInput) {
+    const workspace = await workspaceRepository.getById(ctx.workspaceId);
+    const voice = workspace?.brandVoice ?? { ...DEFAULT_BRAND_VOICE };
+    const voiceContext = buildBrandVoiceBlock(voice);
+
+    const contextPrompts: Record<string, string> = {
+      email: 'Write a 3-sentence sample follow-up email to a prospect who attended a demo last week. Show how the brand voice sounds in practice.',
+      proposal: 'Write a 3-sentence sample proposal introduction paragraph. Show how the brand voice sounds in practice.',
+      reminder: 'Write a 2-sentence sample deal nudge/reminder. Show how the brand voice sounds in practice.',
+    };
+
+    return {
+      system: [
+        {
+          type: 'text' as const,
+          text: `You generate short writing samples that demonstrate a brand voice. Output ONLY the sample text, no labels or commentary.\n\n${voiceContext}`,
+          cache_control: { type: 'ephemeral' as const },
+        },
+      ],
+      userPrompt: contextPrompts[input.context] ?? contextPrompts.email,
+    };
+  },
+
   async reset(ctx: AuthContext): Promise<BrandVoice> {
     const membership = await membershipRepository.get(ctx.workspaceId, ctx.userId);
     if (!membership) throw new AuthorizationError();
-    if (membership.role !== 'owner') {
-      throw new AuthorizationError('Only workspace owners can reset brand voice');
-    }
+
+    // S16.04: All workspace members can reset brand voice (not owner-only)
 
     if (ctx.tier === 'free') {
       throw new AuthorizationError('Brand voice editing requires Solo plan or higher');

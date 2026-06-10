@@ -235,7 +235,9 @@ export default function ProposalsPage() {
     if (
       msg.type === 'proposal.viewed' ||
       msg.type === 'proposal.accepted' ||
-      msg.type === 'proposal.rejected'
+      msg.type === 'proposal.signed' ||
+      msg.type === 'proposal.rejected' ||
+      msg.type === 'proposal.expired'
     ) {
       dispatch(proposalsApi.util.invalidateTags(['Proposals']));
     }

@@ -6,7 +6,12 @@ import { useTranslations } from 'next-intl';
 
 import { useRealtime } from '@/hooks/useRealtime';
 import { useSetPageHeader } from '@/contexts/PageHeaderContext';
-import { useListEmailsQuery, useLazyListEmailsQuery, useUpdateEmailMutation } from '@/store/api/inboxApi';
+import {
+  useListEmailsQuery,
+  useLazyListEmailsQuery,
+  useUpdateEmailMutation,
+  useSubmitClassificationFeedbackMutation,
+} from '@/store/api/inboxApi';
 import { inboxApi } from '@/store/api/inboxApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import Typography from '@/components/Typography';
@@ -16,8 +21,10 @@ import Badge from '@/components/Badge';
 import EmptyState from '@/components/EmptyState';
 import Tabs from '@/components/Tabs';
 import { cn } from '@/lib/cn';
-import { Mail, Search } from 'lucide-react';
+import { Mail, Search, Briefcase, MessageCircle, ThumbsUp, ThumbsDown } from 'lucide-react';
 import EmailThread from './EmailThread';
+
+type InboxChannel = 'email' | 'linkedin' | 'whatsapp';
 
 interface Email {
   emailId: string;
@@ -28,13 +35,24 @@ interface Email {
   subject: string;
   snippet: string;
   direction: 'inbound' | 'outbound';
+  channel: InboxChannel;
   isRead: boolean;
+  isSalesEmail?: boolean;
   dealId?: string;
+  dealName?: string;
   receivedAt: string;
   integrationEmail: string;
 }
 
-type Filter = 'all' | 'unread' | 'linked' | 'unlinked';
+function ChannelIcon({ channel }: { channel: InboxChannel }) {
+  switch (channel) {
+    case 'linkedin': return <Briefcase className="h-2.5 w-2.5 text-blue-600" />;
+    case 'whatsapp': return <MessageCircle className="h-2.5 w-2.5 text-green-500" />;
+    default: return <Mail className="h-2.5 w-2.5 text-red-500" />;
+  }
+}
+
+type Filter = 'all' | 'unread' | 'linked' | 'unlinked' | 'sales';
 
 function formatRelativeTime(dateStr: string): string {
   const date = new Date(dateStr);
@@ -85,27 +103,43 @@ export default function InboxPage() {
   const [cursor, setCursor] = useState<string | undefined>();
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
 
+  // S9.01 fix: Send individual boolean params matching backend schema
+  const filterParams = (() => {
+    switch (filter) {
+      case 'unread': return { unread: true as const };
+      case 'linked': return { linked: true as const };
+      case 'unlinked': return { linked: false as const };
+      case 'sales': return { isSalesEmail: true as const };
+      default: return {};
+    }
+  })();
+
   const { data, isLoading: loading, isError } = useListEmailsQuery({
     q: debouncedSearch || undefined,
-    filter: filter !== 'all' ? filter : undefined,
+    ...filterParams,
     limit: 25,
   });
 
   const [triggerLoadMore, { isFetching: loadingMore }] = useLazyListEmailsQuery();
   const [updateEmail] = useUpdateEmailMutation();
+  const [submitFeedback] = useSubmitClassificationFeedbackMutation();
+  const [feedbackState, setFeedbackState] = useState<Record<string, 'sales' | 'not_sales' | 'pending'>>({});
 
   const emails: Email[] = [
     ...(data?.emails ?? []).map((e) => ({
       emailId: e.emailId,
       threadId: e.threadId,
-      from: e.fromEmail ?? '',
+      from: e.from ?? '',
       fromName: e.fromName,
       to: [],
       subject: e.subject,
       snippet: e.snippet ?? '',
       direction: 'inbound' as const,
+      channel: (e.channel ?? 'email') as InboxChannel,
       isRead: e.isRead,
+      isSalesEmail: e.isSalesEmail,
       dealId: e.dealId,
+      dealName: e.dealName,
       receivedAt: e.receivedAt,
       integrationEmail: '',
     })),
@@ -151,7 +185,7 @@ export default function InboxPage() {
     if (!activeCursor) return;
     const result = await triggerLoadMore({
       q: debouncedSearch || undefined,
-      filter: filter !== 'all' ? filter : undefined,
+      ...filterParams,
       cursor: activeCursor,
       limit: 25,
     });
@@ -159,14 +193,17 @@ export default function InboxPage() {
       const newEmails = result.data.emails.map((e) => ({
         emailId: e.emailId,
         threadId: e.threadId,
-        from: e.fromEmail ?? '',
+        from: e.from ?? '',
         fromName: e.fromName,
         to: [],
         subject: e.subject,
         snippet: e.snippet ?? '',
         direction: 'inbound' as const,
+        channel: (e.channel ?? 'email') as InboxChannel,
         isRead: e.isRead,
+        isSalesEmail: e.isSalesEmail,
         dealId: e.dealId,
+        dealName: e.dealName,
         receivedAt: e.receivedAt,
         integrationEmail: '',
       }));
@@ -209,11 +246,27 @@ export default function InboxPage() {
     dispatch(inboxApi.util.invalidateTags(['Emails']));
   };
 
+  const handleFeedback = async (emailId: string, correctedClass: 'sales' | 'not_sales', e: React.MouseEvent) => {
+    e.stopPropagation();
+    setFeedbackState((prev) => ({ ...prev, [emailId]: 'pending' }));
+    try {
+      await submitFeedback({ emailId, correctedClass }).unwrap();
+      setFeedbackState((prev) => ({ ...prev, [emailId]: correctedClass }));
+    } catch {
+      setFeedbackState((prev) => {
+        const next = { ...prev };
+        delete next[emailId];
+        return next;
+      });
+    }
+  };
+
   const unreadCount = emails.filter((e) => !e.isRead).length;
 
   const filterTabs = [
     { label: t('filters.all'), value: 'all' as const },
     { label: t('filters.unread'), value: 'unread' as const, badge: unreadCount > 0 ? String(unreadCount) : undefined },
+    { label: t('filters.sales'), value: 'sales' as const },
     { label: t('filters.linked'), value: 'linked' as const },
     { label: t('filters.unlinked'), value: 'unlinked' as const },
   ];
@@ -309,7 +362,7 @@ export default function InboxPage() {
                       </div>
                       {/* Channel icon badge */}
                       <div className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-white shadow-sm">
-                        <Mail className="h-2.5 w-2.5 text-red-500" />
+                        <ChannelIcon channel={email.channel} />
                       </div>
                     </div>
 
@@ -352,10 +405,53 @@ export default function InboxPage() {
                         </Typography>
                         {email.dealId && (
                           <Badge variant="primary" size="sm">
-                            {t('dealBadge')}
+                            {email.dealName || t('dealBadge')}
                           </Badge>
                         )}
                       </div>
+                      {/* S11.09: Classification feedback buttons */}
+                      {email.direction === 'inbound' && (
+                        <div className="mt-1 flex items-center gap-1.5">
+                          {feedbackState[email.emailId] === 'sales' || feedbackState[email.emailId] === 'not_sales' ? (
+                            <Typography variant="bodyXs" as="span" className="text-emerald-500">
+                              {t('feedback.submitted')}
+                            </Typography>
+                          ) : (
+                            <>
+                              <button
+                                disabled={feedbackState[email.emailId] === 'pending'}
+                                onClick={(e) => handleFeedback(email.emailId, 'sales', e)}
+                                className={cn(
+                                  'inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium transition-all duration-200',
+                                  email.isSalesEmail
+                                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                    : 'border-slate-200 bg-white text-slate-500 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700',
+                                  feedbackState[email.emailId] === 'pending' && 'opacity-50',
+                                )}
+                                title={t('feedback.markSales')}
+                              >
+                                <ThumbsUp className="h-2.5 w-2.5" />
+                                {t('feedback.markSales')}
+                              </button>
+                              <button
+                                disabled={feedbackState[email.emailId] === 'pending'}
+                                onClick={(e) => handleFeedback(email.emailId, 'not_sales', e)}
+                                className={cn(
+                                  'inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium transition-all duration-200',
+                                  email.isSalesEmail === false
+                                    ? 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
+                                    : 'border-slate-200 bg-white text-slate-500 hover:border-red-300 hover:bg-red-50 hover:text-red-700',
+                                  feedbackState[email.emailId] === 'pending' && 'opacity-50',
+                                )}
+                                title={t('feedback.markNotSales')}
+                              >
+                                <ThumbsDown className="h-2.5 w-2.5" />
+                                {t('feedback.markNotSales')}
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                 </button>

@@ -1,5 +1,5 @@
 export type ProposalTemplate = 'service' | 'project' | 'retainer';
-export type ProposalStatus = 'generating' | 'draft' | 'sent' | 'viewed' | 'accepted' | 'rejected';
+export type ProposalStatus = 'generating' | 'draft' | 'ready' | 'sent' | 'viewed' | 'accepted' | 'signed' | 'rejected' | 'expired';
 export type PricingMode = 'itemized' | 'fixed' | 'hourly';
 export type ProposalTone = 'professional' | 'friendly' | 'direct' | 'detailed';
 
@@ -115,7 +115,24 @@ export interface ProposalViewEventRecord {
   ip?: string;
   userAgent?: string;
   referrer?: string;
+  scrollDepth?: number; // 0-100 percentage
+  timeOnPageMs?: number;
   createdAt: string;
+}
+
+export interface ProposalTemplateRecord {
+  templateId: string;
+  workspaceId: string;
+  name: string;
+  description?: string;
+  baseTemplate: ProposalTemplate;
+  tone: ProposalTone;
+  sections: Omit<ProposalSection, 'id'>[]; // section type + title + content skeleton
+  pricing?: Omit<ProposalPricing, 'lineItems'> & { lineItems: Omit<PricingLineItem, 'id'>[] };
+  usageCount: number;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface ProposalAcceptanceRecord {

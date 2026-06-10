@@ -17,6 +17,7 @@ export const REALTIME_EVENTS = {
   PROPOSAL_GENERATION_FAILED: 'proposal.generation.failed',
   PROPOSAL_ACCEPTED: 'proposal.accepted',
   PROPOSAL_REJECTED: 'proposal.rejected',
+  PROPOSAL_EXPIRED: 'proposal.expired',
 
   FOLLOWUP_DRAFT_PROGRESS: 'followup.draft.progress',
   FOLLOWUP_DRAFT_DELTA: 'followup.draft.delta',
@@ -28,6 +29,11 @@ export const REALTIME_EVENTS = {
   VOICE_MEMO_FAILED: 'voice.memo.failed',
 
   NOTIFICATION_CREATED: 'notification.created',
+  NOTIFICATION_READ: 'notification.read',
+
+  MEMBER_JOINED: 'member.joined',
+  MEMBER_REMOVED: 'member.removed',
+  PRESENCE_UPDATE: 'presence.update',
 
   AI_GENERATION_PROGRESS: 'ai.generation_progress',
   AI_GENERATION_DONE: 'ai.generation_done',

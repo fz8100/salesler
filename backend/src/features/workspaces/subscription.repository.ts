@@ -1,45 +1,57 @@
-import { PutCommand, GetCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
-import { ddb, TABLE } from '@/lib/ddb';
-import type { SubscriptionRecord } from './workspace.types';
+// S20.08: Consolidated — delegates to billing.repository (single source of truth)
+// Legacy callers import from here; all DDB access goes through billing.repository.
+
+import { billingRepository } from '@/features/billing/billing.repository';
+import type { Tier } from '@/constants';
+
+// Legacy SubscriptionRecord shape (subset of billing SubscriptionRecord)
+export interface LegacySubscriptionRecord {
+  workspaceId: string;
+  tier: Tier;
+  status: 'active' | 'cancelled' | 'past_due';
+  createdAt: string;
+  updatedAt?: string;
+}
 
 export const subscriptionRepository = {
-  async create(subscription: SubscriptionRecord): Promise<void> {
-    await ddb.send(
-      new PutCommand({
-        TableName: TABLE,
-        Item: {
-          PK: `WS#${subscription.workspaceId}`,
-          SK: 'SUBSCRIPTION',
-          ...subscription,
-        },
-      }),
-    );
+  async create(subscription: LegacySubscriptionRecord): Promise<void> {
+    // Write a minimal subscription record for new free workspaces
+    await billingRepository.putSubscription({
+      workspaceId: subscription.workspaceId,
+      dodoSubscriptionId: '',
+      dodoCustomerId: '',
+      tier: subscription.tier,
+      status: subscription.status === 'cancelled' ? 'cancelled' : 'active',
+      billingCycle: 'monthly',
+      currentPeriodStart: subscription.createdAt,
+      currentPeriodEnd: '',
+      cancelAtPeriodEnd: false,
+      seatsIncluded: 1,
+      seatsAddOn: 0,
+      amount: 0,
+      currency: 'USD',
+      createdAt: subscription.createdAt,
+      updatedAt: subscription.updatedAt ?? subscription.createdAt,
+    });
   },
 
-  async get(workspaceId: string): Promise<SubscriptionRecord | null> {
-    const result = await ddb.send(
-      new GetCommand({
-        TableName: TABLE,
-        Key: { PK: `WS#${workspaceId}`, SK: 'SUBSCRIPTION' },
-      }),
-    );
-    return (result.Item as SubscriptionRecord) ?? null;
+  async get(workspaceId: string): Promise<LegacySubscriptionRecord | null> {
+    const sub = await billingRepository.getSubscription(workspaceId);
+    if (!sub) return null;
+    return {
+      workspaceId: sub.workspaceId,
+      tier: sub.tier,
+      status: sub.status === 'cancelled' || sub.status === 'expired'
+        ? 'cancelled'
+        : sub.status === 'past_due'
+          ? 'past_due'
+          : 'active',
+      createdAt: sub.createdAt,
+      updatedAt: sub.updatedAt,
+    };
   },
 
-  async updateTier(
-    workspaceId: string,
-    tier: SubscriptionRecord['tier'],
-  ): Promise<void> {
-    await ddb.send(
-      new UpdateCommand({
-        TableName: TABLE,
-        Key: { PK: `WS#${workspaceId}`, SK: 'SUBSCRIPTION' },
-        UpdateExpression: 'SET tier = :tier, updatedAt = :now',
-        ExpressionAttributeValues: {
-          ':tier': tier,
-          ':now': new Date().toISOString(),
-        },
-      }),
-    );
+  async updateTier(workspaceId: string, tier: Tier): Promise<void> {
+    await billingRepository.updateSubscription(workspaceId, { tier });
   },
 };

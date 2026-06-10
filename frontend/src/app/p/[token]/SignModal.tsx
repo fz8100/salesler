@@ -79,8 +79,17 @@ export default function SignModal({ token, proposalData, onClose, onAccepted }: 
       }
 
       onAccepted();
-    } catch {
-      setError('Something went wrong. Please try again.');
+    } catch (err) {
+      // S12.05: Detect tier limit error and show upgrade prompt
+      const apiError = err as { status?: number; data?: { error?: { code?: string; message?: string } } };
+      if (apiError.status === 402 || apiError.data?.error?.code === 'TIER_LIMIT_REACHED') {
+        setError(
+          apiError.data?.error?.message ??
+          'E-signature requires the sender to upgrade their plan. Please contact them to enable signing.',
+        );
+      } else {
+        setError('Something went wrong. Please try again.');
+      }
     }
   };
 

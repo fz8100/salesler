@@ -1,8 +1,10 @@
 import { z } from 'zod';
 
+// S20.04: Added seatCount for team tier checkout
 export const checkoutSchema = z.object({
   tier: z.enum(['solo', 'pro', 'team']),
   billingCycle: z.enum(['monthly', 'annual']),
+  seatCount: z.number().int().min(1).max(100).optional(),
 });
 
 export const cancelSchema = z.object({

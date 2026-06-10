@@ -137,6 +137,8 @@ export const dealRepository = {
         | 'closeDate'
         | 'notes'
         | 'notesEditedAt'
+        | 'notesEditedBy'
+        | 'snoozedUntil'
         | 'tags'
         | 'status'
         | 'wonLostReason'
@@ -205,6 +207,27 @@ export const dealRepository = {
     return (result.Items ?? []) as DealRecord[];
   },
 
+  // S11.03: Find archived deals from a specific sender (negative feedback signal)
+  async findArchivedBySender(workspaceId: string, senderEmail: string): Promise<DealRecord | null> {
+    const result = await ddb.send(
+      new QueryCommand({
+        TableName: TABLE,
+        KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
+        FilterExpression: 'userArchived = :archived AND contains(#search, :sender) AND #src = :autoEmail',
+        ExpressionAttributeNames: { '#search': '_search', '#src': 'source' },
+        ExpressionAttributeValues: {
+          ':pk': `WS#${workspaceId}`,
+          ':prefix': 'DEAL#',
+          ':archived': true,
+          ':sender': senderEmail.toLowerCase(),
+          ':autoEmail': 'auto_email',
+        },
+        Limit: 1,
+      }),
+    );
+    return (result.Items?.[0] as DealRecord) ?? null;
+  },
+
   // Find a deal created from a specific email (idempotency for ai-worker)
   async findBySourceEmail(workspaceId: string, emailId: string): Promise<DealRecord | null> {
     const result = await ddb.send(
@@ -222,5 +245,31 @@ export const dealRepository = {
       }),
     );
     return (result.Items?.[0] as DealRecord) ?? null;
+  },
+
+  // S11.01: Thread-to-deal mapping for multi-thread matching
+  async putThreadMapping(workspaceId: string, threadId: string, dealId: string): Promise<void> {
+    await ddb.send(
+      new PutCommand({
+        TableName: TABLE,
+        Item: {
+          PK: `WS#${workspaceId}`,
+          SK: `THREAD#${threadId}`,
+          dealId,
+          createdAt: new Date().toISOString(),
+        },
+      }),
+    );
+  },
+
+  async findDealByThreadId(workspaceId: string, threadId: string): Promise<string | null> {
+    const result = await ddb.send(
+      new GetCommand({
+        TableName: TABLE,
+        Key: { PK: `WS#${workspaceId}`, SK: `THREAD#${threadId}` },
+        ProjectionExpression: 'dealId',
+      }),
+    );
+    return (result.Item?.dealId as string) ?? null;
   },
 };

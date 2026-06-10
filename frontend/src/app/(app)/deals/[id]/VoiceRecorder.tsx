@@ -8,6 +8,8 @@ import {
   AlertTriangle,
   Square,
   XCircle,
+  Pause,
+  Play,
 } from 'lucide-react';
 import {
   useGetVoiceUsageQuery,
@@ -16,13 +18,14 @@ import {
 } from '@/store/api/dealsApi';
 import Button from '@/components/Button';
 import Typography from '@/components/Typography';
+import Badge from '@/components/Badge';
 
 interface VoiceRecorderProps {
   dealId: string;
   onRecordingComplete: () => void;
 }
 
-type RecordingState = 'idle' | 'recording' | 'uploading' | 'error' | 'tierLimit';
+type RecordingState = 'idle' | 'recording' | 'paused' | 'uploading' | 'error' | 'tierLimit';
 
 export default function VoiceRecorder({ dealId, onRecordingComplete }: VoiceRecorderProps) {
   const t = useTranslations('voice.recorder');
@@ -36,6 +39,7 @@ export default function VoiceRecorder({ dealId, onRecordingComplete }: VoiceReco
   const streamRef = useRef<MediaStream | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const startTimeRef = useRef<number>(0);
+  const elapsedBeforePauseRef = useRef<number>(0);
 
   const { data: usageData } = useGetVoiceUsageQuery();
   const [startVoiceUpload] = useStartVoiceUploadMutation();
@@ -77,16 +81,46 @@ export default function VoiceRecorder({ dealId, onRecordingComplete }: VoiceReco
 
       mediaRecorder.start(1000); // Collect data every second
       startTimeRef.current = Date.now();
+      elapsedBeforePauseRef.current = 0;
       setState('recording');
 
       timerRef.current = setInterval(() => {
-        setElapsed(Math.floor((Date.now() - startTimeRef.current) / 1000));
+        setElapsed(elapsedBeforePauseRef.current + Math.floor((Date.now() - startTimeRef.current) / 1000));
       }, 1000);
     } catch {
       setErrorMsg(t('micPermissionDenied'));
       setState('error');
     }
   }, [t]);
+
+  const pauseRecording = useCallback(() => {
+    if (!mediaRecorderRef.current || mediaRecorderRef.current.state !== 'recording') return;
+
+    mediaRecorderRef.current.pause();
+
+    // Freeze the timer
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    elapsedBeforePauseRef.current += Math.floor((Date.now() - startTimeRef.current) / 1000);
+
+    setState('paused');
+  }, []);
+
+  const resumeRecording = useCallback(() => {
+    if (!mediaRecorderRef.current || mediaRecorderRef.current.state !== 'paused') return;
+
+    mediaRecorderRef.current.resume();
+
+    // Restart the timer from now, accumulated time is already in elapsedBeforePauseRef
+    startTimeRef.current = Date.now();
+    setState('recording');
+
+    timerRef.current = setInterval(() => {
+      setElapsed(elapsedBeforePauseRef.current + Math.floor((Date.now() - startTimeRef.current) / 1000));
+    }, 1000);
+  }, []);
 
   const stopAndUpload = useCallback(async () => {
     if (!mediaRecorderRef.current) return;
@@ -97,7 +131,9 @@ export default function VoiceRecorder({ dealId, onRecordingComplete }: VoiceReco
       timerRef.current = null;
     }
 
-    const durationSeconds = Math.floor((Date.now() - startTimeRef.current) / 1000);
+    const durationSeconds = state === 'paused'
+      ? elapsedBeforePauseRef.current
+      : elapsedBeforePauseRef.current + Math.floor((Date.now() - startTimeRef.current) / 1000);
 
     // Stop recording
     const recorder = mediaRecorderRef.current;
@@ -156,7 +192,7 @@ export default function VoiceRecorder({ dealId, onRecordingComplete }: VoiceReco
         setState('error');
       }
     }
-  }, [dealId, onRecordingComplete, t, startVoiceUpload, finalizeVoiceUpload]);
+  }, [dealId, onRecordingComplete, t, startVoiceUpload, finalizeVoiceUpload, state]);
 
   const formatTime = (seconds: number) => {
     const m = Math.floor(seconds / 60);
@@ -221,6 +257,34 @@ export default function VoiceRecorder({ dealId, onRecordingComplete }: VoiceReco
             {usage.minutesUsed}/{usage.monthlyLimit} min
           </Typography>
         )}
+        <Button variant="secondary" size="sm" onClick={pauseRecording} className="transition-all duration-200">
+          <Pause className="h-3.5 w-3.5" />
+          {t('pause')}
+        </Button>
+        <Button variant="danger" size="sm" onClick={stopAndUpload} className="transition-all duration-200">
+          <Square className="h-3.5 w-3.5" />
+          {t('stop')}
+        </Button>
+      </div>
+    );
+  }
+
+  if (state === 'paused') {
+    return (
+      <div className="flex items-center gap-3 rounded-xl border-2 border-amber-200 bg-amber-50 p-3">
+        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-500">
+          <Pause className="h-3 w-3 text-white" />
+        </div>
+        <Typography variant="bodySm" className="font-medium text-amber-700">
+          {formatTime(elapsed)}
+        </Typography>
+        <Badge variant="warning" size="sm">
+          {t('paused')}
+        </Badge>
+        <Button variant="secondary" size="sm" onClick={resumeRecording} className="transition-all duration-200">
+          <Play className="h-3.5 w-3.5" />
+          {t('resume')}
+        </Button>
         <Button variant="danger" size="sm" onClick={stopAndUpload} className="transition-all duration-200">
           <Square className="h-3.5 w-3.5" />
           {t('stop')}

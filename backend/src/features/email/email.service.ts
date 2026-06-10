@@ -35,7 +35,7 @@ function computeThreadId(messageId: string, inReplyTo?: string, references?: str
   return createHash('sha256').update(messageId).digest('hex').slice(0, 16);
 }
 
-function extractSnippet(text: string, maxLen = 200): string {
+function extractSnippet(text: string, maxLen = 80): string {
   return text
     .replace(/\s+/g, ' ')
     .trim()
@@ -126,6 +126,7 @@ export const emailService = {
       bodyHtml: html?.slice(0, 100000),
       snippet,
       direction,
+      channel: 'email',
       isRead: direction === 'outbound',
       _search: searchField,
       receivedAt,

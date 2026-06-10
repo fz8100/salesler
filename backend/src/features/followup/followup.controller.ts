@@ -1,9 +1,40 @@
 import type { Request, Response, NextFunction } from 'express';
+import { GetCommand } from '@aws-sdk/lib-dynamodb';
 import { ok } from '@/lib/response';
+import { ddb, TABLE } from '@/lib/ddb';
+import { TIER_LIMITS } from '@/constants';
 import { followupDraftService } from './followupDraft.service';
 import { draftFollowupSchema, refineFollowupSchema } from './followup.schemas';
 
 export const followupController = {
+  // GET /followup/usage — pre-emptive quota check
+  async getUsage(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { workspaceId, tier } = req.auth;
+      const limit = TIER_LIMITS[tier].followups;
+      const yearMonth = new Date().toISOString().slice(0, 7);
+
+      const result = await ddb.send(
+        new GetCommand({
+          TableName: TABLE,
+          Key: { PK: `WS#${workspaceId}`, SK: `FOLLOWUP_USAGE#${yearMonth}` },
+          ProjectionExpression: '#count',
+          ExpressionAttributeNames: { '#count': 'count' },
+        }),
+      );
+
+      const used = ((result.Item as { count?: number } | undefined)?.count) ?? 0;
+      ok(res, {
+        used,
+        limit: limit === Infinity ? null : limit,
+        remaining: limit === Infinity ? null : Math.max(0, limit - used),
+        tier,
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+
   // POST /followup/draft
   async draftFollowup(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {

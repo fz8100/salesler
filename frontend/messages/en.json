@@ -81,6 +81,8 @@
     "title": "Pipeline",
     "newDeal": "New deal",
     "aiLabel": "AI",
+    "reviewFilter": "Needs review",
+    "reviewFilterCount": "{count} auto-created",
     "searchPlaceholder": "Search deals...",
     "emptyState": {
       "title": "No deals yet",
@@ -90,8 +92,14 @@
     "noResults": "No deals match your search",
     "views": {
       "kanban": "Kanban",
-      "list": "List"
+      "list": "List",
+      "table": "Table"
     },
+    "export": "Export CSV",
+    "selected": "selected",
+    "bulkDelete": "Delete",
+    "clearSelection": "Clear",
+    "clearFilters": "Clear all",
     "kanban": {
       "emptyColumn": "No deals here yet"
     },
@@ -103,7 +111,11 @@
       "stage": "Stage",
       "lastActivity": "Last activity",
       "daysInStage": "Days in stage",
-      "created": "Created"
+      "created": "Created",
+      "contact": "Contact",
+      "owner": "Owner",
+      "closeDate": "Close date",
+      "actions": "Actions"
     },
     "newModal": {
       "title": "Create deal",
@@ -221,6 +233,7 @@
     "filters": {
       "all": "All",
       "unread": "Unread",
+      "sales": "Sales",
       "linked": "Linked to deal",
       "unlinked": "Unlinked"
     },
@@ -247,7 +260,15 @@
       "linkToDeal": "Link to deal",
       "searchDeals": "Search deals...",
       "cancelLink": "Cancel",
-      "searching": "Searching..."
+      "searching": "Searching...",
+      "linkError": "Failed to link deal. Please try again.",
+      "unlinkError": "Failed to unlink deal. Please try again."
+    },
+    "feedback": {
+      "markSales": "Sales",
+      "markNotSales": "Not sales",
+      "submitted": "Feedback submitted",
+      "error": "Failed to submit feedback"
     }
   },
   "contacts": {
@@ -607,6 +628,19 @@
     "title": "Settings",
     "profile": {
       "title": "Profile"
+    },
+    "pipeline": {
+      "title": "Pipeline Stages",
+      "description": "Customize your deal pipeline stages. Drag to reorder, click to edit.",
+      "addStage": "Add Stage",
+      "resetDefaults": "Reset to Defaults",
+      "resetConfirm": "This will reset all stages to defaults. Existing deals will keep their current stage.",
+      "stageName": "Stage name",
+      "stageColor": "Color",
+      "deleteStage": "Delete",
+      "terminal": "Terminal",
+      "won": "Won",
+      "lost": "Lost"
     },
     "workspace": {
       "title": "Workspace",
@@ -1308,7 +1342,8 @@
   "realtime": {
     "offline": "You're offline",
     "reconnecting": "Reconnecting…",
-    "degraded": "Connection lost. Reload to reconnect."
+    "degraded": "Connection lost. Reload to reconnect.",
+    "connected": "Connected"
   },
   "offline": {
     "title": "You're offline",

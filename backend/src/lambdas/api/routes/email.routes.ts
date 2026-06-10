@@ -10,4 +10,8 @@ emailRouter.post('/send', emailController.sendEmail);
 emailRouter.get('/threads/:threadId', emailController.getThread);
 emailRouter.get('/:id', emailController.getEmail);
 emailRouter.patch('/:id', emailController.updateEmail);
+emailRouter.post('/:id/archive', emailController.archiveEmail);
+emailRouter.post('/:id/snooze', emailController.snoozeEmail);
+emailRouter.delete('/:id/deal', emailController.unlinkDeal);
+emailRouter.post('/:id/deal', emailController.createDealFromEmail);
 emailRouter.post('/:id/feedback', emailController.submitFeedback);

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import {
   Mic,
@@ -13,6 +13,7 @@ import {
   Lightbulb,
   ArrowRight,
   FileText,
+  Download,
 } from 'lucide-react';
 import { useListVoiceMemosQuery, useDeleteVoiceMemoMutation, dealsApi } from '@/store/api/dealsApi';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -67,6 +68,18 @@ export default function VoiceMemoList({ dealId, workspaceId }: VoiceMemoListProp
   const [deleteVoiceMemo] = useDeleteVoiceMemoMutation();
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [playbackSpeeds, setPlaybackSpeeds] = useState<Record<string, number>>({});
+  const audioRefs = useRef<Record<string, HTMLAudioElement | null>>({});
+
+  const SPEED_OPTIONS = [1, 1.5, 2] as const;
+
+  const handleSpeedChange = (memoId: string, speed: number) => {
+    setPlaybackSpeeds((prev) => ({ ...prev, [memoId]: speed }));
+    const audio = audioRefs.current[memoId];
+    if (audio) {
+      audio.playbackRate = speed;
+    }
+  };
 
   // Local state for processing memos that arrived via realtime before the server confirms
   const [processingMemos, setProcessingMemos] = useState<VoiceMemo[]>([]);
@@ -339,9 +352,46 @@ export default function VoiceMemoList({ dealId, workspaceId }: VoiceMemoListProp
 
                     {/* Audio playback — M-10: use stored content type instead of hardcoded audio/webm */}
                     {memo.audioUrl && (
-                      <audio controls className="w-full" preload="none">
-                        <source src={memo.audioUrl} type={(memo as unknown as { contentType?: string }).contentType || 'audio/webm'} />
-                      </audio>
+                      <div className="space-y-2">
+                        <audio
+                          ref={(el) => { audioRefs.current[memo.memoId] = el; }}
+                          controls
+                          className="w-full"
+                          preload="none"
+                        >
+                          <source src={memo.audioUrl} type={(memo as unknown as { contentType?: string }).contentType || 'audio/webm'} />
+                        </audio>
+                        <div className="flex items-center gap-3">
+                          {/* Playback speed selector */}
+                          <div className="flex items-center gap-1">
+                            <Typography variant="bodyXs" className="text-slate-500">
+                              {t('speed')}:
+                            </Typography>
+                            {SPEED_OPTIONS.map((speed) => (
+                              <button
+                                key={speed}
+                                onClick={() => handleSpeedChange(memo.memoId, speed)}
+                                className={`rounded-md px-2 py-0.5 text-xs font-medium transition-all duration-200 ${
+                                  (playbackSpeeds[memo.memoId] ?? 1) === speed
+                                    ? 'bg-accent-100 text-accent-700 border-2 border-accent-300'
+                                    : 'bg-slate-100 text-slate-600 border-2 border-transparent hover:border-slate-200 hover:bg-slate-200'
+                                }`}
+                              >
+                                {speed}x
+                              </button>
+                            ))}
+                          </div>
+                          {/* Download button */}
+                          <a
+                            href={memo.audioUrl}
+                            download
+                            className="ml-auto flex items-center gap-1 rounded-lg border-2 border-transparent px-2 py-1 text-xs font-medium text-slate-500 transition-all duration-200 hover:border-slate-200 hover:bg-slate-100 hover:text-slate-700"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            {t('download')}
+                          </a>
+                        </div>
+                      </div>
                     )}
                   </div>
                 )}

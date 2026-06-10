@@ -216,9 +216,12 @@ export const billingService = {
       throw new ExternalServiceError('dodo', err);
     }
 
+    // S20.05: Include prorationAmount in response
+    const prorationAmount = newAmount - previousAmount;
     return {
       billingCycle: newCycle,
       nextChargeAt: sub.currentPeriodEnd,
+      prorationAmount,
     };
   },
 

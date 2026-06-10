@@ -70,14 +70,22 @@ export default function BrandVoiceSettingsPage() {
       <div className="max-w-2xl space-y-6">
         <Typography variant="h2">{t('upgradeTitle')}</Typography>
         <Card className="rounded-xl p-6">
+          {/* S16.05: Show current tone preset in read-only mode */}
+          <div className="mb-4 rounded-lg bg-slate-50 p-3">
+            <Typography variant="bodyXs" className="text-slate-500">Current tone</Typography>
+            <Typography variant="bodySm" className="font-medium text-slate-700 capitalize">
+              {voice?.tone ?? 'Professional'}
+            </Typography>
+          </div>
           <Typography variant="bodySm" className="text-slate-500">
             {t('upgradeDescription')}
           </Typography>
+          {/* S16.06: Route to billing page, not generic settings */}
           <Button
             variant="primary"
             size="sm"
             className="mt-4 active:scale-95 transition-all duration-200"
-            onClick={() => router.push('/settings')}
+            onClick={() => router.push('/settings/billing')}
           >
             {t('upgradeCta')}
           </Button>

@@ -23,11 +23,28 @@ export const brandVoiceController = {
     }
   },
 
+  // S16.03: Support both SSE streaming and regular JSON response
   async preview(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const input = brandVoicePreviewSchema.parse(req.body);
-      const text = await brandVoiceService.preview(req.auth, input);
-      ok(res, { preview: text });
+      const acceptSSE = req.headers.accept === 'text/event-stream';
+
+      if (acceptSSE) {
+        res.setHeader('Content-Type', 'text/event-stream');
+        res.setHeader('Cache-Control', 'no-cache');
+        res.setHeader('Connection', 'keep-alive');
+        res.flushHeaders();
+
+        for await (const chunk of brandVoiceService.previewStream(req.auth, input)) {
+          res.write(`data: ${JSON.stringify({ text: chunk })}\n\n`);
+        }
+
+        res.write('data: [DONE]\n\n');
+        res.end();
+      } else {
+        const text = await brandVoiceService.preview(req.auth, input);
+        ok(res, { preview: text });
+      }
     } catch (err) {
       next(err);
     }

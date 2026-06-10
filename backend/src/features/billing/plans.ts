@@ -11,6 +11,7 @@ export interface PlanConfig {
   dodoProductId: {
     monthly: string;
     annual: string;
+    seatAddon?: string;
   };
 }
 
@@ -53,6 +54,7 @@ export const PLANS: Record<Exclude<Tier, 'free'>, PlanConfig> = {
     dodoProductId: {
       monthly: 'pdt_team_monthly',
       annual: 'pdt_team_annual',
+      seatAddon: 'pdt_team_seat_addon',
     },
   },
 } as const;
@@ -65,7 +67,11 @@ export function getPlanAmount(tier: Exclude<Tier, 'free'>, cycle: BillingCycle):
 /** Reverse-lookup: find tier from a Dodo product ID */
 export function getTierByProductId(productId: string): Exclude<Tier, 'free'> | undefined {
   for (const plan of Object.values(PLANS)) {
-    if (plan.dodoProductId.monthly === productId || plan.dodoProductId.annual === productId) {
+    if (
+      plan.dodoProductId.monthly === productId ||
+      plan.dodoProductId.annual === productId ||
+      plan.dodoProductId.seatAddon === productId
+    ) {
       return plan.tier;
     }
   }

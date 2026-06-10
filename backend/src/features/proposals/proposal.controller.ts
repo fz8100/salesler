@@ -11,7 +11,13 @@ import {
   sendProposalSchema,
   suggestTitleSchema,
   listProposalsQuerySchema,
+  createTemplateSchema,
 } from './proposal.schemas';
+import { ulid } from 'ulid';
+import { proposalRepository } from './proposal.repository';
+import { proposalTemplateRepository } from './proposalTemplate.repository';
+import { NotFoundError } from '@/lib/errors';
+import type { ProposalTemplateRecord } from './proposal.types';
 
 export const proposalController = {
   // POST /proposals/generate
@@ -156,6 +162,92 @@ export const proposalController = {
   async deleteProposal(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       await proposalService.deleteProposal(req.auth, req.params.id);
+      noContent(res);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  // S12.03: Proposal template endpoints
+
+  // GET /proposals/templates
+  async listTemplates(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const templates = await proposalTemplateRepository.list(req.auth.workspaceId);
+      ok(res, { templates });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  // POST /proposals/templates (save existing proposal as template)
+  async createTemplate(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const input = createTemplateSchema.parse(req.body);
+      const proposal = await proposalRepository.getById(req.auth.workspaceId, input.proposalId);
+      if (!proposal) throw new NotFoundError('Proposal not found');
+
+      const now = new Date().toISOString();
+      const template: ProposalTemplateRecord = {
+        templateId: `ptpl_${ulid()}`,
+        workspaceId: req.auth.workspaceId,
+        name: input.name,
+        description: input.description,
+        baseTemplate: proposal.template,
+        tone: proposal.tone,
+        sections: proposal.sections.map((s) => ({
+          type: s.type,
+          title: s.title,
+          content: s.content,
+          order: s.order,
+        })),
+        pricing: proposal.pricing
+          ? {
+              mode: proposal.pricing.mode,
+              lineItems: proposal.pricing.lineItems.map((li) => ({
+                description: li.description,
+                quantity: li.quantity,
+                unitPriceCents: li.unitPriceCents,
+                totalCents: li.totalCents,
+              })),
+              fixedPriceCents: proposal.pricing.fixedPriceCents,
+              hourlyRateCents: proposal.pricing.hourlyRateCents,
+              estimatedHours: proposal.pricing.estimatedHours,
+              taxPercent: proposal.pricing.taxPercent,
+              totalCents: proposal.pricing.totalCents,
+              notes: proposal.pricing.notes,
+            }
+          : undefined,
+        usageCount: 0,
+        createdBy: req.auth.userId,
+        createdAt: now,
+        updatedAt: now,
+      };
+
+      await proposalTemplateRepository.create(template);
+      ok(res, { template });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  // GET /proposals/templates/:templateId
+  async getTemplate(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const template = await proposalTemplateRepository.getById(req.auth.workspaceId, req.params.templateId);
+      if (!template) throw new NotFoundError('Template not found');
+      ok(res, { template });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  // DELETE /proposals/templates/:templateId
+  async deleteTemplate(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const template = await proposalTemplateRepository.getById(req.auth.workspaceId, req.params.templateId);
+      if (!template) throw new NotFoundError('Template not found');
+      await proposalTemplateRepository.delete(req.auth.workspaceId, req.params.templateId);
       noContent(res);
     } catch (err) {
       next(err);

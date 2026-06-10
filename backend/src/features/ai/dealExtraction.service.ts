@@ -15,6 +15,8 @@ import { activityRepository } from '@/features/deals/activity.repository';
 import { stagesRepository } from '@/features/deals/stages.repository';
 import { publishRealtimeEvent } from '@/lib/eventbridge';
 import { REALTIME_EVENTS } from '@/constants/realtimeEvents';
+import { dispatchNotification } from '@/features/notifications/notification.dispatcher';
+import { membershipRepository } from '@/features/workspaces/membership.repository';
 import type { ContactRecord, CompanyRecord } from '@/features/contacts/contact.types';
 import type { DealRecord } from '@/features/deals/deal.types';
 
@@ -161,6 +163,52 @@ export const dealExtractionService = {
       return existingDealFromEmail;
     }
 
+    // S11.01: Thread-based deal matching — link emails from the same Gmail thread
+    if (input.threadId) {
+      const existingDealId = await dealRepository.findDealByThreadId(input.workspaceId, input.threadId);
+      if (existingDealId) {
+        const existingDeal = await dealRepository.getById(input.workspaceId, existingDealId);
+        if (existingDeal && existingDeal.status === 'open' && !existingDeal.deletedAt && !existingDeal.userArchived) {
+          const now = new Date().toISOString();
+          await activityRepository.create({
+            activityId: `act_${ulid()}`,
+            dealId: existingDealId,
+            workspaceId: input.workspaceId,
+            type: 'email_received',
+            title: `Email: ${input.subject}`,
+            description: `Thread email from ${input.from}`,
+            metadata: { emailId: input.emailId, threadId: input.threadId, from: input.from },
+            createdAt: now,
+          });
+          logger.info('Email linked to deal via thread matching', {
+            workspaceId: input.workspaceId,
+            dealId: existingDealId,
+            emailId: input.emailId,
+            threadId: input.threadId,
+          });
+          return existingDeal;
+        }
+      }
+    }
+
+    // S11.03: Check if sender has had deals archived (negative feedback signal)
+    const senderEmail = input.from.includes('<')
+      ? (input.from.match(/<([^>]+)>/)?.[1] ?? input.from)
+      : input.from;
+    const archivedFromSender = await dealRepository.findArchivedBySender(
+      input.workspaceId,
+      senderEmail.toLowerCase(),
+    );
+    if (archivedFromSender) {
+      logger.info('Sender has archived deals — skipping auto-creation', {
+        workspaceId: input.workspaceId,
+        emailId: input.emailId,
+        senderEmail,
+        archivedDealId: archivedFromSender.dealId,
+      });
+      return null;
+    }
+
     const bodyTruncated = (input.bodyText ?? '').slice(0, 2000);
 
     // H-43: Fetch workspace stages dynamically for the AI tool schema
@@ -303,6 +351,12 @@ export const dealExtractionService = {
         createdAt: now,
       });
 
+      // S11.01: Store thread mapping for future multi-thread matching
+      if (input.threadId) {
+        dealRepository.putThreadMapping(input.workspaceId, input.threadId, recentOpenDeal.dealId)
+          .catch((err) => logger.warn('Failed to store thread mapping', { err }));
+      }
+
       logger.info('Email added as activity to existing deal', {
         workspaceId: input.workspaceId,
         dealId: recentOpenDeal.dealId,
@@ -376,6 +430,12 @@ export const dealExtractionService = {
       createdAt: now,
     });
 
+    // S11.01: Store thread mapping for future multi-thread matching
+    if (input.threadId) {
+      dealRepository.putThreadMapping(input.workspaceId, input.threadId, dealId)
+        .catch((err) => logger.warn('Failed to store thread mapping', { err }));
+    }
+
     // Broadcast real-time event
     publishRealtimeEvent([`workspace:${input.workspaceId}`], {
       type: REALTIME_EVENTS.DEAL_AUTO_CREATED,
@@ -390,6 +450,21 @@ export const dealExtractionService = {
         source: 'auto_email',
       },
     }).catch((err) => logger.warn('Failed to publish deal.auto_created realtime event', { err, dealId }));
+
+    // S19.05: Dispatch deal_auto_created notification to all workspace members
+    membershipRepository.listByWorkspace(input.workspaceId).then((members) => {
+      const valueFmt = deal.value ? ` ($${(deal.value / 100).toLocaleString()})` : '';
+      dispatchNotification({
+        type: 'deal_auto_created',
+        workspaceId: input.workspaceId,
+        recipientUserIds: members.map((m) => m.userId),
+        title: `New deal auto-created`,
+        body: `${deal.name}${valueFmt} was automatically created from an email`,
+        linkUrl: `/deals/${dealId}`,
+        metadata: { dealId, source: 'auto_email', emailId: input.emailId },
+        idempotencyKey: `deal_auto_created:${dealId}`,
+      });
+    }).catch((err) => logger.warn('Failed to dispatch deal_auto_created notification', { err, dealId }));
 
     logger.info('Deal auto-created from email', {
       workspaceId: input.workspaceId,

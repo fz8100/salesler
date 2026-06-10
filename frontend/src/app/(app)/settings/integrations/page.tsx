@@ -11,6 +11,7 @@ import {
   useTestGmailConnectionMutation,
   useConnectGmailMutation,
   useDisconnectGmailMutation,
+  type GmailIntegration,
 } from '@/store/api/integrationsApi';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
@@ -20,19 +21,6 @@ import Badge from '@/components/Badge';
 import ResponsiveDialog from '@/components/ResponsiveDialog';
 import CalendarIntegration from './CalendarIntegration';
 import SlackIntegration from './SlackIntegration';
-
-interface GmailIntegration {
-  workspaceId: string;
-  type: string;
-  userId: string;
-  email: string;
-  status: 'connected' | 'disconnected' | 'error' | 'expired';
-  lastSuccessAt?: string;
-  lastFailureAt?: string;
-  lastError?: string;
-  consecutiveFailures: number;
-  connectedAt: string;
-}
 
 const connectSchema = z.object({
   email: z.string().email().max(320),
@@ -49,17 +37,8 @@ export default function IntegrationsPage() {
   const { data: gmailData, isLoading: loading } = useGetGmailStatusQuery();
   const [disconnectGmail] = useDisconnectGmailMutation();
 
-  // Map RTK integrations to local shape
-  const integrations: GmailIntegration[] = (gmailData?.integrations ?? []).map((i) => ({
-    workspaceId: '',
-    type: 'gmail',
-    userId: '',
-    email: i.email,
-    status: i.status === 'active' ? 'connected' : i.status === 'error' ? 'error' : 'disconnected',
-    lastSuccessAt: i.lastSyncAt,
-    consecutiveFailures: 0,
-    connectedAt: '',
-  }));
+  // The API returns GmailIntegration[] directly; use as-is
+  const integrations: GmailIntegration[] = gmailData?.integrations ?? [];
 
   const handleDisconnect = async (email: string) => {
     if (!confirm(t('gmail.confirmDisconnect'))) return;
@@ -118,7 +97,7 @@ export default function IntegrationsPage() {
                     <div className="flex items-center gap-2">
                       <Badge
                         variant={
-                          integration.status === 'connected'
+                          integration.status === 'active'
                             ? 'success'
                             : integration.status === 'error'
                               ? 'warning'
@@ -127,7 +106,7 @@ export default function IntegrationsPage() {
                         dot
                         size="sm"
                       >
-                        {integration.status === 'connected'
+                        {integration.status === 'active'
                           ? 'Connected'
                           : integration.status === 'error'
                             ? 'Error'

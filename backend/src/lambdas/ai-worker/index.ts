@@ -72,7 +72,7 @@ async function handleEmailReceived(detail: EmailReceivedDetail): Promise<void> {
       logger.warn('Failed to update email classification fields', { err, emailId }),
     );
 
-  if (!classification.isSales || classification.confidence < 0.7) {
+  if (!classification.isSales || classification.confidence < 0.8) {
     logger.info('Email not classified as sales — skipping deal extraction', {
       workspaceId,
       emailId,
@@ -173,7 +173,7 @@ async function handleEmailBatchClassify(detail: EmailBatchClassifyDetail): Promi
       );
 
     // Trigger deal extraction for high-confidence sales emails
-    if (classification.isSales && classification.confidence >= 0.7) {
+    if (classification.isSales && classification.confidence >= 0.8) {
       try {
         await withRetry(
           () =>

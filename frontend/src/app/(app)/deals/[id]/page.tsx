@@ -41,6 +41,7 @@ import EmptyState from '@/components/EmptyState';
 import ResponsiveDialog from '@/components/ResponsiveDialog';
 import { InlineEditText, InlineEditNumber, InlineEditSelect } from '@/components/InlineEdit';
 import DealTimeline from './DealTimeline';
+import DealMeetings from './DealMeetings';
 import VoiceMemoList from './VoiceMemoList';
 import DraftFollowupModal from './DraftFollowupModal';
 
@@ -651,6 +652,9 @@ export default function DealDetailPage() {
               />
             </CardContent>
           </Card>
+
+          {/* S17.04: Meetings linked to this deal */}
+          <DealMeetings dealId={id} />
 
           {/* AI Assistant */}
           <Card padding="none" className="rounded-xl">

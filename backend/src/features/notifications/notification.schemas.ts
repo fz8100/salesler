@@ -22,7 +22,7 @@ export const updatePreferencesSchema = z.object({
       z.string(),
       z.object({
         inApp: z.boolean().optional(),
-        email: z.enum(['realtime', 'digest', 'off']).optional(),
+        email: z.enum(['realtime', 'digest', 'weekly', 'off']).optional(),
       }),
     )
     .optional(),
@@ -43,4 +43,9 @@ export const pushSubscribeSchema = z.object({
     p256dh: z.string().min(1).max(500),
     auth: z.string().min(1).max(500),
   }),
+});
+
+// S19.04: Email one-click unsubscribe
+export const unsubscribeSchema = z.object({
+  token: z.string().min(1).max(2048),
 });

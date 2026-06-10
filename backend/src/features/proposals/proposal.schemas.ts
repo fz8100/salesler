@@ -95,3 +95,11 @@ export const signProposalSchema = z.object({
 export const declineProposalSchema = z.object({
   reason: z.string().max(1000).optional(),
 });
+
+// S12.03: Proposal template schemas
+export const createTemplateSchema = z.object({
+  name: z.string().min(1).max(200),
+  description: z.string().max(500).optional(),
+  proposalId: z.string().min(1), // Save from existing proposal
+});
+export type CreateTemplateInput = z.infer<typeof createTemplateSchema>;

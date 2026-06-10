@@ -79,6 +79,17 @@ export function scoreDeal(
     factorBreakdown.push({ factor: 'high_value', points: 10 });
   }
 
+  // S15.08: Snooze period just expired (within last 24h) — time to follow up
+  if (deal.snoozedUntil) {
+    const snoozeEnd = new Date(deal.snoozedUntil).getTime();
+    const hoursSinceSnoozeEnd = (now - snoozeEnd) / (1000 * 60 * 60);
+    if (hoursSinceSnoozeEnd >= 0 && hoursSinceSnoozeEnd <= 24) {
+      score += 20;
+      factors.push('Snooze period ended — time to follow up');
+      factorBreakdown.push({ factor: 'snooze_expired', points: 20 });
+    }
+  }
+
   return {
     dealId: deal.dealId,
     score: Math.min(score, 100),

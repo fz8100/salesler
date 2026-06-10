@@ -6,6 +6,7 @@ import {
   markReadParamsSchema,
   updatePreferencesSchema,
   pushSubscribeSchema,
+  unsubscribeSchema,
 } from './notification.schemas';
 
 export const notificationController = {
@@ -87,6 +88,21 @@ export const notificationController = {
     try {
       const result = await notificationService.getUnreadCount(req.auth);
       ok(res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  // S19.04: One-click email unsubscribe (no auth — token-based)
+  async unsubscribe(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      const { token } = unsubscribeSchema.parse(req.body);
+      await notificationService.unsubscribe(token);
+      ok(res, { success: true });
     } catch (err) {
       next(err);
     }
