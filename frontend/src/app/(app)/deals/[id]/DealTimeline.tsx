@@ -13,6 +13,7 @@ import {
   Send,
   StickyNote,
   MessageSquare,
+  MessageCircle,
 } from 'lucide-react';
 import { useGetDealActivitiesQuery, useAddActivityNoteMutation, useLazyGetDealEmailContextQuery } from '@/store/api/dealsApi';
 import Typography from '@/components/Typography';
@@ -43,6 +44,11 @@ const typeIconBg: Record<string, string> = {
   // S18.04: Slack message activity types
   slack_received: 'bg-violet-100 text-violet-600',
   slack_sent: 'bg-violet-100 text-violet-600',
+  // DM activity types
+  twitter_dm_received: 'bg-sky-100 text-sky-600',
+  twitter_dm_sent: 'bg-sky-100 text-sky-600',
+  linkedin_dm_received: 'bg-blue-100 text-blue-600',
+  linkedin_dm_sent: 'bg-blue-100 text-blue-600',
 };
 
 const ACTIVITY_TYPE_FILTERS = [
@@ -50,6 +56,7 @@ const ACTIVITY_TYPE_FILTERS = [
   { type: 'note_added', label: 'Notes' },
   { type: 'email_received,email_sent', label: 'Emails' },
   { type: 'slack_received,slack_sent', label: 'Slack' },
+  { type: 'twitter_dm_received,twitter_dm_sent,linkedin_dm_received,linkedin_dm_sent', label: 'DMs' },
   { type: 'stage_changed', label: 'Stage Changes' },
   { type: 'status_changed', label: 'Status' },
   { type: 'value_updated', label: 'Value Changes' },
@@ -309,6 +316,11 @@ function ActivityIcon({ type }: { type: string }) {
     case 'slack_received':
     case 'slack_sent':
       return <MessageSquare className={iconClass} />;
+    case 'twitter_dm_received':
+    case 'twitter_dm_sent':
+    case 'linkedin_dm_received':
+    case 'linkedin_dm_sent':
+      return <MessageCircle className={iconClass} />;
     default:
       return <Clock className={iconClass} />;
   }

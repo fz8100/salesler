@@ -4,7 +4,6 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import {
   X,
-  AlertTriangle,
   Copy,
   Check,
   Send,
@@ -22,6 +21,7 @@ import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
 import ResponsiveDialog from '@/components/ResponsiveDialog';
+import UpgradeModal from '@/components/UpgradeModal';
 
 interface DraftFollowupModalProps {
   dealId?: string;
@@ -491,12 +491,12 @@ export default function DraftFollowupModal({
 
           {/* Tier limit state */}
           {status === 'tierLimit' && (
-            <div className="rounded-xl border-2 border-amber-200 bg-amber-50 p-4 text-center">
-              <AlertTriangle className="mx-auto mb-2 h-6 w-6 text-amber-500" />
-              <Typography variant="bodySm" className="text-amber-800">
-                {t('upgradeRequired')}
-              </Typography>
-            </div>
+            <UpgradeModal
+              open
+              onClose={onClose}
+              feature="ai_follow_up_drafts"
+              currentTier={(user?.tier ?? 'free') as 'free' | 'solo' | 'team'}
+            />
           )}
 
           {/* L-13: Inline close confirmation */}

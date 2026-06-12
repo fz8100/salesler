@@ -194,6 +194,61 @@ export const sesService = {
       `);
     },
 
+    // GAP-47: Trial reminder emails
+    trialReminder({ name, daysRemaining }: { name: string; daysRemaining: number }): string {
+      const urgency = daysRemaining <= 1
+        ? 'Your trial expires tomorrow. Subscribe now to keep your Solo features.'
+        : `Your free trial ends in ${daysRemaining} days. Subscribe to keep all your Solo features including AI email classification, follow-up drafts, voice memos, and more.`;
+      return emailWrapper(`
+        <h2>Your Salesler trial is ending soon</h2>
+        <p>Hi ${escapeHtml(name)},</p>
+        <p>${escapeHtml(urgency)}</p>
+        <p style="text-align:center;margin:32px 0">
+          <a href="${escapeHtml(env.APP_URL)}/settings/billing" style="${btnStyle}">Subscribe Now</a>
+        </p>
+        <p style="color:#64748b;font-size:14px">If you don&rsquo;t subscribe, your workspace will be downgraded to the Free plan when the trial ends.</p>
+      `);
+    },
+
+    trialExpired({ name }: { name: string }): string {
+      return emailWrapper(`
+        <h2>Your free trial has ended</h2>
+        <p>Hi ${escapeHtml(name)},</p>
+        <p>Your 14-day Solo trial has expired and your workspace has been downgraded to the Free plan. Your data is safe &mdash; upgrade anytime to regain access to Solo features.</p>
+        <p style="text-align:center;margin:32px 0">
+          <a href="${escapeHtml(env.APP_URL)}/settings/billing" style="${btnStyle}">Upgrade to Solo</a>
+        </p>
+      `);
+    },
+
+    paymentFailed({ name, attempt, portalUrl }: { name: string; attempt: number; portalUrl?: string }): string {
+      const messages: Record<number, { title: string; body: string }> = {
+        1: {
+          title: 'Payment failed',
+          body: 'We were unable to process your latest payment. Please update your payment method to keep your subscription active.',
+        },
+        2: {
+          title: 'Payment still failing',
+          body: 'We tried to charge your payment method again but it was declined. Please update your payment method soon to avoid losing access to your paid features.',
+        },
+        3: {
+          title: 'Your account has been downgraded',
+          body: 'After multiple payment attempts, your subscription has been paused and your workspace has been downgraded to the Free plan. Update your payment method and resubscribe to restore your features.',
+        },
+      };
+      const msg = messages[attempt] ?? messages[3]!;
+      const ctaUrl = portalUrl ?? `${env.APP_URL}/settings/billing`;
+      return emailWrapper(`
+        <h2>${escapeHtml(msg.title)}</h2>
+        <p>Hi ${escapeHtml(name)},</p>
+        <p>${escapeHtml(msg.body)}</p>
+        <p style="text-align:center;margin:32px 0">
+          <a href="${escapeHtml(ctaUrl)}" style="${btnStyle}">Update Payment Method</a>
+        </p>
+        <p style="color:#64748b;font-size:14px">If you believe this is an error, please contact support.</p>
+      `);
+    },
+
     onboardingNudge({ name, step }: { name: string; step: number }): string {
       const stepMessages: Record<number, string> = {
         0: 'You haven&rsquo;t started setting up yet. It only takes a minute to get your pipeline auto-built.',

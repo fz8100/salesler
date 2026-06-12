@@ -59,10 +59,40 @@ export const billingController = {
     } catch (err) { return next(err); }
   },
 
+  async addSeat(req: Request, res: Response, next: NextFunction) {
+    try {
+      const data = await billingService.addSeat(req.auth.workspaceId);
+      return ok(res, data);
+    } catch (err) { return next(err); }
+  },
+
+  async removeSeat(req: Request, res: Response, next: NextFunction) {
+    try {
+      const data = await billingService.removeSeat(req.auth.workspaceId);
+      return ok(res, data);
+    } catch (err) { return next(err); }
+  },
+
   async listInvoices(req: Request, res: Response, next: NextFunction) {
     try {
       const query = invoiceListSchema.parse(req.query);
       const data = await billingService.listInvoices(req.auth.workspaceId, query.limit, query.cursor);
+      return ok(res, data);
+    } catch (err) { return next(err); }
+  },
+
+  // GAP-46: Start 14-day Solo trial
+  async startTrial(req: Request, res: Response, next: NextFunction) {
+    try {
+      const data = await billingService.startTrial(req.auth.workspaceId, req.auth.userId);
+      return ok(res, data);
+    } catch (err) { return next(err); }
+  },
+
+  // GAP-48: Extend trial by 7 days
+  async extendTrial(req: Request, res: Response, next: NextFunction) {
+    try {
+      const data = await billingService.extendTrial(req.auth.workspaceId);
       return ok(res, data);
     } catch (err) { return next(err); }
   },

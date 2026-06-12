@@ -1,9 +1,11 @@
 import { randomBytes, createHash } from 'node:crypto';
-import { PutCommand, GetCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
+import { PutCommand, GetCommand, DeleteCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { logger } from '@/lib/logger';
 import { anthropic, MODELS } from '@/lib/ai';
 import { encrypt, decrypt } from '@/lib/crypto';
-import { NotFoundError, ExternalServiceError, ValidationError } from '@/lib/errors';
+import { NotFoundError, ExternalServiceError, ValidationError, TierLimitError } from '@/lib/errors';
+import { getEffectiveLimit } from '@/constants';
+import type { Tier } from '@/constants';
 import { ddb, TABLE } from '@/lib/ddb';
 import { recordUsage } from '@/features/ai/usage.service';
 import { getBrandVoiceSystemBlock } from '@/features/workspaces/brandVoice.helper';
@@ -124,6 +126,40 @@ export const calendarService = {
     }
 
     const email = await getUserEmail(tokenResponse.access_token);
+
+    // Enforce calendar account limit per tier
+    const wsProfile = await ddb.send(
+      new GetCommand({
+        TableName: TABLE,
+        Key: { PK: `WS#${state.workspaceId}`, SK: 'PROFILE' },
+        ProjectionExpression: 'tier',
+      }),
+    );
+    const tier: Tier = ((wsProfile.Item as { tier?: Tier } | undefined)?.tier) ?? 'free';
+
+    // Count existing connected calendar accounts and check for reconnection
+    const existingCalendars = await integrationRepository.listByWorkspace(
+      state.workspaceId,
+      'google_calendar',
+    );
+    const isReconnect = existingCalendars.some((i) => i.email === email);
+    const connectedCount = existingCalendars.filter((i) => i.status === 'connected').length;
+
+    if (!isReconnect) {
+
+      let seatCount = 1;
+      if (tier === 'team') {
+        const { membershipRepository } = await import('@/features/workspaces/membership.repository');
+        seatCount = await membershipRepository.countMembers(state.workspaceId);
+      }
+      const limit = getEffectiveLimit(tier, 'calendar_accounts', seatCount);
+
+      if (limit !== null && connectedCount >= limit) {
+        throw new TierLimitError(
+          `Your ${tier} plan allows ${limit} calendar account${limit === 1 ? '' : 's'}. Upgrade to connect more.`,
+        );
+      }
+    }
 
     const credentials: CalendarCredentials = {
       refreshToken: tokenResponse.refresh_token,

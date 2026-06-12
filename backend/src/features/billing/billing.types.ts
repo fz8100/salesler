@@ -24,6 +24,13 @@ export interface SubscriptionRecord {
   seatsAddOn: number;
   amount: number;
   currency: string;
+  // GAP-55: Payment failure escalation tracking
+  paymentFailureCount?: number;
+  lastPaymentFailureAt?: string;
+  // GAP-44/45: Trial support
+  trialStartedAt?: string;
+  trialExpiresAt?: string;
+  trialExtendedOnce?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -62,6 +69,5 @@ export interface DodoEvent {
 export const TIER_ORDER: Record<Tier, number> = {
   free: 0,
   solo: 1,
-  pro: 2,
-  team: 3,
+  team: 2,
 } as const;

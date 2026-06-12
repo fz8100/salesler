@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import Card, { CardHeader, CardTitle, CardContent } from '@/components/Card';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
+import UpgradeModal from '@/components/UpgradeModal';
 import { useRegenerateBriefMutation } from '@/store/api/dashboardApi';
 import { useLazyGetDealEmailContextQuery } from '@/store/api/dealsApi';
 import { Sparkles, RefreshCw, Settings, Send, ChevronDown } from 'lucide-react';
@@ -96,23 +97,34 @@ export default function DailyBriefCard({ brief, tier, onRegenerate }: Props) {
     setDraftDeal({ dealId, dealName });
   };
 
-  const canAccessBrief = tier === 'pro' || tier === 'team';
+  const canAccessBrief = tier === 'solo' || tier === 'team';
+  const [showUpgrade, setShowUpgrade] = useState(false);
 
   if (!canAccessBrief) {
     return (
-      <Card padding="none">
-        <CardHeader>
-          <CardTitle>{t('upgradeTitle')}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Typography variant="bodySm" className="text-slate-500">
-            {t('upgradeDescription')}
-          </Typography>
-          <Button variant="primary" size="sm" className="mt-4" onClick={() => router.push('/settings')}>
-            {t('upgradeCta')}
-          </Button>
-        </CardContent>
-      </Card>
+      <>
+        <Card padding="none">
+          <CardHeader>
+            <CardTitle>{t('upgradeTitle')}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Typography variant="bodySm" className="text-slate-500">
+              {t('upgradeDescription')}
+            </Typography>
+            <div className="mt-4 flex gap-2">
+              <Button variant="primary" size="sm" onClick={() => setShowUpgrade(true)}>
+                {t('upgradeCta')}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+        <UpgradeModal
+          open={showUpgrade}
+          onClose={() => setShowUpgrade(false)}
+          feature="ai_daily_brief"
+          currentTier={tier as 'free'}
+        />
+      </>
     );
   }
 

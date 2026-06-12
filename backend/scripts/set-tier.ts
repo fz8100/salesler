@@ -2,7 +2,7 @@
  * Update the tier for a workspace owned by a given email.
  * Usage: npm run set-tier -- <email> <tier>
  * Example: npm run set-tier -- user@example.com pro
- * Valid tiers: free | solo | pro | team
+ * Valid tiers: free | solo | team
  */
 import 'dotenv/config';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
@@ -12,12 +12,12 @@ const [,, email, tier] = process.argv;
 
 if (!email || !tier) {
   console.error('Usage: npm run set-tier -- <email> <tier>');
-  console.error('Valid tiers: free | solo | pro | team');
+  console.error('Valid tiers: free | solo | team');
   process.exit(1);
 }
 
-if (!['free', 'solo', 'pro', 'team'].includes(tier)) {
-  console.error(`Invalid tier "${tier}". Must be one of: free, solo, pro, team`);
+if (!['free', 'solo', 'team'].includes(tier)) {
+  console.error(`Invalid tier "${tier}". Must be one of: free, solo, team`);
   process.exit(1);
 }
 

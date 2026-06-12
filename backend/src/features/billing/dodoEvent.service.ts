@@ -5,9 +5,13 @@ import { dodoClient } from '@/lib/dodo';
 import { publishRealtimeEvent } from '@/lib/eventbridge';
 import { REALTIME_EVENTS } from '@/constants/realtimeEvents';
 import { AuthenticationError } from '@/lib/errors';
+import { sesService } from '@/lib/ses';
 import { billingRepository } from './billing.repository';
 import { workspaceRepository } from '@/features/workspaces/workspace.repository';
+import { userRepository } from '@/features/auth/auth.repository';
+import { subscriptionRepository } from '@/features/workspaces/subscription.repository';
 import { PLANS, getTierByProductId } from './plans';
+import type { Tier } from '@/constants';
 import type { SubscriptionRecord, BillingCycle } from './billing.types';
 
 interface DodoWebhookData {
@@ -111,7 +115,7 @@ export const dodoEventService = {
 
   async handleSubscriptionActive(data: DodoWebhookData): Promise<void> {
     const workspaceId = data.metadata?.['workspaceId'];
-    const tier = getTierByProductId(data.product_id) ?? (data.metadata?.['tier'] as 'solo' | 'pro' | 'team' | undefined);
+    const tier = getTierByProductId(data.product_id) ?? (data.metadata?.['tier'] as 'solo' | 'team' | undefined);
     if (!workspaceId || !tier) {
       logger.warn('Missing metadata in subscription.active', { customerId: data.customer.customer_id });
       return;
@@ -152,6 +156,7 @@ export const dodoEventService = {
       currentPeriodStart: data.created_at,
       currentPeriodEnd: data.next_billing_date ?? sub.currentPeriodEnd,
       cancelAtPeriodEnd: false,
+      paymentFailureCount: 0,
     });
 
     await notifyTierChange(sub.workspaceId, sub.tier);
@@ -194,6 +199,14 @@ export const dodoEventService = {
     const sub = await resolveSubscription(data);
     if (!sub) return;
 
+    // Reset payment failure tracking on successful payment
+    if (sub.paymentFailureCount && sub.paymentFailureCount > 0) {
+      await billingRepository.updateSubscription(sub.workspaceId, {
+        status: 'active',
+        paymentFailureCount: 0,
+      });
+    }
+
     await billingRepository.putInvoice({
       workspaceId: sub.workspaceId,
       invoiceId: data.payment_id ?? `inv_${Date.now()}`,
@@ -207,11 +220,43 @@ export const dodoEventService = {
     });
   },
 
+  // GAP-55: Billing failure escalation — 1st: notify, 2nd: escalate, 3rd: pause+downgrade
   async handlePaymentFailed(data: DodoWebhookData): Promise<void> {
     const sub = await resolveSubscription(data);
     if (!sub) return;
 
-    await billingRepository.updateSubscription(sub.workspaceId, { status: 'past_due' });
+    const failureCount = (sub.paymentFailureCount ?? 0) + 1;
+    const now = new Date().toISOString();
+
+    if (failureCount >= 3) {
+      // 3rd failure: pause subscription and downgrade to free
+      await billingRepository.updateSubscription(sub.workspaceId, {
+        status: 'paused',
+        paymentFailureCount: failureCount,
+        lastPaymentFailureAt: now,
+      });
+      await subscriptionRepository.updateTier(sub.workspaceId, 'free');
+      await workspaceRepository.update(sub.workspaceId, {
+        tier: 'free' as Tier,
+        updatedAt: now,
+      });
+      logger.info('Subscription paused and downgraded after 3 payment failures', {
+        workspaceId: sub.workspaceId,
+        failureCount,
+      });
+    } else {
+      await billingRepository.updateSubscription(sub.workspaceId, {
+        status: 'past_due',
+        paymentFailureCount: failureCount,
+        lastPaymentFailureAt: now,
+      });
+    }
+
+    // Send escalation email to workspace owner
+    await sendPaymentFailureEmail(sub.workspaceId, failureCount).catch((err) =>
+      logger.warn('Failed to send payment failure email', { workspaceId: sub.workspaceId, error: err }),
+    );
+
     await publishRealtimeEvent([`workspace:${sub.workspaceId}`], {
       type: REALTIME_EVENTS.BILLING_PAYMENT_FAILED,
     });
@@ -226,7 +271,7 @@ export const dodoEventService = {
     if (sub.status === 'past_due') {
       await billingRepository.updateSubscription(sub.workspaceId, {
         status: 'active',
-        updatedAt: new Date().toISOString(),
+        paymentFailureCount: 0,
       });
       logger.info('Subscription re-activated after customer update', {
         workspaceId: sub.workspaceId,
@@ -253,10 +298,33 @@ function mapFrequencyToCycle(interval?: string): BillingCycle {
   return 'monthly';
 }
 
+/** GAP-55: Send payment failure escalation email to workspace owner */
+async function sendPaymentFailureEmail(workspaceId: string, attempt: number): Promise<void> {
+  const workspace = await workspaceRepository.getById(workspaceId);
+  if (!workspace?.ownerId) return;
+
+  const owner = await userRepository.getById(workspace.ownerId);
+  if (!owner?.email) return;
+
+  const html = sesService.templates.paymentFailed({
+    name: owner.name.split(' ')[0] ?? owner.name,
+    attempt,
+    portalUrl: `${env.APP_URL}/settings/billing`,
+  });
+
+  await sesService.sendEmail({
+    to: owner.email,
+    subject: attempt >= 3
+      ? 'Your Salesler account has been downgraded'
+      : 'Action required: Payment failed for your Salesler subscription',
+    html,
+  });
+}
+
 async function notifyTierChange(workspaceId: string, tier: string): Promise<void> {
   // Keep workspace profile tier in sync with the subscription record
   workspaceRepository
-    .update(workspaceId, { tier: tier as 'free' | 'solo' | 'pro' | 'team', updatedAt: new Date().toISOString() })
+    .update(workspaceId, { tier: tier as 'free' | 'solo' | 'team', updatedAt: new Date().toISOString() })
     .catch((err) => logger.warn('Failed to sync workspace profile tier', { workspaceId, error: (err as Error).message }));
 
   publishRealtimeEvent([`workspace:${workspaceId}`], {

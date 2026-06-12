@@ -8,7 +8,7 @@ export interface Email {
   from: string;
   fromName?: string;
   snippet?: string;
-  channel?: 'email' | 'linkedin' | 'whatsapp';
+  channel?: 'email' | 'slack' | 'twitter_dm' | 'linkedin_dm';
   isRead: boolean;
   isSalesEmail?: boolean;
   dealId?: string;

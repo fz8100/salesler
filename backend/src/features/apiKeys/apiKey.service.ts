@@ -12,6 +12,8 @@ const DEFAULT_SCOPES = [
   'contacts:write',
   'deals:read',
   'deals:write',
+  'extension:read',
+  'extension:write',
 ];
 
 function hashToken(raw: string): string {

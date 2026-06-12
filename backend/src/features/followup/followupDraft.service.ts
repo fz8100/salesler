@@ -5,7 +5,7 @@ import { ddb, TABLE } from '@/lib/ddb';
 import { publishEvent } from '@/lib/eventbridge';
 import { logger } from '@/lib/logger';
 import { TierLimitError } from '@/lib/errors';
-import { TIER_LIMITS } from '@/constants';
+import { canUseFeature, getEffectiveLimit } from '@/constants';
 import { recordUsage } from '@/features/ai/usage.service';
 import { dealRepository } from '@/features/deals/deal.repository';
 import { contactRepository } from '@/features/contacts/contact.repository';
@@ -214,15 +214,16 @@ function buildUserPrompt(ctx: FollowupContext, tone: string, length: string): st
 export const followupDraftService = {
   async checkAndIncrementQuota(workspaceId: string): Promise<void> {
     const tier = await getWorkspaceTierLocal(workspaceId);
-    const limit = TIER_LIMITS[tier].followups;
 
-    if (limit === Infinity) return;
-
-    if (limit === 0) {
+    if (!canUseFeature(tier, 'ai_follow_up_drafts')) {
       throw new TierLimitError(
-        'AI follow-up drafts require Solo plan or higher. Upgrade to get 50 drafts per month.',
+        'AI follow-up drafts require Solo plan or higher.',
       );
     }
+
+    // Solo and Team have unlimited follow-up drafts per the pricing guide
+    const limit = getEffectiveLimit(tier, 'ai_followup_drafts');
+    if (limit === null) return; // unlimited
 
     const yearMonth = getCurrentYearMonth();
     const now = new Date();

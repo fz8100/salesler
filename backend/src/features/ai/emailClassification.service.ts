@@ -74,6 +74,17 @@ async function getStoredClassification(
   return (result.Item as StoredClassification) ?? null;
 }
 
+async function getWorkspaceTierForRetention(workspaceId: string): Promise<string> {
+  const result = await ddb.send(
+    new GetCommand({
+      TableName: TABLE,
+      Key: { PK: `WS#${workspaceId}`, SK: 'PROFILE' },
+      ProjectionExpression: 'tier',
+    }),
+  );
+  return ((result.Item as { tier?: string } | undefined)?.tier) ?? 'free';
+}
+
 async function storeClassification(
   workspaceId: string,
   emailMessageId: string,
@@ -81,11 +92,9 @@ async function storeClassification(
   costCents: number,
 ): Promise<void> {
   const now = new Date();
-  // 90 day TTL
-  const expiresAt = Math.floor(now.getTime() / 1000) + 90 * 24 * 3600;
 
   // PK = WS#<workspaceId>, SK = CLASSIFICATION#<emailMessageId>
-  const item: StoredClassification & { PK: string; SK: string } = {
+  const item: StoredClassification & { PK: string; SK: string; expiresAt?: number } = {
     PK: `WS#${workspaceId}`,
     SK: `CLASSIFICATION#${emailMessageId}`,
     emailMessageId,
@@ -96,8 +105,13 @@ async function storeClassification(
     model: MODELS.HAIKU,
     costCents,
     promptVersion: CLASSIFICATION_PROMPT_VERSION,
-    expiresAt,
   };
+
+  // Free tier: 90-day retention via DDB TTL. Solo/Team: unlimited (no TTL)
+  const tier = await getWorkspaceTierForRetention(workspaceId);
+  if (tier === 'free') {
+    item.expiresAt = Math.floor(now.getTime() / 1000) + 90 * 24 * 3600;
+  }
 
   await ddb.send(
     new PutCommand({

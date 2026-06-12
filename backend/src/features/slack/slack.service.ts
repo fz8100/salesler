@@ -6,9 +6,11 @@ import { env } from '@/lib/env';
 import {
   NotFoundError,
   ValidationError,
-  TierLimitError,
   AuthorizationError,
+  TierLimitError,
 } from '@/lib/errors';
+import { getEffectiveLimit } from '@/constants';
+import type { Tier } from '@/constants';
 import { ddb, TABLE } from '@/lib/ddb';
 import { integrationRepository } from '@/features/integrations/integration.repository';
 import { slackRepository } from './slack.repository';
@@ -41,16 +43,13 @@ function requireOwner(ctx: AuthContext): void {
   }
 }
 
-function requireTier(ctx: AuthContext): void {
-  if (ctx.tier === 'free') {
-    throw new TierLimitError('Slack integration requires Solo plan or higher');
-  }
-}
+// Slack is available for all tiers (Free: 1 channel, Solo: 5, Team: unlimited).
+// Channel count limits are enforced at the channel-enable level.
+// Removed: requireTier gate that blocked Free tier entirely.
 
 export const slackService = {
   async getAuthUrl(ctx: AuthContext): Promise<string> {
     requireOwner(ctx);
-    requireTier(ctx);
 
     if (!env.SLACK_CLIENT_ID || !env.SLACK_CLIENT_SECRET) {
       throw new ValidationError('Slack integration is not configured');
@@ -236,6 +235,21 @@ export const slackService = {
     input: ChannelUpdateInput,
   ): Promise<void> {
     requireOwner(ctx);
+
+    // Enforce channel limit when enabling monitoring (Free: 1, Solo: 5, Team: unlimited)
+    if (input.isMonitored) {
+      const limit = getEffectiveLimit(ctx.tier as Tier, 'slack_channels');
+      if (limit !== null) {
+        const channels = await slackRepository.listChannels(ctx.workspaceId);
+        const monitoredCount = channels.filter((c) => c.isMonitored && c.channelId !== channelId).length;
+        if (monitoredCount >= limit) {
+          throw new TierLimitError(
+            `Your ${ctx.tier} plan allows ${limit} monitored Slack channel${limit === 1 ? '' : 's'}. Upgrade to monitor more.`,
+          );
+        }
+      }
+    }
+
     await slackRepository.updateChannelMonitoring(
       ctx.workspaceId,
       channelId,
@@ -306,7 +320,6 @@ export const slackService = {
   },
 
   async reply(ctx: AuthContext, input: SlackReplyInput): Promise<{ ts: string }> {
-    requireTier(ctx);
     const integration = await findActiveIntegration(ctx.workspaceId);
     const credentials: SlackCredentials = JSON.parse(
       decrypt(integration.encryptedCredentials!),

@@ -3,13 +3,14 @@ import { z } from 'zod';
 export const createContactSchema = z.object({
   firstName: z.string().min(1).max(100).trim(),
   lastName: z.string().max(100).trim().default(''),
-  email: z.string().email().toLowerCase().trim(),
+  email: z.string().email().toLowerCase().trim().optional().or(z.literal('')),
   title: z.string().max(200).optional(),
   phone: z.string().max(50).optional(),
   companyId: z.string().optional(),
   companyName: z.string().max(200).optional(),
   tags: z.array(z.string().max(50)).max(20).default([]),
   notes: z.string().max(10000).optional(),
+  source: z.enum(['manual', 'chrome_extension']).optional(),
 });
 
 export type CreateContactInput = z.infer<typeof createContactSchema>;

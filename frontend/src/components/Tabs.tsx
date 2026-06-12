@@ -14,7 +14,7 @@ interface TabsProps {
   tabs: Tab[];
   value: string;
   onChange: (value: string) => void;
-  variant?: 'underline' | 'pills' | 'boxed';
+  variant?: 'underline' | 'pills' | 'boxed' | 'nav';
   fullWidth?: boolean;
   className?: string;
 }
@@ -34,6 +34,7 @@ const Tabs = memo(function Tabs({
         variant === 'underline' && 'border-b border-slate-200 gap-0',
         variant === 'pills' && 'gap-1 rounded-lg bg-slate-100 p-1',
         variant === 'boxed' && 'gap-1',
+        variant === 'nav' && 'gap-6',
         fullWidth && 'w-full',
         className,
       )}
@@ -71,6 +72,13 @@ const Tabs = memo(function Tabs({
                   ? 'bg-accent-50 text-accent-700 border-accent-200'
                   : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50',
               ],
+              // Nav variant (for top header tabs)
+              variant === 'nav' && [
+                'px-1 py-2 text-sm border-b-2',
+                isActive
+                  ? 'text-accent-600 border-accent-500'
+                  : 'text-slate-500 border-transparent hover:text-slate-700 hover:border-slate-300',
+              ],
             )}
           >
             {tab.icon && <span className="shrink-0">{tab.icon}</span>}
@@ -95,3 +103,27 @@ const Tabs = memo(function Tabs({
 });
 
 export default Tabs;
+
+export function TabPanel({
+  id,
+  activeTab,
+  children,
+  className,
+}: {
+  id: string;
+  activeTab: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  if (activeTab !== id) return null;
+  return (
+    <div
+      id={`tabpanel-${id}`}
+      role="tabpanel"
+      aria-labelledby={`tab-${id}`}
+      className={cn('animate-fade-in-up', className)}
+    >
+      {children}
+    </div>
+  );
+}

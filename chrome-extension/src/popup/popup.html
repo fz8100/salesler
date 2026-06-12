@@ -35,6 +35,16 @@
         </div>
       </div>
 
+      <!-- Auth expired banner -->
+      <div id="auth-expired-banner" class="banner banner-error" hidden>
+        Session expired. Please re-enter your API key.
+      </div>
+
+      <!-- Update required banner -->
+      <div id="update-banner" class="banner banner-warning" hidden>
+        Extension update available. Please update.
+      </div>
+
       <!-- Page context -->
       <div id="page-context" class="context-card" hidden>
         <div id="context-icon" class="context-icon"></div>
@@ -42,6 +52,11 @@
           <div id="context-label" class="context-label"></div>
           <div id="context-detail" class="context-detail"></div>
         </div>
+      </div>
+
+      <!-- Page guidance for unknown pages -->
+      <div id="page-guidance" class="guidance" hidden>
+        Navigate to <strong>X (Twitter) Messages</strong> or <strong>LinkedIn Messaging</strong> to capture DMs.
       </div>
 
       <!-- Actions -->
@@ -52,6 +67,26 @@
         <button id="save-deal-btn" class="btn btn-primary" hidden>
           Save as Deal
         </button>
+      </div>
+
+      <!-- DM Conversations Section -->
+      <div id="conversations-section" class="section" hidden>
+        <div class="section-header">
+          <p class="section-label">DM Conversations</p>
+          <button id="sync-all-btn" class="btn btn-ghost btn-sm">Sync All</button>
+        </div>
+        <div id="conversations-list" class="conversations-list">
+          <div id="conversations-loading" class="loading-text" hidden>Loading conversations...</div>
+          <div id="conversations-empty" class="empty-text" hidden>No conversations found.</div>
+        </div>
+      </div>
+
+      <!-- Recent Activity Section -->
+      <div id="activity-section" class="section">
+        <p class="section-label">Recent Activity</p>
+        <div id="activity-list" class="activity-list">
+          <div id="activity-empty" class="empty-text">No recent activity.</div>
+        </div>
       </div>
 
       <!-- Manual entry fallback -->
@@ -68,6 +103,11 @@
         <button id="manual-save-btn" class="btn btn-secondary btn-sm">
           Save Contact
         </button>
+      </div>
+
+      <!-- Privacy -->
+      <div class="privacy-note">
+        Only conversations you enable are synced. No browsing data is captured.
       </div>
 
       <!-- Status -->

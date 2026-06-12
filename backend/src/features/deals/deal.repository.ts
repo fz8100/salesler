@@ -16,6 +16,24 @@ export const dealRepository = {
     );
   },
 
+  async countActive(workspaceId: string): Promise<number> {
+    const result = await ddb.send(
+      new QueryCommand({
+        TableName: TABLE,
+        KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
+        FilterExpression: '#status = :open AND attribute_not_exists(deletedAt)',
+        ExpressionAttributeNames: { '#status': 'status' },
+        ExpressionAttributeValues: {
+          ':pk': `WS#${workspaceId}`,
+          ':prefix': 'DEAL#',
+          ':open': 'open',
+        },
+        Select: 'COUNT',
+      }),
+    );
+    return result.Count ?? 0;
+  },
+
   async getById(workspaceId: string, dealId: string): Promise<DealRecord | null> {
     const result = await ddb.send(
       new GetCommand({

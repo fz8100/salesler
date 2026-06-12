@@ -2,6 +2,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { ok, noContent } from '@/lib/response';
 import { logger } from '@/lib/logger';
 import { proposalService } from './proposal.service';
+import { quotaService } from '@/features/ai/quota.service';
 import { onboardingAnalyticsService } from '@/features/onboarding/analytics.service';
 import {
   generateProposalSchema,
@@ -20,6 +21,16 @@ import { NotFoundError } from '@/lib/errors';
 import type { ProposalTemplateRecord } from './proposal.types';
 
 export const proposalController = {
+  // GAP-73: GET /proposals/usage — remaining proposal quota
+  async getUsage(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const usage = await quotaService.getProposalUsage(req.auth.workspaceId);
+      ok(res, usage);
+    } catch (err) {
+      next(err);
+    }
+  },
+
   // POST /proposals/generate
   async generate(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {

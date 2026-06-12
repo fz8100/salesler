@@ -16,6 +16,21 @@ export const companyRepository = {
     );
   },
 
+  async count(workspaceId: string): Promise<number> {
+    const result = await ddb.send(
+      new QueryCommand({
+        TableName: TABLE,
+        KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
+        ExpressionAttributeValues: {
+          ':pk': `WS#${workspaceId}`,
+          ':prefix': 'COMPANY#',
+        },
+        Select: 'COUNT',
+      }),
+    );
+    return result.Count ?? 0;
+  },
+
   async getById(workspaceId: string, companyId: string): Promise<CompanyRecord | null> {
     const result = await ddb.send(
       new GetCommand({

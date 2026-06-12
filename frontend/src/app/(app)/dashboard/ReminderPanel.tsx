@@ -8,6 +8,7 @@ import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Badge from '@/components/Badge';
 import EmptyState from '@/components/EmptyState';
+import UpgradeModal from '@/components/UpgradeModal';
 import { useSnoozeReminderMutation, useDismissReminderMutation } from '@/store/api/dashboardApi';
 import { Clock, FileText, DollarSign, BellRing, CalendarCheck, UserRoundSearch } from 'lucide-react';
 
@@ -51,19 +52,31 @@ export default function ReminderPanel({ reminders, tier, onUpdate }: Props) {
   const [snoozeReminder] = useSnoozeReminderMutation();
   const [dismissReminder] = useDismissReminderMutation();
 
+  const [showUpgrade, setShowUpgrade] = useState(false);
+
   if (tier === 'free') {
     return (
-      <Card padding="none">
-        <CardHeader><CardTitle>{t('upgradeTitle')}</CardTitle></CardHeader>
-        <CardContent>
-          <Typography variant="bodySm" className="text-slate-500">
-            {t('upgradeDescription')}
-          </Typography>
-          <Button variant="primary" size="sm" className="mt-4" onClick={() => router.push('/settings')}>
-            {t('upgradeCta')}
-          </Button>
-        </CardContent>
-      </Card>
+      <>
+        <Card padding="none">
+          <CardHeader><CardTitle>{t('upgradeTitle')}</CardTitle></CardHeader>
+          <CardContent>
+            <Typography variant="bodySm" className="text-slate-500">
+              {t('upgradeDescription')}
+            </Typography>
+            <div className="mt-4 flex gap-2">
+              <Button variant="primary" size="sm" onClick={() => setShowUpgrade(true)}>
+                {t('upgradeCta')}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+        <UpgradeModal
+          open={showUpgrade}
+          onClose={() => setShowUpgrade(false)}
+          feature="smart_reminders"
+          currentTier="free"
+        />
+      </>
     );
   }
 

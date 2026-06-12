@@ -1,5 +1,9 @@
 import type { EventBridgeEvent } from 'aws-lambda';
+import { GetCommand } from '@aws-sdk/lib-dynamodb';
 import { logger } from '@/lib/logger';
+import { ddb, TABLE } from '@/lib/ddb';
+import { canUseFeature } from '@/constants';
+import type { Tier } from '@/constants';
 import { emailRepository } from '@/features/email/email.repository';
 import { emailClassificationService } from '@/features/ai/emailClassification.service';
 import type { ClassifyEmailInput } from '@/features/ai/emailClassification.service';
@@ -13,6 +17,27 @@ import { REALTIME_EVENTS } from '@/constants/realtimeEvents';
 import { withRetry } from '@/lib/retry';
 import type { FollowupDraftEventDetail } from '@/features/followup/followup.types';
 import type { VoiceMemoEventDetail } from '@/features/voice/voice.types';
+
+async function getWorkspaceTier(workspaceId: string): Promise<Tier> {
+  const result = await ddb.send(
+    new GetCommand({
+      TableName: TABLE,
+      Key: { PK: `WS#${workspaceId}`, SK: 'PROFILE' },
+      ProjectionExpression: 'tier',
+    }),
+  );
+  return ((result.Item as { tier?: Tier } | undefined)?.tier) ?? 'free';
+}
+
+interface ExtensionDmReceivedDetail {
+  workspaceId: string;
+  conversationId: string;
+  source: 'twitter_dm' | 'linkedin_dm';
+  participantHandle: string;
+  participantName: string;
+  messageText: string;
+  messageId: string;
+}
 
 interface EmailReceivedDetail {
   workspaceId: string;
@@ -38,6 +63,13 @@ async function handleEmailReceived(detail: EmailReceivedDetail): Promise<void> {
   const { workspaceId, emailId, direction } = detail;
 
   if (direction !== 'inbound') {
+    return;
+  }
+
+  // GAP-33: AI email classification is gated to Solo+ (Free tier gets no AI classification)
+  const tier = await getWorkspaceTier(workspaceId);
+  if (!canUseFeature(tier, 'ai_email_classification')) {
+    logger.info('AI email classification not available for tier', { workspaceId, tier });
     return;
   }
 
@@ -106,6 +138,13 @@ async function handleEmailReceived(detail: EmailReceivedDetail): Promise<void> {
  */
 async function handleEmailBatchClassify(detail: EmailBatchClassifyDetail): Promise<void> {
   const { workspaceId, emailIds, integrationEmail } = detail;
+
+  // GAP-33: AI email classification is gated to Solo+ (Free tier gets no AI classification)
+  const tier = await getWorkspaceTier(workspaceId);
+  if (!canUseFeature(tier, 'ai_email_classification')) {
+    logger.info('AI email batch classification not available for tier', { workspaceId, tier });
+    return;
+  }
 
   logger.info('Batch classification starting', {
     workspaceId,
@@ -307,6 +346,68 @@ async function handleFollowupDraftRequested(detail: FollowupDraftEventDetail): P
   }
 }
 
+async function handleExtensionDmReceived(detail: ExtensionDmReceivedDetail): Promise<void> {
+  const { workspaceId, messageText, participantName, source, conversationId, messageId } = detail;
+
+  // GAP-33/34: AI classification and auto-pipeline require Solo+ tier
+  const tier = await getWorkspaceTier(workspaceId);
+  if (!canUseFeature(tier, 'ai_email_classification')) {
+    logger.info('AI DM classification not available for tier', { workspaceId, tier });
+    return;
+  }
+
+  // Classify using the same email classification service (reuse Haiku-based classifier)
+  const classification = await withRetry(
+    () =>
+      emailClassificationService.classifyEmail({
+        workspaceId,
+        emailMessageId: messageId,
+        from: detail.participantHandle,
+        fromName: participantName,
+        to: [],
+        subject: `DM from ${participantName}`,
+        bodyText: messageText,
+        integrationEmail: `${source}@extension`,
+      }),
+    { maxAttempts: 2 },
+  );
+
+  if (!classification.isSales || classification.confidence < 0.8) {
+    logger.info('DM not classified as sales — skipping deal extraction', {
+      workspaceId,
+      source,
+      conversationId,
+      isSales: classification.isSales,
+      confidence: classification.confidence,
+    });
+    return;
+  }
+
+  // Auto-create deal for high-confidence sales DMs
+  await withRetry(
+    () =>
+      dealExtractionService.extractAndCreateDeal({
+        workspaceId,
+        emailId: `dm_${messageId}`,
+        messageId,
+        threadId: conversationId,
+        from: detail.participantHandle,
+        fromName: participantName,
+        subject: `DM conversation with ${participantName}`,
+        bodyText: messageText,
+        integrationEmail: `${source}@extension`,
+      }),
+    { maxAttempts: 2 },
+  );
+
+  logger.info('DM classified as sales — deal extraction triggered', {
+    workspaceId,
+    source,
+    conversationId,
+    confidence: classification.confidence,
+  });
+}
+
 export async function handler(
   event: EventBridgeEvent<string, unknown>,
 ): Promise<void> {
@@ -326,6 +427,8 @@ export async function handler(
       await handleFollowupDraftRequested(event.detail as FollowupDraftEventDetail);
     } else if (source === 'app.voice' && detailType === 'voice.memo_uploaded') {
       await handleVoiceMemoUploaded(event.detail as VoiceMemoEventDetail);
+    } else if (source === 'app.extension' && detailType === 'extension.dm_received') {
+      await handleExtensionDmReceived(event.detail as ExtensionDmReceivedDetail);
     } else {
       logger.info('ai-worker: unhandled event type', { source, detailType });
     }

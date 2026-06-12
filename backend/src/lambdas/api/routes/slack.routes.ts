@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import { authenticate } from '../middleware/authenticate';
-import { requireTier } from '../middleware/requireTier';
 import { slackController } from '@/features/slack/slack.controller';
 
 export const slackRouter = Router();
@@ -14,9 +13,9 @@ slackRouter.post('/commands', slackController.slashCommand);
 // OAuth callback does NOT require auth (Slack redirects here)
 slackRouter.get('/callback', slackController.handleCallback);
 
-// All other routes require authentication + solo tier (S20.01)
+// Slack is available for all tiers (Free: 1 channel, Solo: 5, Team: unlimited)
+// Channel count limits enforced in slack.service.ts
 slackRouter.use(authenticate);
-slackRouter.use(requireTier('solo'));
 
 slackRouter.get('/auth-url', slackController.getAuthUrl);
 slackRouter.get('/status', slackController.getStatus);

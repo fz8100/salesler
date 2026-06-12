@@ -3,14 +3,16 @@ import { z } from 'zod';
 export const createDealSchema = z.object({
   name: z.string().min(1).max(200).trim(),
   value: z.number().int().min(0).default(0),
-  stage: z.string().min(1),
+  stage: z.string().min(1).optional(),
   contactId: z.string().optional(),
   contactName: z.string().max(200).optional(),
+  contactEmail: z.string().email().optional(),
   companyId: z.string().optional(),
   companyName: z.string().max(200).optional(),
   closeDate: z.string().optional(),
   tags: z.array(z.string().max(50)).max(20).default([]),
   notes: z.string().max(10000).optional(),
+  source: z.enum(['manual', 'chrome_extension']).optional(),
 });
 
 export type CreateDealInput = z.infer<typeof createDealSchema>;

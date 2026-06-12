@@ -11,6 +11,7 @@ import { useSendInviteMutation } from '@/store/api/settingsApi';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
+import UpgradeModal from '@/components/UpgradeModal';
 
 const schema = z.object({
   email: z.string().email(),
@@ -30,6 +31,7 @@ export default function InviteModal({ onClose, onSuccess }: InviteModalProps) {
   const tErrors = useTranslations('settings.team.errors');
   const user = useAppSelector((s) => s.auth.user);
   const [serverError, setServerError] = useState('');
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
 
   const [sendInvite] = useSendInviteMutation();
 
@@ -54,14 +56,25 @@ export default function InviteModal({ onClose, onSuccess }: InviteModalProps) {
       }).unwrap();
       onSuccess();
     } catch (err) {
-      const error = err as { code?: string; message?: string };
-      if (error.code === 'TIER_LIMIT_REACHED') {
-        setServerError(tErrors('seatLimit'));
+      const error = err as { status?: number; code?: string; message?: string; data?: { error?: { code?: string; message?: string } } };
+      if (error.status === 402 || error.code === 'TIER_LIMIT_REACHED' || error.data?.error?.code === 'TIER_LIMIT_REACHED') {
+        setShowUpgradeModal(true);
       } else {
-        setServerError(error.message ?? tErrors('generic'));
+        setServerError(error.data?.error?.message ?? error.message ?? tErrors('generic'));
       }
     }
   };
+
+  if (showUpgradeModal) {
+    return (
+      <UpgradeModal
+        open
+        onClose={onClose}
+        feature="team_features"
+        currentTier={(user?.tier ?? 'free') as 'free' | 'solo' | 'team'}
+      />
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">

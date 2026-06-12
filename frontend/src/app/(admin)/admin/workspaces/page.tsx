@@ -22,7 +22,7 @@ interface WorkspaceItem {
   createdAt: string;
 }
 
-const TIER_OPTIONS = ['', 'free', 'solo', 'pro', 'team'] as const;
+const TIER_OPTIONS = ['', 'free', 'solo', 'team'] as const;
 
 export default function AdminWorkspacesPage() {
   const t = useTranslations('admin.workspaces');

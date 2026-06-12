@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import { authenticate } from '../middleware/authenticate';
-import { requireTier } from '../middleware/requireTier';
 import { calendarController } from '@/features/calendar/calendar.controller';
 
 export const calendarRouter = Router();
@@ -8,9 +7,9 @@ export const calendarRouter = Router();
 // OAuth callback does NOT require auth (Google redirects here)
 calendarRouter.get('/callback', calendarController.handleCallback);
 
-// All other routes require authentication + solo tier (S20.01)
+// All tiers can access calendar (Free: 1 account, Solo: 2, Team: 3/seat)
+// Account count limits enforced in calendar.service.ts
 calendarRouter.use(authenticate);
-calendarRouter.use(requireTier('solo'));
 
 calendarRouter.get('/auth-url', calendarController.getAuthUrl);
 calendarRouter.get('/status', calendarController.getStatus);

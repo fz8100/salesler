@@ -1,4 +1,4 @@
-import { TIER_LIMITS } from '@/constants';
+import { canUseFeature } from '@/constants';
 import { env } from '@/lib/env';
 import { getTodayInTimezone } from '@/lib/timestamps';
 import { TierLimitError, NotFoundError, ValidationError } from '@/lib/errors';
@@ -24,9 +24,8 @@ export const dashboardService = {
   // ─── Brief ───
 
   async getBrief(ctx: AuthContext): Promise<BriefRecord | null> {
-    const limits = TIER_LIMITS[ctx.tier];
-    if (!limits.brief) {
-      throw new TierLimitError('Daily brief requires Pro or Team plan');
+    if (!canUseFeature(ctx.tier, 'ai_daily_brief')) {
+      throw new TierLimitError('Daily brief requires Solo plan or higher');
     }
 
     const user = await userRepository.getById(ctx.userId);
@@ -35,9 +34,8 @@ export const dashboardService = {
   },
 
   async regenerateBrief(ctx: AuthContext): Promise<BriefRecord | null> {
-    const limits = TIER_LIMITS[ctx.tier];
-    if (!limits.brief) {
-      throw new TierLimitError('Daily brief requires Pro or Team plan');
+    if (!canUseFeature(ctx.tier, 'ai_daily_brief')) {
+      throw new TierLimitError('Daily brief requires Solo plan or higher');
     }
 
     const user = await userRepository.getById(ctx.userId);
@@ -117,9 +115,8 @@ export const dashboardService = {
       };
     });
 
-    // Add AI reasons for Pro/Team
-    const limits = TIER_LIMITS[ctx.tier];
-    if (limits.aiReasons && cards.length > 0) {
+    // Add AI reasons for Solo/Team
+    if (canUseFeature(ctx.tier, 'smart_reminders') && cards.length > 0) {
       try {
         const aiReasons = await getAiReasons(ctx.workspaceId, cards);
         for (const card of cards) {
@@ -176,8 +173,7 @@ export const dashboardService = {
   // ─── Reminders ───
 
   async getReminders(ctx: AuthContext): Promise<ReminderRecord[]> {
-    const limits = TIER_LIMITS[ctx.tier];
-    if (!limits.reminders) {
+    if (!canUseFeature(ctx.tier, 'smart_reminders')) {
       throw new TierLimitError('Reminders require Solo plan or higher');
     }
 
@@ -229,8 +225,7 @@ export const dashboardService = {
   },
 
   async snoozeReminder(ctx: AuthContext, reminderId: string, input: SnoozeInput): Promise<void> {
-    const limits = TIER_LIMITS[ctx.tier];
-    if (!limits.reminders) {
+    if (!canUseFeature(ctx.tier, 'smart_reminders')) {
       throw new TierLimitError('Reminders require Solo plan or higher');
     }
 
@@ -258,8 +253,7 @@ export const dashboardService = {
   },
 
   async dismissReminder(ctx: AuthContext, reminderId: string): Promise<void> {
-    const limits = TIER_LIMITS[ctx.tier];
-    if (!limits.reminders) {
+    if (!canUseFeature(ctx.tier, 'smart_reminders')) {
       throw new TierLimitError('Reminders require Solo plan or higher');
     }
 

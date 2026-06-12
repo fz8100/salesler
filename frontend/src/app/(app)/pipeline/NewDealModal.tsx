@@ -7,10 +7,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { X, AlertCircle } from 'lucide-react';
 import { useCreateDealMutation } from '@/store/api/dealsApi';
+import { useAppSelector } from '@/store/hooks';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
 import ResponsiveDialog from '@/components/ResponsiveDialog';
+import UpgradeModal from '@/components/UpgradeModal';
 import type { PipelineStage } from './page';
 
 const schema = z.object({
@@ -34,7 +36,9 @@ interface NewDealModalProps {
 export default function NewDealModal({ stages, onClose, onSuccess }: NewDealModalProps) {
   const t = useTranslations('pipeline.newModal');
   const tc = useTranslations('common.actions');
+  const user = useAppSelector((s) => s.auth.user);
   const [error, setError] = useState('');
+  const [showUpgrade, setShowUpgrade] = useState(false);
   const [createDeal, { isLoading: creating }] = useCreateDealMutation();
 
   const nonTerminalStages = stages.filter((s) => !s.isTerminal);
@@ -56,10 +60,27 @@ export default function NewDealModal({ stages, onClose, onSuccess }: NewDealModa
       // Trigger contextual push notification prompt after first deal creation
       window.dispatchEvent(new Event('salesler:push-prompt'));
       onSuccess();
-    } catch {
-      setError(t('errors.generic'));
+    } catch (err) {
+      const status = (err as { status?: number }).status;
+      if (status === 402) {
+        setShowUpgrade(true);
+      } else {
+        setError(t('errors.generic'));
+      }
     }
   };
+
+  if (showUpgrade) {
+    return (
+      <UpgradeModal
+        open
+        onClose={onClose}
+        title="Deal limit reached"
+        description="You've reached the maximum number of active deals on your current plan. Upgrade to add more deals."
+        currentTier={(user?.tier ?? 'free') as 'free' | 'solo' | 'team'}
+      />
+    );
+  }
 
   return (
     <ResponsiveDialog open onClose={onClose} ariaLabel={t('title')}>

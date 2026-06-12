@@ -3,7 +3,9 @@ import argon2 from 'argon2';
 import { env } from '@/lib/env';
 import { signAccessToken } from '@/lib/jwt';
 import { logger } from '@/lib/logger';
-import { AuthorizationError, NotFoundError, AuthenticationError } from '@/lib/errors';
+import { AuthorizationError, NotFoundError, AuthenticationError, TierLimitError } from '@/lib/errors';
+import { getEffectiveLimit } from '@/constants';
+import type { Tier } from '@/constants';
 import { auditLog } from '@/features/audit/audit.service';
 import { userRepository } from '@/features/auth/auth.repository';
 import { stagesRepository } from '@/features/deals/stages.repository';
@@ -16,6 +18,17 @@ import type { CreateWorkspaceInput, UpdateWorkspaceInput } from './workspace.sch
 
 export const workspaceService = {
   async create(ctx: AuthContext, input: CreateWorkspaceInput): Promise<WorkspaceRecord> {
+    // Enforce workspace count limit (Free: 1, Solo: 1, Team: 3)
+    const workspaceLimit = getEffectiveLimit(ctx.tier as Tier, 'workspaces');
+    if (workspaceLimit !== null) {
+      const userWorkspaces = await membershipRepository.listByUser(ctx.userId);
+      if (userWorkspaces.length >= workspaceLimit) {
+        throw new TierLimitError(
+          `Your ${ctx.tier} plan allows ${workspaceLimit} workspace${workspaceLimit === 1 ? '' : 's'}. Upgrade to create more.`,
+        );
+      }
+    }
+
     const workspaceId = `ws_${ulid()}`;
     const now = new Date().toISOString();
 

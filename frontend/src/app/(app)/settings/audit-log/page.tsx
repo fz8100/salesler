@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { useRouter } from 'next/navigation';
 import { Download, Shield } from 'lucide-react';
 import { useAppSelector } from '@/store/hooks';
 import {
@@ -15,6 +14,7 @@ import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
 import EmptyState from '@/components/EmptyState';
+import UpgradeModal from '@/components/UpgradeModal';
 import AuditLogTable from './AuditLogTable';
 
 interface AuditLogEntry {
@@ -57,7 +57,6 @@ const ENTITY_TYPE_OPTIONS = [
 
 export default function AuditLogPage() {
   const t = useTranslations('settings.auditLog');
-  const router = useRouter();
   const user = useAppSelector((s) => s.auth.user);
   const tier = user?.tier ?? 'free';
   const role = user?.role ?? 'member';
@@ -170,6 +169,8 @@ export default function AuditLogPage() {
     }
   };
 
+  const [showUpgrade, setShowUpgrade] = useState(false);
+
   if (!isTeamTier) {
     return (
       <section>
@@ -177,7 +178,13 @@ export default function AuditLogPage() {
         <EmptyState
           icon={<Shield className="h-8 w-8" />}
           title={t('upgradeDescription')}
-          action={{ label: t('upgradeCta'), onClick: () => router.push('/settings/billing') }}
+          action={{ label: t('upgradeCta'), onClick: () => setShowUpgrade(true) }}
+        />
+        <UpgradeModal
+          open={showUpgrade}
+          onClose={() => setShowUpgrade(false)}
+          feature="audit_log"
+          currentTier={tier as 'free' | 'solo' | 'team'}
         />
       </section>
     );

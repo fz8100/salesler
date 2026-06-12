@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 import {
   Mic,
   Loader2,
-  AlertTriangle,
   Square,
   XCircle,
   Pause,
@@ -16,9 +15,11 @@ import {
   useStartVoiceUploadMutation,
   useFinalizeVoiceUploadMutation,
 } from '@/store/api/dealsApi';
+import { useAppSelector } from '@/store/hooks';
 import Button from '@/components/Button';
 import Typography from '@/components/Typography';
 import Badge from '@/components/Badge';
+import UpgradeModal from '@/components/UpgradeModal';
 
 interface VoiceRecorderProps {
   dealId: string;
@@ -29,6 +30,8 @@ type RecordingState = 'idle' | 'recording' | 'paused' | 'uploading' | 'error' | 
 
 export default function VoiceRecorder({ dealId, onRecordingComplete }: VoiceRecorderProps) {
   const t = useTranslations('voice.recorder');
+  const user = useAppSelector((s) => s.auth.user);
+  const currentTier = (user?.tier ?? 'free') as 'free' | 'solo' | 'team';
 
   const [state, setState] = useState<RecordingState>('idle');
   const [elapsed, setElapsed] = useState(0);
@@ -202,17 +205,12 @@ export default function VoiceRecorder({ dealId, onRecordingComplete }: VoiceReco
 
   if (state === 'tierLimit') {
     return (
-      <div className="rounded-xl border-2 border-amber-200 bg-amber-50 p-3">
-        <div className="flex items-center gap-2">
-          <AlertTriangle className="h-4 w-4 text-amber-500" />
-          <Typography variant="bodySm" className="text-amber-700">
-            {t('upgradeRequired')}
-          </Typography>
-        </div>
-        <Button variant="secondary" size="sm" className="mt-2 transition-all duration-200" onClick={() => setState('idle')}>
-          {t('dismiss')}
-        </Button>
-      </div>
+      <UpgradeModal
+        open
+        onClose={() => setState('idle')}
+        feature="voice_memos"
+        currentTier={currentTier}
+      />
     );
   }
 

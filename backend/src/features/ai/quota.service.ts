@@ -1,7 +1,7 @@
 import { ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb';
-import { GetCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
+import { GetCommand, UpdateCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, TABLE } from '@/lib/ddb';
-import { TIER_LIMITS } from '@/constants';
+import { PRICING, canUseFeature, getEffectiveLimit } from '@/constants';
 import { TierLimitError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import type { Tier } from '@/constants';
@@ -20,6 +20,21 @@ async function getWorkspaceTier(workspaceId: string): Promise<Tier> {
     }),
   );
   return ((result.Item as { tier?: Tier } | undefined)?.tier) ?? 'free';
+}
+
+async function getSeatCount(workspaceId: string): Promise<number> {
+  const result = await ddb.send(
+    new QueryCommand({
+      TableName: TABLE,
+      KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
+      ExpressionAttributeValues: {
+        ':pk': `WS#${workspaceId}`,
+        ':prefix': 'MEMBER#',
+      },
+      Select: 'COUNT',
+    }),
+  );
+  return result.Count ?? 1;
 }
 
 async function getMonthlyProposalCount(workspaceId: string, yearMonth: string): Promise<number> {
@@ -42,8 +57,16 @@ export const quotaService = {
    */
   async checkAndIncrementProposalQuota(workspaceId: string): Promise<void> {
     const tier = await getWorkspaceTier(workspaceId);
-    const limit = TIER_LIMITS[tier].proposals;
-    if (limit === Infinity) return; // team tier — unlimited
+
+    if (!canUseFeature(tier, 'ai_proposal_generation')) {
+      throw new TierLimitError(
+        'AI proposal generation requires Solo plan or higher. Upgrade to generate proposals.',
+      );
+    }
+
+    const seatCount = tier === 'team' ? await getSeatCount(workspaceId) : 1;
+    const limit = getEffectiveLimit(tier, 'ai_proposals_per_month', seatCount);
+    if (limit === null) return; // unlimited
 
     const yearMonth = getCurrentYearMonth();
     const now = new Date();
@@ -74,20 +97,18 @@ export const quotaService = {
     logger.info('Proposal quota check+increment passed', { workspaceId, tier, limit });
   },
 
-  /** @deprecated Use checkAndIncrementProposalQuota for atomic check+increment */
-  async checkProposalQuota(workspaceId: string): Promise<void> {
+  async getProposalUsage(workspaceId: string): Promise<{ used: number; limit: number | null; remaining: number | null; tier: Tier }> {
     const tier = await getWorkspaceTier(workspaceId);
-    const limit = TIER_LIMITS[tier].proposals;
-    if (limit === Infinity) return;
-
+    const seatCount = tier === 'team' ? await getSeatCount(workspaceId) : 1;
+    const limit = getEffectiveLimit(tier, 'ai_proposals_per_month', seatCount);
     const yearMonth = getCurrentYearMonth();
-    const count = await getMonthlyProposalCount(workspaceId, yearMonth);
-
-    if (count >= limit) {
-      throw new TierLimitError(
-        `You have reached your ${tier} plan limit of ${limit} proposals per month. Upgrade to create more.`,
-      );
-    }
+    const used = await getMonthlyProposalCount(workspaceId, yearMonth);
+    return {
+      used,
+      limit,
+      remaining: limit === null ? null : Math.max(0, limit - used),
+      tier,
+    };
   },
 
   async incrementProposalCount(workspaceId: string): Promise<void> {
@@ -107,19 +128,9 @@ export const quotaService = {
     );
   },
 
-  async getProposalUsage(workspaceId: string): Promise<{ count: number; limit: number; tier: Tier }> {
-    const tier = await getWorkspaceTier(workspaceId);
-    const rawLimit = TIER_LIMITS[tier].proposals;
-    const limit = rawLimit === Infinity ? -1 : rawLimit;
-    const yearMonth = getCurrentYearMonth();
-    const count = await getMonthlyProposalCount(workspaceId, yearMonth);
-    return { count, limit, tier };
-  },
-
-  async checkESignatureAllowed(workspaceId: string): Promise<void> {
-    const tier = await getWorkspaceTier(workspaceId);
-    if (tier === 'free') {
-      throw new TierLimitError('E-signature requires Solo plan or higher. Upgrade to enable e-signing.');
-    }
+  /** E-signature is available for all tiers */
+  async checkESignatureAllowed(_workspaceId: string): Promise<void> {
+    // Per pricing guide: e-signature (HTML5 canvas) is available in Free tier
+    // No tier restriction needed
   },
 };

@@ -11,6 +11,10 @@ import {
   useReactivateSubscriptionMutation,
   useGetBillingPortalMutation,
   useChangeBillingCycleMutation,
+  useAddSeatMutation,
+  useRemoveSeatMutation,
+  useStartTrialMutation,
+  useExtendTrialMutation,
 } from '@/store/api/settingsApi';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
@@ -33,6 +37,12 @@ export default function BillingPage() {
   const [getBillingPortal] = useGetBillingPortalMutation();
   // S20.10: Switch billing cycle
   const [changeBillingCycle, { isLoading: changingCycle }] = useChangeBillingCycleMutation();
+  // GAP-53: Seat management
+  const [addSeat, { isLoading: addingSeat }] = useAddSeatMutation();
+  const [removeSeat, { isLoading: removingSeat }] = useRemoveSeatMutation();
+  // GAP-46/48: Trial
+  const [startTrial, { isLoading: startingTrial }] = useStartTrialMutation();
+  const [extendTrial, { isLoading: extendingTrial }] = useExtendTrialMutation();
 
   useEffect(() => {
     if (searchParams.get('success') === 'true') {
@@ -96,7 +106,7 @@ export default function BillingPage() {
 
   if (!sub) return null;
 
-  // The RTK Subscription type is minimal; we cast to access billing fields from actual API
+  // The RTK Subscription type now includes full billing fields
   const subAny = sub as unknown as {
     tier: string;
     status: string;
@@ -110,13 +120,27 @@ export default function BillingPage() {
     nextChargeAt: string | null;
     nextChargeAmount: number;
     paymentMethod: null;
+    trial: { expiresAt: string; daysRemaining: number; extendedOnce: boolean } | null;
   };
 
   const isFree = subAny.tier === 'free';
   const isPastDue = subAny.status === 'past_due';
   const isCanceled = subAny.cancelAtPeriodEnd;
+  const isTrialing = subAny.status === 'trialing';
+  const isTeam = subAny.tier === 'team';
   const planName = subAny.tier.charAt(0).toUpperCase() + subAny.tier.slice(1);
   const isOwner = user?.role === 'owner';
+
+  // GAP-46: Auto-start trial from URL param
+  useEffect(() => {
+    if (searchParams.get('trial') === 'true' && isFree && isOwner) {
+      startTrial().unwrap().then(() => {
+        refetch();
+        void refreshAccessToken().then(() => dispatch(hydrateAuth()));
+      }).catch(() => {});
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const STATUS_KEY_MAP: Record<string, string> = {
     active: 'Active',
@@ -186,22 +210,27 @@ export default function BillingPage() {
             </div>
           )}
 
-          {/* S20.10: Switch billing cycle button */}
-          {!isFree && !isCanceled && isOwner && subAny.billingCycle === 'monthly' && (
-            <Button
-              variant="secondary"
-              size="sm"
-              className="mt-3 active:scale-95"
-              loading={changingCycle}
-              onClick={async () => {
-                try {
-                  await changeBillingCycle({ billingCycle: 'annual' }).unwrap();
-                  refetch();
-                } catch {}
-              }}
-            >
-              {t('currentPlan.switchToAnnual')}
-            </Button>
+          {/* S20.10: Switch billing cycle button (GAP-65: 20% discount messaging) */}
+          {!isFree && !isCanceled && !isTrialing && isOwner && subAny.billingCycle === 'monthly' && (
+            <div className="mt-3">
+              <Button
+                variant="secondary"
+                size="sm"
+                className="active:scale-95"
+                loading={changingCycle}
+                onClick={async () => {
+                  try {
+                    await changeBillingCycle({ billingCycle: 'annual' }).unwrap();
+                    refetch();
+                  } catch {}
+                }}
+              >
+                {t('currentPlan.switchToAnnual')}
+              </Button>
+              <Typography variant="bodyXs" className="mt-1 text-emerald-600 font-medium">
+                Save 20% with annual billing
+              </Typography>
+            </div>
           )}
 
           {subAny.seats?.addOns > 0 && (
@@ -243,14 +272,107 @@ export default function BillingPage() {
             </div>
           )}
 
+          {/* GAP-49: Trial countdown banner */}
+          {isTrialing && subAny.trial && (
+            <div className="mt-3 rounded-xl border-2 border-blue-200 bg-blue-50 p-3">
+              <Typography variant="bodySm" className="font-medium text-blue-700">
+                Solo trial &mdash; {subAny.trial.daysRemaining} day{subAny.trial.daysRemaining !== 1 ? 's' : ''} remaining
+              </Typography>
+              <Typography variant="bodyXs" className="mt-1 text-blue-600">
+                {subAny.trial.daysRemaining <= 3
+                  ? 'Your trial is ending soon. Subscribe now to keep your Solo features.'
+                  : `Trial ends on ${formatDate(subAny.trial.expiresAt)}.`}
+              </Typography>
+              <div className="mt-2 flex gap-2">
+                <Button size="sm" className="active:scale-95" onClick={() => document.getElementById('plan-comparison')?.scrollIntoView({ behavior: 'smooth' })}>
+                  Subscribe
+                </Button>
+                {!subAny.trial.extendedOnce && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="active:scale-95"
+                    loading={extendingTrial}
+                    onClick={async () => {
+                      try {
+                        await extendTrial().unwrap();
+                        refetch();
+                      } catch {}
+                    }}
+                  >
+                    Extend 7 days
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* GAP-64: Seat management for Team plans */}
+          {isTeam && !isCanceled && isOwner && subAny.seats && (
+            <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <Typography variant="bodySm" className="font-medium text-slate-700">
+                Seats: {subAny.seats.used} used of {subAny.seats.included + subAny.seats.addOns}
+              </Typography>
+              <div className="mt-2 flex gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="active:scale-95"
+                  loading={addingSeat}
+                  onClick={async () => {
+                    try {
+                      await addSeat().unwrap();
+                      refetch();
+                    } catch {}
+                  }}
+                >
+                  + Add seat ($49/mo)
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="active:scale-95"
+                  loading={removingSeat}
+                  onClick={async () => {
+                    try {
+                      await removeSeat().unwrap();
+                      refetch();
+                    } catch {}
+                  }}
+                >
+                  - Remove seat
+                </Button>
+              </div>
+            </div>
+          )}
+
           {isFree && (
             <div className="mt-4">
               <Typography variant="bodySm" className="mb-2 text-slate-500">
                 {t('plans.free.description')}
               </Typography>
-              <Button size="sm" className="active:scale-95" onClick={() => document.getElementById('plan-comparison')?.scrollIntoView({ behavior: 'smooth' })}>
-                {t('currentPlan.upgrade')}
-              </Button>
+              <div className="flex gap-2">
+                {isOwner && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="active:scale-95"
+                    loading={startingTrial}
+                    onClick={async () => {
+                      try {
+                        await startTrial().unwrap();
+                        refetch();
+                        void refreshAccessToken().then(() => dispatch(hydrateAuth()));
+                      } catch {}
+                    }}
+                  >
+                    Try Solo free for 14 days
+                  </Button>
+                )}
+                <Button size="sm" className="active:scale-95" onClick={() => document.getElementById('plan-comparison')?.scrollIntoView({ behavior: 'smooth' })}>
+                  {t('currentPlan.upgrade')}
+                </Button>
+              </div>
             </div>
           )}
         </div>

@@ -52,11 +52,11 @@ export default function DashboardClient() {
   const user = useAppSelector((s) => s.auth.user);
   const tier = user?.tier ?? 'free';
   const firstName = user?.name?.split(' ')[0] ?? '';
-  const hasVoice = tier === 'pro' || tier === 'team';
+  const hasVoice = tier === 'solo' || tier === 'team';
   const dispatch = useAppDispatch();
 
   const { data: brief, isLoading: briefLoading, isError: briefError } = useGetBriefQuery(undefined, {
-    skip: tier !== 'pro' && tier !== 'team',
+    skip: tier !== 'solo' && tier !== 'team',
   });
   const { data: attention = [], isLoading: attentionLoading, isError: attentionError } = useGetAttentionQuery({ limit: 5 });
   const { data: reminders = [], isLoading: remindersLoading, isError: remindersError } = useGetRemindersQuery(undefined, {
@@ -152,22 +152,17 @@ export default function DashboardClient() {
       {/* Achievement / Welcome Banner (new users only) */}
       <WelcomeBanner />
 
-      {/* Greeting Banner + Quick Actions */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <GreetingBanner
-          greeting={t(`greeting.${greetingKey}`, { name: firstName })}
-          dateStr={dateStr}
-          timeOfDay={greetingKey}
-          summary={
-            stats
-              ? `You have ${stats.openDealsCount} active deal${stats.openDealsCount !== 1 ? 's' : ''} worth ${formatCompactCurrency(stats.totalPipelineValue)} in your pipeline`
-              : undefined
-          }
-        />
-        <div className="shrink-0">
-          <QuickActions showVoice={hasVoice} />
-        </div>
-      </div>
+      {/* Greeting Banner (full width) */}
+      <GreetingBanner
+        greeting={t(`greeting.${greetingKey}`, { name: firstName })}
+        dateStr={dateStr}
+        timeOfDay={greetingKey}
+        summary={
+          stats
+            ? `You have ${stats.openDealsCount} active deal${stats.openDealsCount !== 1 ? 's' : ''} worth ${formatCompactCurrency(stats.totalPipelineValue)} in your pipeline`
+            : undefined
+        }
+      />
 
       {/* ── Row 1: Stat Cards ── */}
       <div className="mt-6">
@@ -188,24 +183,11 @@ export default function DashboardClient() {
         />
       </div>
 
-      {/* ── Row 3: Revenue Chart (2/3) + Right Column (1/3) ── */}
+      {/* ── Main content (2/3) + Sidebar (1/3) ── */}
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Left: Revenue chart */}
-        <div className="lg:col-span-2">
-          {stats && <RevenueChart data={stats.revenueTrend} />}
-        </div>
-
-        {/* Right: Stacked small widgets — like Sneat sidebar cards */}
-        <div className="space-y-4 stagger-children">
-          {stats && <WinRateChart data={stats.winRateTrend} currentRate={stats.winRate30d} />}
-          {stats && <ProposalDonut data={stats.proposalBreakdown} />}
-          {stats && <PipelineFunnel data={stats.pipelineFunnel} />}
-        </div>
-      </div>
-
-      {/* ── Row 4: Main content (2/3) + Schedule/Reminders (1/3) ── */}
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {/* Left column */}
         <div className="space-y-6 lg:col-span-2">
+          {stats && <RevenueChart data={stats.revenueTrend} />}
           <NeedsAttentionList
             cards={attention}
             onUpdate={() => dispatch(dashboardApi.util.invalidateTags(['Attention']))}
@@ -219,7 +201,12 @@ export default function DashboardClient() {
           />
         </div>
 
-        <div className="space-y-6">
+        {/* Right column */}
+        <div className="space-y-4 stagger-children">
+          <QuickActions showVoice={hasVoice} />
+          {stats && <WinRateChart data={stats.winRateTrend} currentRate={stats.winRate30d} />}
+          {stats && <ProposalDonut data={stats.proposalBreakdown} />}
+          {stats && <PipelineFunnel data={stats.pipelineFunnel} />}
           <TodaySchedule />
           <ReminderPanel
             reminders={reminders}

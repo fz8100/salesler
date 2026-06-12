@@ -17,7 +17,7 @@ export interface DealRecord {
   notesEditedBy?: string;
   snoozedUntil?: string;
   tags: string[];
-  source: 'auto_email' | 'manual' | 'imported';
+  source: 'auto_email' | 'manual' | 'imported' | 'chrome_extension' | 'auto_dm';
   sourceEmailId?: string;         // emailId that triggered auto-creation
   sourceClassifierConfidence?: number; // 0-1 AI confidence at time of creation
   aiSuggestedStage?: string;      // initial stage suggested by AI
@@ -51,7 +51,11 @@ export interface ActivityRecord {
     | 'status_changed'
     | 'meeting_scheduled'
     | 'slack_received'
-    | 'slack_sent';
+    | 'slack_sent'
+    | 'twitter_dm_received'
+    | 'twitter_dm_sent'
+    | 'linkedin_dm_received'
+    | 'linkedin_dm_sent';
   title: string;
   description?: string;
   metadata?: Record<string, unknown>;

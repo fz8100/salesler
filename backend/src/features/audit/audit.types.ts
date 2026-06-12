@@ -55,6 +55,5 @@ export function isCriticalEvent(eventType: string): boolean {
 export const AUDIT_TTL_SECONDS: Record<Tier, number> = {
   free: 7 * 24 * 60 * 60,
   solo: 30 * 24 * 60 * 60,
-  pro: 90 * 24 * 60 * 60,
   team: 365 * 24 * 60 * 60,
 };

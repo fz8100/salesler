@@ -44,6 +44,9 @@ export const REALTIME_EVENTS = {
   SLACK_MESSAGE_RECEIVED: 'slack.message_received',
   SLACK_CONNECTED: 'slack.connected',
 
+  DM_RECEIVED: 'dm.received',
+  DM_CONVERSATION_UPDATED: 'dm.conversation_updated',
+
   BILLING_TIER_CHANGED: 'billing.tier_changed',
   BILLING_PAYMENT_FAILED: 'billing.payment_failed',
 

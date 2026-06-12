@@ -13,12 +13,14 @@ import {
   useDisconnectGmailMutation,
   type GmailIntegration,
 } from '@/store/api/integrationsApi';
+import { useAppSelector } from '@/store/hooks';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
 import Card from '@/components/Card';
 import Badge from '@/components/Badge';
 import ResponsiveDialog from '@/components/ResponsiveDialog';
+import UpgradeModal from '@/components/UpgradeModal';
 import CalendarIntegration from './CalendarIntegration';
 import SlackIntegration from './SlackIntegration';
 
@@ -190,7 +192,9 @@ function GmailConnectModal({
   onSuccess: () => void;
 }) {
   const t = useTranslations('settings.integrations.gmail');
+  const user = useAppSelector((s) => s.auth.user);
   const [error, setError] = useState('');
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [testResult, setTestResult] = useState<{
     success: boolean;
     messagesFound?: number;
@@ -234,7 +238,7 @@ function GmailConnectModal({
       if (status === 409) {
         setError(t('errors.alreadyConnected'));
       } else if (status === 402) {
-        setError(t('errors.accountLimit'));
+        setShowUpgradeModal(true);
       } else if (status === 502) {
         setError(t('errors.connectionFailed'));
       } else {
@@ -244,6 +248,18 @@ function GmailConnectModal({
   };
 
   const isSubmitting = testing || connecting;
+
+  if (showUpgradeModal) {
+    return (
+      <UpgradeModal
+        open
+        onClose={onClose}
+        title={t('errors.accountLimit')}
+        description="Connect more Gmail accounts by upgrading your plan."
+        currentTier={(user?.tier ?? 'free') as 'free' | 'solo' | 'team'}
+      />
+    );
+  }
 
   return (
     <ResponsiveDialog open onClose={onClose} ariaLabel="Connect Gmail account" maxWidth="max-w-lg">

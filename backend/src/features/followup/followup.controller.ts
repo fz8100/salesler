@@ -2,7 +2,8 @@ import type { Request, Response, NextFunction } from 'express';
 import { GetCommand } from '@aws-sdk/lib-dynamodb';
 import { ok } from '@/lib/response';
 import { ddb, TABLE } from '@/lib/ddb';
-import { TIER_LIMITS } from '@/constants';
+import { getEffectiveLimit } from '@/constants';
+import type { Tier } from '@/constants';
 import { followupDraftService } from './followupDraft.service';
 import { draftFollowupSchema, refineFollowupSchema } from './followup.schemas';
 
@@ -11,7 +12,7 @@ export const followupController = {
   async getUsage(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { workspaceId, tier } = req.auth;
-      const limit = TIER_LIMITS[tier].followups;
+      const limit = getEffectiveLimit(tier as Tier, 'ai_followup_drafts');
       const yearMonth = new Date().toISOString().slice(0, 7);
 
       const result = await ddb.send(
@@ -26,8 +27,8 @@ export const followupController = {
       const used = ((result.Item as { count?: number } | undefined)?.count) ?? 0;
       ok(res, {
         used,
-        limit: limit === Infinity ? null : limit,
-        remaining: limit === Infinity ? null : Math.max(0, limit - used),
+        limit,
+        remaining: limit === null ? null : Math.max(0, limit - used),
         tier,
       });
     } catch (err) {

@@ -485,7 +485,7 @@ async function handleFailedLogin(
 
 async function buildLoginResult(
   user: { userId: string; email: string; name: string; emailVerified: boolean; onboardingStep: number },
-  wsInfo: { workspaceId: string; role: 'owner' | 'member'; tier: 'free' | 'solo' | 'pro' | 'team' },
+  wsInfo: { workspaceId: string; role: 'owner' | 'member'; tier: 'free' | 'solo' | 'team' },
   isSuperAdmin: boolean,
   ipAddress: string,
   userAgent: string,

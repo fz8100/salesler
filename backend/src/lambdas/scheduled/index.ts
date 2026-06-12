@@ -2,11 +2,13 @@ import { GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
 import { logger } from '@/lib/logger';
 import { getHourInTimezone } from '@/lib/timestamps';
 import { ddb, TABLE } from '@/lib/ddb';
-import { TIER_LIMITS } from '@/constants';
+import { PRICING, canUseFeature } from '@/constants';
 import type { Tier } from '@/constants';
 import { workspaceRepository } from '@/features/workspaces/workspace.repository';
 import { membershipRepository } from '@/features/workspaces/membership.repository';
+import { subscriptionRepository } from '@/features/workspaces/subscription.repository';
 import { userRepository } from '@/features/auth/auth.repository';
+import { billingRepository } from '@/features/billing/billing.repository';
 import { generateBriefForUser } from '@/features/dashboard/brief.generator';
 import { detectForWorkspace } from '@/features/dashboard/reminder.detector';
 import { sesService } from '@/lib/ses';
@@ -26,16 +28,15 @@ export const handler = async (): Promise<void> => {
   await Promise.all(
     workspaces.map(async (workspace) => {
       try {
-        const tier = workspace.tier as Tier;
-        const limits = TIER_LIMITS[tier];
+        const tier = (workspace.tier ?? 'free') as Tier;
 
-        // Reminders: solo/pro/team
-        if (limits.reminders) {
+        // Reminders: solo/team
+        if (canUseFeature(tier, 'smart_reminders')) {
           await detectForWorkspace(workspace.workspaceId);
         }
 
-        // Brief generation: pro/team
-        if (limits.brief) {
+        // Brief generation: solo/team
+        if (canUseFeature(tier, 'ai_daily_brief')) {
           const members = await membershipRepository.listByWorkspace(workspace.workspaceId);
 
           await Promise.all(
@@ -114,6 +115,79 @@ export const handler = async (): Promise<void> => {
     logger.error('Onboarding nudge processing failed', { error: err });
   }
 
+  // GAP-47: Trial expiration and reminder emails — run hourly
+  try {
+    const shouldCheckTrials = await checkAndSetReconciliation('trial_expiry', 3600 * 1000);
+    if (shouldCheckTrials) {
+      const now = new Date();
+      const nowIso = now.toISOString();
+
+      for (const workspace of workspaces) {
+        try {
+          const sub = await billingRepository.getSubscription(workspace.workspaceId);
+          if (!sub || sub.status !== 'trialing' || !sub.trialExpiresAt) continue;
+
+          const expiresAt = new Date(sub.trialExpiresAt);
+          const msRemaining = expiresAt.getTime() - now.getTime();
+          const daysRemaining = Math.ceil(msRemaining / (24 * 3600 * 1000));
+
+          // Trial expired — downgrade to free
+          if (msRemaining <= 0) {
+            await billingRepository.updateSubscription(workspace.workspaceId, {
+              tier: 'free' as Tier,
+              status: 'canceled',
+              cancelAtPeriodEnd: false,
+            });
+            await subscriptionRepository.updateTier(workspace.workspaceId, 'free');
+            await workspaceRepository.update(workspace.workspaceId, { tier: 'free', updatedAt: nowIso });
+            logger.info('Trial expired — downgraded to free', {
+              workspaceId: workspace.workspaceId,
+            });
+
+            // Send trial expired email to owner
+            const owner = await userRepository.getById(workspace.ownerId);
+            if (owner?.email) {
+              const html = sesService.templates.trialExpired({
+                name: owner.name.split(' ')[0] ?? owner.name,
+              });
+              await sesService.sendEmail({
+                to: owner.email,
+                subject: 'Your Salesler trial has ended',
+                html,
+              }).catch((err) => logger.warn('Trial expiry email failed', { workspaceId: workspace.workspaceId, error: err }));
+            }
+            continue;
+          }
+
+          // Send reminder at 3 days and 1 day before expiry
+          if (daysRemaining === 3 || daysRemaining === 1) {
+            const owner = await userRepository.getById(workspace.ownerId);
+            if (owner?.email) {
+              const html = sesService.templates.trialReminder({
+                name: owner.name.split(' ')[0] ?? owner.name,
+                daysRemaining,
+              });
+              await sesService.sendEmail({
+                to: owner.email,
+                subject: daysRemaining === 1
+                  ? 'Your Salesler trial expires tomorrow'
+                  : `Your Salesler trial ends in ${daysRemaining} days`,
+                html,
+              }).catch((err) => logger.warn('Trial reminder email failed', { workspaceId: workspace.workspaceId, error: err }));
+            }
+          }
+        } catch (err) {
+          logger.warn('Trial check failed for workspace', {
+            workspaceId: workspace.workspaceId,
+            error: err,
+          });
+        }
+      }
+    }
+  } catch (err) {
+    logger.error('Trial expiry processing failed', { error: err });
+  }
+
   // M-40: DDB-based last-reconciliation timestamp (replaces hour-based check)
   try {
     const shouldReconcile = await checkAndSetReconciliation('dodo_reconciliation', 24 * 3600 * 1000);
@@ -122,6 +196,62 @@ export const handler = async (): Promise<void> => {
     }
   } catch (err) {
     logger.error('Dodo reconciliation failed', { error: err });
+  }
+
+  // GAP-54: Auto-downgrade expired subscriptions (cancelled + past period end)
+  try {
+    const shouldCheckExpiry = await checkAndSetReconciliation('subscription_expiry', 3600 * 1000); // hourly
+    if (shouldCheckExpiry) {
+      const now = new Date().toISOString();
+      for (const workspace of workspaces) {
+        try {
+          const sub = await billingRepository.getSubscription(workspace.workspaceId);
+          if (!sub) continue;
+
+          // Check if subscription period has ended with cancel flag
+          if (sub.cancelAtPeriodEnd && sub.currentPeriodEnd && sub.currentPeriodEnd < now) {
+            // Downgrade to free
+            await billingRepository.updateSubscription(workspace.workspaceId, {
+              tier: 'free' as Tier,
+              status: 'canceled',
+              cancelAtPeriodEnd: false,
+            });
+            await subscriptionRepository.updateTier(workspace.workspaceId, 'free');
+            await workspaceRepository.update(workspace.workspaceId, { tier: 'free', updatedAt: new Date().toISOString() });
+            logger.info('Subscription expired — downgraded to free', {
+              workspaceId: workspace.workspaceId,
+              previousTier: sub.tier,
+            });
+          }
+
+          // GAP-55 safety net: downgrade stale past_due subscriptions (7+ days)
+          if (sub.status === 'past_due' && sub.lastPaymentFailureAt) {
+            const msSinceFailure = Date.now() - new Date(sub.lastPaymentFailureAt).getTime();
+            if (msSinceFailure > 7 * 24 * 3600 * 1000) {
+              await billingRepository.updateSubscription(workspace.workspaceId, {
+                tier: 'free' as Tier,
+                status: 'paused',
+                cancelAtPeriodEnd: false,
+              });
+              await subscriptionRepository.updateTier(workspace.workspaceId, 'free');
+              await workspaceRepository.update(workspace.workspaceId, { tier: 'free', updatedAt: new Date().toISOString() });
+              logger.info('Stale past_due subscription downgraded to free', {
+                workspaceId: workspace.workspaceId,
+                previousTier: sub.tier,
+                daysPastDue: Math.round(msSinceFailure / (24 * 3600 * 1000)),
+              });
+            }
+          }
+        } catch (err) {
+          logger.warn('Subscription expiry check failed for workspace', {
+            workspaceId: workspace.workspaceId,
+            error: err,
+          });
+        }
+      }
+    }
+  } catch (err) {
+    logger.error('Subscription expiry processing failed', { error: err });
   }
 
   // S14.04: Voice memo audio S3 cleanup — run once per 24h

@@ -7,8 +7,8 @@ export const voiceRouter = Router();
 voiceRouter.use(authenticate);
 
 voiceRouter.get('/usage', voiceController.getUsage);
-voiceRouter.post('/start', requireTier('pro'), voiceController.startRecording);
-voiceRouter.post('/:memoId/finalize', requireTier('pro'), voiceController.finalizeRecording);
+voiceRouter.post('/start', requireTier('solo'), voiceController.startRecording);
+voiceRouter.post('/:memoId/finalize', requireTier('solo'), voiceController.finalizeRecording);
 voiceRouter.get('/:memoId', voiceController.getById);
 voiceRouter.get('/', voiceController.list);
 voiceRouter.patch('/:memoId', voiceController.update);

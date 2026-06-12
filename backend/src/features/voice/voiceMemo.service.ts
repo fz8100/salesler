@@ -1,12 +1,12 @@
 import { ulid } from 'ulid';
-import { GetCommand } from '@aws-sdk/lib-dynamodb';
+import { GetCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, TABLE } from '@/lib/ddb';
 import { getSignedUploadUrl, getSignedDownloadUrl, deleteObject } from '@/lib/s3';
 import { transcribeFromUrl } from '@/lib/deepgram';
 import { publishEvent } from '@/lib/eventbridge';
 import { logger } from '@/lib/logger';
 import { TierLimitError, NotFoundError, ValidationError } from '@/lib/errors';
-import { TIER_LIMITS } from '@/constants';
+import { canUseFeature, getEffectiveLimit } from '@/constants';
 import { voiceRepository } from './voice.repository';
 import { voiceExtractionService } from '@/features/ai/voiceExtraction.service';
 import type { Tier } from '@/constants';
@@ -46,27 +46,44 @@ async function getWorkspaceTier(workspaceId: string): Promise<Tier> {
   return ((result.Item as { tier?: Tier } | undefined)?.tier) ?? 'free';
 }
 
+// GAP-72: Get seat count for per-seat limit multiplier
+async function getSeatCount(workspaceId: string): Promise<number> {
+  const result = await ddb.send(
+    new QueryCommand({
+      TableName: TABLE,
+      KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
+      ExpressionAttributeValues: {
+        ':pk': `WS#${workspaceId}`,
+        ':prefix': 'MEMBER#',
+      },
+      Select: 'COUNT',
+    }),
+  );
+  return result.Count ?? 1;
+}
+
 export const voiceMemoService = {
   async checkVoiceAccess(workspaceId: string): Promise<void> {
     const tier = await getWorkspaceTier(workspaceId);
-    if (!TIER_LIMITS[tier].voice) {
+    if (!canUseFeature(tier, 'voice_memos')) {
       throw new TierLimitError(
-        'Voice memos require Pro plan or higher. Upgrade to record voice memos.',
+        'Voice memos require Solo plan or higher. Upgrade to record voice memos.',
       );
     }
   },
 
-  async getUsage(workspaceId: string): Promise<{ minutesUsed: number; monthlyLimit: number; resetAt: string }> {
+  async getUsage(workspaceId: string): Promise<{ used: number; limit: number | null; remaining: number | null; resetAt: string }> {
     const tier = await getWorkspaceTier(workspaceId);
-    const limit = TIER_LIMITS[tier].voiceMinutes;
+    const seatCount = tier === 'team' ? await getSeatCount(workspaceId) : 1;
+    const limit = getEffectiveLimit(tier, 'voice_memos_per_month', seatCount);
     const yearMonth = getCurrentYearMonth();
-    const minutesUsed = await voiceRepository.getMonthlyUsage(workspaceId, yearMonth);
+    const used = await voiceRepository.getMonthlyUsage(workspaceId, yearMonth);
 
     const now = new Date();
     const nextMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
     const resetAt = nextMonth.toISOString();
 
-    return { minutesUsed, monthlyLimit: limit === Infinity ? -1 : limit, resetAt };
+    return { used, limit, remaining: limit === null ? null : Math.max(0, limit - used), resetAt };
   },
 
   async startRecording(ctx: AuthContext, _input: StartRecordingInput): Promise<{ memoId: string; uploadUrl: string; audioS3Key: string }> {
@@ -99,16 +116,16 @@ export const voiceMemoService = {
       );
     }
 
-    // Check quota
+    // Check quota — voice memos tracked by count, not minutes (GAP-72: with per-seat multiplier)
     const tier = await getWorkspaceTier(ctx.workspaceId);
-    const limit = TIER_LIMITS[tier].voiceMinutes;
-    if (limit !== Infinity) {
+    const seatCount = tier === 'team' ? await getSeatCount(ctx.workspaceId) : 1;
+    const limit = getEffectiveLimit(tier, 'voice_memos_per_month', seatCount);
+    if (limit !== null) {
       const yearMonth = getCurrentYearMonth();
       const used = await voiceRepository.getMonthlyUsage(ctx.workspaceId, yearMonth);
-      const durationMinutes = Math.ceil(input.durationSeconds / 60);
-      if (used + durationMinutes > limit) {
+      if (used >= limit) {
         throw new TierLimitError(
-          `You have used ${used} of ${limit} voice minutes this month. This recording (${durationMinutes} min) would exceed your limit.`,
+          `You have used ${used} of ${limit} voice memos this month. Upgrade for more.`,
         );
       }
     }
@@ -135,10 +152,9 @@ export const voiceMemoService = {
 
     await voiceRepository.create(memo);
 
-    // Increment usage
+    // Increment usage (count-based, not minutes)
     const yearMonth = getCurrentYearMonth();
-    const durationMinutes = Math.ceil(input.durationSeconds / 60);
-    await voiceRepository.incrementUsage(ctx.workspaceId, yearMonth, durationMinutes);
+    await voiceRepository.incrementUsage(ctx.workspaceId, yearMonth, 1);
 
     // Publish event for async processing
     const detail: VoiceMemoEventDetail = {

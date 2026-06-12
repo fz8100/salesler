@@ -9,6 +9,7 @@ import { useAppSelector } from '@/store/hooks';
 import { useAuth } from '@/hooks/useAuth';
 import { useRealtime } from '@/hooks/useRealtime';
 import { PageHeaderProvider, usePageHeader } from '@/contexts/PageHeaderContext';
+import Tabs from '@/components/Tabs';
 import Typography from '@/components/Typography';
 import Tooltip from '@/components/Tooltip';
 import ConnectionStatus from '@/components/ConnectionStatus';
@@ -75,16 +76,18 @@ function PageTitle() {
   const router = useRouter();
   const t = useTranslations('common.nav');
 
+  const hasTabs = config.tabs && config.tabs.length > 0 && config.activeTab && config.onTabChange;
+
   // Context title takes priority; fall back to pathname-derived label
   const title = config.title ?? (() => {
     const key = deriveNavLabel(pathname, navItems);
     return key ? t(key) : undefined;
   })();
 
-  if (!title && !config.showBackButton) return <div />;
+  if (!title && !config.showBackButton && !hasTabs) return <div />;
 
   return (
-    <div className="flex items-center gap-3 min-w-0">
+    <div className="flex items-center gap-3 min-w-0 flex-1">
       {config.showBackButton && (
         <button
           type="button"
@@ -95,22 +98,33 @@ function PageTitle() {
           <ChevronLeft className="h-4 w-4" />
         </button>
       )}
-      <div className="min-w-0">
-        <Typography
-          variant={config.showBackButton ? 'bodySm' : 'h5'}
-          className={cn(
-            'truncate',
-            config.showBackButton ? 'font-medium text-slate-900' : 'text-sm font-semibold text-slate-900 sm:text-base lg:text-lg',
-          )}
-        >
-          {title}
-        </Typography>
-        {config.description && (
-          <Typography variant="bodyXs" className="hidden truncate text-slate-500 sm:block">
-            {config.description}
+      {hasTabs ? (
+        <div className="flex-1 min-w-0 overflow-x-auto scrollbar-hide">
+          <Tabs
+            tabs={config.tabs!.map((tab) => ({ label: tab.label, value: tab.id, icon: tab.icon }))}
+            value={config.activeTab!}
+            onChange={config.onTabChange!}
+            variant="nav"
+          />
+        </div>
+      ) : (
+        <div className="min-w-0">
+          <Typography
+            variant={config.showBackButton ? 'bodySm' : 'h5'}
+            className={cn(
+              'truncate',
+              config.showBackButton ? 'font-medium text-slate-900' : 'text-sm font-semibold text-slate-900 sm:text-base lg:text-lg',
+            )}
+          >
+            {title}
           </Typography>
-        )}
-      </div>
+          {config.description && (
+            <Typography variant="bodyXs" className="hidden truncate text-slate-500 sm:block">
+              {config.description}
+            </Typography>
+          )}
+        </div>
+      )}
     </div>
   );
 }

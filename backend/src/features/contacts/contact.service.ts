@@ -1,6 +1,8 @@
 import { ulid } from 'ulid';
 import { logger } from '@/lib/logger';
-import { NotFoundError, ConflictError } from '@/lib/errors';
+import { NotFoundError, ConflictError, TierLimitError } from '@/lib/errors';
+import { getEffectiveLimit } from '@/constants';
+import type { Tier } from '@/constants';
 import { auditLog } from '@/features/audit/audit.service';
 import { contactRepository } from './contact.repository';
 import { companyRepository } from './company.repository';
@@ -36,11 +38,23 @@ export const contactService = {
     ctx: AuthContext,
     input: CreateContactInput,
   ): Promise<ContactRecord> {
-    // Enforce email uniqueness within workspace
-    if (input.email) {
-      const existing = await contactRepository.findByEmail(ctx.workspaceId, input.email);
+    // Enforce contact limit (Free: 1,000, Solo/Team: unlimited)
+    const contactLimit = getEffectiveLimit(ctx.tier as Tier, 'total_contacts');
+    if (contactLimit !== null) {
+      const currentCount = await contactRepository.count(ctx.workspaceId);
+      if (currentCount >= contactLimit) {
+        throw new TierLimitError(
+          `Your ${ctx.tier} plan allows ${contactLimit.toLocaleString()} contacts. Upgrade to add more.`,
+        );
+      }
+    }
+
+    // Enforce email uniqueness within workspace (skip for empty/missing email)
+    const emailValue = input.email || '';
+    if (emailValue) {
+      const existing = await contactRepository.findByEmail(ctx.workspaceId, emailValue);
       if (existing) {
-        throw new ConflictError(`A contact with email ${input.email} already exists`);
+        throw new ConflictError(`A contact with email ${emailValue} already exists`);
       }
     }
 
@@ -52,7 +66,7 @@ export const contactService = {
       contactId,
       workspaceId: ctx.workspaceId,
       type: 'person',
-      email: input.email,
+      email: emailValue,
       firstName: input.firstName,
       lastName: input.lastName ?? '',
       displayName,
@@ -62,12 +76,12 @@ export const contactService = {
       companyName: input.companyName,
       tags: input.tags ?? [],
       notes: input.notes,
-      source: 'manual',
-      emailDomain: extractEmailDomain(input.email),
+      source: input.source ?? 'manual',
+      emailDomain: extractEmailDomain(emailValue),
       _search: buildSearchField([
         input.firstName,
         input.lastName,
-        input.email,
+        emailValue,
         input.phone,
         input.companyName,
       ]),
@@ -80,7 +94,7 @@ export const contactService = {
       eventType: 'contact.created',
       entityType: 'contact',
       entityId: contactId,
-      metadata: { contactName: displayName, source: 'manual' },
+      metadata: { contactName: displayName, source: input.source ?? 'manual' },
     }).catch((err) => logger.warn('Failed to write audit log', { err }));
 
     logger.info('Contact created', { contactId, workspaceId: ctx.workspaceId });
@@ -290,6 +304,17 @@ export const contactService = {
     ctx: AuthContext,
     input: CreateCompanyInput,
   ): Promise<CompanyRecord> {
+    // Enforce company limit (Free: 500, Solo/Team: unlimited)
+    const companyLimit = getEffectiveLimit(ctx.tier as Tier, 'companies');
+    if (companyLimit !== null) {
+      const currentCount = await companyRepository.count(ctx.workspaceId);
+      if (currentCount >= companyLimit) {
+        throw new TierLimitError(
+          `Your ${ctx.tier} plan allows ${companyLimit} companies. Upgrade to add more.`,
+        );
+      }
+    }
+
     // Enforce domain uniqueness within workspace
     if (input.domain) {
       const existing = await companyRepository.findByDomain(ctx.workspaceId, input.domain);

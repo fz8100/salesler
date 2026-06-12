@@ -6,7 +6,7 @@ export interface JwtClaims {
   sub: string;
   ws: string;
   role: 'owner' | 'member';
-  tier: 'free' | 'solo' | 'pro' | 'team';
+  tier: 'free' | 'solo' | 'team';
   sid: string;
   sa?: true; // only present if superadmin
 }

@@ -31,7 +31,7 @@ export const adminService = {
     const now = Math.floor(Date.now() / 1000);
     const oneDayAgo = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
 
-    const byTier = { free: 0, solo: 0, pro: 0, team: 0 };
+    const byTier = { free: 0, solo: 0, team: 0 };
     let suspended = 0;
     for (const w of workspaces) {
       const t = w.tier ?? 'free';

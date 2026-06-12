@@ -60,8 +60,25 @@ export interface AuditLogEntry {
 export interface Subscription {
   tier: string;
   status: string;
-  currentPeriodEnd?: string;
-  cancelAt?: string;
+  billingCycle?: string | null;
+  currentPeriodStart?: string | null;
+  currentPeriodEnd?: string | null;
+  cancelAtPeriodEnd?: boolean;
+  seats?: {
+    included: number;
+    used: number;
+    addOns: number;
+    addOnPricePerSeat: number;
+  };
+  amount?: number;
+  currency?: string;
+  nextChargeAt?: string | null;
+  nextChargeAmount?: number;
+  trial?: {
+    expiresAt: string;
+    daysRemaining: number;
+    extendedOnce: boolean;
+  } | null;
 }
 
 // S20.13: Aligned with backend InvoiceRecord fields
@@ -221,6 +238,25 @@ export const settingsApi = createApi({
       query: (body) => ({ url: '/billing/change-cycle', method: 'POST', body }),
       invalidatesTags: ['Subscription'],
     }),
+    // GAP-53: Seat management
+    addSeat: builder.mutation<{ totalSeats: number; addOnSeats: number }, void>({
+      query: () => ({ url: '/billing/seats/add', method: 'POST', body: {} }),
+      invalidatesTags: ['Subscription'],
+    }),
+    removeSeat: builder.mutation<{ totalSeats: number; addOnSeats: number }, void>({
+      query: () => ({ url: '/billing/seats/remove', method: 'POST', body: {} }),
+      invalidatesTags: ['Subscription'],
+    }),
+    // GAP-46: Start 14-day Solo trial
+    startTrial: builder.mutation<{ tier: string; status: string; trialExpiresAt: string; daysRemaining: number }, void>({
+      query: () => ({ url: '/billing/trial', method: 'POST', body: {} }),
+      invalidatesTags: ['Subscription'],
+    }),
+    // GAP-48: Extend trial
+    extendTrial: builder.mutation<{ trialExpiresAt: string; daysRemaining: number }, void>({
+      query: () => ({ url: '/billing/trial/extend', method: 'POST', body: {} }),
+      invalidatesTags: ['Subscription'],
+    }),
     // Audit Log Export (blob download — uses custom queryFn)
     exportAuditLog: builder.mutation<
       string,
@@ -280,5 +316,9 @@ export const {
   useReactivateSubscriptionMutation,
   useCancelSubscriptionMutation,
   useChangeBillingCycleMutation,
+  useAddSeatMutation,
+  useRemoveSeatMutation,
+  useStartTrialMutation,
+  useExtendTrialMutation,
   useExportAuditLogMutation,
 } = settingsApi;

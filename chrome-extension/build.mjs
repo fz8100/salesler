@@ -7,6 +7,8 @@ const entryPoints = [
   { in: 'src/background/service-worker.ts', out: 'background' },
   { in: 'src/content/linkedin.ts', out: 'content/linkedin' },
   { in: 'src/content/gmail.ts', out: 'content/gmail' },
+  { in: 'src/content/twitter.ts', out: 'content/twitter' },
+  { in: 'src/content/linkedin-dm.ts', out: 'content/linkedin-dm' },
   { in: 'src/popup/popup.ts', out: 'popup/popup' },
 ];
 

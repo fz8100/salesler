@@ -6,6 +6,8 @@
 
 body {
   width: 360px;
+  max-height: 520px;
+  overflow-y: auto;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-size: 14px;
   color: #1e293b;
@@ -154,6 +156,27 @@ body {
   color: #dc2626;
 }
 
+/* Banners */
+.banner {
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+
+.banner-error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+}
+
+.banner-warning {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #d97706;
+}
+
+/* Context card */
 .context-card {
   display: flex;
   align-items: center;
@@ -186,6 +209,16 @@ body {
   color: #dc2626;
 }
 
+.context-icon.twitter {
+  background: #f0f9ff;
+  color: #0ea5e9;
+}
+
+.context-icon.linkedin-dm {
+  background: #e0f2fe;
+  color: #0284c7;
+}
+
 .context-label {
   font-size: 12px;
   color: #64748b;
@@ -212,10 +245,34 @@ body {
   flex: 1;
 }
 
-.manual-section {
+/* Guidance */
+.guidance {
+  padding: 10px;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 8px;
+  font-size: 12px;
+  color: #0369a1;
+  margin-bottom: 12px;
+  line-height: 1.4;
+}
+
+/* Sections */
+.section {
   border-top: 1px solid #e2e8f0;
   padding-top: 12px;
-  margin-top: 4px;
+  margin-top: 8px;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.section-header .section-label {
+  margin-bottom: 0;
 }
 
 .section-label {
@@ -225,4 +282,164 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.5px;
   margin-bottom: 8px;
+}
+
+/* Conversations list */
+.conversations-list {
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.conv-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.conv-item:last-child {
+  border-bottom: none;
+}
+
+.conv-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.conv-icon.twitter {
+  background: #f0f9ff;
+  color: #0ea5e9;
+}
+
+.conv-icon.linkedin {
+  background: #e0f2fe;
+  color: #0284c7;
+}
+
+.conv-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.conv-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.conv-handle {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.conv-date {
+  font-size: 11px;
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+
+/* Toggle switch */
+.toggle {
+  position: relative;
+  width: 32px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.toggle-slider {
+  position: absolute;
+  inset: 0;
+  background: #cbd5e1;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.toggle-slider::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 0.2s;
+}
+
+.toggle input:checked + .toggle-slider {
+  background: #3b82f6;
+}
+
+.toggle input:checked + .toggle-slider::before {
+  transform: translateX(14px);
+}
+
+/* Activity log */
+.activity-list {
+  max-height: 120px;
+  overflow-y: auto;
+}
+
+.activity-item {
+  display: flex;
+  gap: 6px;
+  padding: 4px 0;
+  font-size: 11px;
+  color: #64748b;
+  border-bottom: 1px solid #f8fafc;
+}
+
+.activity-time {
+  flex-shrink: 0;
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+.activity-detail {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.loading-text, .empty-text {
+  font-size: 12px;
+  color: #94a3b8;
+  padding: 8px 0;
+  text-align: center;
+}
+
+.manual-section {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 12px;
+  margin-top: 8px;
+}
+
+/* Privacy note */
+.privacy-note {
+  font-size: 11px;
+  color: #94a3b8;
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid #f1f5f9;
+  line-height: 1.4;
 }

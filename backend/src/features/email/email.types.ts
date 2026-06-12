@@ -1,4 +1,4 @@
-export type InboxChannel = 'email' | 'linkedin' | 'whatsapp';
+export type InboxChannel = 'email' | 'slack' | 'twitter_dm' | 'linkedin_dm';
 
 export interface EmailRecord {
   emailId: string;

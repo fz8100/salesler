@@ -225,11 +225,18 @@
   "inbox": {
     "title": "Inbox",
     "back": "Back",
-    "searchPlaceholder": "Search emails...",
+    "searchPlaceholder": "Search conversations...",
     "loadMore": "Load more",
-    "noResults": "No emails match your search",
+    "noResults": "No conversations match your search",
     "selectThread": "Select a conversation to view",
     "dealBadge": "Deal",
+    "channels": {
+      "all": "All",
+      "email": "Email",
+      "slack": "Slack",
+      "twitter_dm": "X",
+      "linkedin_dm": "LinkedIn"
+    },
     "filters": {
       "all": "All",
       "unread": "Unread",
@@ -239,7 +246,7 @@
     },
     "emptyState": {
       "title": "All caught up",
-      "description": "Connect your email to see messages here."
+      "description": "Connect your channels to see conversations here."
     },
     "thread": {
       "reply": "Reply",
@@ -841,10 +848,17 @@
       },
       "extension": {
         "title": "Chrome Extension",
-        "description": "Save contacts and deals from LinkedIn and Gmail with one click.",
+        "description": "Capture X and LinkedIn DMs into your Salesler pipeline, plus save contacts from LinkedIn profiles and deals from Gmail.",
         "step1": "Install the Chrome extension",
         "step2": "Create an API key above",
-        "step3": "Paste the key in the extension popup"
+        "step3": "Paste the key in the extension popup",
+        "dmCapture": "DM Capture",
+        "dmCaptureDescription": "Automatically sync direct messages from X (Twitter) and LinkedIn into your deal pipeline.",
+        "conversations": "Conversations",
+        "syncEnabled": "Sync Enabled",
+        "syncDisabled": "Sync Disabled",
+        "twitterDm": "X (Twitter) DM",
+        "linkedinDm": "LinkedIn DM"
       },
       "errors": {
         "generic": "Something went wrong. Please try again.",
@@ -895,28 +909,27 @@
           "annualPrice": "$39",
           "description": "For individual sellers"
         },
-        "pro": {
-          "name": "Pro",
-          "monthlyPrice": "$99",
-          "annualPrice": "$79",
-          "description": "For power users"
-        },
         "team": {
           "name": "Team",
-          "monthlyPrice": "$199",
-          "annualPrice": "$159",
-          "description": "For sales teams"
+          "monthlyPrice": "$49/seat",
+          "annualPrice": "$39/seat",
+          "description": "For sales teams (min 2 seats)"
         },
         "features": {
           "deals": "Active deals",
+          "contacts": "Contacts",
           "emailAccounts": "Email accounts",
-          "aiProposals": "AI proposals/mo",
+          "aiProposals": "AI proposals",
           "voiceMemos": "Voice memos",
+          "followUpDrafts": "Follow-up drafts",
           "brandVoice": "Brand voice",
           "dailyBrief": "Daily brief",
           "calendar": "Calendar sync",
           "slack": "Slack integration",
-          "seats": "Seats"
+          "pipelines": "Pipelines",
+          "seats": "Seats",
+          "apiAccess": "API access",
+          "auditLog": "Audit log"
         },
         "values": {
           "unlimited": "Unlimited",
@@ -1057,6 +1070,7 @@
           "deal_slipping": "Deal slipping",
           "smart_reminder": "Smart reminder",
           "deal_auto_created": "Deal auto-created",
+          "dm_received": "DM received",
           "daily_brief": "Daily brief",
           "voice_transcribed": "Voice transcribed",
           "member_joined": "Member joined",
@@ -1335,7 +1349,7 @@
       "uploading": "Uploading and processing...",
       "micPermissionDenied": "Microphone access denied. Please allow microphone access in your browser settings.",
       "uploadFailed": "Upload failed. Please try again.",
-      "upgradeRequired": "Voice memos require Pro plan or higher. Upgrade to record.",
+      "upgradeRequired": "Voice memos require Solo plan or higher. Upgrade to record.",
       "dismiss": "Dismiss"
     }
   },
@@ -1450,8 +1464,8 @@
       "readMore": "Read more",
       "notReady": "Your brief will be generated at {time}:00",
       "upgradeTitle": "AI Daily Brief",
-      "upgradeDescription": "Get a personalized daily sales brief powered by AI. Upgrade to Pro to unlock.",
-      "upgradeCta": "Upgrade to Pro",
+      "upgradeDescription": "Get a personalized daily sales brief powered by AI. Upgrade to Solo to unlock.",
+      "upgradeCta": "Upgrade to Solo",
       "settings": "Brief settings",
       "priorityDeals": "Priority Deals",
       "draftReply": "Draft Reply",
@@ -1538,6 +1552,7 @@
       "viewAll": "View all"
     },
     "quickActions": {
+      "title": "Quick Actions",
       "voiceMemo": "Voice memo",
       "newDeal": "New deal"
     }

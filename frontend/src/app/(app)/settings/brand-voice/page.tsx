@@ -1,13 +1,14 @@
 'use client';
 
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { useRouter } from 'next/navigation';
 import { AlertCircle } from 'lucide-react';
 import { useAppSelector } from '@/store/hooks';
 import { useGetBrandVoiceQuery } from '@/store/api/settingsApi';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
+import UpgradeModal from '@/components/UpgradeModal';
 import BrandVoiceForm from './BrandVoiceForm';
 
 interface BrandVoiceData {
@@ -22,9 +23,9 @@ interface BrandVoiceData {
 export default function BrandVoiceSettingsPage() {
   const t = useTranslations('settings.brandVoice');
   const tCommon = useTranslations('common');
-  const router = useRouter();
   const user = useAppSelector((s) => s.auth.user);
   const canEdit = user?.tier !== 'free';
+  const [showUpgrade, setShowUpgrade] = useState(false);
 
   const { data: rawVoice, isLoading: loading, isError: loadError, refetch } = useGetBrandVoiceQuery();
 
@@ -80,16 +81,21 @@ export default function BrandVoiceSettingsPage() {
           <Typography variant="bodySm" className="text-slate-500">
             {t('upgradeDescription')}
           </Typography>
-          {/* S16.06: Route to billing page, not generic settings */}
           <Button
             variant="primary"
             size="sm"
             className="mt-4 active:scale-95 transition-all duration-200"
-            onClick={() => router.push('/settings/billing')}
+            onClick={() => setShowUpgrade(true)}
           >
             {t('upgradeCta')}
           </Button>
         </Card>
+        <UpgradeModal
+          open={showUpgrade}
+          onClose={() => setShowUpgrade(false)}
+          feature="brand_voice_tuning"
+          currentTier="free"
+        />
       </div>
     );
   }

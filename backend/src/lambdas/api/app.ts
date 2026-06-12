@@ -19,6 +19,7 @@ import { publicRouter } from './routes/public.routes';
 import { dashboardRouter } from './routes/dashboard.routes';
 import { calendarRouter } from './routes/calendar.routes';
 import { slackRouter } from './routes/slack.routes';
+import { extensionRouter } from './routes/extension.routes';
 import { billingRouter } from './routes/billing.routes';
 import { notificationRouter } from './routes/notification.routes';
 import { searchRouter } from './routes/search.routes';
@@ -68,6 +69,7 @@ export function createApp(): Express {
   app.use('/dashboard', dashboardRouter);
   app.use('/calendar', calendarRouter);
   app.use('/slack', slackRouter);
+  app.use('/extension', extensionRouter);
   app.use('/billing', billingRouter);
   app.use('/notifications', notificationRouter);
   app.use('/search', searchRouter);

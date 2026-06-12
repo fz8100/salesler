@@ -16,10 +16,12 @@ import {
   StickyNote,
 } from 'lucide-react';
 import { useCreateContactMutation, useCreateCompanyMutation } from '@/store/api/contactsApi';
+import { useAppSelector } from '@/store/hooks';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
 import ResponsiveDialog from '@/components/ResponsiveDialog';
+import UpgradeModal from '@/components/UpgradeModal';
 import Tabs from '@/components/Tabs';
 
 const personSchema = z.object({
@@ -52,8 +54,10 @@ interface NewContactModalProps {
 export default function NewContactModal({ defaultType, onClose, onSuccess }: NewContactModalProps) {
   const t = useTranslations('contacts.newModal');
   const tc = useTranslations('common.actions');
+  const user = useAppSelector((s) => s.auth.user);
   const [type, setType] = useState<'person' | 'company'>(defaultType);
   const [error, setError] = useState('');
+  const [showUpgrade, setShowUpgrade] = useState(false);
 
   const [createContact, { isLoading: creatingContact }] = useCreateContactMutation();
   const [createCompany, { isLoading: creatingCompany }] = useCreateCompanyMutation();
@@ -75,8 +79,13 @@ export default function NewContactModal({ defaultType, onClose, onSuccess }: New
       await createContact(data).unwrap();
       window.dispatchEvent(new Event('salesler:push-prompt'));
       onSuccess();
-    } catch {
-      setError(t('errors.generic'));
+    } catch (err) {
+      const status = (err as { status?: number }).status;
+      if (status === 402) {
+        setShowUpgrade(true);
+      } else {
+        setError(t('errors.generic'));
+      }
     }
   };
 
@@ -88,8 +97,13 @@ export default function NewContactModal({ defaultType, onClose, onSuccess }: New
       if (!cleaned.website) delete cleaned.website;
       await createCompany(cleaned).unwrap();
       onSuccess();
-    } catch {
-      setError(t('errors.generic'));
+    } catch (err) {
+      const status = (err as { status?: number }).status;
+      if (status === 402) {
+        setShowUpgrade(true);
+      } else {
+        setError(t('errors.generic'));
+      }
     }
   };
 
@@ -97,6 +111,18 @@ export default function NewContactModal({ defaultType, onClose, onSuccess }: New
     { label: t('typePerson'), value: 'person', icon: <User className="h-4 w-4" /> },
     { label: t('typeCompany'), value: 'company', icon: <Building2 className="h-4 w-4" /> },
   ];
+
+  if (showUpgrade) {
+    return (
+      <UpgradeModal
+        open
+        onClose={onClose}
+        title={isPerson ? 'Contact limit reached' : 'Company limit reached'}
+        description="You've reached the maximum number of records on your current plan. Upgrade to add more."
+        currentTier={(user?.tier ?? 'free') as 'free' | 'solo' | 'team'}
+      />
+    );
+  }
 
   return (
     <ResponsiveDialog open onClose={onClose} ariaLabel={isPerson ? t('titlePerson') : t('titleCompany')}>

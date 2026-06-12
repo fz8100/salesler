@@ -6,9 +6,9 @@ import { dashboardController } from '@/features/dashboard/dashboard.controller';
 export const dashboardRouter = Router();
 dashboardRouter.use(authenticate);
 
-// Brief (pro+ only)
-dashboardRouter.get('/brief', requireTier('pro'), dashboardController.getBrief);
-dashboardRouter.post('/brief/regenerate', requireTier('pro'), dashboardController.regenerateBrief);
+// Brief (solo+ only)
+dashboardRouter.get('/brief', requireTier('solo'), dashboardController.getBrief);
+dashboardRouter.post('/brief/regenerate', requireTier('solo'), dashboardController.regenerateBrief);
 
 // Attention
 dashboardRouter.get('/attention', dashboardController.getAttention);

@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { useRouter } from 'next/navigation';
 import { MessageSquare } from 'lucide-react';
 import {
   useGetSlackStatusQuery,
@@ -18,6 +17,7 @@ import Button from '@/components/Button';
 import Card from '@/components/Card';
 import Badge from '@/components/Badge';
 import ToggleSwitch from '@/components/ToggleSwitch';
+import UpgradeModal from '@/components/UpgradeModal';
 
 const SLACK_ICON = (
   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-50">
@@ -27,7 +27,6 @@ const SLACK_ICON = (
 
 export default function SlackIntegration() {
   const t = useTranslations('settings.integrations.slack');
-  const router = useRouter();
   const user = useAppSelector((s) => s.auth.user);
   const isFree = user?.tier === 'free';
   const isOwner = user?.role === 'owner';
@@ -36,6 +35,7 @@ export default function SlackIntegration() {
   const [showChannels, setShowChannels] = useState(false);
   const [togglingChannel, setTogglingChannel] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [showUpgrade, setShowUpgrade] = useState(false);
 
   const { data: statusData, isLoading: loading } = useGetSlackStatusQuery();
   const { data: channelsData } = useGetSlackChannelsQuery(undefined, { skip: !showChannels });
@@ -56,7 +56,7 @@ export default function SlackIntegration() {
       }
     } catch (err) {
       const s = (err as { status?: number }).status;
-      if (s === 402) setError(t('upgradeDescription'));
+      if (s === 402) setShowUpgrade(true);
       else if (s === 403) setError(t('ownerOnly'));
       else setError(t('errors.generic'));
     }
@@ -96,20 +96,29 @@ export default function SlackIntegration() {
 
   if (isFree) {
     return (
-      <Card>
-        <div className="p-6">
-          <div className="flex items-center gap-3">
-            {SLACK_ICON}
-            <div>
-              <Typography variant="h4">{t('upgradeTitle')}</Typography>
-              <Typography variant="bodySm" className="text-slate-500">{t('upgradeDescription')}</Typography>
+      <>
+        <Card>
+          <div className="p-6">
+            <div className="flex items-center gap-3">
+              {SLACK_ICON}
+              <div>
+                <Typography variant="h4">{t('upgradeTitle')}</Typography>
+                <Typography variant="bodySm" className="text-slate-500">{t('upgradeDescription')}</Typography>
+              </div>
+            </div>
+            <div className="mt-4">
+              <Button size="sm" className="active:scale-95" onClick={() => setShowUpgrade(true)}>{t('upgradeCta')}</Button>
             </div>
           </div>
-          <div className="mt-4">
-            <Button size="sm" className="active:scale-95" onClick={() => router.push('/settings')}>{t('upgradeCta')}</Button>
-          </div>
-        </div>
-      </Card>
+        </Card>
+        <UpgradeModal
+          open={showUpgrade}
+          onClose={() => setShowUpgrade(false)}
+          title={t('upgradeTitle')}
+          description={t('upgradeDescription')}
+          currentTier="free"
+        />
+      </>
     );
   }
 
@@ -254,6 +263,13 @@ export default function SlackIntegration() {
 
         <Typography variant="bodySm" className="mt-3 text-slate-400">{t('security')}</Typography>
       </div>
+      <UpgradeModal
+        open={showUpgrade}
+        onClose={() => setShowUpgrade(false)}
+        title={t('upgradeTitle')}
+        description={t('upgradeDescription')}
+        currentTier={(user?.tier ?? 'free') as 'free' | 'solo' | 'team'}
+      />
     </Card>
   );
 }

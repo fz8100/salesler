@@ -1,8 +1,7 @@
 import { ulid } from 'ulid';
-import { publishEvent } from '@/lib/eventbridge';
 import { logger } from '@/lib/logger';
 import { AuthorizationError } from '@/lib/errors';
-import { AUDIT_TTL_SECONDS, isCriticalEvent } from './audit.types';
+import { AUDIT_TTL_SECONDS } from './audit.types';
 import { auditRepository } from './audit.repository';
 import { describeAuditEvent } from './audit.descriptions';
 import type { AuthContext } from '@/features/auth/auth.types';
@@ -33,8 +32,7 @@ function buildEntry(event: AuditEvent, tier: Tier): AuditLogEntry {
 }
 
 /**
- * Log an audit event. Critical security events are written synchronously;
- * high-volume events are published to EventBridge for async processing.
+ * Log an audit event. All events are written directly to DynamoDB.
  */
 export async function auditLog(
   ctx: AuthContext,
@@ -53,23 +51,14 @@ export async function auditLog(
   };
   const entry = buildEntry(fullEvent, ctx.tier as Tier);
 
-  if (isCriticalEvent(event.eventType)) {
-    try {
-      await auditRepository.create(entry);
-      // Also write to user activity log for auth events
-      if (event.eventType.startsWith('auth.')) {
-        await auditRepository.createUserActivity(ctx.userId, entry);
-      }
-    } catch (err) {
-      logger.error('Failed to write critical audit log', { eventType: event.eventType, error: err });
+  try {
+    await auditRepository.create(entry);
+    // Also write to user activity log for auth events
+    if (event.eventType.startsWith('auth.')) {
+      await auditRepository.createUserActivity(ctx.userId, entry);
     }
-  } else {
-    try {
-      const detail: Record<string, unknown> = { ...entry };
-      await publishEvent('audit.log', detail);
-    } catch (err) {
-      logger.error('Failed to publish audit event', { eventType: event.eventType, error: err });
-    }
+  } catch (err) {
+    logger.error('Failed to write audit log', { eventType: event.eventType, error: err });
   }
 }
 

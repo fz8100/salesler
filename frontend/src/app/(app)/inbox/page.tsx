@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo, useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import { useRealtime } from '@/hooks/useRealtime';
-import { useSetPageHeader } from '@/contexts/PageHeaderContext';
+import { useSetPageHeader, type PageHeaderTab } from '@/contexts/PageHeaderContext';
 import {
   useListEmailsQuery,
   useLazyListEmailsQuery,
@@ -21,10 +21,11 @@ import Badge from '@/components/Badge';
 import EmptyState from '@/components/EmptyState';
 import Tabs from '@/components/Tabs';
 import { cn } from '@/lib/cn';
-import { Mail, Search, Briefcase, MessageCircle, ThumbsUp, ThumbsDown } from 'lucide-react';
+import { Mail, Search, MessageSquare, MessageCircle, ThumbsUp, ThumbsDown, Hash } from 'lucide-react';
 import EmailThread from './EmailThread';
 
-type InboxChannel = 'email' | 'linkedin' | 'whatsapp';
+type InboxChannel = 'email' | 'slack' | 'twitter_dm' | 'linkedin_dm';
+type ChannelFilter = 'all' | InboxChannel;
 
 interface Email {
   emailId: string;
@@ -44,11 +45,13 @@ interface Email {
   integrationEmail: string;
 }
 
-function ChannelIcon({ channel }: { channel: InboxChannel }) {
+function ChannelIcon({ channel, className }: { channel: InboxChannel; className?: string }) {
+  const iconClass = className ?? 'h-2.5 w-2.5';
   switch (channel) {
-    case 'linkedin': return <Briefcase className="h-2.5 w-2.5 text-blue-600" />;
-    case 'whatsapp': return <MessageCircle className="h-2.5 w-2.5 text-green-500" />;
-    default: return <Mail className="h-2.5 w-2.5 text-red-500" />;
+    case 'slack': return <Hash className={cn(iconClass, 'text-purple-600')} />;
+    case 'twitter_dm': return <MessageCircle className={cn(iconClass, 'text-sky-500')} />;
+    case 'linkedin_dm': return <MessageSquare className={cn(iconClass, 'text-blue-600')} />;
+    default: return <Mail className={cn(iconClass, 'text-red-500')} />;
   }
 }
 
@@ -85,11 +88,13 @@ function senderInitial(email: Email): string {
 
 export default function InboxPage() {
   const t = useTranslations('inbox');
-  useSetPageHeader({ title: t('title') });
   const router = useRouter();
   const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
 
+  // State
+  const channelFromUrl = searchParams.get('channel') as ChannelFilter | null;
+  const [activeChannel, setActiveChannel] = useState<ChannelFilter>(channelFromUrl ?? 'all');
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [filter, setFilter] = useState<Filter>(
@@ -102,6 +107,40 @@ export default function InboxPage() {
   const [extraEmails, setExtraEmails] = useState<Email[]>([]);
   const [cursor, setCursor] = useState<string | undefined>();
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
+
+  // Channel tabs in top header
+  const activeTabRef = useRef(activeChannel);
+  activeTabRef.current = activeChannel;
+
+  const handleChannelChange = useCallback((tabId: string) => {
+    if (tabId === activeTabRef.current) return;
+    const channel = tabId as ChannelFilter;
+    setActiveChannel(channel);
+    setExtraEmails([]);
+    setCursor(undefined);
+    const params = new URLSearchParams(searchParams.toString());
+    if (channel === 'all') {
+      params.delete('channel');
+    } else {
+      params.set('channel', channel);
+    }
+    router.replace(`/inbox?${params.toString()}`, { scroll: false });
+  }, [router, searchParams]);
+
+  const channelTabs: PageHeaderTab[] = useMemo(() => [
+    { id: 'all', label: t('channels.all'), icon: <Mail className="h-4 w-4" /> },
+    { id: 'email', label: t('channels.email'), icon: <Mail className="h-4 w-4" /> },
+    { id: 'slack', label: t('channels.slack'), icon: <Hash className="h-4 w-4" /> },
+    { id: 'twitter_dm', label: t('channels.twitter_dm'), icon: <MessageCircle className="h-4 w-4" /> },
+    { id: 'linkedin_dm', label: t('channels.linkedin_dm'), icon: <MessageSquare className="h-4 w-4" /> },
+  ], [t]);
+
+  useSetPageHeader({
+    title: t('title'),
+    tabs: channelTabs,
+    activeTab: activeChannel,
+    onTabChange: handleChannelChange,
+  });
 
   // S9.01 fix: Send individual boolean params matching backend schema
   const filterParams = (() => {
@@ -125,7 +164,7 @@ export default function InboxPage() {
   const [submitFeedback] = useSubmitClassificationFeedbackMutation();
   const [feedbackState, setFeedbackState] = useState<Record<string, 'sales' | 'not_sales' | 'pending'>>({});
 
-  const emails: Email[] = [
+  const allEmails: Email[] = [
     ...(data?.emails ?? []).map((e) => ({
       emailId: e.emailId,
       threadId: e.threadId,
@@ -146,13 +185,18 @@ export default function InboxPage() {
     ...extraEmails,
   ];
 
+  // Client-side channel filtering
+  const emails = activeChannel === 'all'
+    ? allEmails
+    : allEmails.filter((e) => e.channel === activeChannel);
+
   const activeCursor = cursor ?? data?.cursor;
 
   // Subscribe to real-time email events for this workspace
   const user = useAppSelector((s) => s.auth.user);
   const realtimeChannel = user ? `workspace:${user.workspaceId}` : '';
   useRealtime(realtimeChannel, (msg) => {
-    if (msg.type === 'email.received') {
+    if (msg.type === 'email.received' || msg.type === 'dm.received' || msg.type === 'slack.message_received') {
       dispatch(inboxApi.util.invalidateTags(['Emails']));
     }
   });

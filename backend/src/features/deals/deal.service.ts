@@ -1,6 +1,8 @@
 import { ulid } from 'ulid';
 import { logger } from '@/lib/logger';
-import { NotFoundError, AuthorizationError, ConflictError, ValidationError } from '@/lib/errors';
+import { NotFoundError, AuthorizationError, ConflictError, ValidationError, TierLimitError } from '@/lib/errors';
+import { getEffectiveLimit } from '@/constants';
+import type { Tier } from '@/constants';
 import { publishRealtimeEvent } from '@/lib/eventbridge';
 import { REALTIME_EVENTS } from '@/constants/realtimeEvents';
 import { auditLog } from '@/features/audit/audit.service';
@@ -33,14 +35,48 @@ export const dealService = {
   // ─── Deals ───
 
   async createDeal(ctx: AuthContext, input: CreateDealInput): Promise<DealRecord> {
+    // Enforce active deal limit (Free: 100, Solo/Team: unlimited)
+    const dealLimit = getEffectiveLimit(ctx.tier as Tier, 'active_deals');
+    if (dealLimit !== null) {
+      const activeCount = await dealRepository.countActive(ctx.workspaceId);
+      if (activeCount >= dealLimit) {
+        throw new TierLimitError(
+          `Your ${ctx.tier} plan allows ${dealLimit} active deals. Upgrade to create more.`,
+        );
+      }
+    }
+
     const dealId = `dl_${ulid()}`;
     const now = new Date().toISOString();
 
-    // Validate stage exists
+    // Validate / default stage
     const stagesRecord = await stagesRepository.get(ctx.workspaceId);
-    const stage = stagesRecord.stages.find((s) => s.id === input.stage);
-    if (!stage) {
-      throw new NotFoundError('Pipeline stage not found');
+    let stage: typeof stagesRecord.stages[number] | undefined;
+    if (input.stage) {
+      stage = stagesRecord.stages.find((s) => s.id === input.stage);
+      if (!stage) {
+        throw new NotFoundError('Pipeline stage not found');
+      }
+    } else {
+      // Default to first non-terminal stage
+      stage = stagesRecord.stages
+        .filter((s) => !s.isTerminal)
+        .sort((a, b) => a.order - b.order)[0];
+      if (!stage) {
+        throw new NotFoundError('No available pipeline stages');
+      }
+    }
+
+    // If contactEmail is provided and contactId is not, look up existing contact
+    let resolvedContactId = input.contactId;
+    let resolvedContactName = input.contactName;
+    if (!resolvedContactId && input.contactEmail) {
+      const { contactRepository } = await import('@/features/contacts/contact.repository');
+      const existing = await contactRepository.findByEmail(ctx.workspaceId, input.contactEmail);
+      if (existing) {
+        resolvedContactId = existing.contactId;
+        resolvedContactName = resolvedContactName || existing.displayName;
+      }
     }
 
     const deal: DealRecord = {
@@ -50,14 +86,14 @@ export const dealService = {
       value: input.value ?? 0,
       stage: stage.id,
       stageName: stage.name,
-      contactId: input.contactId,
-      contactName: input.contactName,
+      contactId: resolvedContactId,
+      contactName: resolvedContactName,
       companyId: input.companyId,
       companyName: input.companyName,
       closeDate: input.closeDate,
       notes: input.notes,
       tags: input.tags ?? [],
-      source: 'manual',
+      source: input.source ?? 'manual',
       status: 'open',
       daysInStage: 0,
       stageEnteredAt: now,
@@ -99,7 +135,7 @@ export const dealService = {
       eventType: 'deal.created',
       entityType: 'deal',
       entityId: dealId,
-      metadata: { dealName: input.name, value: input.value, source: 'manual' },
+      metadata: { dealName: input.name, value: input.value, source: input.source ?? 'manual' },
     }).catch((err) => logger.warn('Failed to write audit log', { err }));
 
     // Fix 5.7: Track aha moment (fire-and-forget)

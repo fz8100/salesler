@@ -8,6 +8,7 @@ proposalRouter.use(authenticate);
 
 // Stats and utilities — must be before /:id to avoid route conflicts
 proposalRouter.get('/stats', proposalController.getStats);
+proposalRouter.get('/usage', proposalController.getUsage);
 proposalRouter.post('/suggest-title', requireTier('solo'), proposalController.suggestTitle);
 proposalRouter.post('/generate', requireTier('solo'), proposalController.generate);
 

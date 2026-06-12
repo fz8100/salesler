@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const listWorkspacesSchema = z.object({
   q: z.string().max(200).optional(),
-  tier: z.enum(['free', 'solo', 'pro', 'team']).optional(),
+  tier: z.enum(['free', 'solo', 'team']).optional(),
   status: z.enum(['active', 'suspended']).optional(),
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(50),

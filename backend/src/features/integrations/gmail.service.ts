@@ -14,12 +14,11 @@ import type { AuthContext } from '@/features/auth/auth.types';
 import type { GmailConnectInput } from './integration.schemas';
 import type { IntegrationRecord } from './integration.types';
 
-// Tier limits for Gmail accounts
+// Tier limits for Gmail accounts (Team limit is per seat — resolved at check time)
 const GMAIL_TIER_LIMITS: Record<string, number> = {
   free: 1,
   solo: 3,
-  pro: 3,
-  team: Infinity,
+  team: 5,  // per seat — multiplied by seat count at check time
 };
 
 interface TestResult {
@@ -97,7 +96,13 @@ export const gmailService = {
       'gmail',
     );
     const connectedCount = existingIntegrations.filter((i) => i.status === 'connected').length;
-    const limit = GMAIL_TIER_LIMITS[ctx.tier] ?? 1;
+    let limit = GMAIL_TIER_LIMITS[ctx.tier] ?? 1;
+    // Team tier: per-seat limit — multiply by seat count
+    if (ctx.tier === 'team') {
+      const { membershipRepository } = await import('@/features/workspaces/membership.repository');
+      const seatCount = await membershipRepository.countMembers(ctx.workspaceId);
+      limit = limit * Math.max(seatCount, 2);
+    }
     if (connectedCount >= limit) {
       throw new TierLimitError(
         `Your ${ctx.tier} plan allows ${limit} Gmail account${limit === 1 ? '' : 's'}. Upgrade to connect more.`,

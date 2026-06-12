@@ -6,7 +6,7 @@ export interface User {
   name: string;
   workspaceId: string;
   role: 'owner' | 'member';
-  tier: 'free' | 'solo' | 'pro' | 'team';
+  tier: 'free' | 'solo' | 'team';
   isSuperAdmin: boolean;
   emailVerified: boolean;
   onboardingStep: number;

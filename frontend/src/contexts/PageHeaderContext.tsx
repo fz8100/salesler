@@ -2,11 +2,23 @@
 
 import React, { createContext, useContext, useState, useCallback, useMemo, useRef } from 'react';
 
+export interface PageHeaderTab {
+  id: string;
+  label: string;
+  icon?: React.ReactNode;
+}
+
 export interface PageHeaderConfig {
   /** Page title displayed in top header */
   title?: string;
   /** Optional subtitle / description */
   description?: string;
+  /** Tabs for pages with tab navigation */
+  tabs?: PageHeaderTab[];
+  /** Currently active tab id */
+  activeTab?: string;
+  /** Callback when tab changes */
+  onTabChange?: (tabId: string) => void;
   /** Show back button */
   showBackButton?: boolean;
   /** Custom back handler (defaults to router.back()) */
@@ -58,6 +70,15 @@ export interface UseSetPageHeaderOptions {
   skip?: boolean;
 }
 
+/**
+ * Stable serialization of tabs array for comparison.
+ * Only compares id and label since icons are React elements.
+ */
+function serializeTabs(tabs?: PageHeaderTab[]): string {
+  if (!tabs) return '';
+  return tabs.map((t) => `${t.id}:${t.label}`).join('|');
+}
+
 export function useSetPageHeader(config: PageHeaderConfig, options?: UseSetPageHeaderOptions) {
   const { setConfig } = usePageHeader();
   const skip = options?.skip ?? false;
@@ -65,31 +86,45 @@ export function useSetPageHeader(config: PageHeaderConfig, options?: UseSetPageH
   const configRef = useRef(config);
   configRef.current = config;
 
+  const stableOnTabChange = useCallback((tabId: string) => {
+    configRef.current.onTabChange?.(tabId);
+  }, []);
+
   const stableOnBack = useCallback(() => {
     configRef.current.onBack?.();
   }, []);
 
+  const tabsKey = serializeTabs(config.tabs);
+  const hasOnTabChange = !!config.onTabChange;
   const hasOnBack = !!config.onBack;
 
   React.useLayoutEffect(() => {
     if (skip) return;
 
+    const current = configRef.current;
     setConfig({
-      title: configRef.current.title,
-      description: configRef.current.description,
-      showBackButton: configRef.current.showBackButton,
+      title: current.title,
+      description: current.description,
+      tabs: current.tabs,
+      activeTab: current.activeTab,
+      onTabChange: hasOnTabChange ? stableOnTabChange : undefined,
+      showBackButton: current.showBackButton,
       onBack: hasOnBack ? stableOnBack : undefined,
-      backLabel: configRef.current.backLabel,
+      backLabel: current.backLabel,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     setConfig,
+    stableOnTabChange,
     stableOnBack,
     skip,
     config.title,
     config.description,
+    tabsKey,
+    config.activeTab,
     config.showBackButton,
     config.backLabel,
+    hasOnTabChange,
     hasOnBack,
   ]);
 }

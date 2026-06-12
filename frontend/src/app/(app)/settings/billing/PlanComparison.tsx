@@ -14,18 +14,23 @@ interface PlanComparisonProps {
   isOwner: boolean;
 }
 
-const TIERS = ['free', 'solo', 'pro', 'team'] as const;
+const TIERS = ['free', 'solo', 'team'] as const;
 
-const FEATURES: { key: string; free: string; solo: string; pro: string; team: string }[] = [
-  { key: 'deals', free: '25', solo: 'unlimited', pro: 'unlimited', team: 'unlimited' },
-  { key: 'emailAccounts', free: '1', solo: '3', pro: '5', team: '10' },
-  { key: 'aiProposals', free: '3', solo: '25', pro: '60', team: 'unlimited' },
-  { key: 'voiceMemos', free: 'notIncluded', solo: 'notIncluded', pro: 'included', team: 'included' },
-  { key: 'brandVoice', free: 'notIncluded', solo: 'included', pro: 'included', team: 'included' },
-  { key: 'dailyBrief', free: 'notIncluded', solo: 'notIncluded', pro: 'included', team: 'included' },
-  { key: 'calendar', free: 'notIncluded', solo: 'included', pro: 'included', team: 'included' },
-  { key: 'slack', free: 'notIncluded', solo: 'included', pro: 'included', team: 'included' },
-  { key: 'seats', free: '1', solo: '1', pro: '2', team: '5+' },
+const FEATURES: { key: string; free: string; solo: string; team: string }[] = [
+  { key: 'deals', free: '100', solo: 'unlimited', team: 'unlimited' },
+  { key: 'contacts', free: '1,000', solo: 'unlimited', team: 'unlimited' },
+  { key: 'emailAccounts', free: '1', solo: '3', team: '5/seat' },
+  { key: 'aiProposals', free: 'notIncluded', solo: '25/mo', team: '100/seat/mo' },
+  { key: 'voiceMemos', free: 'notIncluded', solo: '50/mo', team: '200/seat/mo' },
+  { key: 'followUpDrafts', free: 'notIncluded', solo: 'unlimited', team: 'unlimited' },
+  { key: 'brandVoice', free: 'notIncluded', solo: 'included', team: 'included' },
+  { key: 'dailyBrief', free: 'notIncluded', solo: 'included', team: 'included' },
+  { key: 'calendar', free: '1', solo: '2', team: '3/seat' },
+  { key: 'slack', free: '1 channel', solo: '5 channels', team: 'unlimited' },
+  { key: 'pipelines', free: '1', solo: '3', team: 'unlimited' },
+  { key: 'seats', free: '1', solo: '1', team: '2+ (per seat)' },
+  { key: 'apiAccess', free: 'notIncluded', solo: 'notIncluded', team: 'included' },
+  { key: 'auditLog', free: 'notIncluded', solo: 'notIncluded', team: 'included' },
 ];
 
 export default function PlanComparison({ currentTier, isOwner }: PlanComparisonProps) {
@@ -69,7 +74,7 @@ export default function PlanComparison({ currentTier, isOwner }: PlanComparisonP
     return value;
   };
 
-  const tierOrder = { free: 0, solo: 1, pro: 2, team: 3 };
+  const tierOrder = { free: 0, solo: 1, team: 2 };
   const currentOrder = tierOrder[currentTier as keyof typeof tierOrder] ?? 0;
 
   return (

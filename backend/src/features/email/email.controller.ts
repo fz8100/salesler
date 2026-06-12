@@ -4,6 +4,8 @@ import { z } from 'zod';
 import { ok } from '@/lib/response';
 import { NotFoundError, ValidationError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
+import { canUseFeature } from '@/constants';
+import type { Tier } from '@/constants';
 import { sendViaUserSmtp } from './smtpSender';
 import { emailRepository } from './email.repository';
 import { activityRepository } from '@/features/deals/activity.repository';
@@ -202,8 +204,8 @@ export const emailController = {
         userId: req.auth.userId,
       });
 
-      // S11.06: Mark-as-sales → trigger deal extraction
-      if (correctedClass === 'sales' && email.direction === 'inbound') {
+      // S11.06: Mark-as-sales → trigger deal extraction (Solo+ only)
+      if (correctedClass === 'sales' && email.direction === 'inbound' && canUseFeature(req.auth.tier as Tier, 'auto_built_pipeline')) {
         dealExtractionService.extractAndCreateDeal({
           workspaceId: req.auth.workspaceId,
           emailId: email.emailId,

@@ -10,7 +10,8 @@ import {
   TierLimitError,
   ValidationError,
 } from '@/lib/errors';
-import { TIER_LIMITS } from '@/constants';
+import { PRICING } from '@/constants';
+import type { Tier } from '@/constants';
 import { auditLog } from '@/features/audit/audit.service';
 import { inviteRepository } from './invite.repository';
 import { membershipRepository } from './membership.repository';
@@ -73,12 +74,13 @@ export const inviteService = {
     // Check seat limit
     const sub = await subscriptionRepository.get(workspaceId);
     const tier = sub?.tier ?? 'free';
-    const seatLimit = TIER_LIMITS[tier].users;
+    const seatLimit = PRICING[tier as Tier]?.user_limit ?? 1;
     const currentMembers = await membershipRepository.countMembers(workspaceId);
     // Count pending invites towards seat limit
     const pendingCount = pendingInvites.length;
 
-    if (currentMembers + pendingCount >= seatLimit) {
+    // Team tier has unlimited users (null) but minimum 2 seats
+    if (seatLimit !== null && currentMembers + pendingCount >= seatLimit) {
       throw new TierLimitError(
         `Your ${tier} plan allows ${seatLimit} seat(s). Upgrade to add more members.`,
       );
@@ -226,10 +228,11 @@ export const inviteService = {
     // Recheck seat limit before adding
     const sub = await subscriptionRepository.get(invite.workspaceId);
     const tier = sub?.tier ?? 'free';
-    const seatLimit = TIER_LIMITS[tier].users;
+    const seatLimit = PRICING[tier as Tier]?.user_limit ?? 1;
     const currentMembers = await membershipRepository.countMembers(invite.workspaceId);
 
-    if (currentMembers >= seatLimit) {
+    // Team tier has unlimited users (null)
+    if (seatLimit !== null && currentMembers >= seatLimit) {
       throw new TierLimitError(
         'This workspace has reached its seat limit. The workspace owner needs to upgrade.',
       );
@@ -356,7 +359,7 @@ export const inviteService = {
 
     return {
       members,
-      totalSeats: TIER_LIMITS[tier].users,
+      totalSeats: PRICING[tier as Tier]?.user_limit ?? 1,
       usedSeats: memberships.length,
       tier,
     };
