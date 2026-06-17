@@ -1,6 +1,7 @@
 import { memo, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import Button from '@/components/Button';
+import Typography from '@/components/Typography';
 
 interface EmptyStateProps {
   icon?: ReactNode;
@@ -38,9 +39,9 @@ const EmptyState = memo(function EmptyState({
           {icon}
         </div>
       )}
-      <h3 className={cn('font-medium text-slate-700', compact ? 'text-sm' : 'text-sm')}>{title}</h3>
+      <Typography variant="h3" className={cn('text-slate-700', compact ? 'text-sm' : 'text-sm')}>{title}</Typography>
       {description && (
-        <p className="mt-1 text-xs text-slate-400">{description}</p>
+        <Typography variant="bodyXs" className="mt-1 text-slate-400">{description}</Typography>
       )}
       {action && (
         <div className="mt-3">

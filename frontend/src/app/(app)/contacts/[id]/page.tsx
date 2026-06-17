@@ -364,9 +364,9 @@ export default function ContactDetailPage() {
                     onChange={(e) => setEditCompanyName(e.target.value)}
                   />
                   <div>
-                    <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                    <Typography variant="label" as="label" className="mb-1.5 block">
                       {t('fields.notes')}
-                    </label>
+                    </Typography>
                     <textarea
                       rows={3}
                       className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/20 focus:ring-offset-2"
@@ -406,9 +406,9 @@ export default function ContactDetailPage() {
                     onChange={(e) => setEditIndustry(e.target.value)}
                   />
                   <div>
-                    <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                    <Typography variant="label" as="label" className="mb-1.5 block">
                       {t('fields.notes')}
-                    </label>
+                    </Typography>
                     <textarea
                       rows={3}
                       className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/20 focus:ring-offset-2"

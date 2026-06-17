@@ -78,7 +78,7 @@ export default function RecentActivityFeed({
     return (
       <Card padding="none">
         <div className="px-6 pt-5">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-400">{t('title')}</p>
+          <Typography variant="overline" className="text-slate-400">{t('title')}</Typography>
         </div>
         <CardContent>
           <div className="rounded-xl border-2 border-red-200 bg-red-50 p-4" role="alert">
@@ -94,7 +94,7 @@ export default function RecentActivityFeed({
     return (
       <Card padding="none">
         <div className="px-6 pt-5">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-400">{t('title')}</p>
+          <Typography variant="overline" className="text-slate-400">{t('title')}</Typography>
         </div>
         <CardContent>
           <div className="space-y-4">
@@ -116,7 +116,7 @@ export default function RecentActivityFeed({
   return (
     <Card padding="none">
       <div className="flex items-center justify-between px-6 pt-5">
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-400">{t('title')}</p>
+        <Typography variant="overline" className="text-slate-400">{t('title')}</Typography>
         {newCount > 0 && (
           <span className="inline-flex items-center rounded-full bg-accent-100 px-2 py-0.5 text-[10px] font-semibold text-accent-700 animate-fade-in-up">
             {newCount} new

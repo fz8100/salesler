@@ -161,7 +161,7 @@ export default function CalendarIntegration() {
             </Typography>
             <div className="space-y-2 rounded-xl border-2 border-slate-200 p-3">
               {calendarList.calendars.map((cal) => (
-                <label key={cal.calendarId} className="flex items-center gap-2 cursor-pointer">
+                <Typography variant="label" as="label" key={cal.calendarId} className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={cal.selected}
@@ -169,13 +169,13 @@ export default function CalendarIntegration() {
                     onChange={(e) => handleToggleCalendar(cal.calendarId, e.target.checked)}
                     className="h-4 w-4 rounded border-slate-300 text-accent-600 focus:ring-accent-500"
                   />
-                  <span className="text-sm text-slate-700">
+                  <Typography variant="bodySm" className="text-slate-700">
                     {cal.name}
                     {cal.primary && (
-                      <span className="ml-1 text-xs text-slate-400">(Primary)</span>
+                      <Typography variant="bodyXs" className="ml-1 text-slate-400">(Primary)</Typography>
                     )}
-                  </span>
-                </label>
+                  </Typography>
+                </Typography>
               ))}
             </div>
           </div>

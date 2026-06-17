@@ -100,7 +100,7 @@ export default function PlanComparison({ currentTier, isOwner }: PlanComparisonP
               )}
             >
               {t('annual')}
-              <span className="ml-1 text-xs text-emerald-600">{t('save')}</span>
+              <Typography variant="bodyXs" className="ml-1 text-emerald-600">{t('save')}</Typography>
             </button>
           </div>
         </div>
@@ -114,9 +114,9 @@ export default function PlanComparison({ currentTier, isOwner }: PlanComparisonP
                   <th key={tier} className={cn('pb-3 px-3 text-center', tier === currentTier && 'bg-accent-50 rounded-t-xl border-2 border-b-0 border-accent-500')}>
                     <Typography variant="h5">{t(`${tier}.name`)}</Typography>
                     <div className="mt-1">
-                      <span className="text-lg font-bold tabular-nums">{getPrice(tier)}</span>
+                      <Typography variant="bodyMd" className="text-lg font-bold tabular-nums">{getPrice(tier)}</Typography>
                       {tier !== 'free' && (
-                        <span className="text-slate-500 text-xs">{t('perMonth')}</span>
+                        <Typography variant="bodyXs" className="text-slate-500">{t('perMonth')}</Typography>
                       )}
                     </div>
                     <Typography variant="bodyXs" className="text-slate-500">

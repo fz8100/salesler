@@ -1,6 +1,7 @@
 'use client';
 
 import { memo } from 'react';
+import Typography from '@/components/Typography';
 import { Sun, Sunset, Moon } from 'lucide-react';
 
 type TimeOfDay = 'morning' | 'afternoon' | 'evening';
@@ -55,16 +56,16 @@ const GreetingBanner = memo(function GreetingBanner({
       <div className="relative z-10 flex items-center justify-between gap-4">
         {/* Text content */}
         <div className="min-w-0 flex-1">
-          <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
+          <Typography variant="h1" className="text-xl font-bold tracking-tight text-white sm:text-2xl">
             {greeting}
-          </h1>
-          <p className="mt-1.5 text-sm font-medium text-emerald-100/70">
+          </Typography>
+          <Typography variant="bodySm" className="mt-1.5 font-medium text-emerald-100/70">
             {dateStr}
-          </p>
+          </Typography>
           {summary && (
-            <p className="mt-2 text-sm text-white/90">
+            <Typography variant="bodySm" className="mt-2 text-white/90">
               {summary}
-            </p>
+            </Typography>
           )}
         </div>
 

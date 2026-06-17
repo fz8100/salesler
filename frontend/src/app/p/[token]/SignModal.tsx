@@ -7,6 +7,7 @@ import { useSignProposalMutation } from '@/store/api/publicProposalApi';
 import ProposalPdfDocument from '@/components/proposal-pdf/ProposalPdfDocument';
 import CanvasSignature from './CanvasSignature';
 import type { PublicProposalData } from './page';
+import Typography from '@/components/Typography';
 
 interface SignModalProps {
   token: string;
@@ -104,13 +105,13 @@ export default function SignModal({ token, proposalData, onClose, onAccepted }: 
         className="animate-scale-in w-full max-w-lg rounded-t-2xl bg-white p-6 sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="mb-5 text-xl font-semibold text-slate-900">{t('signModal.title')}</h3>
+        <Typography variant="h3" className="mb-5 text-slate-900">{t('signModal.title')}</Typography>
 
         <div className="space-y-4">
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700">
+            <Typography variant="label" as="label" className="mb-1.5 block">
               {t('signModal.drawSignature')}
-            </label>
+            </Typography>
             <CanvasSignature
               onSignatureChange={handleSignatureChange}
               onClear={() => setHasSignature(false)}
@@ -119,27 +120,27 @@ export default function SignModal({ token, proposalData, onClose, onAccepted }: 
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+              <Typography variant="label" as="label" className="mb-1.5 block">
                 {t('signModal.name')} <span className="text-red-500">*</span>
-              </label>
+              </Typography>
               <input className={inputClass} placeholder="Jane Smith" value={name} onChange={(e) => setName(e.target.value)} />
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+              <Typography variant="label" as="label" className="mb-1.5 block">
                 {t('signModal.email')} <span className="text-red-500">*</span>
-              </label>
+              </Typography>
               <input type="email" className={inputClass} placeholder="jane@company.com" value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700">
+            <Typography variant="label" as="label" className="mb-1.5 block">
               {t('signModal.jobTitle')}
-            </label>
+            </Typography>
             <input className={inputClass} placeholder="Head of Marketing" value={jobTitle} onChange={(e) => setJobTitle(e.target.value)} />
           </div>
 
-          <label className="flex cursor-pointer items-start gap-3">
+          <Typography variant="bodySm" as="label" className="flex cursor-pointer items-start gap-3">
             <input
               type="checkbox"
               className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-accent-600"
@@ -147,9 +148,9 @@ export default function SignModal({ token, proposalData, onClose, onAccepted }: 
               onChange={(e) => setAgreed(e.target.checked)}
             />
             <span className="text-sm text-slate-600">{t('signModal.legalText')}</span>
-          </label>
+          </Typography>
 
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <Typography variant="bodySm" className="text-red-600">{error}</Typography>}
 
           <div className="flex justify-end gap-3 pt-2">
             <button

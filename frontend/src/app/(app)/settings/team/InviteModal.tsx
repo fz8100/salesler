@@ -114,9 +114,9 @@ export default function InviteModal({ onClose, onSuccess }: InviteModalProps) {
           />
 
           <fieldset className="space-y-1.5">
-            <label htmlFor="invite-role" className="block text-sm font-medium text-slate-700">
+            <Typography variant="label" as="label" htmlFor="invite-role" className="block">
               {t('roleLabel')}
-            </label>
+            </Typography>
             <select
               id="invite-role"
               className="w-full h-12 rounded-lg border-2 border-slate-300 px-3 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-accent-500 focus-visible:border-accent-500"
@@ -128,9 +128,9 @@ export default function InviteModal({ onClose, onSuccess }: InviteModalProps) {
           </fieldset>
 
           <fieldset className="space-y-1.5">
-            <label htmlFor="invite-message" className="block text-sm font-medium text-slate-700">
+            <Typography variant="label" as="label" htmlFor="invite-message" className="block">
               {t('messageLabel')}
-            </label>
+            </Typography>
             <textarea
               id="invite-message"
               rows={2}

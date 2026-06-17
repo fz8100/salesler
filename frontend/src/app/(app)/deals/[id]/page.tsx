@@ -447,7 +447,7 @@ export default function DealDetailPage() {
                       onChange={(e) => setEditValue(Number(e.target.value))}
                     />
                     <div>
-                      <label className="mb-1.5 block text-sm font-medium text-slate-700">{t('form.stage')}</label>
+                      <Typography variant="label" as="label" className="mb-1.5 block">{t('form.stage')}</Typography>
                       <select
                         value={editStage}
                         onChange={(e) => setEditStage(e.target.value)}
@@ -481,7 +481,7 @@ export default function DealDetailPage() {
                     onChange={(e) => setEditCloseDate(e.target.value)}
                   />
                   <div>
-                    <label className="mb-1.5 block text-sm font-medium text-slate-700">{t('form.notes')}</label>
+                    <Typography variant="label" as="label" className="mb-1.5 block">{t('form.notes')}</Typography>
                     <textarea
                       rows={3}
                       className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus-visible:border-accent-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2"
@@ -739,9 +739,9 @@ export default function DealDetailPage() {
               {t('ai.notADealModal.description')}
             </Typography>
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+              <Typography variant="label" as="label" className="mb-1.5 block">
                 {t('ai.notADealModal.reasonLabel')}
-              </label>
+              </Typography>
               <textarea
                 rows={3}
                 className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus-visible:border-accent-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2"
@@ -770,9 +770,9 @@ export default function DealDetailPage() {
               {showWonLost === 'won' ? t('wonLostModal.wonTitle') : t('wonLostModal.lostTitle')}
             </Typography>
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+              <Typography variant="label" as="label" className="mb-1.5 block">
                 {t('wonLostModal.reasonLabel')}
-              </label>
+              </Typography>
               <textarea
                 rows={3}
                 className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus-visible:border-accent-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2"

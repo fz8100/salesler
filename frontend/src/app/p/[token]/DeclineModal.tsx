@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useDeclineProposalMutation } from '@/store/api/publicProposalApi';
+import Typography from '@/components/Typography';
 
 interface DeclineModalProps {
   token: string;
@@ -38,13 +39,13 @@ export default function DeclineModal({ token, onClose, onDeclined }: DeclineModa
         className="animate-scale-in w-full max-w-md rounded-2xl bg-white p-6"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="mb-1 text-xl font-semibold text-slate-900">{t('declineModal.title')}</h3>
-        <p className="mb-5 text-sm text-slate-500">{t('declineModal.subtitle')}</p>
+        <Typography variant="h3" className="mb-1 text-slate-900">{t('declineModal.title')}</Typography>
+        <Typography variant="bodySm" className="mb-5 text-slate-500">{t('declineModal.subtitle')}</Typography>
 
         <div className="mb-5">
-          <label className="mb-1.5 block text-sm font-medium text-slate-700">
+          <Typography variant="label" as="label" className="mb-1.5 block">
             {t('declineModal.reason')}
-          </label>
+          </Typography>
           <textarea
             rows={3}
             className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
@@ -54,7 +55,7 @@ export default function DeclineModal({ token, onClose, onDeclined }: DeclineModa
           />
         </div>
 
-        {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
+        {error && <Typography variant="bodySm" className="mb-4 text-red-600">{error}</Typography>}
 
         <div className="flex justify-end gap-3">
           <button

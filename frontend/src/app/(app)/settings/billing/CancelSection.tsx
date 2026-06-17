@@ -61,7 +61,7 @@ export default function CancelSection({ planName, periodEnd, show, onToggle, onC
             </Typography>
             <div className="mb-3 space-y-1.5">
               {REASONS.map((r) => (
-                <label key={r} className="flex items-center gap-2 text-sm">
+                <Typography variant="label" as="label" key={r} className="flex items-center gap-2">
                   <input
                     type="radio"
                     name="cancelReason"
@@ -71,7 +71,7 @@ export default function CancelSection({ planName, periodEnd, show, onToggle, onC
                     className="text-accent-500"
                   />
                   {t(`reasons.${r}`)}
-                </label>
+                </Typography>
               ))}
             </div>
             <textarea

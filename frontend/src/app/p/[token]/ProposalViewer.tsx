@@ -10,6 +10,7 @@ import type { PublicProposalData } from './page';
 import SignModal from './SignModal';
 import DeclineModal from './DeclineModal';
 import PricingTable from './PricingTable';
+import Typography from '@/components/Typography';
 
 function renderMarkdown(text: string): string {
   const html = text
@@ -133,9 +134,9 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-8 text-center">
         <div className="mb-4 text-5xl">⏰</div>
-        <h1 className="mb-2 text-2xl font-semibold text-slate-900">This proposal link has expired.</h1>
-        <p className="text-slate-500">Please contact the sender for a new link.</p>
-        <p className="mt-8 text-xs text-slate-400">{t('poweredBy')}</p>
+        <Typography variant="h1" className="mb-2 text-2xl font-semibold text-slate-900">This proposal link has expired.</Typography>
+        <Typography variant="bodyMd" className="text-slate-500">Please contact the sender for a new link.</Typography>
+        <Typography variant="bodyXs" className="mt-8 text-slate-400">{t('poweredBy')}</Typography>
       </div>
     );
   }
@@ -144,9 +145,9 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-8 text-center">
         <div className="mb-4 text-5xl">🔒</div>
-        <h1 className="mb-2 text-2xl font-semibold text-slate-900">This link is no longer valid.</h1>
-        <p className="text-slate-500">Please contact the sender for assistance.</p>
-        <p className="mt-8 text-xs text-slate-400">{t('poweredBy')}</p>
+        <Typography variant="h1" className="mb-2 text-2xl font-semibold text-slate-900">This link is no longer valid.</Typography>
+        <Typography variant="bodyMd" className="text-slate-500">Please contact the sender for assistance.</Typography>
+        <Typography variant="bodyXs" className="mt-8 text-slate-400">{t('poweredBy')}</Typography>
       </div>
     );
   }
@@ -157,16 +158,16 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
         <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
           <CheckCircle className="h-8 w-8 text-green-600" />
         </div>
-        <h1 className="mb-2 text-2xl font-semibold text-slate-900">Proposal accepted!</h1>
-        <p className="max-w-sm text-slate-600">
+        <Typography variant="h1" className="mb-2 text-2xl font-semibold text-slate-900">Proposal accepted!</Typography>
+        <Typography variant="bodyMd" className="max-w-sm text-slate-600">
           Thank you! The sender has been notified and will be in touch shortly.
-        </p>
+        </Typography>
         {data.status === 'accepted' && (
           <button className="mt-6 text-sm text-accent-600 underline" onClick={() => setSignState('idle')}>
             View proposal
           </button>
         )}
-        <p className="mt-10 text-xs text-slate-400">{t('poweredBy')}</p>
+        <Typography variant="bodyXs" className="mt-10 text-slate-400">{t('poweredBy')}</Typography>
       </div>
     );
   }
@@ -174,12 +175,12 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
   if (signState === 'declined') {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-8 text-center">
-        <h1 className="mb-2 text-2xl font-semibold text-slate-900">Thanks for letting us know</h1>
-        <p className="text-slate-500">The sender has been notified.</p>
+        <Typography variant="h1" className="mb-2 text-2xl font-semibold text-slate-900">Thanks for letting us know</Typography>
+        <Typography variant="bodyMd" className="text-slate-500">The sender has been notified.</Typography>
         <button className="mt-6 text-sm text-accent-600 underline" onClick={() => setSignState('idle')}>
           View proposal
         </button>
-        <p className="mt-10 text-xs text-slate-400">{t('poweredBy')}</p>
+        <Typography variant="bodyXs" className="mt-10 text-slate-400">{t('poweredBy')}</Typography>
       </div>
     );
   }
@@ -226,7 +227,7 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
                 <img src={data.workspaceLogo} alt={data.workspaceName ?? 'Logo'} className="h-8 w-auto object-contain" />
               )}
               {data.workspaceName && (
-                <span className="text-base font-semibold text-slate-900">{data.workspaceName}</span>
+                <Typography variant="h4" className="text-slate-900">{data.workspaceName}</Typography>
               )}
             </div>
             <div className="flex items-center gap-2 print:hidden">
@@ -250,18 +251,18 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
 
         <main className="mx-auto max-w-3xl px-6 py-10">
           <div className="mb-10">
-            <h1 className="mb-4 text-3xl font-bold text-slate-900">{data.title}</h1>
+            <Typography variant="displayMd" className="mb-4 text-slate-900">{data.title}</Typography>
             <div className="flex flex-wrap gap-6 text-sm text-slate-500">
               {data.contactName && (
                 <div>
-                  <span className="font-medium text-slate-700">Prepared for: </span>
+                  <Typography variant="bodySm" className="font-medium text-slate-700">Prepared for: </Typography>
                   {data.contactName}
-                  {data.contactEmail && <span className="ml-1">({data.contactEmail})</span>}
+                  {data.contactEmail && <Typography variant="bodySm" className="ml-1">({data.contactEmail})</Typography>}
                 </div>
               )}
               {data.preparedBy && (
                 <div>
-                  <span className="font-medium text-slate-700">Prepared by: </span>
+                  <Typography variant="bodySm" className="font-medium text-slate-700">Prepared by: </Typography>
                   {data.preparedBy}
                 </div>
               )}
@@ -271,7 +272,7 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
           <div className="space-y-10">
             {sortedSections.map((section) => (
               <div key={section.id} ref={sectionRef} data-section-id={section.id}>
-                <h2 className="mb-4 text-xl font-semibold text-slate-900">{section.title}</h2>
+                <Typography variant="h2" className="mb-4 text-slate-900">{section.title}</Typography>
                 {isPricingType(section.type) ? (
                   <PricingTable pricing={data.pricing} />
                 ) : (
@@ -288,8 +289,8 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
 
           {canSign && signState === 'idle' && (
             <div className="mt-12 rounded-2xl border-2 border-slate-200 bg-white p-8 text-center print:hidden">
-              <h2 className="mb-2 text-xl font-semibold text-slate-900">Accept this proposal</h2>
-              <p className="mb-6 text-sm text-slate-500">Review the proposal above, then sign to accept.</p>
+              <Typography variant="h2" className="mb-2 text-slate-900">Accept this proposal</Typography>
+              <Typography variant="bodySm" className="mb-6 text-slate-500">Review the proposal above, then sign to accept.</Typography>
               <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
                 <button
                   onClick={() => setSignState('sign-modal')}
@@ -309,15 +310,15 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
 
           {data.status === 'rejected' && (
             <div className="mt-12 rounded-2xl border border-red-100 bg-red-50 p-6 text-center">
-              <p className="font-medium text-red-700">This proposal has been declined.</p>
+              <Typography variant="bodyMd" className="font-medium text-red-700">This proposal has been declined.</Typography>
             </div>
           )}
         </main>
 
         <footer className="border-t border-slate-200 bg-white py-6 text-center print:mt-8">
-          <p className="text-xs text-slate-400">
+          <Typography variant="bodyXs" className="text-slate-400">
             {t('questions')} &nbsp;·&nbsp; {t('poweredBy')}
-          </p>
+          </Typography>
         </footer>
       </div>
 

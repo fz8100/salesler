@@ -6,6 +6,7 @@ import Badge from '@/components/Badge';
 import Button from '@/components/Button';
 import Table, { type Column } from '@/components/Table';
 import EmptyState from '@/components/EmptyState';
+import Typography from '@/components/Typography';
 
 interface Company {
   companyId: string;
@@ -73,7 +74,7 @@ export default function CompanyList({
           onClick={() => handleClick(row.companyId)}
         >
           <CompanyAvatar name={row.name} />
-          <span className="text-sm font-medium text-slate-900">{row.name}</span>
+          <Typography variant="bodySm" className="font-medium text-slate-900">{row.name}</Typography>
         </button>
       ),
     },
@@ -82,7 +83,7 @@ export default function CompanyList({
       accessor: 'domain',
       sortable: true,
       render: (row) => (
-        <span className="text-sm text-slate-600">{row.domain || '-'}</span>
+        <Typography variant="bodySm" className="text-slate-600">{row.domain || '-'}</Typography>
       ),
     },
     {
@@ -93,7 +94,7 @@ export default function CompanyList({
         row.industry ? (
           <Badge size="sm" variant="info">{row.industry}</Badge>
         ) : (
-          <span className="text-sm text-slate-400">-</span>
+          <Typography variant="bodySm" className="text-slate-400">-</Typography>
         ),
     },
     {
@@ -102,10 +103,10 @@ export default function CompanyList({
       sortable: true,
       className: 'hidden lg:table-cell',
       render: (row) => (
-        <span className="inline-flex items-center gap-1 text-sm text-slate-500">
+        <Typography variant="bodySm" className="inline-flex items-center gap-1 text-slate-500">
           <Users className="h-3.5 w-3.5" />
           {row.peopleCount}
-        </span>
+        </Typography>
       ),
     },
     {
@@ -133,9 +134,9 @@ export default function CompanyList({
       sortable: true,
       className: 'hidden xl:table-cell',
       render: (row) => (
-        <span className="text-sm text-slate-500">
+        <Typography variant="bodySm" className="text-slate-500">
           {new Date(row.createdAt).toLocaleDateString()}
-        </span>
+        </Typography>
       ),
     },
   ];
@@ -171,18 +172,18 @@ export default function CompanyList({
             >
               <CompanyAvatar name={company.name} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-slate-900">
+                <Typography variant="bodySm" className="truncate font-medium text-slate-900">
                   {company.name}
-                </p>
+                </Typography>
                 {company.domain && (
-                  <p className="truncate text-xs text-slate-500">
+                  <Typography variant="bodyXs" className="truncate text-slate-500">
                     {company.domain}
-                  </p>
+                  </Typography>
                 )}
                 {company.industry && (
-                  <p className="truncate text-xs text-slate-400">
+                  <Typography variant="bodyXs" className="truncate text-slate-400">
                     {company.industry}
-                  </p>
+                  </Typography>
                 )}
               </div>
               <Badge size="sm" variant="default" icon={<Users className="h-3 w-3" />}>

@@ -2,6 +2,7 @@
 'use client';
 
 import { memo } from 'react';
+import Typography from '@/components/Typography';
 import Card, { CardContent } from '@/components/Card';
 import { DonutChartWidget } from '@/components/Chart';
 
@@ -51,27 +52,27 @@ const ProposalDonut = memo(function ProposalDonut({ data }: ProposalDonutProps) 
     return (
       <Card padding="none">
         <div className="px-6 pt-5">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
+          <Typography variant="overline" className="text-slate-400">
             Proposals
-          </p>
+          </Typography>
         </div>
         <CardContent className="pb-5 pt-2">
-          <p className="text-2xl font-bold text-slate-900 tabular-nums">{total}</p>
+          <Typography variant="bodyLg" className="text-2xl font-bold text-slate-900 tabular-nums">{total}</Typography>
           <div className="mt-1 flex items-center gap-2">
             <span
               className="h-2.5 w-2.5 shrink-0 rounded-full"
               style={{ backgroundColor: entries[0]!.color }}
             />
-            <span className="text-sm text-slate-600">{entries[0]!.name}</span>
+            <Typography variant="bodySm" className="text-slate-600">{entries[0]!.name}</Typography>
           </div>
           {/* Show all statuses to hint at progression */}
           <div className="mt-3 flex items-center gap-1 text-[10px] text-slate-400">
             {['Draft', 'Sent', 'Viewed', 'Accepted'].map((label, i) => (
               <span key={label} className="flex items-center gap-1">
                 {i > 0 && <span>→</span>}
-                <span className={entries[0]!.name === label ? 'font-semibold text-slate-600' : ''}>
+                <Typography variant="bodyXs" className={entries[0]!.name === label ? 'font-semibold text-slate-600' : ''}>
                   {label}
-                </span>
+                </Typography>
               </span>
             ))}
           </div>
@@ -83,9 +84,9 @@ const ProposalDonut = memo(function ProposalDonut({ data }: ProposalDonutProps) 
   return (
     <Card padding="none">
       <div className="px-6 pt-5">
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
+        <Typography variant="overline" className="text-slate-400">
           Proposals
-        </p>
+        </Typography>
       </div>
       <CardContent className="pb-5 pt-2">
         {/* Donut with center label */}
@@ -98,8 +99,8 @@ const ProposalDonut = memo(function ProposalDonut({ data }: ProposalDonutProps) 
           />
           {/* Center value label */}
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-2xl font-bold text-slate-900 tabular-nums">{total}</span>
-            <span className="text-[10px] font-medium text-slate-400">Total</span>
+            <Typography variant="bodyLg" className="text-2xl font-bold text-slate-900 tabular-nums">{total}</Typography>
+            <Typography variant="caption" className="text-[10px] font-medium text-slate-400">Total</Typography>
           </div>
         </div>
 
@@ -112,11 +113,11 @@ const ProposalDonut = memo(function ProposalDonut({ data }: ProposalDonutProps) 
                   className="h-2.5 w-2.5 shrink-0 rounded-full"
                   style={{ backgroundColor: entry.color }}
                 />
-                <span className="text-xs text-slate-500 truncate">{entry.name}</span>
+                <Typography variant="bodyXs" className="text-slate-500 truncate">{entry.name}</Typography>
               </div>
-              <span className="text-xs font-semibold text-slate-700 tabular-nums">
+              <Typography variant="bodyXs" className="font-semibold text-slate-700 tabular-nums">
                 {entry.value}
-              </span>
+              </Typography>
             </div>
           ))}
         </div>

@@ -2,6 +2,7 @@
 import { memo, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { AreaChart, Area, ResponsiveContainer } from 'recharts';
+import Typography from '@/components/Typography';
 
 /* ── Types ── */
 
@@ -202,18 +203,18 @@ const StatCard = memo(function StatCard({
               {icon}
             </div>
           )}
-          <span className="text-sm font-semibold text-slate-900">{title}</span>
+          <Typography variant="h5" className="text-slate-900">{title}</Typography>
         </div>
         {trend && <TrendBadge trend={trend} />}
       </div>
 
       <div className="mb-3 flex items-end justify-between gap-2 min-w-0">
         <div className="min-w-0 flex-1">
-          <p className={cn('text-2xl font-bold tabular-nums truncate', colors.primaryText)}>
+          <Typography variant="bodyLg" className={cn('text-2xl font-bold tabular-nums truncate', colors.primaryText)}>
             {value}
-          </p>
+          </Typography>
           {primaryLabel && (
-            <p className="text-xs text-slate-500 truncate">{primaryLabel}</p>
+            <Typography variant="bodyXs" className="text-slate-500 truncate">{primaryLabel}</Typography>
           )}
         </div>
         {sparklineData && sparklineData.length >= 2 && (

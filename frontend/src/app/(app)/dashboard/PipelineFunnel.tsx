@@ -1,6 +1,7 @@
 'use client';
 
 import { memo } from 'react';
+import Typography from '@/components/Typography';
 import Card, { CardContent } from '@/components/Card';
 import { COLORS } from '@/lib/designTokens';
 
@@ -39,13 +40,13 @@ const PipelineFunnel = memo(function PipelineFunnel({ data }: PipelineFunnelProp
   return (
     <Card padding="none">
       <div className="px-6 pt-5">
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
+        <Typography variant="overline" className="text-slate-400">
           Pipeline Funnel
-        </p>
-        <p className="mt-1 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+        </Typography>
+        <Typography variant="bodyLg" className="mt-1 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
           {totalDeals}
-          <span className="ml-1.5 text-sm font-medium text-slate-400">deals</span>
-        </p>
+          <Typography variant="bodySm" className="ml-1.5 font-medium text-slate-400">deals</Typography>
+        </Typography>
       </div>
       <CardContent className="pt-3">
         <div className="space-y-3">
@@ -56,14 +57,14 @@ const PipelineFunnel = memo(function PipelineFunnel({ data }: PipelineFunnelProp
             return (
               <div key={stage.stage}>
                 <div className="mb-1 flex items-center justify-between gap-2 min-w-0">
-                  <span className="text-xs font-medium text-slate-600 truncate">{stage.stage}</span>
+                  <Typography variant="bodyXs" className="font-medium text-slate-600 truncate">{stage.stage}</Typography>
                   <div className="flex shrink-0 items-center gap-2">
-                    <span className="text-xs font-semibold text-slate-700 tabular-nums">
+                    <Typography variant="bodyXs" className="font-semibold text-slate-700 tabular-nums">
                       {stage.count}
-                    </span>
-                    <span className="text-[10px] text-slate-400 tabular-nums">
+                    </Typography>
+                    <Typography variant="caption" className="text-[10px] text-slate-400 tabular-nums">
                       {formatValue(stage.value)}
-                    </span>
+                    </Typography>
                   </div>
                 </div>
                 <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">

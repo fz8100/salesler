@@ -212,7 +212,7 @@ function EventRow({ event, onUpdate }: { event: CalendarEvent; onUpdate: () => v
                 </span>
               ))}
               {extraCount > 0 && (
-                <span className="text-xs text-slate-400">+{extraCount}</span>
+                <Typography variant="bodyXs" className="text-slate-400">+{extraCount}</Typography>
               )}
             </div>
           )}

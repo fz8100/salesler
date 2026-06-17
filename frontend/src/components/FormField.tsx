@@ -1,5 +1,6 @@
 import { memo, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import Typography from '@/components/Typography';
 
 interface FormFieldProps {
   label: string;
@@ -22,21 +23,19 @@ const FormField = memo(function FormField({
 }: FormFieldProps) {
   return (
     <div className={cn('w-full', className)}>
-      <label
-        htmlFor={htmlFor}
-        className="mb-1.5 block text-sm font-medium text-slate-700"
-      >
+      <Typography variant="label" as="label" htmlFor={htmlFor}
+        className="mb-1.5 block">
         {label}
         {required && <span className="ml-0.5 text-red-500">*</span>}
-      </label>
+      </Typography>
       {children}
       {error && (
-        <p className="mt-1.5 text-sm text-red-600" role="alert">
+        <Typography variant="bodySm" className="mt-1.5 text-red-600" role="alert">
           {error}
-        </p>
+        </Typography>
       )}
       {!error && helperText && (
-        <p className="mt-1.5 text-sm text-slate-500">{helperText}</p>
+        <Typography variant="bodySm" className="mt-1.5 text-slate-500">{helperText}</Typography>
       )}
     </div>
   );

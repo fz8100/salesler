@@ -1,6 +1,7 @@
 import { cn } from '@/lib/cn';
 import { forwardRef, type InputHTMLAttributes, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import Typography from '@/components/Typography';
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   error?: string;
@@ -22,13 +23,11 @@ const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   return (
     <div className="w-full">
       {label && (
-        <label
-          htmlFor={inputId}
-          className="mb-1.5 block text-sm font-medium text-slate-700"
-        >
+        <Typography variant="label" as="label" htmlFor={inputId}
+          className="mb-1.5 block">
           {label}
           {required && <span className="ml-0.5 text-red-500">*</span>}
-        </label>
+        </Typography>
       )}
       <div className="relative">
         {leftIcon && (
@@ -76,14 +75,14 @@ const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         )}
       </div>
       {hasError && (
-        <p id={`${inputId}-error`} className="mt-1.5 text-sm text-red-600" role="alert">
+        <Typography variant="bodySm" id={`${inputId}-error`} className="mt-1.5 text-red-600" role="alert">
           {error}
-        </p>
+        </Typography>
       )}
       {!hasError && helperText && (
-        <p id={`${inputId}-helper`} className="mt-1.5 text-sm text-slate-500">
+        <Typography variant="bodySm" id={`${inputId}-helper`} className="mt-1.5 text-slate-500">
           {helperText}
-        </p>
+        </Typography>
       )}
     </div>
   );

@@ -220,9 +220,9 @@ function ProfileDropdown({
         <div className="absolute right-0 top-full z-50 mt-2 w-56 animate-fade-in-up rounded-xl border border-slate-100 bg-white py-1 shadow-raised">
           {/* User info */}
           <div className="border-b border-slate-100 px-4 py-3">
-            <p className="text-sm font-semibold text-slate-900 truncate">{userName}</p>
+            <Typography variant="bodySm" className="font-semibold text-slate-900 truncate">{userName}</Typography>
             {userEmail && (
-              <p className="mt-0.5 text-xs text-slate-400 truncate">{userEmail}</p>
+              <Typography variant="bodyXs" className="mt-0.5 text-slate-400 truncate">{userEmail}</Typography>
             )}
           </div>
 
@@ -264,7 +264,7 @@ function VerificationBanner() {
     <div className="flex items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2 md:px-6">
       <div className="flex items-center gap-2 text-sm text-amber-800">
         <AlertTriangle className="h-4 w-4 shrink-0" />
-        <span>Please verify your email address. Check your inbox for a verification link.</span>
+        <Typography variant="bodySm">Please verify your email address. Check your inbox for a verification link.</Typography>
       </div>
       {email && (
         <button
@@ -407,7 +407,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             ) : (
               <>
                 <ChevronsLeft className="h-4 w-4" />
-                <span>Collapse</span>
+                <Typography variant="bodySm">Collapse</Typography>
               </>
             )}
           </button>

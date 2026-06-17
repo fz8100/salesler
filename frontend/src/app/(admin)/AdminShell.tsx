@@ -133,7 +133,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             ) : (
               <>
                 <ChevronsLeft className="h-4 w-4" />
-                <span>Collapse</span>
+                <Typography variant="bodySm">Collapse</Typography>
               </>
             )}
           </button>

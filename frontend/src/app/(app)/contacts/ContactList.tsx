@@ -5,6 +5,7 @@ import Badge from '@/components/Badge';
 import Button from '@/components/Button';
 import Table, { type Column } from '@/components/Table';
 import { Mail, Phone, Target } from 'lucide-react';
+import Typography from '@/components/Typography';
 
 interface Contact {
   contactId: string;
@@ -98,7 +99,7 @@ export default function ContactList({
             onClick={() => handleClick(row.contactId)}
           >
             <AvatarInitials firstName={row.firstName} lastName={row.lastName} />
-            <span className="text-sm font-medium text-slate-900">{row.displayName}</span>
+            <Typography variant="bodySm" className="font-medium text-slate-900">{row.displayName}</Typography>
           </button>
           {/* Hover actions */}
           <div className="ml-auto hidden items-center gap-1 opacity-0 transition-opacity group-hover:flex group-hover:opacity-100">
@@ -131,7 +132,7 @@ export default function ContactList({
       accessor: 'email',
       sortable: true,
       render: (row) => (
-        <span className="text-sm text-slate-600">{row.email}</span>
+        <Typography variant="bodySm" className="text-slate-600">{row.email}</Typography>
       ),
     },
     {
@@ -139,7 +140,7 @@ export default function ContactList({
       accessor: 'companyName',
       sortable: true,
       render: (row) => (
-        <span className="text-sm text-slate-600">{row.companyName || '-'}</span>
+        <Typography variant="bodySm" className="text-slate-600">{row.companyName || '-'}</Typography>
       ),
     },
     {
@@ -147,7 +148,7 @@ export default function ContactList({
       accessor: 'phone',
       className: 'hidden lg:table-cell',
       render: (row) => (
-        <span className="text-sm text-slate-500">{row.phone || '-'}</span>
+        <Typography variant="bodySm" className="text-slate-500">{row.phone || '-'}</Typography>
       ),
     },
     {
@@ -175,9 +176,9 @@ export default function ContactList({
       sortable: true,
       className: 'hidden xl:table-cell',
       render: (row) => (
-        <span className="text-sm text-slate-500">
+        <Typography variant="bodySm" className="text-slate-500">
           {new Date(row.createdAt).toLocaleDateString()}
-        </span>
+        </Typography>
       ),
     },
   ];
@@ -193,10 +194,10 @@ export default function ContactList({
             checked={allSelected}
             onChange={onToggleAll}
           />
-          <span className="text-xs text-slate-500">
+          <Typography variant="bodyXs" className="text-slate-500">
             {allSelected ? 'Deselect all' : 'Select all'}
             {selectedIds && selectedIds.size > 0 && ` (${selectedIds.size})`}
-          </span>
+          </Typography>
         </div>
       )}
       {/* Desktop table */}
@@ -219,16 +220,16 @@ export default function ContactList({
             >
               <AvatarInitials firstName={contact.firstName} lastName={contact.lastName} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-slate-900">
+                <Typography variant="bodySm" className="truncate font-medium text-slate-900">
                   {contact.displayName}
-                </p>
-                <p className="truncate text-xs text-slate-500">
+                </Typography>
+                <Typography variant="bodyXs" className="truncate text-slate-500">
                   {contact.email}
-                </p>
+                </Typography>
                 {contact.companyName && (
-                  <p className="truncate text-xs text-slate-400">
+                  <Typography variant="bodyXs" className="truncate text-slate-400">
                     {contact.companyName}
-                  </p>
+                  </Typography>
                 )}
               </div>
             </button>

@@ -197,12 +197,12 @@ export default function BillingPage() {
           {!isFree && (
             <div className="mt-3">
               <Typography variant="bodyLg" className="font-bold">
-                <span className="tabular-nums">{formatPrice(subAny.amount, subAny.currency)}</span>
-                <span className="text-sm font-normal text-slate-500">
+                <Typography variant="bodySm" className="tabular-nums">{formatPrice(subAny.amount, subAny.currency)}</Typography>
+                <Typography variant="bodySm" className="font-normal text-slate-500">
                   {subAny.billingCycle === 'annual'
                     ? t('currentPlan.perYear')
                     : t('currentPlan.perMonth')}
-                </span>
+                </Typography>
               </Typography>
               {subAny.billingCycle === 'annual' && (
                 <Typography variant="bodyXs" className="text-slate-500">

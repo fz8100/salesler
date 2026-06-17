@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { cn } from '@/lib/cn';
+import Typography from '@/components/Typography';
 
 interface InlineEditTextProps {
   value: string;
@@ -56,7 +57,7 @@ export function InlineEditText({
   };
 
   if (disabled) {
-    return <span className={className}>{value}</span>;
+    return <Typography variant="bodySm" className={className}>{value}</Typography>;
   }
 
   if (!editing) {
@@ -70,7 +71,7 @@ export function InlineEditText({
         )}
         title="Click to edit"
       >
-        {value || <span className="text-slate-400">{placeholder ?? 'Click to edit'}</span>}
+        {value || <Typography variant="bodySm" className="text-slate-400">{placeholder ?? 'Click to edit'}</Typography>}
       </button>
     );
   }
@@ -145,7 +146,7 @@ export function InlineEditNumber({
   };
 
   if (disabled) {
-    return <span className={className}>{formatDisplay ? formatDisplay(value) : `${prefix ?? ''}${value}`}</span>;
+    return <Typography variant="bodySm" className={className}>{formatDisplay ? formatDisplay(value) : `${prefix ?? ''}${value}`}</Typography>;
   }
 
   if (!editing) {
@@ -166,7 +167,7 @@ export function InlineEditNumber({
 
   return (
     <div className="flex items-center gap-1">
-      {prefix && <span className="text-sm text-slate-500">{prefix}</span>}
+      {prefix && <Typography variant="bodySm" className="text-slate-500">{prefix}</Typography>}
       <input
         ref={inputRef}
         type="number"
@@ -214,7 +215,7 @@ export function InlineEditSelect({
   };
 
   if (disabled) {
-    return <span className={className}>{displayValue ?? value}</span>;
+    return <Typography variant="bodySm" className={className}>{displayValue ?? value}</Typography>;
   }
 
   if (!editing) {

@@ -1,6 +1,7 @@
 'use client';
 
 import type { PublicProposalData } from './page';
+import Typography from '@/components/Typography';
 
 function formatCurrency(cents: number): string {
   if (cents === 0) return '-';
@@ -41,19 +42,19 @@ export default function PricingTable({ pricing }: { pricing: PublicProposalData[
       <div className="border-t border-slate-100 px-4 py-3">
         {pricing.discountCents && pricing.discountCents > 0 && (
           <div className="flex items-center justify-between text-sm">
-            <span className="text-slate-500">Discount</span>
-            <span className="text-green-600">-{formatCurrency(pricing.discountCents)}</span>
+            <Typography variant="bodySm" className="text-slate-500">Discount</Typography>
+            <Typography variant="bodySm" className="text-green-600">-{formatCurrency(pricing.discountCents)}</Typography>
           </div>
         )}
         {pricing.taxCents && pricing.taxCents > 0 && (
           <div className="flex items-center justify-between text-sm">
-            <span className="text-slate-500">Tax</span>
-            <span className="text-slate-700">{formatCurrency(pricing.taxCents)}</span>
+            <Typography variant="bodySm" className="text-slate-500">Tax</Typography>
+            <Typography variant="bodySm" className="text-slate-700">{formatCurrency(pricing.taxCents)}</Typography>
           </div>
         )}
         <div className="flex items-center justify-between text-base font-semibold">
-          <span className="text-slate-800">Total</span>
-          <span className="text-slate-900">{formatCurrency(pricing.totalCents)}</span>
+          <Typography variant="bodyMd" className="text-slate-800">Total</Typography>
+          <Typography variant="bodyMd" className="text-slate-900">{formatCurrency(pricing.totalCents)}</Typography>
         </div>
       </div>
     </div>

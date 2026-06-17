@@ -86,9 +86,9 @@ export default function LoginForm() {
 
       <div>
         <div className="mb-1.5 flex items-center justify-between">
-          <label htmlFor="password" className="text-sm font-medium text-slate-700">
+          <Typography variant="label" as="label" htmlFor="password">
             {t('fields.password')}
-          </label>
+          </Typography>
           <a
             href="/forgot-password"
             className="text-sm text-accent-600 hover:text-accent-700 transition-colors"
@@ -106,14 +106,14 @@ export default function LoginForm() {
         />
       </div>
 
-      <label className="flex items-center gap-2">
+      <Typography variant="label" as="label" className="flex items-center gap-2">
         <input
           type="checkbox"
           className="h-4 w-4 rounded border-slate-300 text-accent-600 focus:ring-accent-500"
           {...register('rememberMe')}
         />
-        <span className="text-sm text-slate-600">{t('rememberMe')}</span>
-      </label>
+        <Typography variant="bodySm" className="text-slate-600">{t('rememberMe')}</Typography>
+      </Typography>
 
       <Button type="submit" loading={isLoggingIn} className="w-full">
         {isLoggingIn ? t('submitting') : t('submit')}

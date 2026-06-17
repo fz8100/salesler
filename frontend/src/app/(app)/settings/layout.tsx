@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useSetPageHeader } from '@/contexts/PageHeaderContext';
 import { cn } from '@/lib/cn';
+import Typography from '@/components/Typography';
 import {
   Building2,
   Paintbrush,
@@ -58,9 +59,9 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
                   {active && (
                     <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-accent-500" />
                   )}
-                  <span className={cn(active ? 'text-accent-600' : 'text-slate-400 group-hover:text-slate-600')}>
+                  <Typography variant="bodySm" className={cn(active ? 'text-accent-600' : 'text-slate-400 group-hover:text-slate-600')}>
                     {icon}
-                  </span>
+                  </Typography>
                   {t(`${key}.title`)}
                 </Link>
               </li>

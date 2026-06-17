@@ -2,6 +2,7 @@
 'use client';
 
 import { memo, useState, useCallback } from 'react';
+import Typography from '@/components/Typography';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -71,12 +72,12 @@ function CustomTooltip({ active, payload, label }: TooltipProps<number, string>)
   const total = payload.reduce((sum, p) => sum + ((p.value as number) ?? 0), 0);
   return (
     <div className="rounded-xl border border-slate-100 bg-white px-4 py-3 shadow-lg">
-      <p className="text-[11px] font-medium text-slate-400">
+      <Typography variant="caption" className="text-[11px] font-medium text-slate-400">
         {formatDateFull(label as string)}
-      </p>
-      <p className="mt-0.5 text-lg font-bold tabular-nums text-slate-900">
+      </Typography>
+      <Typography variant="bodyMd" className="mt-0.5 text-lg font-bold tabular-nums text-slate-900">
         {formatFullCurrency(total)}
-      </p>
+      </Typography>
       <div className="mt-2 space-y-1">
         {payload
           .slice()
@@ -87,10 +88,10 @@ function CustomTooltip({ active, payload, label }: TooltipProps<number, string>)
                 className="inline-block h-2 w-2 rounded-full"
                 style={{ backgroundColor: entry.color }}
               />
-              <span className="text-slate-500">{entry.name}</span>
-              <span className="ml-auto tabular-nums font-medium text-slate-700">
+              <Typography variant="bodySm" className="text-slate-500">{entry.name}</Typography>
+              <Typography variant="bodySm" className="ml-auto tabular-nums font-medium text-slate-700">
                 {formatFullCurrency((entry.value as number) ?? 0)}
-              </span>
+              </Typography>
             </div>
           ))}
       </div>
@@ -152,12 +153,12 @@ const RevenueChart = memo(function RevenueChart({ data }: RevenueChartProps) {
       {/* Header: summary + legend + period pills */}
       <div className="flex flex-col gap-4 px-6 pt-5 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
+          <Typography variant="overline" className="text-slate-400">
             Revenue
-          </p>
-          <p className="mt-1 text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
+          </Typography>
+          <Typography variant="displayMd" className="mt-1 text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
             {formatCurrency(totalRevenue)}
-          </p>
+          </Typography>
           <div className="mt-1 flex items-center gap-1.5">
             <span
               className={`inline-flex items-center gap-0.5 text-xs font-semibold ${
@@ -172,7 +173,7 @@ const RevenueChart = memo(function RevenueChart({ data }: RevenueChartProps) {
               {isUp ? '+' : ''}
               {changePercent}%
             </span>
-            <span className="text-xs text-slate-400">vs prior period</span>
+            <Typography variant="bodyXs" className="text-slate-400">vs prior period</Typography>
           </div>
 
           {/* Legend */}
@@ -183,7 +184,7 @@ const RevenueChart = memo(function RevenueChart({ data }: RevenueChartProps) {
                   className="inline-block h-2 w-2 rounded-full"
                   style={{ backgroundColor: s.color }}
                 />
-                <span className="text-[11px] text-slate-400">{s.label}</span>
+                <Typography variant="caption" className="text-[11px] text-slate-400">{s.label}</Typography>
               </div>
             ))}
           </div>

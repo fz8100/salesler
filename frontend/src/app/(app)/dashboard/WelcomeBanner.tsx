@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Typography from '@/components/Typography';
 import { useAppSelector } from '@/store/hooks';
 import { X, ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -53,12 +54,12 @@ export default function WelcomeBanner() {
       </button>
 
       <div className="relative z-10">
-        <h2 className="text-xl font-bold text-white sm:text-2xl">
+        <Typography variant="h2" className="text-xl font-bold text-white sm:text-2xl">
           Welcome{firstName ? `, ${firstName}` : ''}! 🎉
-        </h2>
-        <p className="mt-1 max-w-md text-sm text-white/80">
+        </Typography>
+        <Typography variant="bodySm" className="mt-1 max-w-md text-white/80">
           You&apos;re all set to close more deals. Start by creating your first deal or connecting your email.
-        </p>
+        </Typography>
         <Link
           href="/pipeline"
           className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-emerald-400 hover:shadow-md"

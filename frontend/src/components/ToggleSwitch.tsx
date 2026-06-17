@@ -2,6 +2,7 @@
 
 import { memo } from 'react';
 import { cn } from '@/lib/cn';
+import Typography from '@/components/Typography';
 
 interface ToggleSwitchProps {
   checked: boolean;
@@ -55,7 +56,7 @@ const ToggleSwitch = memo(function ToggleSwitch({
         />
       </button>
       {label && (
-        <span className="text-sm text-slate-700">{label}</span>
+        <Typography variant="bodySm" className="text-slate-700">{label}</Typography>
       )}
     </label>
   );

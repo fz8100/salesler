@@ -5,6 +5,7 @@ import ResponsiveDialog from './ResponsiveDialog';
 import Button from './Button';
 import { FEATURE_INFO } from '@/lib/pricing';
 import type { Tier } from '@/lib/pricing';
+import Typography from '@/components/Typography';
 
 interface UpgradeModalProps {
   open: boolean;
@@ -44,17 +45,17 @@ export default function UpgradeModal({
           </svg>
         </div>
 
-        <h3 className="text-lg font-semibold text-slate-900">{displayTitle}</h3>
-        <p className="mt-2 text-sm text-slate-600">{displayDescription}</p>
+        <Typography variant="h3" className="text-slate-900">{displayTitle}</Typography>
+        <Typography variant="bodySm" className="mt-2 text-slate-600">{displayDescription}</Typography>
 
         <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
-          <p className="text-sm font-medium text-slate-700">
+          <Typography variant="bodySm" className="font-medium text-slate-700">
             Available on {tierLabel} plan
             {requiredTier === 'solo' ? ' — $49/month' : ' — $49/seat/month'}
-          </p>
-          <p className="mt-1 text-xs text-slate-500">
+          </Typography>
+          <Typography variant="bodyXs" className="mt-1 text-slate-500">
             Save 20% with annual billing
-          </p>
+          </Typography>
         </div>
 
         <div className="mt-6 flex flex-col gap-3">

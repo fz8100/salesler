@@ -121,14 +121,14 @@ export default function NeedsAttentionList({ cards, onUpdate }: Props) {
                   </button>
                   <div className="mt-1 flex items-center gap-2">
                     <Badge variant="default" size="sm">{card.stageName}</Badge>
-                    <span className="text-xs text-slate-500 tabular-nums">
+                    <Typography variant="bodyXs" className="text-slate-500 tabular-nums">
                       ${(card.value / 100).toLocaleString()}
-                    </span>
+                    </Typography>
                   </div>
                   {(card.aiReason ?? card.factors[0]) && (
-                    <span className="mt-1 inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">
+                    <Typography variant="bodyXs" className="mt-1 inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 font-medium text-amber-700">
                       {card.aiReason ?? card.factors[0]}
-                    </span>
+                    </Typography>
                   )}
                 </div>
 
@@ -141,7 +141,7 @@ export default function NeedsAttentionList({ cards, onUpdate }: Props) {
                     onClick={() => handleDraftReply(card.dealId, card.dealName)}
                   >
                     <Sparkles className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">{t('draftReply')}</span>
+                    <Typography variant="bodySm" className="hidden sm:inline">{t('draftReply')}</Typography>
                   </Button>
 
                   <div className="relative">

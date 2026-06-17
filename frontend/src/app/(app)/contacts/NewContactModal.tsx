@@ -198,10 +198,10 @@ export default function NewContactModal({ defaultType, onClose, onSuccess }: New
                 {...personForm.register('companyName')}
               />
               <div>
-                <label htmlFor="personNotes" className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-slate-700">
+                <Typography variant="label" as="label" htmlFor="personNotes" className="mb-1.5 flex items-center gap-1.5">
                   <StickyNote className="h-3.5 w-3.5 text-slate-400" />
                   {t('fields.notes')}
-                </label>
+                </Typography>
                 <textarea
                   id="personNotes"
                   rows={2}
@@ -246,10 +246,10 @@ export default function NewContactModal({ defaultType, onClose, onSuccess }: New
                 {...companyForm.register('industry')}
               />
               <div>
-                <label htmlFor="companyNotes" className="mb-1.5 flex items-center gap-1.5 text-sm font-medium text-slate-700">
+                <Typography variant="label" as="label" htmlFor="companyNotes" className="mb-1.5 flex items-center gap-1.5">
                   <StickyNote className="h-3.5 w-3.5 text-slate-400" />
                   {t('fields.notes')}
-                </label>
+                </Typography>
                 <textarea
                   id="companyNotes"
                   rows={2}

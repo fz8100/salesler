@@ -1,6 +1,7 @@
 'use client';
 
 import { memo } from 'react';
+import Typography from '@/components/Typography';
 import Card, { CardContent } from '@/components/Card';
 import Sparkline from '@/components/Sparkline';
 import { COLORS } from '@/lib/designTokens';
@@ -32,14 +33,14 @@ const WinRateChart = memo(function WinRateChart({ data, currentRate }: WinRateCh
       <CardContent>
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
+            <Typography variant="overline" className="text-slate-400">
               Win Rate
-            </p>
+            </Typography>
             {hasData ? (
               <>
-                <p className="mt-1 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+                <Typography variant="bodyLg" className="mt-1 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
                   {currentRate}%
-                </p>
+                </Typography>
                 <div className="mt-1 flex items-center gap-1">
                   <span
                     className={`inline-flex items-center gap-0.5 text-xs font-semibold ${isUp ? 'text-emerald-600' : 'text-red-500'}`}
@@ -47,17 +48,17 @@ const WinRateChart = memo(function WinRateChart({ data, currentRate }: WinRateCh
                     {isUp ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
                     {isUp ? '+' : ''}{change}%
                   </span>
-                  <span className="text-[10px] text-slate-400">12 weeks</span>
+                  <Typography variant="caption" className="text-[10px] text-slate-400">12 weeks</Typography>
                 </div>
               </>
             ) : (
               <>
-                <p className="mt-1 text-2xl font-bold tracking-tight text-slate-400 tabular-nums">
+                <Typography variant="bodyLg" className="mt-1 text-2xl font-bold tracking-tight text-slate-400 tabular-nums">
                   —
-                </p>
-                <p className="mt-1 text-[10px] text-slate-400">
+                </Typography>
+                <Typography variant="caption" className="mt-1 text-[10px] text-slate-400">
                   Close your first deal to see trends
-                </p>
+                </Typography>
               </>
             )}
           </div>

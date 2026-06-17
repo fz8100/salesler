@@ -98,9 +98,9 @@ export default function SendModal({ proposal, onClose, onSent, t }: SendModalPro
               placeholder="John Smith"
             />
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">
+              <Typography variant="label" as="label" className="mb-1.5 block">
                 {t('editor.sendModal.message')}
-              </label>
+              </Typography>
               <textarea
                 rows={3}
                 className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"

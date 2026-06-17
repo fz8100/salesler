@@ -3,6 +3,7 @@
 import { memo, useState, useCallback, useMemo, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react';
+import Typography from '@/components/Typography';
 
 export interface Column<T> {
   header: string;
@@ -122,7 +123,7 @@ function TableInner<T>({
               <tr>
                 <td colSpan={columns.length} className="px-4 py-12 text-center">
                   {emptyState || (
-                    <p className="text-sm text-slate-500">No data available</p>
+                    <Typography variant="bodySm" className="text-slate-500">No data available</Typography>
                   )}
                 </td>
               </tr>
