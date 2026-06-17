@@ -113,7 +113,7 @@ export default function EmailMessageCard({ msg, idx, t }: EmailMessageCardProps)
       {!isFirst && (
         <div className="mb-4 flex items-center gap-3">
           <div className="h-px flex-1 bg-slate-100" />
-          <span className="text-[10px] font-medium text-slate-300 uppercase tracking-wide">reply</span>
+          <Typography variant="caption" className="text-[10px] font-medium text-slate-300 tracking-wide">reply</Typography>
           <div className="h-px flex-1 bg-slate-100" />
         </div>
       )}

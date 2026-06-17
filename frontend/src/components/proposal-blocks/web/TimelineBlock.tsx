@@ -1,4 +1,3 @@
-/* eslint-disable no-restricted-syntax */
 'use client';
 import type { TimelineItem } from '../types';
 import Typography from '@/components/Typography';

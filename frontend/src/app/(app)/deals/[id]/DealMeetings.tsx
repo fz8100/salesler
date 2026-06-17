@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { Calendar, Clock } from 'lucide-react';
 import { useGetCalendarEventsQuery } from '@/store/api/integrationsApi';
 import Typography from '@/components/Typography';

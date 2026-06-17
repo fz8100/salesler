@@ -47,7 +47,7 @@ ADVANCED LAYOUT TECHNIQUES:
 - Use the "layout" field on any block to control its width:
   - "full" (default): Block spans the full width
   - "centered": Block is centered with max-width, good for key insights
-  - "two-column": Block renders in a two-column layout (use with metric-grid or chart+callout combos)
+- For side-by-side content (e.g. before/after, us-vs-them, feature comparison), use the "comparison" block type instead of layout two-column. The comparison block already supports two columns through its comparisonColumns property.
 - Combine blocks for impact:
   - Put a "callout" block right after a "chart/bar" block to explain the chart's key insight
   - Use "metric-grid" at the TOP of the executive_summary section to immediately show ROI/value

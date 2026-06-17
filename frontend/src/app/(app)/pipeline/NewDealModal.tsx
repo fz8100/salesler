@@ -120,12 +120,9 @@ export default function NewDealModal({ stages, onClose, onSuccess }: NewDealModa
               error={errors.value?.message || (errors.value ? 'Invalid value' : undefined)}
             />
             <div>
-              <label
-                htmlFor="stage"
-                className="mb-1.5 block text-sm font-medium text-slate-700"
-              >
+              <Typography variant="label" as="label" htmlFor="stage" className="mb-1.5 block">
                 {t('fields.stage')}
-              </label>
+              </Typography>
               <select
                 id="stage"
                 {...register('stage')}
@@ -160,12 +157,9 @@ export default function NewDealModal({ stages, onClose, onSuccess }: NewDealModa
           />
 
           <div>
-            <label
-              htmlFor="dealNotes"
-              className="mb-1.5 block text-sm font-medium text-slate-700"
-            >
+            <Typography variant="label" as="label" htmlFor="dealNotes" className="mb-1.5 block">
               {t('fields.notes')}
-            </label>
+            </Typography>
             <textarea
               id="dealNotes"
               rows={2}

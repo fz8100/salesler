@@ -44,15 +44,6 @@ function renderBlockContent(block: ContentBlock, accentColor?: string): React.Re
 }
 
 export default function BlockRenderer({ block, accentColor }: BlockRendererProps) {
-  // Handle two-column layout: wrap content in a responsive grid
-  if (block.layout === 'two-column') {
-    return (
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {renderBlockContent(block, accentColor)}
-      </div>
-    );
-  }
-
   // Handle centered layout: wrap in a narrower centered container
   if (block.layout === 'centered') {
     return (
