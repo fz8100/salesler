@@ -7,20 +7,33 @@ interface PdfTextSectionProps {
 }
 
 /**
- * Parses simple markdown (bold, italic, bullets, paragraphs) into
- * react-pdf Text/View elements.
+ * Stable key counter — avoids duplicate keys from match.index across
+ * multiple parseInline calls within the same rendering pass.
+ */
+let _inlineId = 0;
+function inlineKey() {
+  return `i-${++_inlineId}`;
+}
+function resetInlineIds() {
+  _inlineId = 0;
+}
+
+/**
+ * Parses simple markdown (bold, italic, bullets, numbered lists, paragraphs)
+ * into react-pdf Text/View elements using deterministic block-level keys.
  */
 function parseMarkdownContent(content: string) {
+  resetInlineIds();
   const lines = content.split('\n');
   const elements: React.ReactNode[] = [];
   let paragraphBuffer: string[] = [];
-  let key = 0;
+  let blockId = 0;
 
   const flushParagraph = () => {
     if (paragraphBuffer.length === 0) return;
     const text = paragraphBuffer.join(' ');
     elements.push(
-      <Text key={key++} style={styles.paragraph}>
+      <Text key={`p-${++blockId}`} style={styles.paragraph}>
         {parseInline(text)}
       </Text>,
     );
@@ -36,25 +49,25 @@ function parseMarkdownContent(content: string) {
     }
 
     // Bullet items
-    if (trimmed.startsWith('- ') || trimmed.startsWith('* ') || trimmed.startsWith('• ')) {
+    if (trimmed.startsWith('- ') || trimmed.startsWith('* ') || trimmed.startsWith('\u2022 ')) {
       flushParagraph();
-      const bulletText = trimmed.replace(/^[-*•]\s+/, '');
+      const bulletText = trimmed.replace(/^[-*\u2022]\s+/, '');
       elements.push(
-        <View key={key++} style={styles.bulletItem}>
-          <Text style={styles.bulletDot}>{'•'}</Text>
+        <View key={`bullet-${++blockId}`} style={styles.bulletItem}>
+          <Text style={styles.bulletDot}>{'\u2022'}</Text>
           <Text style={styles.bulletText}>{parseInline(bulletText)}</Text>
         </View>,
       );
       continue;
     }
 
-    // Numbered items
+    // Numbered list items
     const numberedMatch = trimmed.match(/^\d+[.)]\s+(.*)/);
     if (numberedMatch) {
       flushParagraph();
       const num = trimmed.match(/^(\d+)/)?.[1] ?? '';
       elements.push(
-        <View key={key++} style={styles.bulletItem}>
+        <View key={`num-${++blockId}`} style={styles.bulletItem}>
           <Text style={styles.bulletDot}>{num}.</Text>
           <Text style={styles.bulletText}>{parseInline(numberedMatch[1])}</Text>
         </View>,
@@ -71,7 +84,6 @@ function parseMarkdownContent(content: string) {
 
 function parseInline(text: string): React.ReactNode[] {
   const nodes: React.ReactNode[] = [];
-  // Split on **bold** and *italic* patterns
   const regex = /(\*\*.*?\*\*|\*.*?\*)/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
@@ -83,13 +95,13 @@ function parseInline(text: string): React.ReactNode[] {
     const segment = match[0];
     if (segment.startsWith('**') && segment.endsWith('**')) {
       nodes.push(
-        <Text key={match.index} style={styles.bold}>
+        <Text key={inlineKey()} style={styles.bold}>
           {segment.slice(2, -2)}
         </Text>,
       );
     } else if (segment.startsWith('*') && segment.endsWith('*')) {
       nodes.push(
-        <Text key={match.index} style={styles.italic}>
+        <Text key={inlineKey()} style={styles.italic}>
           {segment.slice(1, -1)}
         </Text>,
       );
@@ -106,9 +118,9 @@ function parseInline(text: string): React.ReactNode[] {
 
 export default function PdfTextSection({ title, content }: PdfTextSectionProps) {
   return (
-    <View>
+    <View style={styles.section} wrap>
       <Text style={styles.sectionTitle}>{title}</Text>
-      {parseMarkdownContent(content)}
+      <View style={styles.sectionBody}>{parseMarkdownContent(content)}</View>
     </View>
   );
 }

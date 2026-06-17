@@ -78,28 +78,34 @@ export default function ProposalPdfDocument({
       />
 
       <Page size="A4" style={styles.page}>
-        {sortedSections.map((section) => (
-          <View key={section.id} wrap={false}>
-            {isPricingType(section.type) ? (
-              <PdfPricingSection
-                title={section.title}
-                totalCents={pricing.totalCents}
-                mode={pricing.mode}
-                lineItems={pricing.lineItems}
-                taxCents={pricing.taxCents}
-                discountCents={pricing.discountCents}
-              />
-            ) : (
-              <PdfTextSection
-                title={section.title}
-                content={section.content}
-              />
-            )}
-          </View>
-        ))}
+        {sortedSections.map((section, index) => {
+          // Pricing sections should stay intact (don't split mid-table)
+          const isPricing = isPricingType(section.type);
+          return (
+            <View key={section.id} wrap={isPricing ? false : undefined}>
+              {isPricing ? (
+                <PdfPricingSection
+                  title={section.title}
+                  totalCents={pricing.totalCents}
+                  mode={pricing.mode}
+                  lineItems={pricing.lineItems}
+                  taxCents={pricing.taxCents}
+                  discountCents={pricing.discountCents}
+                />
+              ) : (
+                <PdfTextSection
+                  title={section.title}
+                  content={section.content}
+                />
+              )}
+            </View>
+          );
+        })}
 
         {signatureData && (
-          <PdfSignatureSection signatureData={signatureData} />
+          <View style={styles.signatureBlock} wrap={false}>
+            <PdfSignatureSection signatureData={signatureData} />
+          </View>
         )}
 
         <View style={styles.footer} fixed>

@@ -49,12 +49,18 @@ export const styles = StyleSheet.create({
     marginBottom: 24,
   },
   // Sections
+  section: {
+    marginBottom: 16,
+  },
   sectionTitle: {
     fontSize: 16,
     fontFamily: 'Helvetica-Bold',
     color: colors.primary,
     marginBottom: 10,
-    marginTop: 20,
+    marginTop: 0,
+  },
+  sectionBody: {
+    // Container for parsed markdown content within each section
   },
   paragraph: {
     fontSize: 10,
