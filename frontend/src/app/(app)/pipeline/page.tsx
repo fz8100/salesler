@@ -3,7 +3,7 @@
 import { useState, useRef, useCallback, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Plus, Search, LayoutGrid, List, TableIcon, Download, X, ChevronUp, ChevronDown, Trash2, ArrowRight, Clock, Sparkles } from 'lucide-react';
+import { Clock, ChevronUp, ChevronDown, LayoutGrid } from 'lucide-react';
 
 import { useRealtime } from '@/hooks/useRealtime';
 import { useSetPageHeader } from '@/contexts/PageHeaderContext';
@@ -20,14 +20,14 @@ import {
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
-import Input from '@/components/Input';
 import Card from '@/components/Card';
-import Badge from '@/components/Badge';
 import EmptyState from '@/components/EmptyState';
-import Tabs from '@/components/Tabs';
+import { InlineEditText, InlineEditNumber, InlineEditSelect } from '@/components/InlineEdit';
 import KanbanBoard from './KanbanBoard';
 import NewDealModal from './NewDealModal';
-import { InlineEditText, InlineEditNumber, InlineEditSelect } from '@/components/InlineEdit';
+import PipelineToolbar from './PipelineToolbar';
+import PipelineListView from './PipelineListView';
+import PipelineBulkActions from './PipelineBulkActions';
 
 export interface Deal {
   dealId: string;
@@ -56,9 +56,9 @@ export interface PipelineStage {
   terminalType: 'won' | 'lost' | null;
 }
 
-type View = 'kanban' | 'list' | 'table';
-type SortField = 'name' | 'value' | 'stageName' | 'daysInStage' | 'createdAt';
-type SortDir = 'asc' | 'desc';
+export type View = 'kanban' | 'list' | 'table';
+export type SortField = 'name' | 'value' | 'stageName' | 'daysInStage' | 'createdAt';
+export type SortDir = 'asc' | 'desc';
 
 // eslint-disable-next-line no-restricted-syntax
 const FALLBACK_STAGE_COLOR = '#94a3b8';
@@ -287,119 +287,33 @@ export default function PipelinePage() {
     }).format(cents / 100);
   };
 
-  const viewTabs = [
-    { label: t('views.kanban'), value: 'kanban', icon: <LayoutGrid className="h-4 w-4" /> },
-    { label: t('views.list'), value: 'list', icon: <List className="h-4 w-4" /> },
-    { label: t('views.table'), value: 'table', icon: <TableIcon className="h-4 w-4" /> },
-  ];
-
-  const isTableOrList = view === 'list' || view === 'table';
-
   return (
     <section className="flex h-full flex-col p-6">
-      {/* Actions */}
-      <div className="mb-4 flex items-center gap-2 justify-end">
-        <Button variant="outline" size="sm" onClick={handleExportCSV} iconLeft={<Download className="h-4 w-4" />}>
-          {t('export')}
-        </Button>
-        <Button
-          size="sm"
-          onClick={() => setShowModal(true)}
-          iconLeft={<Plus className="h-4 w-4" />}
-        >
-          {t('newDeal')}
-        </Button>
-      </div>
+      <PipelineToolbar
+        view={view}
+        search={search}
+        autoEmailCount={autoEmailCount}
+        showAutoEmailOnly={showAutoEmailOnly}
+        stageFilter={stageFilter}
+        stages={stages}
+        t={t}
+        onViewChange={setView}
+        onSearchChange={handleSearchChange}
+        onToggleAutoEmail={() => setShowAutoEmailOnly((prev) => !prev)}
+        onToggleStageFilter={toggleStageFilter}
+        onClearStageFilter={() => updateUrl({ stage: null })}
+        onExport={handleExportCSV}
+        onNewDeal={() => setShowModal(true)}
+      />
 
-      {/* Toolbar */}
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <Tabs
-          tabs={viewTabs}
-          value={view}
-          onChange={(v) => setView(v as View)}
-          variant="pills"
-        />
-        <div className="flex-1 sm:max-w-xs">
-          <Input
-            placeholder={t('searchPlaceholder')}
-            value={search}
-            onChange={(e) => handleSearchChange(e.target.value)}
-            leftIcon={<Search className="h-4 w-4" />}
-          />
-        </div>
-      </div>
-
-      {/* S11.05: Auto-deal review filter */}
-      {autoEmailCount > 0 && (
-        <div className="mb-3">
-          <button
-            onClick={() => setShowAutoEmailOnly((prev) => !prev)}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-all duration-200 ${
-              showAutoEmailOnly
-                ? 'border-violet-300 bg-violet-100 text-violet-800'
-                : 'border-slate-200 bg-white text-slate-600 hover:border-violet-300 hover:bg-violet-50'
-            }`}
-          >
-            <Sparkles className="h-3 w-3" />
-            {t('reviewFilter')}
-            <Badge variant="info" size="sm">{autoEmailCount}</Badge>
-            {showAutoEmailOnly && <X className="h-3 w-3" />}
-          </button>
-        </div>
-      )}
-
-      {/* Stage filter chips */}
-      <div className="mb-3 flex flex-wrap gap-2">
-        {stages.filter((s) => !s.isTerminal).map((s) => {
-          const active = stageFilter.split(',').includes(s.id);
-          return (
-            <button
-              key={s.id}
-              onClick={() => toggleStageFilter(s.id)}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-all duration-200 ${
-                active
-                  ? 'border-transparent text-white'
-                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
-              }`}
-              style={active ? { backgroundColor: s.color } : undefined}
-            >
-              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: s.color }} />
-              {s.name}
-              {active && <X className="h-3 w-3" />}
-            </button>
-          );
-        })}
-        {stageFilter && (
-          <button
-            onClick={() => updateUrl({ stage: null })}
-            className="text-xs text-slate-400 hover:text-slate-600"
-          >
-            {t('clearFilters')}
-          </button>
-        )}
-      </div>
-
-      {/* Bulk actions toolbar */}
-      {selectedIds.size > 0 && (
-        <div className="mb-3 flex items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2">
-          <Typography variant="bodySm" className="font-medium text-emerald-700">
-            {selectedIds.size} {t('selected')}
-          </Typography>
-          <div className="flex items-center gap-2">
-            {stages.filter((s) => !s.isTerminal).map((s) => (
-              <Button key={s.id} variant="outline" size="sm" onClick={() => handleBulkStageChange(s.id)}>
-                <ArrowRight className="mr-1 h-3 w-3" />{s.name}
-              </Button>
-            ))}
-            <Button variant="outline" size="sm" onClick={handleBulkDelete} className="text-red-600 border-red-200 hover:bg-red-50">
-              <Trash2 className="mr-1 h-3 w-3" />{t('bulkDelete')}
-            </Button>
-          </div>
-          <button onClick={() => setSelectedIds(new Set())} className="ml-auto text-xs text-slate-400 hover:text-slate-600">
-            {t('clearSelection')}
-          </button>
-        </div>
-      )}
+      <PipelineBulkActions
+        selectedIds={selectedIds}
+        stages={stages}
+        t={t}
+        onBulkStageChange={handleBulkStageChange}
+        onBulkDelete={handleBulkDelete}
+        onClearSelection={() => setSelectedIds(new Set())}
+      />
 
       {/* Loading skeleton */}
       {isLoading && (
@@ -443,75 +357,20 @@ export default function PipelinePage() {
 
       {/* List view */}
       {!isLoading && deals.length > 0 && view === 'list' && (
-        <Card padding="none" className="overflow-hidden rounded-xl">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-100 bg-slate-50">
-                  <th className="w-8 px-2 py-3">
-                    <input
-                      type="checkbox"
-                      checked={selectedIds.size === sortedDeals.length && sortedDeals.length > 0}
-                      onChange={toggleSelectAll}
-                      className="rounded border-slate-300"
-                    />
-                  </th>
-                  <th className="cursor-pointer px-4 py-3" onClick={() => handleSort('name')}><Typography variant="label" className="text-slate-500">{t('columns.name')}<SortIcon field="name" /></Typography></th>
-                  <th className="px-4 py-3"><Typography variant="label" className="text-slate-500">{t('columns.company')}</Typography></th>
-                  <th className="cursor-pointer px-4 py-3" onClick={() => handleSort('value')}><Typography variant="label" className="text-slate-500">{t('columns.value')}<SortIcon field="value" /></Typography></th>
-                  <th className="cursor-pointer px-4 py-3" onClick={() => handleSort('stageName')}><Typography variant="label" className="text-slate-500">{t('columns.stage')}<SortIcon field="stageName" /></Typography></th>
-                  <th className="hidden cursor-pointer px-4 py-3 lg:table-cell" onClick={() => handleSort('daysInStage')}><Typography variant="label" className="text-slate-500">{t('columns.daysInStage')}<SortIcon field="daysInStage" /></Typography></th>
-                  <th className="hidden cursor-pointer px-4 py-3 xl:table-cell" onClick={() => handleSort('createdAt')}><Typography variant="label" className="text-slate-500">{t('columns.created')}<SortIcon field="createdAt" /></Typography></th>
-                </tr>
-              </thead>
-              <tbody>
-                {sortedDeals.map((deal) => {
-                  const stageObj = stages.find((s) => s.id === deal.stage);
-                  return (
-                    <tr
-                      key={deal.dealId}
-                      className="cursor-pointer border-b border-slate-50 transition-all duration-200 hover:bg-slate-50"
-                      onClick={() => router.push(`/deals/${deal.dealId}`)}
-                    >
-                      <td className="w-8 px-2 py-3" onClick={(e) => e.stopPropagation()}>
-                        <input
-                          type="checkbox"
-                          checked={selectedIds.has(deal.dealId)}
-                          onChange={() => toggleSelect(deal.dealId)}
-                          className="rounded border-slate-300"
-                        />
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
-                          <Typography variant="bodySm" className="font-medium">{deal.name}</Typography>
-                          {deal.source === 'auto_email' && (
-                            <Badge variant="primary" size="sm">{t('aiLabel')}</Badge>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3"><Typography variant="bodySm" className="text-slate-600">{deal.companyName || '-'}</Typography></td>
-                      <td className="px-4 py-3"><Typography variant="bodySm" className="font-medium">{formatValue(deal.value)}</Typography></td>
-                      <td className="px-4 py-3">
-                        <span
-                          className="inline-block rounded-full px-2 py-0.5 text-white"
-                          style={{ backgroundColor: stageObj?.color ?? FALLBACK_STAGE_COLOR }}
-                        >
-                          <Typography variant="bodyXs" as="span" className="font-medium text-white">{deal.stageName}</Typography>
-                        </span>
-                      </td>
-                      <td className="hidden px-4 py-3 lg:table-cell">
-                        <Typography variant="bodySm" className="text-slate-500">{deal.daysInStage}d</Typography>
-                      </td>
-                      <td className="hidden px-4 py-3 xl:table-cell">
-                        <Typography variant="bodySm" className="text-slate-500">{new Date(deal.createdAt).toLocaleDateString()}</Typography>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+        <PipelineListView
+          sortedDeals={sortedDeals}
+          stages={stages}
+          selectedIds={selectedIds}
+          formatValue={formatValue}
+          t={t}
+          onToggleSelectAll={toggleSelectAll}
+          onToggleSelect={toggleSelect}
+          onSort={handleSort}
+          sortField={sortField}
+          sortDir={sortDir}
+          onDealClick={(dealId) => router.push(`/deals/${dealId}`)}
+          fallbackStageColor={FALLBACK_STAGE_COLOR}
+        />
       )}
 
       {/* Table view (S7.10) — full spreadsheet with sortable columns + checkboxes */}

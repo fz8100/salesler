@@ -2,16 +2,16 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
-import DOMPurify from 'dompurify';
-import { MailOpen, Paperclip, Download } from 'lucide-react';
-import { useGetThreadQuery, useSendEmailMutation, useUpdateEmailMutation, useLazyGetAttachmentUrlQuery } from '@/store/api/inboxApi';
+import { MailOpen } from 'lucide-react';
+import { useGetThreadQuery, useSendEmailMutation, useUpdateEmailMutation } from '@/store/api/inboxApi';
 import { useLazyListDealsQuery } from '@/store/api/dealsApi';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
-import Input from '@/components/Input';
-import Badge from '@/components/Badge';
 import { cn } from '@/lib/cn';
 import DraftFollowupModal from '@/app/(app)/deals/[id]/DraftFollowupModal';
+import EmailMessageCard from './EmailMessageCard';
+import EmailReplyComposer from './EmailReplyComposer';
+import EmailDealLinker from './EmailDealLinker';
 
 interface ThreadEmail {
   emailId: string;
@@ -59,67 +59,6 @@ interface EmailThreadProps {
   onEmailSent: () => void;
   onMarkUnread: (emailId: string) => void;
   onDealLinked: (emailId: string, dealId: string | null) => void;
-}
-
-function formatDateTime(dateStr: string): string {
-  const date = new Date(dateStr);
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffDay = Math.floor(diffMs / 86400000);
-
-  const timeStr = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-
-  if (diffDay === 0) return `Today at ${timeStr}`;
-  if (diffDay === 1) return `Yesterday at ${timeStr}`;
-  if (diffDay < 7) {
-    return `${date.toLocaleDateString(undefined, { weekday: 'long' })} at ${timeStr}`;
-  }
-  return `${date.toLocaleDateString()} ${timeStr}`;
-}
-
-function sanitizeHtml(html: string): string {
-  return DOMPurify.sanitize(html, {
-    ALLOWED_TAGS: [
-      'a', 'b', 'i', 'u', 'em', 'strong', 'p', 'br', 'div', 'span',
-      'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-      'blockquote', 'pre', 'code', 'table', 'thead', 'tbody', 'tr', 'td', 'th',
-      'img', 'hr', 'sup', 'sub', 'small',
-    ],
-    ALLOWED_ATTR: ['href', 'src', 'alt', 'title', 'class', 'target', 'width', 'height'],
-    // M-19: Forbid 'style' attribute to prevent CSS-based attacks (e.g. data exfiltration)
-    FORBID_ATTR: ['style'],
-    ALLOW_DATA_ATTR: false,
-    ADD_ATTR: ['target'],
-  });
-}
-
-function AttachmentPill({ emailId, attachment }: { emailId: string, attachment: { attachmentId: string; filename: string; size: number } }) {
-  const [getAttachmentUrl] = useLazyGetAttachmentUrlQuery();
-  
-  const handleDownload = async (e: React.MouseEvent) => {
-    e.preventDefault();
-    try {
-      const res = await getAttachmentUrl({ emailId, attachmentId: attachment.attachmentId }).unwrap();
-      if (res?.url) {
-        window.open(res.url, '_blank', 'noopener,noreferrer');
-      }
-    } catch {
-      console.warn('Failed to load attachment URL');
-    }
-  };
-
-  const kb = Math.round(attachment.size / 1024);
-  return (
-    <button
-      onClick={handleDownload}
-      className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition-colors hover:bg-slate-50 cursor-pointer"
-    >
-      <Paperclip className="h-4 w-4 text-slate-400" />
-      <span className="max-w-[200px] truncate font-medium">{attachment.filename}</span>
-      <span className="text-xs text-slate-400">({kb} KB)</span>
-      <Download className="ml-1 h-3.5 w-3.5 text-slate-400" />
-    </button>
-  );
 }
 
 export default function EmailThread({
@@ -237,6 +176,13 @@ export default function EmailThread({
     }
   };
 
+  const handleCancelReply = () => {
+    setShowReply(false);
+    setReplyBody('');
+    setReplySubject('');
+    setSendError('');
+  };
+
   // Deal search
   const handleDealSearch = (value: string) => {
     setDealSearch(value);
@@ -287,6 +233,12 @@ export default function EmailThread({
     }
   };
 
+  const replyingTo = lastMessage
+    ? lastMessage.direction === 'inbound'
+      ? (lastMessage.fromName || lastMessage.from)
+      : lastMessage.to[0]
+    : '';
+
   return (
     <div className="flex h-full flex-col">
       {/* Thread header */}
@@ -323,69 +275,22 @@ export default function EmailThread({
         </div>
 
         {/* Deal link section */}
-        <div className="mt-2 flex items-center gap-2">
-          {currentDealId ? (
-            <div className="flex items-center gap-2">
-              <Badge variant="primary" size="sm">
-                {t('linkedToDeal')}
-              </Badge>
-              <button
-                className="text-xs text-slate-400 hover:text-slate-600"
-                onClick={handleUnlinkDeal}
-              >
-                {t('unlinkDeal')}
-              </button>
-            </div>
-          ) : (
-            <div className="relative">
-              {showDealPicker ? (
-                <div className="flex items-center gap-2">
-                  <Input
-                    className="h-7 w-48 text-xs"
-                    placeholder={t('searchDeals')}
-                    value={dealSearch}
-                    onChange={(e) => handleDealSearch(e.target.value)}
-                    autoFocus
-                  />
-                  <button
-                    className="text-xs text-slate-400 hover:text-slate-600"
-                    onClick={() => {
-                      setShowDealPicker(false);
-                      setDealSearch('');
-                      setDealResults([]);
-                    }}
-                  >
-                    {t('cancelLink')}
-                  </button>
-                  {(dealResults.length > 0 || dealLoading) && (
-                    <div className="absolute left-0 top-8 z-10 w-64 rounded-xl border-2 border-slate-200 bg-white shadow-lg animate-scale-in">
-                      {dealLoading && (
-                        <Typography variant="bodyXs" as="div" className="px-3 py-2 text-slate-400">{t('searching')}</Typography>
-                      )}
-                      {dealResults.map((deal) => (
-                        <button
-                          key={deal.dealId}
-                          className="w-full px-3 py-2 text-left text-sm transition-all duration-200 hover:bg-slate-50"
-                          onClick={() => handleLinkDeal(deal.dealId)}
-                        >
-                          <Typography variant="bodySm" as="span" className="font-medium">{deal.name}</Typography>
-                          <Typography variant="bodyXs" as="span" className="ml-2 text-slate-400">{deal.stageName}</Typography>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <button
-                  className="text-xs text-accent-600 hover:text-accent-700"
-                  onClick={() => setShowDealPicker(true)}
-                >
-                  {t('linkToDeal')}
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+        <EmailDealLinker
+          currentDealId={currentDealId}
+          showDealPicker={showDealPicker}
+          dealSearch={dealSearch}
+          dealResults={dealResults}
+          dealLoading={dealLoading}
+          onSearchChange={handleDealSearch}
+          onLinkDeal={handleLinkDeal}
+          onUnlinkDeal={handleUnlinkDeal}
+          onTogglePicker={() => setShowDealPicker(true)}
+          onCancelPicker={() => {
+            setShowDealPicker(false);
+            setDealSearch('');
+            setDealResults([]);
+          }}
+        />
       </div>
 
       {/* Messages */}
@@ -416,131 +321,32 @@ export default function EmailThread({
         )}
 
         {!loading &&
-          messages.map((msg, idx) => {
-            const isOutbound = msg.direction === 'outbound';
-            const initial = (msg.fromName?.[0] || msg.from[0] || '?').toUpperCase();
-            const isFirst = idx === 0;
-
-            return (
-              <div
-                key={msg.emailId}
-                className={cn('mb-6 animate-fade-in-up', isOutbound && 'pl-8')}
-                style={{ animationDelay: `${idx * 60}ms` }}
-              >
-                {/* Thread separator */}
-                {!isFirst && (
-                  <div className="mb-4 flex items-center gap-3">
-                    <div className="h-px flex-1 bg-slate-100" />
-                    <span className="text-[10px] font-medium text-slate-300 uppercase tracking-wide">reply</span>
-                    <div className="h-px flex-1 bg-slate-100" />
-                  </div>
-                )}
-                <div className="flex items-center gap-2">
-                  <div
-                    className={cn(
-                      'flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-xs font-medium transition-all duration-200',
-                      isOutbound
-                        ? 'bg-gradient-to-br from-accent-400 to-accent-600 text-white shadow-sm'
-                        : 'bg-slate-100 text-slate-600',
-                    )}
-                  >
-                    {initial}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <Typography variant="bodySm" as="span" className="font-medium text-slate-900">
-                      {isOutbound ? t('you') : (msg.fromName || msg.from)}
-                    </Typography>
-                    <Typography variant="bodyXs" as="span" className="ml-2 text-slate-400">
-                      {formatDateTime(msg.receivedAt)}
-                    </Typography>
-                  </div>
-                </div>
-                <div className="ml-10 mt-2">
-                  {msg.bodyHtml ? (
-                    <div
-                      className="prose prose-sm max-w-none text-slate-700 [&_a]:text-accent-600 [&_img]:max-w-full"
-                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(msg.bodyHtml) }}
-                    />
-                  ) : (
-                    <Typography variant="bodySm" as="div" className="whitespace-pre-wrap text-slate-700">
-                      {msg.bodyText || msg.snippet}
-                    </Typography>
-                  )}
-                </div>
-                {msg.attachments && msg.attachments.length > 0 && (
-                  <div className="ml-10 mt-3 flex flex-wrap gap-2">
-                    {msg.attachments.map((att) => (
-                      <AttachmentPill key={att.attachmentId} emailId={msg.emailId} attachment={att} />
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+          messages.map((msg, idx) => (
+            <EmailMessageCard
+              key={msg.emailId}
+              msg={msg}
+              idx={idx}
+              t={t}
+            />
+          ))}
 
         <div ref={messagesEndRef} />
       </div>
 
       {/* Reply composer */}
       {showReply && (
-        <div className="border-t-2 border-slate-200 p-4">
-          <div className="rounded-xl border-2 border-slate-200 bg-white">
-            <div className="border-b-2 border-slate-100 px-3 py-2">
-              <Typography variant="caption" className="mb-1">
-                {t('replyingTo')}{' '}
-                {lastMessage?.direction === 'inbound'
-                  ? (lastMessage?.fromName || lastMessage?.from)
-                  : lastMessage?.to[0]}
-              </Typography>
-              <input
-                type="text"
-                className="w-full border-0 bg-transparent text-sm text-slate-900 placeholder-slate-400 focus:outline-none"
-                value={replySubject}
-                onChange={(e) => setReplySubject(e.target.value)}
-                placeholder={t('subjectPlaceholder')}
-              />
-            </div>
-            <textarea
-              className="w-full resize-none border-0 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 transition-all duration-200 focus:outline-none"
-              rows={4}
-              placeholder={t('composerPlaceholder')}
-              value={replyBody}
-              onChange={(e) => setReplyBody(e.target.value)}
-              onKeyDown={handleKeyDown}
-              autoFocus
-            />
-            {sendError && (
-              <Typography variant="bodyXs" className="rounded-lg px-3 text-red-500">
-                {sendError}
-              </Typography>
-            )}
-            <div className="flex items-center justify-between border-t border-slate-100 px-3 py-2">
-              <Typography variant="caption">{t('sendHint')}</Typography>
-              <div className="flex gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setShowReply(false);
-                    setReplyBody('');
-                    setReplySubject('');
-                    setSendError('');
-                  }}
-                >
-                  {t('cancel')}
-                </Button>
-                <Button
-                  size="sm"
-                  loading={sending}
-                  disabled={!replyBody.trim()}
-                  onClick={handleSendReply}
-                >
-                  {t('send')}
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <EmailReplyComposer
+          replySubject={replySubject}
+          onReplySubjectChange={setReplySubject}
+          replyBody={replyBody}
+          onReplyBodyChange={setReplyBody}
+          sendError={sendError}
+          sending={sending}
+          onSend={handleSendReply}
+          onCancel={handleCancelReply}
+          onKeyDown={handleKeyDown}
+          replyingTo={replyingTo}
+        />
       )}
 
       {/* AI Draft Follow-up Modal */}

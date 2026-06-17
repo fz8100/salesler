@@ -22,14 +22,15 @@ import {
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
-import Card from '@/components/Card';
 import Badge from '@/components/Badge';
 import { cn } from '@/lib/cn';
 
 import AiAssistPanel from './AiAssistPanel';
 import SendModal from './SendModal';
 import PreviewModal from './PreviewModal';
-import { formatCurrency, countWords, debounce } from './proposalEditor.helpers';
+import ProposalSidebar from './ProposalSidebar';
+import ProposalSectionEditor from './ProposalSectionEditor';
+import { countWords, debounce } from './proposalEditor.helpers';
 import type { ProposalSection, ProposalDetail, SaveStatus } from './proposalEditor.types';
 
 const statusBadgeVariant: Record<ProposalDetail['status'], 'default' | 'info' | 'warning' | 'success' | 'danger'> = {
@@ -245,7 +246,6 @@ export default function ProposalEditor({ proposalId }: { proposalId: string }) {
 
   const activeSection = sections.find((s) => s.id === activeSectionId) ?? null;
   const totalWords = sections.reduce((sum, s) => sum + countWords(s.content), 0);
-  const isPricingType = (type: string) => type === 'pricing' || type === 'investment';
 
   if (loading) {
     return (
@@ -397,28 +397,11 @@ export default function ProposalEditor({ proposalId }: { proposalId: string }) {
       </header>
 
       <div className="flex flex-1 overflow-hidden">
-        <aside className="hidden w-48 flex-shrink-0 overflow-y-auto border-r border-slate-200 bg-white p-3 md:block">
-          <Typography variant="h6" className="mb-3 px-2">
-            {t('editor.sections')}
-          </Typography>
-          <nav className="space-y-0.5">
-            {sections.map((section) => (
-              <button
-                key={section.id}
-                onClick={() => setActiveSectionId(section.id)}
-                className={cn(
-                  'w-full rounded-xl px-2 py-2 text-left text-sm font-medium transition-all duration-200',
-                  activeSectionId === section.id
-                    ? 'bg-accent-50 text-accent-700'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
-                )}
-              >
-                <span className="block truncate">{section.title}</span>
-                <span className="text-xs font-normal text-slate-400 capitalize">{section.type.replace(/_/g, ' ')}</span>
-              </button>
-            ))}
-          </nav>
-        </aside>
+        <ProposalSidebar
+          sections={sections}
+          activeSectionId={activeSectionId}
+          onSelectSection={setActiveSectionId}
+        />
 
         <main className="flex-1 overflow-y-auto bg-slate-50 p-6">
           {sections.length === 0 ? (
@@ -430,61 +413,15 @@ export default function ProposalEditor({ proposalId }: { proposalId: string }) {
           ) : (
             <div className="mx-auto max-w-2xl space-y-6">
               {sections.map((section) => (
-                <Card
+                <ProposalSectionEditor
                   key={section.id}
-                  className={cn(
-                    'overflow-hidden rounded-xl transition-shadow',
-                    activeSectionId === section.id ? 'ring-2 ring-accent-500/30' : '',
-                  )}
-                  onClick={() => setActiveSectionId(section.id)}
-                >
-                  <div className="rounded-t-xl border-b border-slate-100 bg-slate-50 px-4 py-2">
-                    <Typography variant="label" className="text-slate-600 capitalize">
-                      {section.title}
-                    </Typography>
-                  </div>
-                  {isPricingType(section.type) ? (
-                    <div className="p-4">
-                      <Typography variant="bodySm" className="mb-2 font-medium text-slate-700">
-                        {formatCurrency(activeProposal.pricing.totalCents)}
-                      </Typography>
-                      {activeProposal.pricing.lineItems && activeProposal.pricing.lineItems.length > 0 && (
-                        <table className="w-full text-sm">
-                          <thead>
-                            <tr className="border-b border-slate-100 text-left">
-                              <th className="pb-2 font-medium text-slate-500">Description</th>
-                              <th className="pb-2 font-medium text-slate-500">Qty</th>
-                              <th className="pb-2 font-medium text-slate-500">Unit</th>
-                              <th className="pb-2 font-medium text-slate-500">Total</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {activeProposal.pricing.lineItems.map((item, i) => (
-                              <tr key={i} className="border-b border-slate-50">
-                                <td className="py-1.5 text-slate-700">{item.description}</td>
-                                <td className="py-1.5 text-slate-600">{item.quantity}</td>
-                                <td className="py-1.5 text-slate-600">{formatCurrency(item.unitPriceCents)}</td>
-                                <td className="py-1.5 font-medium text-slate-700">{formatCurrency(item.totalCents)}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      )}
-                      <Typography variant="bodyXs" className="mt-3 text-slate-400">
-                        Pricing is set during proposal creation.
-                      </Typography>
-                    </div>
-                  ) : (
-                    <textarea
-                      rows={8}
-                      className="w-full resize-none bg-white px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:outline-none"
-                      value={section.content}
-                      onChange={(e) => !isReadOnly && handleContentChange(section.id, e.target.value)}
-                      readOnly={isReadOnly}
-                      onFocus={() => setActiveSectionId(section.id)}
-                    />
-                  )}
-                </Card>
+                  section={section}
+                  isActive={activeSectionId === section.id}
+                  isReadOnly={isReadOnly}
+                  pricing={activeProposal.pricing}
+                  onContentChange={handleContentChange}
+                  onSelect={setActiveSectionId}
+                />
               ))}
             </div>
           )}

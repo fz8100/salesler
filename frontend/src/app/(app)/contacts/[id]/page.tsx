@@ -9,18 +9,11 @@ import {
   Briefcase,
   Building2,
   Globe,
-  Users,
-  Tag,
-  StickyNote,
-  CalendarDays,
-  RefreshCw,
   Pencil,
   Trash2,
   CheckCircle,
   AlertCircle,
-  DollarSign,
   FileText,
-  Clock,
   Plus,
   X,
 } from 'lucide-react';
@@ -44,6 +37,11 @@ import Card from '@/components/Card';
 import Input from '@/components/Input';
 import Badge from '@/components/Badge';
 import Tabs from '@/components/Tabs';
+import ContactInfoCard from './ContactInfoCard';
+import ContactCompanyCard from './ContactCompanyCard';
+import ContactDealsList from './ContactDealsList';
+import ContactActivityHistory from './ContactActivityHistory';
+import ContactNotesSection from './ContactNotesSection';
 
 export default function ContactDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -104,7 +102,6 @@ export default function ContactDetailPage() {
   const [addContactNote] = useAddContactNoteMutation();
   const [newTag, setNewTag] = useState('');
   const [addingTag, setAddingTag] = useState(false);
-  const [noteInput, setNoteInput] = useState('');
 
   // Sub-resource queries (only fetch for contacts, not companies)
   const { data: dealsData, isLoading: dealsLoading } = useGetContactDealsQuery(id, { skip: contactHadError });
@@ -436,89 +433,11 @@ export default function ContactDetailPage() {
           </div>
 
           {activeTab === 'deals' && (
-            <Card padding="lg" className="mt-4 rounded-xl">
-              {dealsLoading ? (
-                <div className="space-y-3">
-                  <div className="h-12 animate-shimmer rounded-lg" />
-                  <div className="h-12 animate-shimmer rounded-lg" />
-                </div>
-              ) : dealsData?.deals && dealsData.deals.length > 0 ? (
-                <div className="space-y-2">
-                  {dealsData.deals.map((deal) => (
-                    <button
-                      key={deal.dealId}
-                      onClick={() => router.push(`/deals/${deal.dealId}`)}
-                      className="flex w-full items-center justify-between rounded-lg border border-slate-100 p-3 text-left transition-all duration-200 hover:border-accent-200 hover:bg-accent-50/50"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <Typography variant="bodySm" className="font-medium">{deal.name}</Typography>
-                        <div className="mt-0.5 flex items-center gap-2">
-                          <Badge
-                            variant={deal.status === 'won' ? 'success' : deal.status === 'lost' ? 'danger' : 'info'}
-                            size="sm"
-                          >
-                            {deal.stageName || deal.stage}
-                          </Badge>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1 text-slate-600">
-                        <DollarSign className="h-3.5 w-3.5" />
-                        <Typography variant="bodySm" className="font-semibold">
-                          {deal.value?.toLocaleString() ?? '0'}
-                        </Typography>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <Typography variant="bodySm" className="text-slate-400">
-                  {t('noDeals')}
-                </Typography>
-              )}
-            </Card>
+            <ContactDealsList dealsData={dealsData} dealsLoading={dealsLoading} t={t} />
           )}
 
           {activeTab === 'activity' && (
-            <Card padding="lg" className="mt-4 rounded-xl">
-              {activityLoading ? (
-                <div className="space-y-3">
-                  <div className="h-10 animate-shimmer rounded-lg" />
-                  <div className="h-10 animate-shimmer rounded-lg" />
-                  <div className="h-10 animate-shimmer rounded-lg" />
-                </div>
-              ) : activityData?.activities && activityData.activities.length > 0 ? (
-                <div className="space-y-3">
-                  {activityData.activities.map((activity) => (
-                    <div
-                      key={activity.activityId}
-                      className="flex items-start gap-3 rounded-lg border border-slate-100 p-3"
-                    >
-                      <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100">
-                        <Clock className="h-3.5 w-3.5 text-slate-500" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <Badge variant="default" size="sm">{activity.type.replace(/_/g, ' ')}</Badge>
-                          {activity.userName && (
-                            <Typography variant="caption" className="text-slate-400">{activity.userName}</Typography>
-                          )}
-                        </div>
-                        {activity.body && (
-                          <Typography variant="bodySm" className="mt-1 text-slate-600">{activity.body}</Typography>
-                        )}
-                        <Typography variant="caption" className="mt-1 text-slate-400">
-                          {new Date(activity.createdAt).toLocaleString()}
-                        </Typography>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <Typography variant="bodySm" className="text-slate-400">
-                  {t('noActivity')}
-                </Typography>
-              )}
-            </Card>
+            <ContactActivityHistory activityData={activityData} activityLoading={activityLoading} t={t} />
           )}
 
           {activeTab === 'proposals' && (
@@ -577,131 +496,10 @@ export default function ContactDetailPage() {
             </Typography>
             <dl className="space-y-3">
               {isContact ? (
-                <>
-                  <div className="flex items-start gap-2">
-                    <Mail className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                    <div className="min-w-0">
-                      <Typography variant="caption" as="dt">{t('fields.email')}</Typography>
-                      <dd>
-                        <a href={`mailto:${contactData!.email}`} className="transition-all duration-200 hover:underline">
-                          <Typography variant="bodySm" as="span" className="font-medium text-accent-600">
-                            {contactData!.email}
-                          </Typography>
-                        </a>
-                      </dd>
-                    </div>
-                  </div>
-                  {contactData!.phone && (
-                    <div className="flex items-start gap-2">
-                      <Phone className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                      <div>
-                        <Typography variant="caption" as="dt">{t('fields.phone')}</Typography>
-                        <Typography variant="bodySm" as="dd" className="font-medium">{contactData!.phone}</Typography>
-                      </div>
-                    </div>
-                  )}
-                  {contactData!.title && (
-                    <div className="flex items-start gap-2">
-                      <Briefcase className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                      <div>
-                        <Typography variant="caption" as="dt">{t('fields.title')}</Typography>
-                        <Typography variant="bodySm" as="dd" className="font-medium">{contactData!.title}</Typography>
-                      </div>
-                    </div>
-                  )}
-                  {contactData!.companyName && (
-                    <div className="flex items-start gap-2">
-                      <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                      <div>
-                        <Typography variant="caption" as="dt">{t('fields.company')}</Typography>
-                        <Typography variant="bodySm" as="dd" className="font-medium">{contactData!.companyName}</Typography>
-                      </div>
-                    </div>
-                  )}
-                </>
+                <ContactInfoCard contactData={contactData!} t={t} />
               ) : (
-                <>
-                  {companyData!.domain && (
-                    <div className="flex items-start gap-2">
-                      <Globe className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                      <div>
-                        <Typography variant="caption" as="dt">{t('fields.domain')}</Typography>
-                        <Typography variant="bodySm" as="dd" className="font-medium">{companyData!.domain}</Typography>
-                      </div>
-                    </div>
-                  )}
-                  {companyData!.website && (
-                    <div className="flex items-start gap-2">
-                      <Globe className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                      <div>
-                        <Typography variant="caption" as="dt">{t('fields.website')}</Typography>
-                        <dd>
-                          <a
-                            href={companyData!.website}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="transition-all duration-200 hover:underline"
-                          >
-                            <Typography variant="bodySm" as="span" className="font-medium text-accent-600">
-                              {companyData!.website}
-                            </Typography>
-                          </a>
-                        </dd>
-                      </div>
-                    </div>
-                  )}
-                  {companyData!.industry && (
-                    <div className="flex items-start gap-2">
-                      <Briefcase className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                      <div>
-                        <Typography variant="caption" as="dt">{t('fields.industry')}</Typography>
-                        <Typography variant="bodySm" as="dd" className="font-medium">{companyData!.industry}</Typography>
-                      </div>
-                    </div>
-                  )}
-                  <div className="flex items-start gap-2">
-                    <Users className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                    <div>
-                      <Typography variant="caption" as="dt">{t('fields.people')}</Typography>
-                      <Typography variant="bodySm" as="dd" className="font-medium">{companyData!.peopleCount}</Typography>
-                    </div>
-                  </div>
-                </>
+                <ContactCompanyCard companyData={companyData!} t={t} />
               )}
-              <div className="border-t border-slate-100 pt-3">
-                <div className="flex items-start gap-2">
-                  <Tag className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                  <div>
-                    <Typography variant="caption" as="dt">{t('source')}</Typography>
-                    <dd>
-                      <Badge variant="primary" size="sm">
-                        {(isContact
-                          ? (contactData as unknown as { source: string }).source
-                          : (companyData as unknown as { source: string }).source
-                        ).replace(/_/g, ' ')}
-                      </Badge>
-                    </dd>
-                  </div>
-                </div>
-              </div>
-              <div className="flex items-start gap-2">
-                <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                <div>
-                  <Typography variant="caption" as="dt">{t('created')}</Typography>
-                  <Typography variant="bodySm" as="dd" className="font-medium">
-                    {new Date(entity.createdAt).toLocaleDateString()}
-                  </Typography>
-                </div>
-              </div>
-              <div className="flex items-start gap-2">
-                <RefreshCw className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                <div>
-                  <Typography variant="caption" as="dt">{t('updated')}</Typography>
-                  <Typography variant="bodySm" as="dd" className="font-medium">
-                    {new Date((entity as unknown as { updatedAt: string }).updatedAt ?? entity.createdAt).toLocaleDateString()}
-                  </Typography>
-                </div>
-              </div>
             </dl>
           </Card>
 
@@ -773,43 +571,13 @@ export default function ContactDetailPage() {
           </Card>
 
           {/* Notes */}
-          <Card padding="md" className="rounded-xl">
-            <div className="mb-3 flex items-center gap-2">
-              <StickyNote className="h-4 w-4 text-slate-400" />
-              <Typography variant="h5">{t('sections.notes')}</Typography>
-            </div>
-            {entity.notes ? (
-              <Typography variant="bodySm" className="whitespace-pre-wrap text-slate-600">
-                {entity.notes}
-              </Typography>
-            ) : (
-              <Typography variant="bodySm" className="text-slate-400">
-                {t('noNotes')}
-              </Typography>
-            )}
-            {isContact && (
-              <form
-                className="mt-3 flex gap-2"
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  const trimmed = noteInput.trim();
-                  if (!trimmed) return;
-                  await addContactNote({ id, content: trimmed });
-                  setNoteInput('');
-                }}
-              >
-                <input
-                  className="flex-1 rounded border border-slate-300 px-2 py-1.5 text-xs placeholder-slate-400 focus:border-accent-500 focus:outline-none"
-                  placeholder="Add a note..."
-                  value={noteInput}
-                  onChange={(e) => setNoteInput(e.target.value)}
-                />
-                <Button type="submit" size="sm" variant="secondary" disabled={!noteInput.trim()}>
-                  Add
-                </Button>
-              </form>
-            )}
-          </Card>
+          <ContactNotesSection
+            entity={entity}
+            isContact={isContact}
+            id={id}
+            addContactNote={addContactNote}
+            t={t}
+          />
         </div>
       </div>
     </section>
