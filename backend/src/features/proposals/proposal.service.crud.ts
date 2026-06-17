@@ -1,0 +1,211 @@
+import { ulid } from 'ulid';
+import { logger } from '@/lib/logger';
+import { NotFoundError } from '@/lib/errors';
+import { publishEvent } from '@/lib/eventbridge';
+import { auditLog } from '@/features/audit/audit.service';
+import type { AuthContext } from '@/features/auth/auth.types';
+import { proposalRepository } from './proposal.repository';
+import { proposalAnalyticsRepository } from './proposalAnalytics.repository';
+import { quotaService } from '@/features/ai/quota.service';
+import type { ProposalRecord } from './proposal.types';
+import type { GenerateProposalInput, UpdateProposalInput } from './proposal.schemas';
+import type { AuthCtx } from './proposal.helpers';
+
+function buildSearchField(parts: (string | undefined)[]): string {
+  return parts
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+}
+
+export const proposalCrudService = {
+  // ─── Create and Kick Off AI Generation ───
+
+  async createAndGenerate(
+    ctx: AuthCtx,
+    input: GenerateProposalInput,
+  ): Promise<ProposalRecord> {
+    const { workspaceId } = ctx;
+
+    // Atomically check quota and increment in one operation (prevents TOCTOU race)
+    await quotaService.checkAndIncrementProposalQuota(workspaceId);
+
+    const proposalId = `prop_${ulid()}`;
+    const now = new Date().toISOString();
+
+    const proposal: ProposalRecord = {
+      proposalId,
+      workspaceId,
+      title: input.title,
+      template: input.template,
+      status: 'generating',
+      tone: input.tone,
+      brief: input.brief,
+      contactId: input.contactId,
+      contactName: input.contactName,
+      contactEmail: input.contactEmail,
+      dealId: input.dealId,
+      dealName: input.dealName,
+      sections: [],
+      pricing: input.pricing,
+      viewCount: 0,
+      _search: buildSearchField([
+        input.title,
+        input.contactName,
+        input.dealName,
+        input.brief?.slice(0, 200),
+      ]),
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    await proposalRepository.create(proposal);
+
+    // Publish EventBridge event to trigger ai-worker generation
+    // publishEvent derives Source as 'app.proposal' from the detailType prefix
+    await publishEvent('proposal.generate', {
+      workspaceId,
+      proposalId,
+    });
+
+    auditLog(ctx as unknown as AuthContext, {
+      eventType: 'proposal.created',
+      entityType: 'proposal',
+      entityId: proposalId,
+      metadata: { proposalTitle: input.title, source: 'ai' },
+    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+
+    logger.info('Proposal created, generation queued', { proposalId, workspaceId });
+    return proposal;
+  },
+
+  // ─── Get Single Proposal ───
+
+  async getProposal(ctx: AuthCtx, proposalId: string): Promise<ProposalRecord> {
+    const proposal = await proposalRepository.getById(ctx.workspaceId, proposalId);
+    if (!proposal) {
+      throw new NotFoundError('Proposal not found');
+    }
+    return proposal;
+  },
+
+  // ─── List Proposals ───
+
+  async listProposals(
+    ctx: AuthCtx,
+    opts: {
+      status?: string;
+      search?: string;
+      sort?: string;
+      limit?: number;
+      cursor?: string;
+    },
+  ): Promise<{ proposals: ProposalRecord[]; cursor?: string }> {
+    const result = await proposalRepository.list(ctx.workspaceId, opts);
+    return { proposals: result.items, cursor: result.cursor };
+  },
+
+  // ─── Update Proposal Metadata ───
+
+  async updateProposal(
+    ctx: AuthCtx,
+    proposalId: string,
+    input: UpdateProposalInput,
+  ): Promise<ProposalRecord> {
+    const existing = await proposalRepository.getById(ctx.workspaceId, proposalId);
+    if (!existing) {
+      throw new NotFoundError('Proposal not found');
+    }
+
+    const now = new Date().toISOString();
+
+    await proposalRepository.update(ctx.workspaceId, existing.SK, {
+      ...input,
+      updatedAt: now,
+    });
+
+    // Return updated record
+    const updated = await proposalRepository.getById(ctx.workspaceId, proposalId);
+    return updated!;
+  },
+
+  // ─── Delete Proposal ───
+
+  async deleteProposal(ctx: AuthCtx, proposalId: string): Promise<void> {
+    const proposal = await proposalRepository.getById(ctx.workspaceId, proposalId);
+    if (!proposal) {
+      throw new NotFoundError('Proposal not found');
+    }
+
+    await proposalRepository.delete(ctx.workspaceId, proposal.SK);
+
+    auditLog(ctx as unknown as AuthContext, {
+      eventType: 'proposal.deleted',
+      entityType: 'proposal',
+      entityId: proposalId,
+      metadata: { proposalTitle: proposal.title },
+    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+
+    logger.info('Proposal deleted', { proposalId, workspaceId: ctx.workspaceId });
+  },
+
+  // ─── Duplicate Proposal ───
+
+  async duplicateProposal(ctx: AuthCtx, proposalId: string): Promise<ProposalRecord> {
+    const original = await proposalRepository.getById(ctx.workspaceId, proposalId);
+    if (!original) {
+      throw new NotFoundError('Proposal not found');
+    }
+
+    // Atomically check quota and increment (prevents TOCTOU race)
+    await quotaService.checkAndIncrementProposalQuota(ctx.workspaceId);
+
+    const newProposalId = `prop_${ulid()}`;
+    const now = new Date().toISOString();
+
+    const duplicate: ProposalRecord = {
+      ...original,
+      proposalId: newProposalId,
+      title: `Copy of ${original.title}`,
+      status: 'draft',
+      sentAt: undefined,
+      sentTo: undefined,
+      sentToName: undefined,
+      shareToken: undefined,
+      shareExpiresAt: undefined,
+      viewCount: 0,
+      lastViewedAt: undefined,
+      acceptedAt: undefined,
+      acceptedBy: undefined,
+      rejectedAt: undefined,
+      rejectionReason: undefined,
+      generationError: undefined,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    await proposalRepository.create(duplicate);
+
+    logger.info('Proposal duplicated', {
+      originalId: proposalId,
+      newId: newProposalId,
+      workspaceId: ctx.workspaceId,
+    });
+
+    return duplicate;
+  },
+
+  // ─── Stats ───
+
+  async getStats(ctx: AuthCtx): Promise<{
+    total: number;
+    draft: number;
+    sent: number;
+    viewed: number;
+    accepted: number;
+    rejected: number;
+    totalValueCents: number;
+  }> {
+    return proposalAnalyticsRepository.getStats(ctx.workspaceId);
+  },
+};
