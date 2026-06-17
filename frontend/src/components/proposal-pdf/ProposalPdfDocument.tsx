@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Document, Page, View, Text } from '@react-pdf/renderer';
-import { styles } from './pdfStyles';
+import { Document, Page, View, Text, Svg, G } from '@react-pdf/renderer';
+import { styles, colors } from './pdfStyles';
 import PdfCoverSection from './PdfCoverSection';
 import PdfTextSection from './PdfTextSection';
 import PdfPricingSection from './PdfPricingSection';
@@ -56,10 +56,62 @@ interface ProposalPdfDocumentProps {
   sections: Section[];
   pricing: Pricing;
   signatureData?: SignatureData;
+  brandColor?: string;
 }
 
 function isPricingType(type: string): boolean {
   return type === 'pricing' || type === 'investment';
+}
+
+function padPage(n: number): string {
+  return n.toString().padStart(2, '0');
+}
+
+/**
+ * Confidential watermark rendered as Svg text layers.
+ * Only shown on content pages (not the cover).
+ */
+function PdfWatermark() {
+  const watermarkColor = colors.primary;
+  const opacity = 0.04;
+  return (
+    <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+      <Svg viewBox="0 0 595 842" style={{ width: '100%', height: '100%' }}>
+        <G style={{ fontSize: 60, fontWeight: 'bold' }}>
+        <Text
+          fill={watermarkColor}
+          opacity={opacity}
+          textAnchor="middle"
+          x={150}
+          y={210}
+          transform="rotate(-45, 150, 210)"
+        >
+          CONFIDENTIAL
+        </Text>
+        <Text
+          fill={watermarkColor}
+          opacity={opacity}
+          textAnchor="middle"
+          x={300}
+          y={420}
+          transform="rotate(-45, 300, 420)"
+        >
+          CONFIDENTIAL
+        </Text>
+        <Text
+          fill={watermarkColor}
+          opacity={opacity}
+          textAnchor="middle"
+          x={450}
+          y={630}
+          transform="rotate(-45, 450, 630)"
+        >
+          CONFIDENTIAL
+        </Text>
+        </G>
+      </Svg>
+    </View>
+  );
 }
 
 export default function ProposalPdfDocument({
@@ -71,6 +123,7 @@ export default function ProposalPdfDocument({
   sections,
   pricing,
   signatureData,
+  brandColor,
 }: ProposalPdfDocumentProps) {
   const sortedSections = [...sections].sort((a, b) => a.order - b.order);
   const date = new Date().toLocaleDateString('en-US', {
@@ -88,10 +141,14 @@ export default function ProposalPdfDocument({
         preparedBy={preparedBy}
         workspaceName={workspaceName}
         date={date}
+        brandColor={brandColor}
       />
 
       <Page size="A4" style={styles.page}>
-        {sortedSections.map((section, index) => {
+        {/* Confidential watermark on content pages */}
+        <PdfWatermark />
+
+        {sortedSections.map((section) => {
           // Pricing sections should stay intact (don't split mid-table)
           const isPricing = isPricingType(section.type);
           return (
@@ -108,6 +165,7 @@ export default function ProposalPdfDocument({
               ) : section.blocks && section.blocks.length > 0 ? (
                 <View wrap>
                   <Text style={styles.sectionTitle}>{section.title}</Text>
+                  <View style={styles.sectionTitleUnderline} />
                   {section.blocks.map((block: any) => (
                     <PdfBlockRenderer key={block.id} block={block} />
                   ))}
@@ -130,7 +188,11 @@ export default function ProposalPdfDocument({
 
         <View style={styles.footer} fixed>
           <Text>{title}</Text>
-          <Text render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
+          <Text
+            render={({ pageNumber, totalPages }) =>
+              `${padPage(pageNumber)} / ${padPage(totalPages)}`
+            }
+          />
         </View>
       </Page>
     </Document>

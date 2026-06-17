@@ -31,10 +31,16 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 60,
   },
   coverTitle: {
-    fontSize: 28,
+    fontSize: 32,
     fontFamily: 'Helvetica-Bold',
     color: colors.primary,
-    marginBottom: 16,
+    marginBottom: 8,
+  },
+  coverSubtitle: {
+    fontSize: 13,
+    color: colors.secondary,
+    marginBottom: 24,
+    fontFamily: 'Helvetica',
   },
   coverMeta: {
     fontSize: 11,
@@ -48,22 +54,49 @@ export const styles = StyleSheet.create({
     marginTop: 24,
     marginBottom: 24,
   },
+  coverContactBox: {
+    backgroundColor: colors.bgLight,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 4,
+    padding: 16,
+    marginTop: 8,
+    marginBottom: 24,
+  },
+  coverContactLabel: {
+    fontSize: 9,
+    fontFamily: 'Helvetica-Bold',
+    color: colors.muted,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    marginBottom: 8,
+  },
   // Sections
   section: {
     marginBottom: 16,
   },
   sectionTitle: {
-    fontSize: 16,
+    fontSize: 18,
     fontFamily: 'Helvetica-Bold',
     color: colors.primary,
     marginBottom: 10,
     marginTop: 0,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    paddingBottom: 8,
+  },
+  sectionTitleUnderline: {
+    height: 1,
+    backgroundColor: colors.accent,
+    width: 40,
+    marginTop: 4,
+    marginBottom: 12,
   },
   sectionBody: {
     // Container for parsed markdown content within each section
   },
   paragraph: {
-    fontSize: 10,
+    fontSize: 10.5,
     lineHeight: 1.6,
     color: colors.primary,
     marginBottom: 8,
@@ -81,12 +114,12 @@ export const styles = StyleSheet.create({
   },
   bulletDot: {
     width: 14,
-    fontSize: 10,
+    fontSize: 10.5,
     color: colors.secondary,
   },
   bulletText: {
     flex: 1,
-    fontSize: 10,
+    fontSize: 10.5,
     lineHeight: 1.6,
     color: colors.primary,
   },
@@ -174,7 +207,7 @@ export const styles = StyleSheet.create({
     fontFamily: 'Helvetica-Bold',
     color: colors.primary,
     marginTop: 16,
-    marginBottom: 8,
+    marginBottom: 12,
   },
   calloutBox: {
     borderLeftWidth: 3,
@@ -297,4 +330,3 @@ export const styles = StyleSheet.create({
     marginTop: 4,
   },
 });
-

@@ -120,6 +120,7 @@ export default function PdfTextSection({ title, content }: PdfTextSectionProps) 
   return (
     <View style={styles.section} wrap>
       <Text style={styles.sectionTitle}>{title}</Text>
+      <View style={styles.sectionTitleUnderline} />
       <View style={styles.sectionBody}>{parseMarkdownContent(content)}</View>
     </View>
   );

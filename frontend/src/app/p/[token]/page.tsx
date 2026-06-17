@@ -44,6 +44,7 @@ export interface PublicProposalData {
   acceptedAt?: string;
   acceptedBy?: string;
   expiresAt?: string;
+  brandColor?: string;
 }
 
 export default async function PublicProposalPage({
@@ -75,6 +76,7 @@ export default async function PublicProposalPage({
           token={token}
           initialData={{ ...errorData, status: errorStatus } as PublicProposalData}
           fetchError={errorStatus}
+          brandColor={(errorData as PublicProposalData).brandColor}
         />
       );
     }
@@ -83,5 +85,5 @@ export default async function PublicProposalPage({
 
   const data = (await res.json()) as PublicProposalData;
 
-  return <ProposalViewer token={token} initialData={data} />;
+  return <ProposalViewer token={token} initialData={data} brandColor={data.brandColor} />;
 }

@@ -41,7 +41,29 @@ BLOCK USAGE GUIDELINES:
 - callout blocks: Use to emphasize guarantees, differentiators, or critical notes. Use calloutVariant (info/success/warning/highlight) + content.
 - comparison blocks: Use for before/after or us-vs-them comparisons. Include comparisonColumns (2 columns, each with heading and items).
 - ONLY use visual blocks where they genuinely add clarity. Do NOT add charts for decoration.
-- For chart data, provide realistic, useful numbers. For timelines, use real dates.`.trim();
+- For chart data, provide realistic, useful numbers. For timelines, use real dates.
+
+ADVANCED LAYOUT TECHNIQUES:
+- Use the "layout" field on any block to control its width:
+  - "full" (default): Block spans the full width
+  - "centered": Block is centered with max-width, good for key insights
+  - "two-column": Block renders in a two-column layout (use with metric-grid or chart+callout combos)
+- Combine blocks for impact:
+  - Put a "callout" block right after a "chart/bar" block to explain the chart's key insight
+  - Use "metric-grid" at the TOP of the executive_summary section to immediately show ROI/value
+  - Use "timeline" in the next_steps or approach section to show the project roadmap
+  - Use "comparison" in the scope_of_service or pricing section for tiered offerings
+- Section ordering best practices:
+  - Start with a 1-sentence "text" block then a "metric-grid" in executive_summary
+  - End the investment/pricing section with a "callout" (guarantee or differentiator)
+  - Put a "chart/bar" next to "table" in pricing sections for visual + detailed view
+- Self-review: After generating all sections, mentally review — would a client find this visually compelling and persuasive?
+
+SELF-REVIEW CHECKLIST (review mentally before outputting):
+1. Does the executive_summary start with a strong value proposition?
+2. Are there at least 2-3 visual blocks (charts, timelines, callouts) where they add clarity?
+3. Is every chart backed by meaningful data?
+4. Would this proposal convince a skeptical buyer?`.trim();
 
 const TEMPLATE_PROMPTS: Record<ProposalTemplate, string> = {
   service: `

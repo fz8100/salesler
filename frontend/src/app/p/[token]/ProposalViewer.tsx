@@ -29,9 +29,10 @@ interface ProposalViewerProps {
   token: string;
   initialData: PublicProposalData;
   fetchError?: 'expired' | 'revoked';
+  brandColor?: string;
 }
 
-export default function ProposalViewer({ token, initialData, fetchError }: ProposalViewerProps) {
+export default function ProposalViewer({ token, initialData, fetchError, brandColor }: ProposalViewerProps) {
   const t = useTranslations('proposals.public');
   const [recordScrollDepth] = useRecordScrollDepthMutation();
   const [recordViewEvent] = useRecordViewEventMutation();
@@ -242,41 +243,44 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
         </header>
 
         <main className="mx-auto max-w-3xl px-6 py-10">
-          <div className="mb-10">
-            <Typography variant="displayMd" className="mb-4 text-slate-900">{data.title}</Typography>
-            <div className="flex flex-wrap gap-6 text-sm text-slate-500">
+          <div className="mb-10 rounded-2xl bg-gradient-to-br from-accent-50/60 via-white to-white p-8 shadow-sm">
+            <Typography variant="displayMd" className="mb-6 tracking-tighter text-slate-900">{data.title}</Typography>
+            <div className="flex flex-wrap gap-4">
               {data.contactName && (
-                <div>
+                <div className="rounded-xl border border-slate-200 bg-white/90 px-5 py-3 shadow-sm">
                   <Typography variant="bodySm" className="font-medium text-slate-700">{t('preparedFor')}</Typography>
-                  {data.contactName}
-                  {data.contactEmail && <Typography variant="bodySm" className="ml-1">({data.contactEmail})</Typography>}
+                  <Typography variant="bodyMd" className="text-slate-900">{data.contactName}</Typography>
+                  {data.contactEmail && <Typography variant="bodySm" className="text-slate-500">{data.contactEmail}</Typography>}
                 </div>
               )}
               {data.preparedBy && (
-                <div>
+                <div className="rounded-xl border border-slate-200 bg-white/90 px-5 py-3 shadow-sm">
                   <Typography variant="bodySm" className="font-medium text-slate-700">{t('preparedBy')}</Typography>
-                  {data.preparedBy}
+                  <Typography variant="bodyMd" className="text-slate-900">{data.preparedBy}</Typography>
                 </div>
               )}
             </div>
           </div>
 
-          <div className="space-y-10">
+          <div className="mb-10 h-px w-full bg-gradient-to-r from-accent-200/60 via-accent-200/30 to-transparent" />
+
+          <div className="space-y-16">
             {sortedSections.map((section) => {
               const isPricing = section.type === 'pricing' || section.type === 'investment';
               return (
                 <div key={section.id} ref={sectionRef} data-section-id={section.id}>
-                  <Typography variant="h2" className="mb-4 text-slate-900">{section.title}</Typography>
+                  <Typography variant="h2" className="text-slate-900">{section.title}</Typography>
+                  <div className="mt-1.5 mb-4 h-px w-6 bg-accent-500/60" />
                   {isPricing ? (
                     <PricingTable pricing={data.pricing} />
                   ) : section.blocks && section.blocks.length > 0 ? (
                     <div className="space-y-4">
                       {section.blocks.map((block: any) => (
-                        <BlockRenderer key={block.id} block={block} />
+                        <BlockRenderer key={block.id} block={block} accentColor={brandColor} />
                       ))}
                     </div>
                   ) : section.content ? (
-                    <div className="prose prose-slate max-w-none text-slate-700" dangerouslySetInnerHTML={{ __html: renderMarkdown(section.content) }} />
+                    <div className="prose prose-slate max-w-none leading-relaxed text-slate-700" dangerouslySetInnerHTML={{ __html: renderMarkdown(section.content) }} />
                   ) : null}
                 </div>
               );

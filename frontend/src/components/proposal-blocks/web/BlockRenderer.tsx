@@ -15,7 +15,8 @@ interface BlockRendererProps {
   accentColor?: string;
 }
 
-export default function BlockRenderer({ block, accentColor }: BlockRendererProps) {
+/** Render the block content based on its type, ignoring layout wrapping. */
+function renderBlockContent(block: ContentBlock, accentColor?: string): React.ReactNode {
   switch (block.type) {
     case 'text':
       return <TextBlock content={block.content ?? ''} />;
@@ -40,4 +41,26 @@ export default function BlockRenderer({ block, accentColor }: BlockRendererProps
     default:
       return <TextBlock content={block.content ?? ''} />;
   }
+}
+
+export default function BlockRenderer({ block, accentColor }: BlockRendererProps) {
+  // Handle two-column layout: wrap content in a responsive grid
+  if (block.layout === 'two-column') {
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {renderBlockContent(block, accentColor)}
+      </div>
+    );
+  }
+
+  // Handle centered layout: wrap in a narrower centered container
+  if (block.layout === 'centered') {
+    return (
+      <div className="max-w-2xl mx-auto">
+        {renderBlockContent(block, accentColor)}
+      </div>
+    );
+  }
+
+  return renderBlockContent(block, accentColor);
 }

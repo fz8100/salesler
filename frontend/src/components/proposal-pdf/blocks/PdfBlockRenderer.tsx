@@ -1,4 +1,5 @@
 /* eslint-disable no-restricted-syntax */
+import { View } from '@react-pdf/renderer';
 import PdfTextBlock from './PdfTextBlock';
 import PdfHeadingBlock from './PdfHeadingBlock';
 import PdfChartBlock from './PdfChartBlock';
@@ -66,6 +67,7 @@ interface ContentBlock {
   timelineItems?: TimelineItem[];
   calloutVariant?: CalloutVariant;
   comparisonColumns?: ComparisonColumn[];
+  layout?: 'full' | 'two-column' | 'centered';
 }
 
 /* ------------------------------------------------------------------ */
@@ -81,6 +83,28 @@ interface PdfBlockRendererProps {
 /* ------------------------------------------------------------------ */
 
 export default function PdfBlockRenderer({ block }: PdfBlockRendererProps) {
+  const inner = renderPdfBlockContent(block);
+
+  // Two-column layout: wrap in a horizontal flex container
+  if (block.layout === 'two-column') {
+    return (
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        <View style={{ flex: 1 }}>{inner}</View>
+      </View>
+    );
+  }
+
+  // Centered layout: wrap in a centered container with max-width
+  if (block.layout === 'centered') {
+    return (
+      <View style={{ alignSelf: 'center', maxWidth: 400 }}>{inner}</View>
+    );
+  }
+
+  return inner;
+}
+
+function renderPdfBlockContent(block: ContentBlock): React.ReactNode {
   switch (block.type) {
     case 'text':
       return <PdfTextBlock content={block.content ?? ''} />;
