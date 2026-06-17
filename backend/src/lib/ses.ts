@@ -1,6 +1,7 @@
 import { SESClient, SendEmailCommand } from '@aws-sdk/client-ses';
 import { env } from './env';
 import { logger } from './logger';
+import { MESSAGES } from './messages';
 
 const ses = new SESClient({ region: env.AWS_REGION });
 
@@ -42,35 +43,35 @@ export const sesService = {
   templates: {
     verifyEmail({ name, verifyUrl }: { name: string; verifyUrl: string }): string {
       return emailWrapper(`
-        <h2>Verify your email</h2>
+        <h2>${MESSAGES.email.verifyEmail.heading}</h2>
         <p>Hi ${escapeHtml(name)},</p>
-        <p>Thanks for signing up for Salesler. Please verify your email address by clicking the button below.</p>
+        <p>${MESSAGES.email.verifyEmail.body}</p>
         <p style="text-align:center;margin:32px 0">
-          <a href="${escapeHtml(verifyUrl)}" style="${btnStyle}">Verify Email</a>
+          <a href="${escapeHtml(verifyUrl)}" style="${btnStyle}">${MESSAGES.email.verifyEmail.button}</a>
         </p>
-        <p style="color:#64748b;font-size:14px">This link expires in 24 hours. If you didn't create this account, you can ignore this email.</p>
+        <p style="color:#64748b;font-size:14px">${MESSAGES.email.verifyEmail.footer}</p>
       `);
     },
 
     resetPassword({ name, resetUrl }: { name: string; resetUrl: string }): string {
       return emailWrapper(`
-        <h2>Reset your password</h2>
+        <h2>${MESSAGES.email.resetPassword.heading}</h2>
         <p>Hi ${escapeHtml(name)},</p>
-        <p>We received a request to reset your password. Click the button below to choose a new one.</p>
+        <p>${MESSAGES.email.resetPassword.body}</p>
         <p style="text-align:center;margin:32px 0">
-          <a href="${escapeHtml(resetUrl)}" style="${btnStyle}">Reset Password</a>
+          <a href="${escapeHtml(resetUrl)}" style="${btnStyle}">${MESSAGES.email.resetPassword.button}</a>
         </p>
-        <p style="color:#64748b;font-size:14px">This link expires in 1 hour. If you didn't request this, you can safely ignore this email.</p>
+        <p style="color:#64748b;font-size:14px">${MESSAGES.email.resetPassword.footer}</p>
       `);
     },
 
     welcome({ name }: { name: string }): string {
       return emailWrapper(`
-        <h2>Welcome to Salesler!</h2>
+        <h2>${MESSAGES.email.welcome.heading}</h2>
         <p>Hi ${escapeHtml(name)},</p>
-        <p>Your email is verified and your account is ready. Start closing more deals today.</p>
+        <p>${MESSAGES.email.welcome.body}</p>
         <p style="text-align:center;margin:32px 0">
-          <a href="${escapeHtml(env.APP_URL)}/dashboard" style="${btnStyle}">Go to Dashboard</a>
+          <a href="${escapeHtml(env.APP_URL)}/dashboard" style="${btnStyle}">${MESSAGES.email.welcome.button}</a>
         </p>
       `);
     },
@@ -94,13 +95,13 @@ export const sesService = {
         ? `<div style="background-color:#f1f5f9;border-radius:8px;padding:16px;margin:16px 0;font-style:italic;color:#475569">&ldquo;${escapeHtml(personalMessage)}&rdquo;</div>`
         : '';
       return emailWrapper(`
-        <h2>You&rsquo;re invited to join ${escapeHtml(workspaceName)}</h2>
+        <h2>${escapeHtml(MESSAGES.email.teamInvite.subject(workspaceName))}</h2>
         <p>${escapeHtml(inviterName)} (${escapeHtml(inviterEmail)}) invited you to join <strong>${escapeHtml(workspaceName)}</strong> on Salesler as a <strong>${escapeHtml(role)}</strong>.</p>
         ${messageBlock}
         <p style="text-align:center;margin:32px 0">
-          <a href="${escapeHtml(inviteUrl)}" style="${btnStyle}">Accept Invite</a>
+          <a href="${escapeHtml(inviteUrl)}" style="${btnStyle}">${MESSAGES.email.teamInvite.button}</a>
         </p>
-        <p style="color:#64748b;font-size:14px">This invite expires in 7 days. If you weren't expecting this, you can ignore this email.</p>
+        <p style="color:#64748b;font-size:14px">${MESSAGES.email.teamInvite.footer}</p>
       `);
     },
 
@@ -116,7 +117,7 @@ export const sesService = {
       linkUrl?: string;
     }): string {
       const ctaBlock = linkUrl
-        ? `<p style="text-align:center;margin:32px 0"><a href="${escapeHtml(linkUrl)}" style="${btnStyle}">View Details</a></p>`
+        ? `<p style="text-align:center;margin:32px 0"><a href="${escapeHtml(linkUrl)}" style="${btnStyle}">${MESSAGES.email.notification.viewDetails}</a></p>`
         : '';
       return emailWrapper(`
         <h2>${escapeHtml(title)}</h2>
@@ -200,7 +201,7 @@ export const sesService = {
         ? 'Your trial expires tomorrow. Subscribe now to keep your Solo features.'
         : `Your free trial ends in ${daysRemaining} days. Subscribe to keep all your Solo features including AI email classification, follow-up drafts, voice memos, and more.`;
       return emailWrapper(`
-        <h2>Your Salesler trial is ending soon</h2>
+        <h2>${MESSAGES.email.trial.reminderSubject(daysRemaining)}</h2>
         <p>Hi ${escapeHtml(name)},</p>
         <p>${escapeHtml(urgency)}</p>
         <p style="text-align:center;margin:32px 0">
@@ -212,7 +213,7 @@ export const sesService = {
 
     trialExpired({ name }: { name: string }): string {
       return emailWrapper(`
-        <h2>Your free trial has ended</h2>
+        <h2>${MESSAGES.email.trial.expiredSubject}</h2>
         <p>Hi ${escapeHtml(name)},</p>
         <p>Your 14-day Solo trial has expired and your workspace has been downgraded to the Free plan. Your data is safe &mdash; upgrade anytime to regain access to Solo features.</p>
         <p style="text-align:center;margin:32px 0">

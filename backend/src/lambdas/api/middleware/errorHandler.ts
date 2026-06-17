@@ -3,6 +3,7 @@ import { ZodError } from 'zod';
 import { AppError, ValidationError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { error as errResponse } from '@/lib/response';
+import { MESSAGES } from '@/lib/messages';
 
 // Express requires 4-argument signature to identify error handlers
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -22,5 +23,5 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
   }
 
   logger.error('Unhandled error', err, { path: req.path });
-  return errResponse(res, 500, 'INTERNAL_ERROR', 'Something went wrong');
+  return errResponse(res, 500, 'INTERNAL_ERROR', MESSAGES.errors.somethingWentWrong);
 }

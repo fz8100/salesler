@@ -26,7 +26,7 @@ export default function DeclineModal({ token, onClose, onDeclined }: DeclineModa
       }).unwrap();
       onDeclined();
     } catch {
-      setError('Something went wrong. Please try again.');
+      setError(t('declineModal.error'));
     }
   };
 
@@ -71,7 +71,7 @@ export default function DeclineModal({ token, onClose, onDeclined }: DeclineModa
             disabled={submitting}
             className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition-all duration-200 hover:bg-red-700 active:scale-95 disabled:opacity-50"
           >
-            {submitting ? 'Declining...' : t('declineModal.confirm')}
+            {submitting ? t('declineModal.declining') : t('declineModal.declineButton')}
           </button>
         </div>
       </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import Badge from '@/components/Badge';
 import Button from '@/components/Button';
 import Table, { type Column } from '@/components/Table';
@@ -58,6 +59,7 @@ export default function ContactList({
   onToggleSelect,
   onToggleAll,
 }: ContactListProps) {
+  const t = useTranslations('common');
   const router = useRouter();
 
   const handleClick = (contactId: string) => {
@@ -108,7 +110,7 @@ export default function ContactList({
                 href={`mailto:${row.email}`}
                 onClick={(e) => e.stopPropagation()}
                 className="flex h-6 w-6 items-center justify-center rounded text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
-                title="Email"
+                title={t('email')}
               >
                 <Mail className="h-3.5 w-3.5" />
               </a>
@@ -118,7 +120,7 @@ export default function ContactList({
                 href={`tel:${row.phone}`}
                 onClick={(e) => e.stopPropagation()}
                 className="flex h-6 w-6 items-center justify-center rounded text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
-                title="Call"
+                title={t('call')}
               >
                 <Phone className="h-3.5 w-3.5" />
               </a>
@@ -195,7 +197,7 @@ export default function ContactList({
             onChange={onToggleAll}
           />
           <Typography variant="bodyXs" className="text-slate-500">
-            {allSelected ? 'Deselect all' : 'Select all'}
+            {allSelected ? t('deselectAll') : t('selectAll')}
             {selectedIds && selectedIds.size > 0 && ` (${selectedIds.size})`}
           </Typography>
         </div>

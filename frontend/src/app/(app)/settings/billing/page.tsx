@@ -230,7 +230,7 @@ export default function BillingPage() {
                 {t('currentPlan.switchToAnnual')}
               </Button>
               <Typography variant="bodyXs" className="mt-1 text-emerald-600 font-medium">
-                Save 20% with annual billing
+                {t('annualSave')}
               </Typography>
             </div>
           )}
@@ -278,16 +278,16 @@ export default function BillingPage() {
           {isTrialing && subAny.trial && (
             <div className="mt-3 rounded-xl border-2 border-blue-200 bg-blue-50 p-3">
               <Typography variant="bodySm" className="font-medium text-blue-700">
-                Solo trial &mdash; {subAny.trial.daysRemaining} day{subAny.trial.daysRemaining !== 1 ? 's' : ''} remaining
+                {t('trialBanner.heading', { days: subAny.trial.daysRemaining, plural: subAny.trial.daysRemaining !== 1 ? 's' : '' })}
               </Typography>
               <Typography variant="bodyXs" className="mt-1 text-blue-600">
                 {subAny.trial.daysRemaining <= 3
-                  ? 'Your trial is ending soon. Subscribe now to keep your Solo features.'
-                  : `Trial ends on ${formatDate(subAny.trial.expiresAt)}.`}
+                  ? t('trialBanner.ending')
+                  : t('trialBanner.endsOn', { date: formatDate(subAny.trial.expiresAt) })}
               </Typography>
               <div className="mt-2 flex gap-2">
                 <Button size="sm" className="active:scale-95" onClick={() => document.getElementById('plan-comparison')?.scrollIntoView({ behavior: 'smooth' })}>
-                  Subscribe
+                  {t('trialBanner.subscribe')}
                 </Button>
                 {!subAny.trial.extendedOnce && (
                   <Button
@@ -302,7 +302,7 @@ export default function BillingPage() {
                       } catch {}
                     }}
                   >
-                    Extend 7 days
+                    {t('trialBanner.extendTrial')}
                   </Button>
                 )}
               </div>
@@ -313,7 +313,7 @@ export default function BillingPage() {
           {isTeam && !isCanceled && isOwner && subAny.seats && (
             <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
               <Typography variant="bodySm" className="font-medium text-slate-700">
-                Seats: {subAny.seats.used} used of {subAny.seats.included + subAny.seats.addOns}
+                {t('seats.heading', { used: subAny.seats.used, total: subAny.seats.included + subAny.seats.addOns })}
               </Typography>
               <div className="mt-2 flex gap-2">
                 <Button
@@ -328,7 +328,7 @@ export default function BillingPage() {
                     } catch {}
                   }}
                 >
-                  + Add seat ($49/mo)
+                  {t('seats.addSeat')}
                 </Button>
                 <Button
                   variant="secondary"
@@ -342,7 +342,7 @@ export default function BillingPage() {
                     } catch {}
                   }}
                 >
-                  - Remove seat
+                  {t('seats.removeSeat')}
                 </Button>
               </div>
             </div>
@@ -368,7 +368,7 @@ export default function BillingPage() {
                       } catch {}
                     }}
                   >
-                    Try Solo free for 14 days
+                    {t('freeTrial')}
                   </Button>
                 )}
                 <Button size="sm" className="active:scale-95" onClick={() => document.getElementById('plan-comparison')?.scrollIntoView({ behavior: 'smooth' })}>

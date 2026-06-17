@@ -13,20 +13,14 @@ import Button from '@/components/Button';
 import Input from '@/components/Input';
 import { Lock, CheckCircle, AlertCircle } from 'lucide-react';
 
-const schema = z
-  .object({
-    password: z.string().min(8, 'Password must be at least 8 characters'),
-    confirmPassword: z.string().min(1, 'Please confirm your password'),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    path: ['confirmPassword'],
-    message: 'Passwords do not match',
-  });
-
-type FormData = z.infer<typeof schema>;
+type FormData = {
+  password: string;
+  confirmPassword: string;
+};
 
 export default function ResetPasswordForm() {
   const t = useTranslations('auth.resetPassword');
+  const tErrors = useTranslations('auth.resetPassword.errors');
   const searchParams = useSearchParams();
   const router = useRouter();
   const token = searchParams.get('token');
@@ -35,6 +29,16 @@ export default function ResetPasswordForm() {
   const [serverError, setServerError] = useState('');
   const [success, setSuccess] = useState(false);
   const [resetPassword, { isLoading }] = useResetPasswordMutation();
+
+  const schema = z
+    .object({
+      password: z.string().min(8, tErrors('passwordMinLength')),
+      confirmPassword: z.string().min(1, tErrors('confirmRequired')),
+    })
+    .refine((data) => data.password === data.confirmPassword, {
+      path: ['confirmPassword'],
+      message: tErrors('mismatch'),
+    });
 
   const {
     register,

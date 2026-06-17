@@ -41,7 +41,7 @@ export default function PipelineSettingsPage() {
   const terminal = stages.filter((s) => s.isTerminal);
 
   const handleAddStage = async () => {
-    const name = `Stage ${nonTerminal.length + 1}`;
+    const name = t('newStage', { number: nonTerminal.length + 1 });
     const color = STAGE_COLORS[nonTerminal.length % STAGE_COLORS.length]!;
     await createStage({ name, color });
   };
@@ -188,7 +188,7 @@ export default function PipelineSettingsPage() {
                   {t('resetDefaults')}
                 </Button>
                 <Button variant="ghost" size="sm" onClick={() => setShowResetConfirm(false)}>
-                  Cancel
+                  {t('cancelReset')}
                 </Button>
               </div>
             ) : (

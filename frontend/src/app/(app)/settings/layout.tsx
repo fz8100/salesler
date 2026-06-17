@@ -40,7 +40,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
       {/* Settings sub-nav — desktop sidebar, fixed full height */}
       <nav
         className="hidden w-56 shrink-0 flex-col overflow-y-auto border-r border-slate-100 bg-white p-4 md:flex"
-        aria-label="Settings"
+        aria-label={t('settingsNav')}
       >
         <ul className="space-y-1">
           {NAV_ITEMS.map(({ key, href, icon }) => {

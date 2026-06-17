@@ -159,7 +159,7 @@ export default function DashboardClient() {
         timeOfDay={greetingKey}
         summary={
           stats
-            ? `You have ${stats.openDealsCount} active deal${stats.openDealsCount !== 1 ? 's' : ''} worth ${formatCompactCurrency(stats.totalPipelineValue)} in your pipeline`
+            ? t('pipelineSummary', { count: stats.openDealsCount, plural: stats.openDealsCount !== 1 ? 's' : '', value: formatCompactCurrency(stats.totalPipelineValue) })
             : undefined
         }
       />

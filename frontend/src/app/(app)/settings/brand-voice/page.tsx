@@ -73,9 +73,9 @@ export default function BrandVoiceSettingsPage() {
         <Card className="rounded-xl p-6">
           {/* S16.05: Show current tone preset in read-only mode */}
           <div className="mb-4 rounded-lg bg-slate-50 p-3">
-            <Typography variant="bodyXs" className="text-slate-500">Current tone</Typography>
+            <Typography variant="bodyXs" className="text-slate-500">{t('currentTone')}</Typography>
             <Typography variant="bodySm" className="font-medium text-slate-700 capitalize">
-              {voice?.tone ?? 'Professional'}
+              {voice?.tone ?? t('professional')}
             </Typography>
           </div>
           <Typography variant="bodySm" className="text-slate-500">

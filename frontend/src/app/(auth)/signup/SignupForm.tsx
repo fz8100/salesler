@@ -11,19 +11,24 @@ import Button from '@/components/Button';
 import Input from '@/components/Input';
 import { User, Mail, Lock, CheckCircle } from 'lucide-react';
 
-const schema = z.object({
-  name: z.string().min(1, 'Name is required').max(100),
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
-});
-
-type FormData = z.infer<typeof schema>;
+type FormData = {
+  name: string;
+  email: string;
+  password: string;
+};
 
 export default function SignupForm() {
   const t = useTranslations('auth.signup');
+  const tErrors = useTranslations('auth.signup.errors');
   const [serverError, setServerError] = useState('');
   const [success, setSuccess] = useState(false);
   const { register: registerUser, isRegistering } = useAuth();
+
+  const schema = z.object({
+    name: z.string().min(1, tErrors('nameRequired')).max(100),
+    email: z.string().email(tErrors('invalidEmail')),
+    password: z.string().min(8, tErrors('passwordMinLength')),
+  });
 
   const {
     register,

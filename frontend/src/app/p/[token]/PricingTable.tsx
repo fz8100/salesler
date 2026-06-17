@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import type { PublicProposalData } from './page';
 import Typography from '@/components/Typography';
 
@@ -13,6 +14,7 @@ function formatCurrency(cents: number): string {
 }
 
 export default function PricingTable({ pricing }: { pricing: PublicProposalData['pricing'] }) {
+  const t = useTranslations('proposals');
   const hasLineItems = pricing.lineItems && pricing.lineItems.length > 0;
 
   return (
@@ -42,18 +44,18 @@ export default function PricingTable({ pricing }: { pricing: PublicProposalData[
       <div className="border-t border-slate-100 px-4 py-3">
         {pricing.discountCents && pricing.discountCents > 0 && (
           <div className="flex items-center justify-between text-sm">
-            <Typography variant="bodySm" className="text-slate-500">Discount</Typography>
+            <Typography variant="bodySm" className="text-slate-500">{t('pricing.discount')}</Typography>
             <Typography variant="bodySm" className="text-green-600">-{formatCurrency(pricing.discountCents)}</Typography>
           </div>
         )}
         {pricing.taxCents && pricing.taxCents > 0 && (
           <div className="flex items-center justify-between text-sm">
-            <Typography variant="bodySm" className="text-slate-500">Tax</Typography>
+            <Typography variant="bodySm" className="text-slate-500">{t('pricing.tax')}</Typography>
             <Typography variant="bodySm" className="text-slate-700">{formatCurrency(pricing.taxCents)}</Typography>
           </div>
         )}
         <div className="flex items-center justify-between text-base font-semibold">
-          <Typography variant="bodyMd" className="text-slate-800">Total</Typography>
+          <Typography variant="bodyMd" className="text-slate-800">{t('pricing.total')}</Typography>
           <Typography variant="bodyMd" className="text-slate-900">{formatCurrency(pricing.totalCents)}</Typography>
         </div>
       </div>

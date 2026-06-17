@@ -37,6 +37,9 @@
       "signIn": "Sign in",
       "success": "Account created! Check your email to verify.",
       "errors": {
+        "nameRequired": "Name is required",
+        "invalidEmail": "Invalid email address",
+        "passwordMinLength": "Password must be at least 8 characters",
         "generic": "Something went wrong. Please try again."
       }
     },
@@ -64,6 +67,8 @@
       "invalidLink": "This reset link is invalid or has expired.",
       "requestNew": "Request a new reset link",
       "errors": {
+        "passwordMinLength": "Password must be at least 8 characters",
+        "confirmRequired": "Please confirm your password",
         "mismatch": "Passwords do not match",
         "generic": "Something went wrong. Please try again."
       }
@@ -385,7 +390,8 @@
         "notFound": "Contact not found",
         "generic": "Something went wrong. Please try again."
       }
-    }
+    },
+    "exportCsv": "contacts.csv"
   },
   "proposals": {
     "title": "Proposals",
@@ -581,39 +587,58 @@
       "signature": "Signature"
     },
     "public": {
-      "preparedFor": "Prepared for",
-      "preparedBy": "Prepared by",
+      "preparedFor": "Prepared for: ",
+      "preparedBy": "Prepared by: ",
       "accept": "Accept Proposal",
       "decline": "Decline",
       "signModal": {
-        "title": "Sign to accept",
-        "drawSignature": "Draw your signature here",
+        "title": "Sign this proposal",
+        "subtitle": "Review the proposal above, then sign below",
+        "drawSignature": "Draw your signature",
         "clear": "Clear",
-        "name": "Full name",
+        "name": "Your name",
         "email": "Email address",
-        "jobTitle": "Title / Role (optional)",
-        "legalText": "I agree this constitutes my legal signature and I accept this proposal as outlined.",
+        "jobTitle": "Job title (optional)",
+        "legalText": "I agree that this electronic signature is the legal equivalent of my manual signature.",
+        "signButton": "Sign & accept",
+        "signing": "Signing...",
+        "error": "Signature could not be saved",
         "submit": "Sign & Accept",
         "cancel": "Cancel"
       },
       "declineModal": {
         "title": "Decline this proposal",
-        "subtitle": "We'll let the sender know.",
+        "subtitle": "Let the sender know why you're declining",
         "reason": "Reason (optional)",
+        "declineButton": "Decline proposal",
+        "declining": "Declining...",
+        "error": "Could not decline proposal",
         "confirm": "Confirm Decline",
         "cancel": "Cancel"
       },
       "accepted": {
-        "title": "Proposal accepted!",
-        "message": "Thank you! The sender has been notified and will be in touch shortly.",
-        "back": "View proposal"
+        "heading": "Proposal accepted!",
+        "description": "Thank you! The sender has been notified and will be in touch shortly.",
+        "action": "View proposal"
       },
       "declined": {
-        "title": "Thanks for letting us know",
-        "back": "View proposal"
+        "heading": "Thanks for letting us know",
+        "description": "The sender has been notified.",
+        "action": "View proposal"
       },
-      "expired": "This proposal link has expired.",
-      "revoked": "This link is no longer valid.",
+      "expired": {
+        "heading": "This proposal link has expired.",
+        "description": "Please contact the sender for a new link.",
+        "action": "View proposal"
+      },
+      "revoked": {
+        "heading": "This link is no longer valid.",
+        "description": "Please contact the sender for assistance.",
+        "action": "View proposal"
+      },
+      "acceptHeading": "Accept this proposal",
+      "acceptDescription": "Review the proposal above, then sign to accept.",
+      "declinedStatus": "This proposal has been declined.",
       "invalid": "This proposal link is invalid.",
       "poweredBy": "Powered by Salesler",
       "questions": "Questions? Reply to the email.",
@@ -629,10 +654,16 @@
         "discount": "Discount",
         "grandTotal": "Total"
       }
+    },
+    "pricing": {
+      "discount": "Discount",
+      "tax": "Tax",
+      "total": "Total"
     }
   },
   "settings": {
     "title": "Settings",
+    "settingsNav": "Settings",
     "profile": {
       "title": "Profile"
     },
@@ -647,7 +678,9 @@
       "deleteStage": "Delete",
       "terminal": "Terminal",
       "won": "Won",
-      "lost": "Lost"
+      "lost": "Lost",
+      "newStage": "Stage {number}",
+      "cancelReset": "Cancel"
     },
     "workspace": {
       "title": "Workspace",
@@ -695,7 +728,11 @@
         "messageLabel": "Personal message (optional)",
         "messagePlaceholder": "Excited to have you on the team!",
         "submit": "Send invite",
-        "submitting": "Sending..."
+        "submitting": "Sending...",
+        "close": "Close",
+        "member": "Member",
+        "owner": "Owner",
+        "cancel": "Cancel"
       },
       "columns": {
         "name": "Name",
@@ -726,6 +763,11 @@
     },
     "integrations": {
       "title": "Integrations",
+      "connected": "Connected",
+      "error": "Error",
+      "inactive": "Inactive",
+      "connectMore": "Connect more Gmail accounts by upgrading your plan.",
+      "close": "Close",
       "gmail": {
         "title": "Gmail (App Password)",
         "description": "Connect your Gmail with an app password. Recommended — works for everyone, no verification limits.",
@@ -868,6 +910,21 @@
     },
     "billing": {
       "title": "Billing",
+      "trialBanner": {
+        "heading": "Solo trial — {days} day{plural} remaining",
+        "ending": "Your trial is ending soon. Subscribe now to keep your Solo features.",
+        "endsOn": "Trial ends on {date}.",
+        "subscribe": "Subscribe",
+        "extendTrial": "Extend 7 days"
+      },
+      "seats": {
+        "heading": "Seats: {used} used of {total}",
+        "addSeat": "+ Add seat ($49/mo)",
+        "removeSeat": "- Remove seat"
+      },
+      "freeTrial": "Try Solo free for 14 days",
+      "annualSave": "Save 20% with annual billing",
+      "saveLabel": "Save {percent}%",
       "currentPlan": {
         "title": "Current Plan",
         "free": "Free",
@@ -978,6 +1035,8 @@
     "brandVoice": {
       "title": "Brand Voice",
       "description": "Configure how AI writes in your voice. Changes apply to all AI-generated content.",
+      "currentTone": "Current tone",
+      "professional": "Professional",
       "toneLabel": "Tone",
       "tones": {
         "professional": "Professional",
@@ -1199,6 +1258,9 @@
     "askResend": "Ask {name} to send a new invite.",
     "success": "Welcome to {workspace}!",
     "redirecting": "Redirecting to dashboard...",
+    "signIn": "Sign in to accept",
+    "createAccount": "Create account",
+    "goToSignIn": "Go to sign in",
     "errors": {
       "generic": "Something went wrong. Please try again."
     }
@@ -1357,7 +1419,13 @@
     "offline": "You're offline",
     "reconnecting": "Reconnecting…",
     "degraded": "Connection lost. Reload to reconnect.",
-    "connected": "Connected"
+    "connected": "Connected",
+    "newDealCreated": "New deal created",
+    "proposalViewed": "Proposal viewed by client",
+    "proposalSigned": "Proposal signed!",
+    "proposalDeclined": "Proposal declined",
+    "proposalExpired": "Proposal link expired",
+    "newEmailReceived": "New email received"
   },
   "offline": {
     "title": "You're offline",
@@ -1450,8 +1518,26 @@
       "contacts": "Contacts",
       "proposals": "Proposals",
       "settings": "Settings",
-      "admin": "Admin"
-    }
+      "admin": "Admin",
+      "collapse": "Collapse",
+      "profile": "Profile & Settings",
+      "signOut": "Sign out",
+      "back": "Back"
+    },
+    "verifyBanner": "Please verify your email address. Check your inbox for a verification link.",
+    "resendEmail": "Resend email",
+    "sending": "Sending...",
+    "sent": "Sent!",
+    "dismiss": "Dismiss",
+    "getStarted": "Get Started",
+    "email": "Email",
+    "call": "Call",
+    "selectAll": "Select all",
+    "deselectAll": "Deselect all",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "export": "Export",
+    "selected": "{count} selected"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -1555,7 +1641,13 @@
       "title": "Quick Actions",
       "voiceMemo": "Voice memo",
       "newDeal": "New deal"
-    }
+    },
+    "welcomeBanner": {
+      "welcome": "Welcome{name}!",
+      "description": "You're all set to close more deals. Start by creating your first deal or connecting your email.",
+      "getStarted": "Get Started"
+    },
+    "pipelineSummary": "You have {count} active deal{plural} worth {value} in your pipeline"
   },
   "admin": {
     "nav": {

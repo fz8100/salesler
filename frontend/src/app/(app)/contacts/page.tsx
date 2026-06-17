@@ -54,6 +54,7 @@ type View = 'people' | 'companies';
 
 export default function ContactsPage() {
   const t = useTranslations('contacts');
+  const tCommon = useTranslations('common');
   useSetPageHeader({ title: t('title') });
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -265,7 +266,7 @@ export default function ContactsPage() {
           loading={exporting}
           onClick={handleExport}
         >
-          Export
+          {tCommon('export')}
         </Button>
         <Button
           size="sm"
@@ -357,7 +358,7 @@ export default function ContactsPage() {
       {selectedIds.size > 0 && (
         <div className="mb-4 flex items-center gap-3 rounded-xl border border-accent-200 bg-accent-50 p-3">
           <Typography variant="bodySm" className="font-medium text-accent-700">
-            {selectedIds.size} selected
+            {tCommon('selected', { count: selectedIds.size })}
           </Typography>
           <div className="ml-auto flex gap-2">
             <Button
@@ -367,14 +368,14 @@ export default function ContactsPage() {
               loading={bulkDeleting}
               onClick={handleBulkDelete}
             >
-              Delete
+              {tCommon('delete')}
             </Button>
             <Button
               variant="secondary"
               size="sm"
               onClick={() => setSelectedIds(new Set())}
             >
-              Cancel
+              {tCommon('cancel')}
             </Button>
           </div>
         </div>

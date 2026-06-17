@@ -87,7 +87,7 @@ export default function InviteModal({ onClose, onSuccess }: InviteModalProps) {
             type="button"
             onClick={onClose}
             className="rounded-lg p-1.5 text-slate-400 transition-all duration-200 hover:bg-slate-100 hover:text-slate-600 active:scale-95"
-            aria-label="Close"
+            aria-label={t('close')}
           >
             <X className="h-5 w-5" />
           </button>
@@ -122,8 +122,8 @@ export default function InviteModal({ onClose, onSuccess }: InviteModalProps) {
               className="w-full h-12 rounded-lg border-2 border-slate-300 px-3 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-accent-500 focus-visible:border-accent-500"
               {...register('role')}
             >
-              <option value="member">Member</option>
-              <option value="owner">Owner</option>
+              <option value="member">{t('member')}</option>
+              <option value="owner">{t('owner')}</option>
             </select>
           </fieldset>
 
@@ -143,7 +143,7 @@ export default function InviteModal({ onClose, onSuccess }: InviteModalProps) {
 
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" onClick={onClose} className="active:scale-95 transition-all duration-200">
-              Cancel
+              {t('cancel')}
             </Button>
             <Button type="submit" loading={isSubmitting} className="active:scale-95 transition-all duration-200">
               {isSubmitting ? t('submitting') : t('submit')}

@@ -97,7 +97,7 @@ export default function InviteAcceptContent() {
         </div>
         <Typography variant="bodyMd">{inviteError}</Typography>
         <Button variant="secondary" onClick={() => router.push('/login')}>
-          Go to sign in
+          {t('goToSignIn')}
         </Button>
       </div>
     );
@@ -111,7 +111,7 @@ export default function InviteAcceptContent() {
         </div>
         <Typography variant="bodyMd">{errorMessage}</Typography>
         <Button variant="secondary" onClick={() => router.push('/login')}>
-          Go to sign in
+          {t('goToSignIn')}
         </Button>
       </div>
     );
@@ -166,14 +166,14 @@ export default function InviteAcceptContent() {
             className="w-full"
             onClick={() => router.push(`/login?returnTo=/invite/${token}`)}
           >
-            Sign in to accept
+            {t('signIn')}
           </Button>
           <Button
             variant="secondary"
             className="w-full"
             onClick={() => router.push(`/signup?returnTo=/invite/${token}`)}
           >
-            Create account
+            {t('createAccount')}
           </Button>
         </div>
       )}

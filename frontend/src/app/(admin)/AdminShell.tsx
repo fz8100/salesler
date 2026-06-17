@@ -29,6 +29,7 @@ const NAV_ITEMS = [
 
 export default function AdminShell({ children }: { children: React.ReactNode }) {
   const t = useTranslations('admin.nav');
+  const tCommonNav = useTranslations('common.nav');
   const pathname = usePathname();
   const router = useRouter();
 
@@ -133,7 +134,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             ) : (
               <>
                 <ChevronsLeft className="h-4 w-4" />
-                <Typography variant="bodySm">Collapse</Typography>
+                <Typography variant="bodySm">{tCommonNav('collapse')}</Typography>
               </>
             )}
           </button>

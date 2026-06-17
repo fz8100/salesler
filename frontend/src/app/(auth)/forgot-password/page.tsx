@@ -20,6 +20,7 @@ type FormData = z.infer<typeof schema>;
 
 export default function ForgotPasswordPage() {
   const t = useTranslations('auth.forgotPassword');
+  const tLogin = useTranslations('auth.login');
   const [serverError, setServerError] = useState('');
   const [success, setSuccess] = useState(false);
   const [forgotPassword, { isLoading }] = useForgotPasswordMutation();
@@ -70,7 +71,7 @@ export default function ForgotPasswordPage() {
             id="email"
             type="email"
             autoComplete="email"
-            label="Email address"
+            label={tLogin('fields.email')}
             leftIcon={<Mail className="h-4 w-4" />}
             error={errors.email?.message}
             {...register('email')}

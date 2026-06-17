@@ -1,3 +1,5 @@
+import { MESSAGES } from './messages';
+
 export class AppError extends Error {
   constructor(
     message: string,
@@ -11,13 +13,13 @@ export class AppError extends Error {
 }
 
 export class AuthenticationError extends AppError {
-  constructor(message = 'Authentication required') {
+  constructor(message = MESSAGES.errors.authenticationRequired) {
     super(message, 'AUTHENTICATION_REQUIRED', 401);
   }
 }
 
 export class AuthorizationError extends AppError {
-  constructor(message = 'Not authorized') {
+  constructor(message = MESSAGES.errors.notAuthorized) {
     super(message, 'AUTHORIZATION_DENIED', 403);
   }
 }
@@ -29,7 +31,7 @@ export class ValidationError extends AppError {
 }
 
 export class NotFoundError extends AppError {
-  constructor(message = 'Not found') {
+  constructor(message = MESSAGES.errors.notFound) {
     super(message, 'NOT_FOUND', 404);
   }
 }
@@ -47,13 +49,13 @@ export class TierLimitError extends AppError {
 }
 
 export class RateLimitError extends AppError {
-  constructor(message = 'Too many requests') {
+  constructor(message = MESSAGES.errors.tooManyRequests) {
     super(message, 'RATE_LIMITED', 429);
   }
 }
 
 export class ExternalServiceError extends AppError {
   constructor(service: string, _cause?: unknown) {
-    super(`External service error: ${service}`, 'EXTERNAL_SERVICE_ERROR', 502, { service });
+    super(MESSAGES.errors.externalServiceError(service), 'EXTERNAL_SERVICE_ERROR', 502, { service });
   }
 }

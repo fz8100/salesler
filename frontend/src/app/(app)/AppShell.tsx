@@ -93,7 +93,7 @@ function PageTitle() {
           type="button"
           onClick={() => (config.onBack ? config.onBack() : router.back())}
           className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
-          aria-label={config.backLabel ?? 'Back'}
+          aria-label={config.backLabel ?? t('back')}
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
@@ -131,22 +131,23 @@ function PageTitle() {
 
 function RealtimeToastListener() {
   const { addToast } = useToast();
+  const t = useTranslations('realtime');
   const user = useAppSelector((s) => s.auth.user);
   const channel = user ? `workspace:${user.workspaceId}` : '';
 
   useRealtime(channel, (msg) => {
     if (msg.type === 'deal.created') {
-      addToast('New deal created', 'success');
+      addToast(t('newDealCreated'), 'success');
     } else if (msg.type === 'proposal.viewed') {
-      addToast('Proposal viewed by client', 'info');
+      addToast(t('proposalViewed'), 'info');
     } else if (msg.type === 'proposal.accepted' || msg.type === 'proposal.signed') {
-      addToast('Proposal signed!', 'success');
+      addToast(t('proposalSigned'), 'success');
     } else if (msg.type === 'proposal.rejected') {
-      addToast('Proposal declined', 'warning');
+      addToast(t('proposalDeclined'), 'warning');
     } else if (msg.type === 'proposal.expired') {
-      addToast('Proposal link expired', 'warning');
+      addToast(t('proposalExpired'), 'warning');
     } else if (msg.type === 'email.received') {
-      addToast('New email received', 'info');
+      addToast(t('newEmailReceived'), 'info');
     }
   });
 
@@ -168,6 +169,7 @@ function ProfileDropdown({
   onLogout: () => void;
   dark?: boolean;
 }) {
+  const t = useTranslations('common.nav');
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -234,7 +236,7 @@ function ProfileDropdown({
               className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-600 transition-colors duration-150 hover:bg-slate-50 hover:text-slate-900"
             >
               <User className="h-4 w-4 text-slate-400" />
-              Profile & Settings
+              {t('profile')}
             </Link>
             <button
               type="button"
@@ -245,7 +247,7 @@ function ProfileDropdown({
               className="flex w-full items-center gap-2.5 px-4 py-2 text-sm text-slate-600 transition-colors duration-150 hover:bg-red-50 hover:text-red-600"
             >
               <LogOut className="h-4 w-4 text-slate-400" />
-              Sign out
+              {t('signOut')}
             </button>
           </div>
         </div>
@@ -257,6 +259,7 @@ function ProfileDropdown({
 /* ── Email verification banner ── */
 
 function VerificationBanner() {
+  const t = useTranslations('common');
   const [resend, { isLoading, isSuccess }] = useResendVerificationMutation();
   const email = useAppSelector((s) => s.auth.user?.email);
 
@@ -264,7 +267,7 @@ function VerificationBanner() {
     <div className="flex items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2 md:px-6">
       <div className="flex items-center gap-2 text-sm text-amber-800">
         <AlertTriangle className="h-4 w-4 shrink-0" />
-        <Typography variant="bodySm">Please verify your email address. Check your inbox for a verification link.</Typography>
+        <Typography variant="bodySm">{t('verifyBanner')}</Typography>
       </div>
       {email && (
         <button
@@ -273,7 +276,7 @@ function VerificationBanner() {
           onClick={() => void resend({ email })}
           className="shrink-0 rounded-lg bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-200 disabled:opacity-50"
         >
-          {isSuccess ? 'Sent!' : isLoading ? 'Sending...' : 'Resend email'}
+          {isSuccess ? t('sent') : isLoading ? t('sending') : t('resendEmail')}
         </button>
       )}
     </div>
@@ -407,7 +410,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             ) : (
               <>
                 <ChevronsLeft className="h-4 w-4" />
-                <Typography variant="bodySm">Collapse</Typography>
+                <Typography variant="bodySm">{t('collapse')}</Typography>
               </>
             )}
           </button>

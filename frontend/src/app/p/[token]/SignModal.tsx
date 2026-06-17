@@ -89,7 +89,7 @@ export default function SignModal({ token, proposalData, onClose, onAccepted }: 
           'E-signature requires the sender to upgrade their plan. Please contact them to enable signing.',
         );
       } else {
-        setError('Something went wrong. Please try again.');
+        setError(t('signModal.error'));
       }
     }
   };
@@ -166,7 +166,7 @@ export default function SignModal({ token, proposalData, onClose, onAccepted }: 
               disabled={!canSubmit || submitting}
               className="rounded-lg bg-gradient-to-r from-green-500 to-green-600 px-4 py-2 text-sm font-medium text-white transition-all duration-200 hover:from-green-600 hover:to-green-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {submitting ? 'Signing...' : t('signModal.submit')}
+              {submitting ? t('signModal.signing') : t('signModal.signButton')}
             </button>
           </div>
         </div>

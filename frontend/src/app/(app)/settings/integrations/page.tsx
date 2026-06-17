@@ -109,10 +109,10 @@ export default function IntegrationsPage() {
                         size="sm"
                       >
                         {integration.status === 'active'
-                          ? 'Connected'
+                          ? t('connected')
                           : integration.status === 'error'
-                            ? 'Error'
-                            : 'Inactive'}
+                            ? t('error')
+                            : t('inactive')}
                       </Badge>
                       <Typography variant="bodyMd" className="font-medium">
                         {integration.email}
@@ -192,6 +192,7 @@ function GmailConnectModal({
   onSuccess: () => void;
 }) {
   const t = useTranslations('settings.integrations.gmail');
+  const tIntegrations = useTranslations('settings.integrations');
   const user = useAppSelector((s) => s.auth.user);
   const [error, setError] = useState('');
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
@@ -255,7 +256,7 @@ function GmailConnectModal({
         open
         onClose={onClose}
         title={t('errors.accountLimit')}
-        description="Connect more Gmail accounts by upgrading your plan."
+        description={tIntegrations('connectMore')}
         currentTier={(user?.tier ?? 'free') as 'free' | 'solo' | 'team'}
       />
     );
@@ -267,7 +268,7 @@ function GmailConnectModal({
           <Typography variant="h3">{t('modal.title')}</Typography>
           <button
             onClick={onClose}
-            aria-label="Close"
+            aria-label={tIntegrations('close')}
             className="min-h-11 min-w-11 rounded-xl p-1 text-slate-400 transition-all duration-200 hover:bg-slate-100 hover:text-slate-600 active:scale-95"
           >
             <X className="h-5 w-5" />
