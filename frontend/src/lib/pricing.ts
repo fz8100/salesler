@@ -1,6 +1,6 @@
 /**
  * Frontend pricing constants — mirrors the backend PRICING config.
- * Used by useFeatureAccess hook and UpgradeModal.
+ * Used by UpgradeModal and billing components.
  */
 
 export type Tier = 'free' | 'solo' | 'team';
