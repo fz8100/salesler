@@ -21,7 +21,7 @@ function renderMarkdown(text: string): string {
   return DOMPurify.sanitize(html);
 }
 
-const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? '';
+import { useRecordScrollDepthMutation, useRecordViewEventMutation } from '@/store/api/publicProposalApi';
 
 interface ProposalViewerProps {
   token: string;
@@ -31,6 +31,8 @@ interface ProposalViewerProps {
 
 export default function ProposalViewer({ token, initialData, fetchError }: ProposalViewerProps) {
   const t = useTranslations('proposals.public');
+  const [recordScrollDepth] = useRecordScrollDepthMutation();
+  const [recordViewEvent] = useRecordViewEventMutation();
   const [data] = useState<PublicProposalData>(initialData);
   const [signState, setSignState] = useState<'idle' | 'sign-modal' | 'decline-modal' | 'accepted' | 'declined'>('idle');
   const viewEventSent = useRef(false);
@@ -39,23 +41,14 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
     if (viewEventSent.current || fetchError) return;
     if (data.status === 'accepted' || data.status === 'rejected') return;
     viewEventSent.current = true;
-    fetch(`${apiUrl}/p/${token}/view-event`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-    }).catch(() => {});
+    recordViewEvent({ token }).catch(() => {});
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!token || fetchError) return;
     if (data.status === 'accepted' || data.status === 'rejected') return;
-    const interval = setInterval(async () => {
-      try {
-        await fetch(`${apiUrl}/p/${token}/view-event`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ type: 'heartbeat' }),
-        });
-      } catch { /* silent */ }
+    const interval = setInterval(() => {
+      recordViewEvent({ token, type: 'heartbeat' }).catch(() => { /* silent */ });
     }, 30000);
     return () => clearInterval(interval);
   }, [token, data.status, fetchError]);
@@ -74,13 +67,10 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
       for (const milestone of milestones) {
         if (percent >= milestone && !reported.has(milestone)) {
           reported.add(milestone);
-          fetch(`${apiUrl}/p/${token}/scroll-depth`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              scrollDepth: milestone,
-              timeOnPageMs: Date.now() - pageLoadTime,
-            }),
+          recordScrollDepth({
+            token,
+            scrollDepth: milestone,
+            timeOnPageMs: Date.now() - pageLoadTime,
           }).catch(() => {});
         }
       }
@@ -112,10 +102,10 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
               const dwellMs = Date.now() - startTime;
               if (dwellMs >= 2000) {
                 reportedSections.current.add(sectionId);
-                fetch(`${apiUrl}/p/${token}/scroll-depth`, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ scrollDepth: 0, timeOnPageMs: dwellMs }),
+                recordScrollDepth({
+                  token,
+                  scrollDepth: 0,
+                  timeOnPageMs: dwellMs,
                 }).catch(() => {});
               }
               sectionTimers.current.delete(sectionId);

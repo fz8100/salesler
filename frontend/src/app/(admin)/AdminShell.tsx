@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useSidebarPreference } from '@/hooks/useSidebarPreference';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -43,18 +44,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     }
   }, [isHydrated, user, router]);
 
-  const [collapsed, setCollapsed] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    return localStorage.getItem('admin-sidebar-collapsed') === 'true';
-  });
-
-  const toggleCollapsed = useCallback(() => {
-    setCollapsed((prev) => {
-      const next = !prev;
-      localStorage.setItem('admin-sidebar-collapsed', String(next));
-      return next;
-    });
-  }, []);
+  const { collapsed, toggle: toggleCollapsed } = useSidebarPreference('admin-sidebar-collapsed');
 
   const isActive = (href: string) => {
     if (href === '/admin') return pathname === '/admin';

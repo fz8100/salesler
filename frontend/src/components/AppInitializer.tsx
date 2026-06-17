@@ -17,16 +17,14 @@ export default function AppInitializer({ children }: { children: React.ReactNode
     let cancelled = false;
 
     async function init() {
+      // Read localStorage once before hydrating — avoids duplicate reads
+      // and keeps localStorage access centralized to the auth slice.
+      const storedUser = localStorage.getItem(USER_STORAGE_KEY);
+      const hasLocalToken = !!getAccessToken();
+
       dispatch(hydrateAuth());
 
-      // If access token is expired/missing but user data exists in localStorage,
-      // proactively call /auth/refresh to restore the session before rendering.
-      // This handles the case where the token expired while the tab was closed
-      // or during a backend restart.
-      const hasUser = !!localStorage.getItem(USER_STORAGE_KEY);
-      const hasValidToken = !!getAccessToken();
-
-      if (hasUser && !hasValidToken) {
+      if (storedUser && !hasLocalToken) {
         const newToken = await refreshAccessToken();
         if (!cancelled && newToken) {
           // Re-hydrate so Redux picks up the fresh token from localStorage

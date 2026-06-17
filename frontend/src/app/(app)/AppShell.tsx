@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn';
 import { useAppSelector } from '@/store/hooks';
 import { useAuth } from '@/hooks/useAuth';
 import { useRealtime } from '@/hooks/useRealtime';
+import { useSidebarPreference } from '@/hooks/useSidebarPreference';
 import { PageHeaderProvider, usePageHeader } from '@/contexts/PageHeaderContext';
 import Tabs from '@/components/Tabs';
 import Typography from '@/components/Typography';
@@ -295,12 +296,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const userName = user?.name ?? '';
   const userEmail = user?.email ?? '';
 
-  const [collapsed, setCollapsed] = useState(false);
-
-  // Sync from localStorage after hydration to avoid server/client mismatch
-  useEffect(() => {
-    setCollapsed(localStorage.getItem('sidebar-collapsed') === 'true');
-  }, []);
+  const { collapsed, toggle: toggleCollapsed } = useSidebarPreference('sidebar-collapsed');
 
   // S19.11: Register service worker for push notifications
   useEffect(() => {
@@ -312,13 +308,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const togglePalette = useCallback(() => setPaletteOpen((prev) => !prev), []);
   const closePalette = useCallback(() => setPaletteOpen(false), []);
 
-  const toggleCollapsed = useCallback(() => {
-    setCollapsed((prev) => {
-      const next = !prev;
-      localStorage.setItem('sidebar-collapsed', String(next));
-      return next;
-    });
-  }, []);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {

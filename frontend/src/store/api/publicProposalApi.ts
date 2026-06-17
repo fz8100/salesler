@@ -41,7 +41,19 @@ export const publicProposalApi = createApi({
         body,
       }),
     }),
+    recordViewEvent: builder.mutation<void, { token: string; type?: string }>({
+      query: ({ token, ...body }) => ({
+        url: `/p/${token}/view-event`,
+        method: 'POST',
+        body: body.type ? body : undefined,
+      }),
+    }),
   }),
 });
 
-export const { useSignProposalMutation, useDeclineProposalMutation, useRecordScrollDepthMutation } = publicProposalApi;
+export const {
+  useSignProposalMutation,
+  useDeclineProposalMutation,
+  useRecordScrollDepthMutation,
+  useRecordViewEventMutation,
+} = publicProposalApi;
