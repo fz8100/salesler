@@ -13,7 +13,7 @@ import { wsReplayService } from '@/features/realtime/replay.service';
 import { UpdateCommand } from '@aws-sdk/lib-dynamodb';
 
 const ClientMessageSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('ping') }),
+  z.object({ type: z.literal('ping'), token: z.string().optional() }),
   z.object({ type: z.literal('auth'), token: z.string() }),
   z.object({ type: z.literal('subscribe'), channels: z.array(z.string()).max(20) }),
   z.object({ type: z.literal('unsubscribe'), channels: z.array(z.string()).max(20) }),
@@ -82,6 +82,21 @@ export const handler: APIGatewayProxyWebsocketHandlerV2 = async (event) => {
       }
 
       case 'ping': {
+        if (parsed.token) {
+          try {
+            verifyJwt(parsed.token);
+          } catch (err) {
+            logger.warn('WS ping token validation failed', { connectionId, err });
+            await wsClient.send(
+              new PostToConnectionCommand({
+                ConnectionId: connectionId,
+                Data: Buffer.from(JSON.stringify({ type: 'error', code: 'token_expired', message: 'Token expired or invalid' })),
+              })
+            );
+            return { statusCode: 401, body: 'Invalid token' };
+          }
+        }
+
         // Refresh connection TTL on heartbeat (presence keepalive)
         const pingExpiry = Math.floor(Date.now() / 1000) + 2 * 3600;
         await Promise.all([

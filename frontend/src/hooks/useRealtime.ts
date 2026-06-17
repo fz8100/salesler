@@ -92,7 +92,8 @@ export function useRealtime(
         // Keep-alive ping every 30s
         pingInterval = setInterval(() => {
           if (ws?.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify({ type: 'ping' }));
+            const currentToken = getAccessToken();
+            ws.send(JSON.stringify({ type: 'ping', token: currentToken }));
           }
         }, 30_000);
       };

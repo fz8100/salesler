@@ -57,7 +57,7 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
       } catch { /* silent */ }
     }, 30000);
     return () => clearInterval(interval);
-  }, [token]);
+  }, [token, data.status, fetchError]);
 
   // S12.07: Scroll depth tracking via dedicated endpoint
   useEffect(() => {
@@ -87,6 +87,46 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
+  }, [token]);
+
+  // S12.09: Section-level visibility tracking via Intersection Observer
+  const sectionTimers = useRef<Map<string, number>>(new Map());
+  const reportedSections = useRef<Set<string>>(new Set());
+
+  const sectionRef = useCallback((el: HTMLDivElement | null) => {
+    if (!el || !token) return;
+    const sectionId = el.dataset.sectionId;
+    if (!sectionId) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            if (!sectionTimers.current.has(sectionId)) {
+              sectionTimers.current.set(sectionId, Date.now());
+            }
+          } else {
+            const startTime = sectionTimers.current.get(sectionId);
+            if (startTime && !reportedSections.current.has(sectionId)) {
+              const dwellMs = Date.now() - startTime;
+              if (dwellMs >= 2000) {
+                reportedSections.current.add(sectionId);
+                fetch(`${apiUrl}/p/${token}/scroll-depth`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ scrollDepth: 0, timeOnPageMs: dwellMs }),
+                }).catch(() => {});
+              }
+              sectionTimers.current.delete(sectionId);
+            }
+          }
+        }
+      },
+      { threshold: 0.3 },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
   }, [token]);
 
   if (fetchError === 'expired' || data.status === 'expired') {
@@ -144,45 +184,6 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
     );
   }
 
-  // S12.09: Section-level visibility tracking via Intersection Observer
-  const sectionTimers = useRef<Map<string, number>>(new Map());
-  const reportedSections = useRef<Set<string>>(new Set());
-
-  const sectionRef = useCallback((el: HTMLDivElement | null) => {
-    if (!el || !token) return;
-    const sectionId = el.dataset.sectionId;
-    if (!sectionId) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            if (!sectionTimers.current.has(sectionId)) {
-              sectionTimers.current.set(sectionId, Date.now());
-            }
-          } else {
-            const startTime = sectionTimers.current.get(sectionId);
-            if (startTime && !reportedSections.current.has(sectionId)) {
-              const dwellMs = Date.now() - startTime;
-              if (dwellMs >= 2000) {
-                reportedSections.current.add(sectionId);
-                fetch(`${apiUrl}/p/${token}/scroll-depth`, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ scrollDepth: 0, timeOnPageMs: dwellMs }),
-                }).catch(() => {});
-              }
-              sectionTimers.current.delete(sectionId);
-            }
-          }
-        }
-      },
-      { threshold: 0.3 },
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [token]);
 
   const sortedSections = [...(data.sections || [])].sort((a, b) => a.order - b.order);
   const nonSignableStatuses = ['accepted', 'rejected', 'expired', 'revoked'];

@@ -40,7 +40,7 @@ export default function WelcomeBanner() {
   return (
     <div
       className={cn(
-        'relative mb-6 flex items-center justify-between overflow-hidden rounded-2xl bg-gradient-to-r from-accent-500 via-accent-500 to-teal-500 p-6 shadow-lg transition-all duration-300 sm:p-8',
+        'relative mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-emerald-900 to-teal-900 p-6 shadow-lg transition-all duration-300 sm:p-8',
         exiting && 'translate-y-[-8px] opacity-0',
       )}
     >
@@ -61,7 +61,7 @@ export default function WelcomeBanner() {
         </p>
         <Link
           href="/pipeline"
-          className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-accent-700 shadow-sm transition-all duration-200 hover:bg-white/90 hover:shadow-md"
+          className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-emerald-400 hover:shadow-md"
         >
           Get Started
           <ArrowRight className="h-4 w-4" />

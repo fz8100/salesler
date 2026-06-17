@@ -110,11 +110,11 @@ export default function NeedsAttentionList({ cards, onUpdate }: Props) {
             {cards.map((card) => (
               <div
                 key={card.dealId}
-                className="flex items-start justify-between rounded-xl border border-slate-100 p-3 hover:bg-slate-50 transition-colors duration-200"
+                className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 rounded-xl border border-slate-100 p-3 sm:p-4 hover:bg-slate-50 transition-all hover:shadow-sm duration-200"
               >
                 <div className="min-w-0 flex-1">
                   <button
-                    className="text-left text-sm font-medium text-accent-600 hover:text-accent-700 transition-colors"
+                    className="block text-left text-sm font-medium text-accent-600 hover:text-accent-700 transition-colors truncate w-full"
                     onClick={() => router.push(`/deals/${card.dealId}`)}
                   >
                     {card.dealName}
@@ -132,8 +132,8 @@ export default function NeedsAttentionList({ cards, onUpdate }: Props) {
                   )}
                 </div>
 
-                <div className="ml-3 flex items-center gap-2">
-                  <Badge variant="warning" size="sm">{card.score}</Badge>
+                <div className="flex shrink-0 flex-wrap items-center gap-2 sm:ml-3">
+                  <Badge variant="warning" size="sm" className="hidden sm:inline-flex">{card.score}</Badge>
 
                   <Button
                     variant="ghost"
@@ -141,7 +141,7 @@ export default function NeedsAttentionList({ cards, onUpdate }: Props) {
                     onClick={() => handleDraftReply(card.dealId, card.dealName)}
                   >
                     <Sparkles className="h-3.5 w-3.5" />
-                    {t('draftReply')}
+                    <span className="hidden sm:inline">{t('draftReply')}</span>
                   </Button>
 
                   <div className="relative">

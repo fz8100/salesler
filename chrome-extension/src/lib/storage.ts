@@ -5,6 +5,7 @@ const KEYS = {
   messageQueue: 'salesler_message_queue',
   authExpired: 'salesler_auth_expired',
   updateRequired: 'salesler_update_required',
+  latestVersion: 'salesler_latest_version',
   recentActivity: 'salesler_recent_activity',
 } as const;
 
@@ -84,6 +85,17 @@ export async function getAuthExpired(): Promise<boolean> {
 
 export async function setAuthExpired(expired: boolean): Promise<void> {
   await chrome.storage.local.set({ [KEYS.authExpired]: expired });
+}
+
+// ── Extension versions ───
+
+export async function getLatestVersion(): Promise<string | null> {
+  const result = await chrome.storage.local.get(KEYS.latestVersion);
+  return (result[KEYS.latestVersion] as string) ?? null;
+}
+
+export async function setLatestVersion(version: string): Promise<void> {
+  await chrome.storage.local.set({ [KEYS.latestVersion]: version });
 }
 
 // ── Update required ───

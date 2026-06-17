@@ -5,25 +5,14 @@
   "description": "Capture X and LinkedIn DMs into your Salesler pipeline",
   "permissions": ["storage", "alarms"],
   "host_permissions": [
-    "https://*.linkedin.com/*",
-    "https://mail.google.com/*",
-    "https://*.x.com/*",
-    "https://*.twitter.com/*"
+    "https://*.linkedin.com/messaging*",
+    "https://*.x.com/messages*",
+    "https://*.twitter.com/messages*"
   ],
   "background": {
     "service_worker": "background.js"
   },
   "content_scripts": [
-    {
-      "matches": ["https://*.linkedin.com/*"],
-      "js": ["content/linkedin.js"],
-      "run_at": "document_idle"
-    },
-    {
-      "matches": ["https://mail.google.com/*"],
-      "js": ["content/gmail.js"],
-      "run_at": "document_idle"
-    },
     {
       "matches": ["https://*.x.com/messages*", "https://*.twitter.com/messages*"],
       "js": ["content/twitter.js"],

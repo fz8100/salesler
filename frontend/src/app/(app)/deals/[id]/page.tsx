@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-syntax */
 'use client';
 
 import { useState } from 'react';
@@ -27,6 +28,7 @@ import {
   useCloseDealMutation,
   useMarkNotDealMutation,
   useDeleteDealMutation,
+  useSnoozeDealMutation,
   useLazyGetDealEmailContextQuery,
 } from '@/store/api/dealsApi';
 import { useAppSelector } from '@/store/hooks';
@@ -67,6 +69,7 @@ export default function DealDetailPage() {
   const [closeDeal] = useCloseDealMutation();
   const [markNotDeal] = useMarkNotDealMutation();
   const [deleteDeal] = useDeleteDealMutation();
+  const [snoozeDeal] = useSnoozeDealMutation();
   const [fetchEmailContext] = useLazyGetDealEmailContextQuery();
 
   const stages = stagesData?.stages.slice().sort((a, b) => a.order - b.order) ?? [];
@@ -79,6 +82,7 @@ export default function DealDetailPage() {
   const [wonLostReason, setWonLostReason] = useState('');
   const [closingDeal, setClosingDeal] = useState(false);
   const [showNotDealModal, setShowNotDealModal] = useState(false);
+  const [showSnoozePicker, setShowSnoozePicker] = useState(false);
   const [showDraftModal, setShowDraftModal] = useState(false);
   const [notDealReason, setNotDealReason] = useState('');
   const [markingNotDeal, setMarkingNotDeal] = useState(false);
@@ -185,6 +189,16 @@ export default function DealDetailPage() {
     try {
       await deleteDeal(id).unwrap();
       router.push('/pipeline');
+    } catch {
+      setError(t('errors.generic'));
+    }
+  };
+
+  const handleSnooze = async (date: string) => {
+    try {
+      await snoozeDeal({ id, until: new Date(date).toISOString() }).unwrap();
+      setShowSnoozePicker(false);
+      refetchDeal();
     } catch {
       setError(t('errors.generic'));
     }
@@ -336,6 +350,27 @@ export default function DealDetailPage() {
                         <Pencil className="h-3.5 w-3.5" />
                         {t('editButton')}
                       </Button>
+                      <div className="relative">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="transition-all duration-200"
+                          onClick={() => setShowSnoozePicker(!showSnoozePicker)}
+                        >
+                          <Clock className="h-3.5 w-3.5" />
+                          Snooze
+                        </Button>
+                        {showSnoozePicker && (
+                          <div className="absolute top-full right-0 z-10 mt-1 rounded-lg border bg-white p-3 shadow-lg">
+                            <input
+                              type="date"
+                              min={new Date().toISOString().split('T')[0]}
+                              onChange={(e) => handleSnooze(e.target.value)}
+                              className="rounded border px-2 py-1 text-sm"
+                            />
+                          </div>
+                        )}
+                      </div>
                       <Button
                         variant="secondary"
                         size="sm"

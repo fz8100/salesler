@@ -7,6 +7,7 @@ import { activityRepository } from '@/features/deals/activity.repository';
 import { userRepository } from '@/features/auth/auth.repository';
 import { getBrandVoiceSystemBlock } from '@/features/workspaces/brandVoice.helper';
 import { dispatchNotification } from '@/features/notifications/notification.dispatcher';
+import { sesService } from '@/lib/ses';
 import { dashboardRepository } from './dashboard.repository';
 import { BRIEF_SYSTEM_PROMPT, buildBriefUserPrompt } from './brief.prompts';
 import type { BriefRecord } from './dashboard.types';
@@ -132,6 +133,22 @@ export async function generateBriefForUser(
       linkUrl: '/dashboard',
       idempotencyKey: `daily_brief:${workspaceId}:${userId}:${today}`,
     }).catch((err) => logger.warn('Failed to dispatch daily_brief notification', { err }));
+
+    // Send daily brief email via SES
+    const emailHtml = sesService.templates.dailyBrief({
+      name: user.name.split(' ')[0] ?? user.name,
+      date: today,
+      narrative,
+      priorityDeals,
+      totalOpenDeals: openDeals.length,
+      totalOpenValue: openDeals.reduce((sum, d) => sum + d.value, 0),
+    });
+    
+    sesService.sendEmail({
+      to: user.email,
+      subject: `Your Salesler Daily Brief - ${today}`,
+      html: emailHtml,
+    }).catch((err) => logger.warn('Failed to send daily_brief email', { err }));
 
     logger.info('Brief generated', { workspaceId, userId, date: today });
     return brief;

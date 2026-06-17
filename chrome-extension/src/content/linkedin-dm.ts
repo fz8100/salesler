@@ -254,9 +254,9 @@ function scrapeActiveConversation(): ConversationData | null {
 // Track known message IDs for new message detection
 let knownMessageIds = new Set<string>();
 
-function detectNewMessages(): DmMessage[] {
+function detectNewMessages(): { newMessages: DmMessage[]; conversation: ConversationData | null } {
   const conversation = scrapeActiveConversation();
-  if (!conversation) return [];
+  if (!conversation) return { newMessages: [], conversation: null };
 
   const newMessages: DmMessage[] = [];
   const currentIds = new Set<string>();
@@ -269,14 +269,16 @@ function detectNewMessages(): DmMessage[] {
   }
 
   knownMessageIds = currentIds;
-  return newMessages;
+  return { newMessages, conversation };
 }
 
 // ─── Check if user is signed into LinkedIn ───
 
 function isPlatformSignedIn(): boolean {
-  return document.querySelector('.global-nav__me') !== null
-    || document.querySelector('.feed-identity-module') !== null;
+  // Use data-test attributes and ARIA roles instead of fragile CSS class names
+  return document.querySelector('[data-test-global-nav-link="messaging"]') !== null
+    || document.querySelector('[role="navigation"]') !== null
+    || document.querySelector('.msg-conversations-container') !== null;
 }
 
 // ─── Message Handler ───
@@ -286,13 +288,7 @@ chrome.runtime.onMessage.addListener(
     try {
       switch (message.type) {
         case 'GET_PAGE_DATA':
-          // Check if this is a messaging page or a profile page
-          if (window.location.pathname.startsWith('/messaging')) {
-            sendResponse({ source: 'linkedin_dm', type: 'dm_page' });
-          } else {
-            // Let the linkedin.ts profile scraper handle non-messaging pages
-            return false;
-          }
+          sendResponse({ source: 'linkedin_dm', type: 'dm_page' });
           break;
 
         case 'GET_DM_CONVERSATIONS':
@@ -312,10 +308,9 @@ chrome.runtime.onMessage.addListener(
         }
 
         case 'POLL_NEW_MESSAGES': {
-          const newMsgs = detectNewMessages();
-          const conv = scrapeActiveConversation();
+          const { newMessages, conversation: conv } = detectNewMessages();
           sendResponse({
-            newMessages: newMsgs,
+            newMessages,
             conversation: conv ? {
               conversationId: conv.conversationId,
               participantHandle: conv.participantHandle,
@@ -350,10 +345,38 @@ chrome.runtime.onMessage.addListener(
   },
 );
 
-// Initialize known messages on load
-setTimeout(() => {
-  const conv = scrapeActiveConversation();
-  if (conv) {
-    knownMessageIds = new Set(conv.messages.map((m) => m.messageId));
+// Initialize known messages once the message list is available
+function initKnownMessageIds(): void {
+  const messageContainer = document.querySelector('.msg-s-message-list__events, .msg-s-event-listitem');
+  if (messageContainer) {
+    const conv = scrapeActiveConversation();
+    if (conv) {
+      knownMessageIds = new Set(conv.messages.map((m) => m.messageId));
+    }
+    return;
   }
-}, 2000);
+  // If the message container isn't loaded yet, observe for it
+  const observer = new MutationObserver((_mutations, obs) => {
+    const container = document.querySelector('.msg-s-message-list__events, .msg-s-event-listitem');
+    if (container) {
+      const conv = scrapeActiveConversation();
+      if (conv) {
+        knownMessageIds = new Set(conv.messages.map((m) => m.messageId));
+      }
+      obs.disconnect();
+    }
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+  // Fallback: if observer doesn't fire within 10s, try once
+  setTimeout(() => {
+    observer.disconnect();
+    if (knownMessageIds.size === 0) {
+      const conv = scrapeActiveConversation();
+      if (conv) {
+        knownMessageIds = new Set(conv.messages.map((m) => m.messageId));
+      }
+    }
+  }, 10000);
+}
+
+initKnownMessageIds();

@@ -8,7 +8,7 @@ import type { Tier } from '@/constants';
 export interface LegacySubscriptionRecord {
   workspaceId: string;
   tier: Tier;
-  status: 'active' | 'cancelled' | 'past_due';
+  status: 'active' | 'canceled' | 'past_due';
   createdAt: string;
   updatedAt?: string;
 }
@@ -21,7 +21,7 @@ export const subscriptionRepository = {
       dodoSubscriptionId: '',
       dodoCustomerId: '',
       tier: subscription.tier,
-      status: subscription.status === 'cancelled' ? 'cancelled' : 'active',
+      status: subscription.status === 'canceled' ? 'canceled' : 'active',
       billingCycle: 'monthly',
       currentPeriodStart: subscription.createdAt,
       currentPeriodEnd: '',
@@ -41,8 +41,8 @@ export const subscriptionRepository = {
     return {
       workspaceId: sub.workspaceId,
       tier: sub.tier,
-      status: sub.status === 'cancelled' || sub.status === 'expired'
-        ? 'cancelled'
+      status: sub.status === 'canceled'
+        ? 'canceled'
         : sub.status === 'past_due'
           ? 'past_due'
           : 'active',

@@ -19,19 +19,19 @@ const timeConfig: Record<TimeOfDay, {
   accent: string;
 }> = {
   morning: {
-    icon: <Sun className="h-8 w-8" />,
-    gradient: 'from-accent-700 via-accent-500 to-emerald-400',
-    accent: 'bg-white/20',
+    icon: <Sun className="h-8 w-8 text-amber-200" />,
+    gradient: 'from-slate-900 via-teal-900 to-emerald-800',
+    accent: 'bg-white/10',
   },
   afternoon: {
-    icon: <Sunset className="h-8 w-8" />,
-    gradient: 'from-accent-800 via-accent-600 to-teal-500',
-    accent: 'bg-white/20',
+    icon: <Sunset className="h-8 w-8 text-orange-300" />,
+    gradient: 'from-slate-900 via-emerald-900 to-teal-900',
+    accent: 'bg-white/10',
   },
   evening: {
-    icon: <Moon className="h-8 w-8" />,
-    gradient: 'from-accent-900 via-accent-700 to-accent-500',
-    accent: 'bg-white/20',
+    icon: <Moon className="h-8 w-8 text-indigo-300" />,
+    gradient: 'from-slate-950 via-slate-900 to-teal-950',
+    accent: 'bg-white/10',
   },
 };
 
@@ -58,11 +58,11 @@ const GreetingBanner = memo(function GreetingBanner({
           <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
             {greeting}
           </h1>
-          <p className="mt-1 text-sm font-medium text-white/70">
+          <p className="mt-1.5 text-sm font-medium text-emerald-100/70">
             {dateStr}
           </p>
           {summary && (
-            <p className="mt-2 text-sm text-white/80">
+            <p className="mt-2 text-sm text-white/90">
               {summary}
             </p>
           )}

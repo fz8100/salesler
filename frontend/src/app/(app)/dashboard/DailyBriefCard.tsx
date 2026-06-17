@@ -140,7 +140,7 @@ export default function DailyBriefCard({ brief, tier, onRegenerate }: Props) {
   if (!brief) {
     return (
       <>
-        <div className="relative overflow-hidden rounded-xl border border-slate-100 bg-gradient-to-br from-emerald-50/80 via-white to-teal-50/60">
+        <div className="relative overflow-hidden rounded-2xl border border-slate-200/60 bg-gradient-to-br from-emerald-50/50 via-white to-teal-50/30 shadow-sm transition-all hover:shadow-md">
           {/* Decorative background circles */}
           <div className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-emerald-100/40" />
           <div className="pointer-events-none absolute -bottom-6 -left-6 h-24 w-24 rounded-full bg-teal-100/30" />
@@ -190,7 +190,7 @@ export default function DailyBriefCard({ brief, tier, onRegenerate }: Props) {
 
   return (
     <>
-      <Card padding="none">
+      <Card padding="none" className="rounded-2xl border-slate-200/70 shadow-sm">
         <CardHeader className="flex-row items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="icon-bg-emerald flex h-8 w-8 items-center justify-center rounded-lg">
@@ -258,12 +258,12 @@ export default function DailyBriefCard({ brief, tier, onRegenerate }: Props) {
                     >
                       <div className="min-w-0 flex-1">
                         <button
-                          className="text-left text-sm font-medium text-accent-600 hover:text-accent-700 transition-colors"
+                          className="block text-left text-sm font-medium text-accent-600 hover:text-accent-700 transition-colors truncate w-full"
                           onClick={() => router.push(`/deals/${deal.dealId}`)}
                         >
                           {deal.name}
                         </button>
-                        <Typography variant="caption" className="text-slate-400">
+                        <Typography variant="caption" className="block text-slate-400 truncate w-full">
                           {deal.reason}
                         </Typography>
                       </div>

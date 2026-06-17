@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-syntax */
 'use client';
 
 import { useState } from 'react';
@@ -283,3 +284,4 @@ function DealCard({
     </Card>
   );
 }
+

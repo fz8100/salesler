@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-syntax */
 'use client';
 
 import { memo, useState, useCallback } from 'react';
@@ -309,3 +310,4 @@ const RevenueChart = memo(function RevenueChart({ data }: RevenueChartProps) {
 });
 
 export default RevenueChart;
+

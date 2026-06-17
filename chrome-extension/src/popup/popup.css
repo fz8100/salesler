@@ -199,24 +199,14 @@ body {
   flex-shrink: 0;
 }
 
-.context-icon.linkedin {
+.context-icon.linkedin-dm {
   background: #e0f2fe;
   color: #0284c7;
-}
-
-.context-icon.gmail {
-  background: #fef2f2;
-  color: #dc2626;
 }
 
 .context-icon.twitter {
   background: #f0f9ff;
   color: #0ea5e9;
-}
-
-.context-icon.linkedin-dm {
-  background: #e0f2fe;
-  color: #0284c7;
 }
 
 .context-label {
@@ -233,16 +223,6 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 260px;
-}
-
-.actions {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.actions .btn {
-  flex: 1;
 }
 
 /* Guidance */
@@ -442,4 +422,14 @@ body {
   padding-top: 8px;
   border-top: 1px solid #f1f5f9;
   line-height: 1.4;
+}
+
+/* Version info */
+.version-info {
+  font-size: 10px;
+  color: #cbd5e1;
+  text-align: center;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid #f1f5f9;
 }

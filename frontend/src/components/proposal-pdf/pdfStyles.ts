@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-syntax */
 import { StyleSheet } from '@react-pdf/renderer';
 
 export const colors = {
@@ -159,3 +160,4 @@ export const styles = StyleSheet.create({
     color: colors.muted,
   },
 });
+

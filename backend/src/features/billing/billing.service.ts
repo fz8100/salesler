@@ -342,7 +342,7 @@ export const billingService = {
   },
 
   // GAP-46: Start 14-day Solo trial (no credit card required)
-  async startTrial(workspaceId: string, userId: string) {
+  async startTrial(workspaceId: string, _userId: string) {
     const existing = await billingRepository.getSubscription(workspaceId);
 
     // Cannot start trial if already on a paid plan or already trialing

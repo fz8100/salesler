@@ -55,9 +55,9 @@ const PipelineFunnel = memo(function PipelineFunnel({ data }: PipelineFunnelProp
 
             return (
               <div key={stage.stage}>
-                <div className="mb-1 flex items-center justify-between">
-                  <span className="text-xs font-medium text-slate-600">{stage.stage}</span>
-                  <div className="flex items-center gap-2">
+                <div className="mb-1 flex items-center justify-between gap-2 min-w-0">
+                  <span className="text-xs font-medium text-slate-600 truncate">{stage.stage}</span>
+                  <div className="flex shrink-0 items-center gap-2">
                     <span className="text-xs font-semibold text-slate-700 tabular-nums">
                       {stage.count}
                     </span>

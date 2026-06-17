@@ -1,7 +1,7 @@
 import { ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb';
 import { GetCommand, UpdateCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, TABLE } from '@/lib/ddb';
-import { PRICING, canUseFeature, getEffectiveLimit } from '@/constants';
+import { canUseFeature, getEffectiveLimit } from '@/constants';
 import { TierLimitError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import type { Tier } from '@/constants';

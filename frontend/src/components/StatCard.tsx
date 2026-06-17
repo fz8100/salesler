@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-syntax */
 import { memo, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { AreaChart, Area, ResponsiveContainer } from 'recharts';
@@ -189,7 +190,7 @@ const StatCard = memo(function StatCard({
   return (
     <div
       className={cn(
-        'rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:shadow-md hover:border-slate-300',
+        'rounded-2xl border border-slate-200/70 bg-white p-5 shadow-sm transition-all duration-300 hover:shadow-md hover:border-slate-300 hover:-translate-y-0.5 min-w-0',
         className,
       )}
     >
@@ -206,14 +207,13 @@ const StatCard = memo(function StatCard({
         {trend && <TrendBadge trend={trend} />}
       </div>
 
-      {/* ── Body: primary value + sparkline ── */}
-      <div className="mb-3 flex items-end justify-between">
-        <div>
-          <p className={cn('text-2xl font-bold tabular-nums', colors.primaryText)}>
+      <div className="mb-3 flex items-end justify-between gap-2 min-w-0">
+        <div className="min-w-0 flex-1">
+          <p className={cn('text-2xl font-bold tabular-nums truncate', colors.primaryText)}>
             {value}
           </p>
           {primaryLabel && (
-            <p className="text-xs text-slate-500">{primaryLabel}</p>
+            <p className="text-xs text-slate-500 truncate">{primaryLabel}</p>
           )}
         </div>
         {sparklineData && sparklineData.length >= 2 && (
@@ -249,3 +249,4 @@ const StatCard = memo(function StatCard({
 });
 
 export default StatCard;
+

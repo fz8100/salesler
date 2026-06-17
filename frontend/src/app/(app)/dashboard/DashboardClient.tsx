@@ -128,7 +128,7 @@ export default function DashboardClient() {
 
   if (loading) {
     return (
-      <section className="p-6">
+      <section className="p-4 sm:p-6 lg:p-8">
         <GreetingBanner
           greeting={t(`greeting.${greetingKey}`, { name: firstName })}
           dateStr={dateStr}
@@ -148,7 +148,7 @@ export default function DashboardClient() {
   }
 
   return (
-    <section className="p-6">
+    <section className="p-4 sm:p-6 lg:p-8">
       {/* Achievement / Welcome Banner (new users only) */}
       <WelcomeBanner />
 

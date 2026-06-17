@@ -31,6 +31,13 @@ export interface ThreadEmail {
   isRead: boolean;
   dealId?: string;
   receivedAt: string;
+  attachments?: {
+    attachmentId: string;
+    filename: string;
+    contentType: string;
+    size: number;
+    s3Key: string;
+  }[];
 }
 
 export interface SendEmailBody {
@@ -67,6 +74,9 @@ export const inboxApi = createApi({
     getThread: builder.query<{ emails: ThreadEmail[] }, string>({
       query: (threadId) => ({ url: `/email/threads/${threadId}` }),
       providesTags: (_result, _error, threadId) => [{ type: 'Thread', id: threadId }],
+    }),
+    getAttachmentUrl: builder.query<{ url: string }, { emailId: string; attachmentId: string }>({
+      query: ({ emailId, attachmentId }) => ({ url: `/email/${emailId}/attachments/${attachmentId}` }),
     }),
     updateEmail: builder.mutation<void, { emailId: string; isRead?: boolean; dealId?: string | null }>({
       query: ({ emailId, ...body }) => ({
@@ -135,4 +145,5 @@ export const {
   useUnlinkDealMutation,
   useCreateDealFromEmailMutation,
   useSubmitClassificationFeedbackMutation,
+  useLazyGetAttachmentUrlQuery,
 } = inboxApi;

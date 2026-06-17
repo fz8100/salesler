@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-syntax */
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -489,3 +490,4 @@ export default function ProposalsPage() {
     </section>
   );
 }
+

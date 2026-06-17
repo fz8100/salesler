@@ -59,16 +59,6 @@
         Navigate to <strong>X (Twitter) Messages</strong> or <strong>LinkedIn Messaging</strong> to capture DMs.
       </div>
 
-      <!-- Actions -->
-      <div id="actions" class="actions" hidden>
-        <button id="save-contact-btn" class="btn btn-primary" hidden>
-          Save as Contact
-        </button>
-        <button id="save-deal-btn" class="btn btn-primary" hidden>
-          Save as Deal
-        </button>
-      </div>
-
       <!-- DM Conversations Section -->
       <div id="conversations-section" class="section" hidden>
         <div class="section-header">
@@ -107,11 +97,14 @@
 
       <!-- Privacy -->
       <div class="privacy-note">
-        Only conversations you enable are synced. No browsing data is captured.
+        <strong>Privacy:</strong> Only DMs from conversations you enable are synced to Salesler. No browsing data, email, or profile data is captured. Messages are stored securely with 90-day TTL.
       </div>
 
       <!-- Status -->
       <div id="status" class="status" hidden></div>
+
+      <!-- Version info -->
+      <div id="version-info" class="version-info"></div>
     </section>
   </div>
   <script src="popup.js" type="module"></script>

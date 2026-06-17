@@ -1,9 +1,11 @@
 import { ulid } from 'ulid';
 import { createHash } from 'node:crypto';
+import { simpleParser } from 'mailparser';
 import { logger } from '@/lib/logger';
 import { publishEvent, publishRealtimeEvent } from '@/lib/eventbridge';
 import { REALTIME_EVENTS } from '@/constants/realtimeEvents';
 import { contactAutoCreateService } from '@/features/contacts/contactAutoCreate.service';
+import { putObject } from '@/lib/s3';
 import { emailRepository } from './email.repository';
 import type { EmailRecord } from './email.types';
 
@@ -22,7 +24,6 @@ interface ImapMessage {
 }
 
 function computeThreadId(messageId: string, inReplyTo?: string, references?: string): string {
-  // Use the first message in the References chain, or In-Reply-To, or the messageId itself
   if (references) {
     const refs = references.split(/\s+/).filter(Boolean);
     if (refs.length > 0) {
@@ -42,29 +43,6 @@ function extractSnippet(text: string, maxLen = 80): string {
     .slice(0, maxLen);
 }
 
-// TODO [M-18]: Replace this homegrown MIME parser with the `mailparser` library.
-// Install: `npm install mailparser` + `npm install -D @types/mailparser`
-// Usage:  import { simpleParser } from 'mailparser';
-//         const parsed = await simpleParser(source);
-//         return { text: parsed.text, html: parsed.html };
-// The regex-based approach below fails on:
-//   - Nested multipart boundaries (e.g., multipart/alternative inside multipart/mixed)
-//   - Content-Transfer-Encoding (base64, quoted-printable) — decoded text is garbled
-//   - Non-UTF-8 charsets
-//   - Emails with attachments preceding the text parts
-function parseBodyFromSource(source: Buffer): { text?: string; html?: string } {
-  const raw = source.toString('utf8');
-
-  // Simple extraction — look for text/plain and text/html parts
-  const textMatch = raw.match(/Content-Type:\s*text\/plain[^]*?\r?\n\r?\n([^]*?)(?=\r?\n--|\r?\n\.\r?\n|$)/i);
-  const htmlMatch = raw.match(/Content-Type:\s*text\/html[^]*?\r?\n\r?\n([^]*?)(?=\r?\n--|\r?\n\.\r?\n|$)/i);
-
-  return {
-    text: textMatch?.[1]?.trim(),
-    html: htmlMatch?.[1]?.trim(),
-  };
-}
-
 export const emailService = {
   async ingestEmail(
     workspaceId: string,
@@ -80,22 +58,23 @@ export const emailService = {
       return null;
     }
 
+    const parsed = await simpleParser(message.source);
+
     const fromAddr = message.envelope.from?.[0]?.address ?? 'unknown';
     const fromName = message.envelope.from?.[0]?.name;
     const toAddrs = (message.envelope.to ?? [])
       .map((a) => a.address)
       .filter((a): a is string => !!a);
 
-    // Extract References header from source
-    // TODO [M-18]: With mailparser, use `parsed.references` instead of regex extraction
-    const sourceStr = message.source.toString('utf8');
-    const referencesMatch = sourceStr.match(/^References:\s*(.+)$/im);
-    const references = referencesMatch?.[1]?.trim();
+    const references = Array.isArray(parsed.references) 
+      ? parsed.references.join(' ') 
+      : (parsed.references || '');
 
     const threadId = computeThreadId(messageId, message.envelope.inReplyTo, references);
 
-    const { text, html } = parseBodyFromSource(message.source);
-    const snippet = extractSnippet(text ?? html ?? '');
+    const text = parsed.text || '';
+    const html = parsed.html || parsed.textAsHtml || '';
+    const snippet = extractSnippet(text || html);
 
     // Determine direction
     const direction = fromAddr.toLowerCase() === integrationEmail.toLowerCase()
@@ -111,6 +90,27 @@ export const emailService = {
       .join(' ')
       .toLowerCase();
 
+    const processedAttachments: NonNullable<EmailRecord['attachments']> = [];
+    if (parsed.attachments && parsed.attachments.length > 0) {
+      for (const att of parsed.attachments) {
+        if (!att.content) continue;
+        const attachmentId = `att_${ulid()}`;
+        const filename = att.filename || 'unnamed_attachment';
+        const s3Key = `attachments/${workspaceId}/${emailId}/${attachmentId}-${filename}`;
+        const contentType = att.contentType || 'application/octet-stream';
+        
+        await putObject(s3Key, att.content, contentType);
+        
+        processedAttachments.push({
+          attachmentId,
+          filename,
+          contentType,
+          size: att.size || att.content.length,
+          s3Key,
+        });
+      }
+    }
+
     const email: EmailRecord = {
       emailId,
       workspaceId,
@@ -122,8 +122,8 @@ export const emailService = {
       to: toAddrs,
       cc: (message.envelope.cc ?? []).map((a) => a.address).filter((a): a is string => !!a),
       subject,
-      bodyText: text?.slice(0, 50000),
-      bodyHtml: html?.slice(0, 100000),
+      bodyText: text.slice(0, 50000),
+      bodyHtml: html.slice(0, 100000),
       snippet,
       direction,
       channel: 'email',
@@ -131,6 +131,7 @@ export const emailService = {
       _search: searchField,
       receivedAt,
       createdAt: new Date().toISOString(),
+      attachments: processedAttachments.length > 0 ? processedAttachments : undefined,
     };
 
     try {

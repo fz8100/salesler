@@ -55,7 +55,7 @@ interface StoredClassification {
   costCents: number;
   promptVersion: string;
   // TTL 90 days
-  expiresAt: number;
+  expiresAt?: number;
 }
 
 // Check if we've already classified this email (idempotency)
@@ -94,7 +94,7 @@ async function storeClassification(
   const now = new Date();
 
   // PK = WS#<workspaceId>, SK = CLASSIFICATION#<emailMessageId>
-  const item: StoredClassification & { PK: string; SK: string; expiresAt?: number } = {
+  const item: StoredClassification & { PK: string; SK: string } = {
     PK: `WS#${workspaceId}`,
     SK: `CLASSIFICATION#${emailMessageId}`,
     emailMessageId,

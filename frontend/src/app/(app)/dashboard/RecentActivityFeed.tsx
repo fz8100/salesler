@@ -140,8 +140,8 @@ export default function RecentActivityFeed({
                       onClick={() => handleClick(item)}
                       disabled={!isClickable}
                       className={cn(
-                        'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors duration-200',
-                        isClickable ? 'cursor-pointer hover:bg-slate-50' : 'cursor-default',
+                        'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-all duration-200',
+                        isClickable ? 'cursor-pointer hover:bg-slate-50 hover:shadow-sm' : 'cursor-default',
                         isLive && 'animate-glow-pulse',
                       )}
                     >
@@ -150,16 +150,16 @@ export default function RecentActivityFeed({
                         {icon}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5">
-                          <Typography variant="bodySm" className="font-medium text-slate-700" truncate>
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <Typography variant="bodySm" className="font-medium text-slate-700 truncate" truncate>
                             {item.description}
                           </Typography>
                           {isLive && (
-                            <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent-500 animate-pulse-slow" />
+                            <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-accent-500 animate-pulse-slow" />
                           )}
                         </div>
                         {item.userName && (
-                          <Typography variant="bodyXs" className="text-slate-400">
+                          <Typography variant="bodyXs" className="text-slate-500 truncate mt-0.5">
                             {item.userName}
                           </Typography>
                         )}

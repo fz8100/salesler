@@ -59,9 +59,9 @@ export default function NotificationPreferencesPage() {
         quietHours: rawPrefs.quietHours
           ? {
               enabled: rawPrefs.quietHours.enabled,
-              startHour: parseInt(String(rawPrefs.quietHours.from ?? '0'), 10),
-              endHour: parseInt(String(rawPrefs.quietHours.to ?? '8'), 10),
-              timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+              startHour: rawPrefs.quietHours.startHour ?? 0,
+              endHour: rawPrefs.quietHours.endHour ?? 8,
+              timezone: rawPrefs.quietHours.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
             }
           : { enabled: false, startHour: 22, endHour: 8, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone },
         sound: rawPrefs.sound,

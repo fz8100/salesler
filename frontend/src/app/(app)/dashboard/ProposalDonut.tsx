@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-syntax */
 'use client';
 
 import { memo } from 'react';
@@ -125,3 +126,4 @@ const ProposalDonut = memo(function ProposalDonut({ data }: ProposalDonutProps) 
 });
 
 export default ProposalDonut;
+

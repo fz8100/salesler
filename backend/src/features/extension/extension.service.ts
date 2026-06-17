@@ -237,9 +237,20 @@ export const extensionService = {
   },
 
   heartbeat(
-    _ctx: AuthContext,
+    ctx: AuthContext,
     input: HeartbeatInput,
   ): { ok: true; version: string; updateRequired: boolean } {
+    if (input.errors && input.errors.length > 0) {
+      for (const err of input.errors) {
+        logger.warn('Extension parser error reported', {
+          workspaceId: ctx.workspaceId,
+          source: err.source,
+          error: err.error,
+          timestamp: err.timestamp,
+        });
+      }
+    }
+
     return {
       ok: true,
       version: CURRENT_VERSION,

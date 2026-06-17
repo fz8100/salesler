@@ -23,12 +23,7 @@ const MAX_UPLOAD_AGE_MS = 10 * 60 * 1000;
 // For multi-instance deployments, consider moving this to DDB or Redis.
 const pendingUploads = new Map<string, number>();
 
-// TODO [H-11]: Configure an S3 Lifecycle Policy on the `voice-memos/` prefix to
-// auto-delete objects older than 24 hours that are NOT referenced by a finalized
-// VoiceMemoRecord in DDB. This catches any uploads that slip through the 10-minute
-// client-side window (e.g., server restart between start and finalize).
-// Example rule: Expiration { Days: 1 } with prefix "voice-memos/" and a tag filter
-// for objects without a "finalized=true" tag, or use a nightly cleanup Lambda.
+// S3 Lifecycle Policy is configured via backend/lifecycle.json and aws cli
 
 function getCurrentYearMonth(): string {
   const d = new Date();

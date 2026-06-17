@@ -123,7 +123,7 @@ export const authController = {
     }
   },
 
-  async verifyEmailGet(req: Request, res: Response, next: NextFunction): Promise<void> {
+  async verifyEmailGet(req: Request, res: Response, _next: NextFunction): Promise<void> {
     try {
       const { token } = verifyEmailSchema.parse(req.query);
       await authService.verifyEmail(token);

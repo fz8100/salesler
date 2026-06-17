@@ -5,6 +5,7 @@ import {
   setMessageQueue,
   setAuthExpired,
   setUpdateRequired,
+  setLatestVersion,
   addRecentActivity,
   type QueuedMessage,
 } from '../lib/storage';
@@ -16,6 +17,10 @@ export {};
 const HEARTBEAT_ALARM = 'salesler_heartbeat';
 const POLL_ALARM = 'salesler_poll';
 const MAX_RETRY = 3;
+
+// In-memory buffer for parser errors, flushed on heartbeat
+const parserErrorBuffer: Array<{ source: string; error: string; timestamp: string }> = [];
+const MAX_PARSER_ERRORS = 50;
 
 // ─── Installation ───
 
@@ -52,15 +57,21 @@ async function handleHeartbeat(): Promise<void> {
 
   try {
     const manifest = chrome.runtime.getManifest();
+    const errors = parserErrorBuffer.splice(0, MAX_PARSER_ERRORS);
     const result = await api.post<{ ok: boolean; version: string; updateRequired: boolean }>(
       '/extension/heartbeat',
-      { version: manifest.version },
+      { version: manifest.version, errors: errors.length > 0 ? errors : undefined },
     );
+
+    // Store latest server version and check for updates
+    await setLatestVersion(result.version);
 
     if (result.updateRequired) {
       await setUpdateRequired(true);
       chrome.action.setBadgeText({ text: '!' });
       chrome.action.setBadgeBackgroundColor({ color: '#f59e0b' });
+    } else {
+      await setUpdateRequired(false);
     }
 
     await addRecentActivity({
@@ -198,10 +209,20 @@ async function flushQueue(): Promise<void> {
 
 chrome.runtime.onMessage.addListener((message, _sender, _sendResponse) => {
   if (message.type === 'PARSER_ERROR') {
+    const timestamp = new Date().toISOString();
+    parserErrorBuffer.push({
+      source: message.source || 'unknown',
+      error: message.error ? String(message.error).slice(0, 500) : 'Unknown error',
+      timestamp,
+    });
+    // Trim buffer if it exceeds max
+    if (parserErrorBuffer.length > MAX_PARSER_ERRORS) {
+      parserErrorBuffer.splice(0, parserErrorBuffer.length - MAX_PARSER_ERRORS);
+    }
     addRecentActivity({
-      timestamp: new Date().toISOString(),
+      timestamp,
       type: 'error',
-      detail: `Parser error (${message.source}): ${message.error}`,
+      detail: `Parser error (${message.source}): ${String(message.error).slice(0, 200)}`,
     }).catch(() => {});
   }
 });

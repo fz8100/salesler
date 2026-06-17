@@ -17,7 +17,7 @@ export interface DealRecord {
   notesEditedBy?: string;
   snoozedUntil?: string;
   tags: string[];
-  source: 'auto_email' | 'manual' | 'imported' | 'chrome_extension' | 'auto_dm';
+  source: 'auto_email' | 'manual' | 'imported' | 'chrome_extension' | 'auto_dm' | 'slack_command' | 'auto_slack';
   sourceEmailId?: string;         // emailId that triggered auto-creation
   sourceClassifierConfidence?: number; // 0-1 AI confidence at time of creation
   aiSuggestedStage?: string;      // initial stage suggested by AI

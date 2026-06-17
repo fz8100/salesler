@@ -12,7 +12,7 @@ export interface ContactRecord {
   companyName?: string;
   tags: string[];
   notes?: string;
-  source: 'auto_email' | 'manual' | 'imported' | 'chrome_extension' | 'auto_dm';
+  source: 'auto_email' | 'manual' | 'imported' | 'chrome_extension' | 'auto_dm' | 'slack_command' | 'auto_slack';
   emailDomain?: string; // extracted from email for company auto-linking
   _search: string; // lowercased concat of name, email, phone, companyName
   lastActivityAt?: string;
@@ -30,7 +30,7 @@ export interface CompanyRecord {
   industry?: string;
   tags: string[];
   notes?: string;
-  source: 'auto_email' | 'manual' | 'imported' | 'chrome_extension' | 'auto_dm';
+  source: 'auto_email' | 'manual' | 'imported' | 'chrome_extension' | 'auto_dm' | 'slack_command' | 'auto_slack';
   _search: string;
   peopleCount: number;
   dealsCount: number;

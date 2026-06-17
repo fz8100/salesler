@@ -122,11 +122,11 @@ export async function detectForWorkspace(workspaceId: string): Promise<void> {
 
     // 4. Meeting follow-up — recent meeting activity with no follow-up within 24h
     const { items: recentActivities } = await activityRepository.listByDeal(workspaceId, deal.dealId, { limit: 10 });
-    const latestMeeting = recentActivities.find((a) => a.type === 'meeting' || a.type === 'call');
+    const latestMeeting = recentActivities.find((a) => a.type === 'meeting_scheduled');
     if (latestMeeting) {
       const hoursSinceMeeting = Math.floor((now - new Date(latestMeeting.createdAt).getTime()) / (1000 * 60 * 60));
       const hasFollowupAfterMeeting = recentActivities.some(
-        (a) => (a.type === 'email_sent' || a.type === 'note') && a.createdAt > latestMeeting.createdAt,
+        (a) => (a.type === 'email_sent' || a.type === 'note_added') && a.createdAt > latestMeeting.createdAt,
       );
       if (hoursSinceMeeting >= 24 && hoursSinceMeeting <= 72 && !hasFollowupAfterMeeting) {
         await maybeCreateReminder(workspaceId, ownerId, deal, 'meeting_followup', {

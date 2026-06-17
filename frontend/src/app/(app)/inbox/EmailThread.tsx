@@ -3,8 +3,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import DOMPurify from 'dompurify';
-import { MailOpen } from 'lucide-react';
-import { useGetThreadQuery, useSendEmailMutation, useUpdateEmailMutation } from '@/store/api/inboxApi';
+import { MailOpen, Paperclip, Download } from 'lucide-react';
+import { useGetThreadQuery, useSendEmailMutation, useUpdateEmailMutation, useLazyGetAttachmentUrlQuery } from '@/store/api/inboxApi';
 import { useLazyListDealsQuery } from '@/store/api/dealsApi';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
@@ -30,6 +30,13 @@ interface ThreadEmail {
   messageId: string;
   integrationEmail: string;
   receivedAt: string;
+  attachments?: {
+    attachmentId: string;
+    filename: string;
+    contentType: string;
+    size: number;
+    s3Key: string;
+  }[];
 }
 
 interface Deal {
@@ -86,6 +93,35 @@ function sanitizeHtml(html: string): string {
   });
 }
 
+function AttachmentPill({ emailId, attachment }: { emailId: string, attachment: { attachmentId: string; filename: string; size: number } }) {
+  const [getAttachmentUrl] = useLazyGetAttachmentUrlQuery();
+  
+  const handleDownload = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    try {
+      const res = await getAttachmentUrl({ emailId, attachmentId: attachment.attachmentId }).unwrap();
+      if (res?.url) {
+        window.open(res.url, '_blank', 'noopener,noreferrer');
+      }
+    } catch {
+      console.warn('Failed to load attachment URL');
+    }
+  };
+
+  const kb = Math.round(attachment.size / 1024);
+  return (
+    <button
+      onClick={handleDownload}
+      className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition-colors hover:bg-slate-50 cursor-pointer"
+    >
+      <Paperclip className="h-4 w-4 text-slate-400" />
+      <span className="max-w-[200px] truncate font-medium">{attachment.filename}</span>
+      <span className="text-xs text-slate-400">({kb} KB)</span>
+      <Download className="ml-1 h-3.5 w-3.5 text-slate-400" />
+    </button>
+  );
+}
+
 export default function EmailThread({
   threadId,
   selectedEmail,
@@ -132,6 +168,7 @@ export default function EmailThread({
     messageId: '',
     integrationEmail: selectedEmail.integrationEmail,
     receivedAt: e.receivedAt,
+    attachments: e.attachments,
   }));
 
   useEffect(() => {
@@ -430,6 +467,13 @@ export default function EmailThread({
                     </Typography>
                   )}
                 </div>
+                {msg.attachments && msg.attachments.length > 0 && (
+                  <div className="ml-10 mt-3 flex flex-wrap gap-2">
+                    {msg.attachments.map((att) => (
+                      <AttachmentPill key={att.attachmentId} emailId={msg.emailId} attachment={att} />
+                    ))}
+                  </div>
+                )}
               </div>
             );
           })}

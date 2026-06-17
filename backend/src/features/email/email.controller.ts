@@ -15,6 +15,7 @@ import { sendEmailSchema, listEmailsQuerySchema, updateEmailSchema, snoozeEmailS
 import { dealService } from '@/features/deals/deal.service';
 import { dealExtractionService } from '@/features/ai/dealExtraction.service';
 import { dealRepository } from '@/features/deals/deal.repository';
+import { getSignedDownloadUrl } from '@/lib/s3';
 
 const feedbackSchema = z.object({
   correctedClass: z.enum(['sales', 'not_sales']),
@@ -130,6 +131,25 @@ export const emailController = {
       }
       await emailRepository.archive(req.auth.workspaceId, email.SK);
       ok(res, { message: 'Email archived' });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async getAttachment(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const email = await emailRepository.getById(req.auth.workspaceId, req.params.id);
+      if (!email) {
+        throw new NotFoundError('Email not found');
+      }
+
+      const attachment = email.attachments?.find((a) => a.attachmentId === req.params.attachmentId);
+      if (!attachment) {
+        throw new NotFoundError('Attachment not found');
+      }
+
+      const signedUrl = await getSignedDownloadUrl(attachment.s3Key);
+      ok(res, { url: signedUrl });
     } catch (err) {
       next(err);
     }

@@ -1,6 +1,6 @@
 import {
   getApiKey, setApiKey, getApiUrl, setApiUrl, clear,
-  getAuthExpired, getUpdateRequired, getRecentActivity,
+  getAuthExpired, getUpdateRequired, getLatestVersion, getRecentActivity,
 } from '../lib/storage';
 import * as api from '../lib/api';
 
@@ -20,9 +20,6 @@ const contextIcon = document.getElementById('context-icon') as HTMLElement;
 const contextLabel = document.getElementById('context-label') as HTMLElement;
 const contextDetail = document.getElementById('context-detail') as HTMLElement;
 const pageGuidance = document.getElementById('page-guidance') as HTMLElement;
-const actionsDiv = document.getElementById('actions') as HTMLElement;
-const saveContactBtn = document.getElementById('save-contact-btn') as HTMLButtonElement;
-const saveDealBtn = document.getElementById('save-deal-btn') as HTMLButtonElement;
 const conversationsSection = document.getElementById('conversations-section') as HTMLElement;
 const syncAllBtn = document.getElementById('sync-all-btn') as HTMLButtonElement;
 const conversationsList = document.getElementById('conversations-list') as HTMLElement;
@@ -30,24 +27,13 @@ const conversationsLoading = document.getElementById('conversations-loading') as
 const conversationsEmpty = document.getElementById('conversations-empty') as HTMLElement;
 const activityList = document.getElementById('activity-list') as HTMLElement;
 const activityEmpty = document.getElementById('activity-empty') as HTMLElement;
+const versionInfo = document.getElementById('version-info') as HTMLElement;
 const manualName = document.getElementById('manual-name') as HTMLInputElement;
 const manualEmail = document.getElementById('manual-email') as HTMLInputElement;
 const manualSaveBtn = document.getElementById('manual-save-btn') as HTMLButtonElement;
 const statusDiv = document.getElementById('status') as HTMLElement;
 
 // ─── State ───
-
-interface PageDataContact {
-  source: 'linkedin';
-  type: 'contact';
-  data: { name: string; headline: string; company: string; location: string; profileUrl: string };
-}
-
-interface PageDataDeal {
-  source: 'gmail';
-  type: 'deal';
-  data: { senderName: string; senderEmail: string; subject: string };
-}
 
 interface PageDataDmPage {
   source: 'twitter_dm' | 'linkedin_dm';
@@ -59,7 +45,7 @@ interface PageDataUnknown {
   type: 'unknown';
 }
 
-type PageData = PageDataContact | PageDataDeal | PageDataDmPage | PageDataUnknown;
+type PageData = PageDataDmPage | PageDataUnknown;
 
 interface ConversationItem {
   source: string;
@@ -168,6 +154,7 @@ function showMainSection() {
   loginSection.hidden = true;
   mainSection.hidden = false;
   loadBanners();
+  loadVersionInfo();
   loadPageData();
   loadConversations();
   loadRecentActivity();
@@ -183,6 +170,18 @@ async function loadBanners() {
   updateBanner.hidden = !updateRequired;
 }
 
+// ─── Version Info ───
+
+async function loadVersionInfo() {
+  const manifest = chrome.runtime.getManifest();
+  const latestVersion = await getLatestVersion();
+  if (latestVersion && latestVersion !== manifest.version) {
+    versionInfo.textContent = `v${manifest.version} → v${latestVersion} available`;
+  } else {
+    versionInfo.textContent = `v${manifest.version}`;
+  }
+}
+
 // ─── Page Data ───
 
 async function loadPageData() {
@@ -193,31 +192,7 @@ async function loadPageData() {
     const response = await chrome.tabs.sendMessage(tab.id, { type: 'GET_PAGE_DATA' });
     currentPageData = response as PageData;
 
-    if (currentPageData.type === 'contact') {
-      const data = (currentPageData as PageDataContact).data;
-      pageContext.hidden = false;
-      pageGuidance.hidden = true;
-      contextIcon.className = 'context-icon linkedin';
-      contextIcon.textContent = 'in';
-      contextLabel.textContent = 'LinkedIn Profile';
-      contextDetail.textContent = data.name;
-
-      actionsDiv.hidden = false;
-      saveContactBtn.hidden = false;
-      saveDealBtn.hidden = true;
-    } else if (currentPageData.type === 'deal') {
-      const data = (currentPageData as PageDataDeal).data;
-      pageContext.hidden = false;
-      pageGuidance.hidden = true;
-      contextIcon.className = 'context-icon gmail';
-      contextIcon.textContent = 'M';
-      contextLabel.textContent = 'Gmail';
-      contextDetail.textContent = data.subject || data.senderName;
-
-      actionsDiv.hidden = false;
-      saveContactBtn.hidden = true;
-      saveDealBtn.hidden = false;
-    } else if (currentPageData.type === 'dm_page') {
+    if (currentPageData.type === 'dm_page') {
       const source = (currentPageData as PageDataDmPage).source;
       pageContext.hidden = false;
       pageGuidance.hidden = true;
@@ -226,17 +201,14 @@ async function loadPageData() {
       contextLabel.textContent = source === 'twitter_dm' ? 'X (Twitter) Messages' : 'LinkedIn Messages';
       contextDetail.textContent = 'DM capture active';
 
-      actionsDiv.hidden = true;
       conversationsSection.hidden = false;
     } else {
       pageContext.hidden = true;
-      actionsDiv.hidden = true;
       pageGuidance.hidden = false;
     }
   } catch {
     // Content script not available on this page
     pageContext.hidden = true;
-    actionsDiv.hidden = true;
     pageGuidance.hidden = false;
   }
 }
@@ -365,57 +337,6 @@ async function loadRecentActivity() {
     activityList.appendChild(item);
   }
 }
-
-// ─── Save Actions ───
-
-saveContactBtn.addEventListener('click', async () => {
-  if (!currentPageData || currentPageData.type !== 'contact') return;
-  const data = (currentPageData as PageDataContact).data;
-
-  setLoading(saveContactBtn, true);
-  try {
-    const nameParts = data.name.split(' ');
-    const firstName = nameParts[0] ?? '';
-    const lastName = nameParts.slice(1).join(' ');
-
-    await api.post('/contacts', {
-      firstName,
-      lastName,
-      email: '',
-      companyName: data.company,
-      title: data.headline,
-      notes: `LinkedIn: ${data.profileUrl}`,
-      source: 'chrome_extension',
-    });
-    showStatus('Contact saved!', 'success');
-  } catch (err) {
-    const msg = err instanceof api.ApiError ? err.message : 'Failed to save contact';
-    showStatus(msg, 'error');
-  } finally {
-    setLoading(saveContactBtn, false);
-  }
-});
-
-saveDealBtn.addEventListener('click', async () => {
-  if (!currentPageData || currentPageData.type !== 'deal') return;
-  const data = (currentPageData as PageDataDeal).data;
-
-  setLoading(saveDealBtn, true);
-  try {
-    await api.post('/deals', {
-      name: data.subject || 'New deal from Gmail',
-      contactName: data.senderName,
-      contactEmail: data.senderEmail,
-      source: 'chrome_extension',
-    });
-    showStatus('Deal saved!', 'success');
-  } catch (err) {
-    const msg = err instanceof api.ApiError ? err.message : 'Failed to save deal';
-    showStatus(msg, 'error');
-  } finally {
-    setLoading(saveDealBtn, false);
-  }
-});
 
 manualSaveBtn.addEventListener('click', async () => {
   const name = manualName.value.trim();

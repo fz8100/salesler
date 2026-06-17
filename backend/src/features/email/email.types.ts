@@ -29,4 +29,11 @@ export interface EmailRecord {
   isSalesEmail?: boolean;
   classificationConfidence?: number;
   classificationCategory?: 'lead' | 'negotiation' | 'scheduling' | 'proposal' | 'customer_question' | 'not_sales';
+  attachments?: {
+    attachmentId: string;
+    filename: string;
+    contentType: string;
+    size: number;
+    s3Key: string;
+  }[];
 }

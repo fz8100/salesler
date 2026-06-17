@@ -1,5 +1,5 @@
 import { randomBytes, createHash } from 'node:crypto';
-import { PutCommand, GetCommand, DeleteCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
+import { PutCommand, GetCommand, DeleteCommand } from '@aws-sdk/lib-dynamodb';
 import { logger } from '@/lib/logger';
 import { anthropic, MODELS } from '@/lib/ai';
 import { encrypt, decrypt } from '@/lib/crypto';

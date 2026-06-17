@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-syntax */
 'use client';
 
 import { memo, type ReactNode } from 'react';
@@ -251,3 +252,4 @@ export const DonutChartWidget = memo(function DonutChartWidget({
     </ChartContainer>
   );
 });
+

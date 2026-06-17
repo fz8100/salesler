@@ -5,7 +5,7 @@ import { env } from '@/lib/env';
 import { signAccessToken } from '@/lib/jwt';
 import { checkRateLimit } from '@/lib/rateLimit';
 import { logger } from '@/lib/logger';
-import { AuthenticationError, AppError } from '@/lib/errors';
+import { AuthenticationError } from '@/lib/errors';
 import { auditLog } from '@/features/audit/audit.service';
 import { userRepository } from './auth.repository';
 import { sessionRepository } from './session.repository';
@@ -415,7 +415,7 @@ export const authService = {
     });
 
     // Revoke all other sessions (keep current session active)
-    const allSessions = await sessionRepository.revokeAllForUser(ctx.userId);
+    await sessionRepository.revokeAllForUser(ctx.userId);
 
     logger.info('Password changed', { userId: ctx.userId });
   },

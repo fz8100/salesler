@@ -14,8 +14,7 @@ interface WebSocketConnectEvent {
 type WebSocketResult = APIGatewayProxyResult;
 
 // M-44: Reduced from 24h to 2h. DynamoDB TTL will auto-clean stale connections.
-// TODO: Implement periodic token re-validation via $default handler heartbeat
-// to revoke sessions mid-connection (e.g., password change, account lockout).
+// Token re-validation is implemented via ping/pong in $default handler.
 const CONNECTION_TTL_HOURS = 2;
 
 export const handler = async (event: WebSocketConnectEvent): Promise<WebSocketResult> => {

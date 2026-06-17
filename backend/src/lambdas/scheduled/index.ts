@@ -2,7 +2,7 @@ import { GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
 import { logger } from '@/lib/logger';
 import { getHourInTimezone } from '@/lib/timestamps';
 import { ddb, TABLE } from '@/lib/ddb';
-import { PRICING, canUseFeature } from '@/constants';
+import { canUseFeature } from '@/constants';
 import type { Tier } from '@/constants';
 import { workspaceRepository } from '@/features/workspaces/workspace.repository';
 import { membershipRepository } from '@/features/workspaces/membership.repository';

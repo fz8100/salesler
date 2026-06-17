@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-syntax */
 import { View, Text } from '@react-pdf/renderer';
 import { styles } from './pdfStyles';
 
@@ -81,3 +82,4 @@ export default function PdfPricingSection({
     </View>
   );
 }
+

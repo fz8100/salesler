@@ -92,6 +92,20 @@ export default function BillingPage() {
     }).format(cents / 100);
   };
 
+  const isOwner = user?.role === 'owner';
+  const isFree = sub && (sub as { tier?: string }).tier === 'free';
+
+  // GAP-46: Auto-start trial from URL param
+  useEffect(() => {
+    if (searchParams.get('trial') === 'true' && isFree && isOwner) {
+      startTrial().unwrap().then(() => {
+        refetch();
+        void refreshAccessToken().then(() => dispatch(hydrateAuth()));
+      }).catch(() => {});
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isFree, isOwner]);
+
   if (loading) {
     return (
       <section>
@@ -123,24 +137,12 @@ export default function BillingPage() {
     trial: { expiresAt: string; daysRemaining: number; extendedOnce: boolean } | null;
   };
 
-  const isFree = subAny.tier === 'free';
   const isPastDue = subAny.status === 'past_due';
   const isCanceled = subAny.cancelAtPeriodEnd;
   const isTrialing = subAny.status === 'trialing';
   const isTeam = subAny.tier === 'team';
   const planName = subAny.tier.charAt(0).toUpperCase() + subAny.tier.slice(1);
-  const isOwner = user?.role === 'owner';
 
-  // GAP-46: Auto-start trial from URL param
-  useEffect(() => {
-    if (searchParams.get('trial') === 'true' && isFree && isOwner) {
-      startTrial().unwrap().then(() => {
-        refetch();
-        void refreshAccessToken().then(() => dispatch(hydrateAuth()));
-      }).catch(() => {});
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const STATUS_KEY_MAP: Record<string, string> = {
     active: 'Active',

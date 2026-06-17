@@ -59,8 +59,8 @@ function getLoggedInHandle(): string {
 }
 
 function extractConversationIdFromUrl(): string {
-  // URL pattern: x.com/messages/123456789
-  const match = window.location.pathname.match(/\/messages\/(\d+)/);
+  // URL patterns: /messages/123456789 or /messages/123456789/
+  const match = window.location.pathname.match(/\/messages\/(\d+)(?:\/|$)/);
   return match?.[1] ?? '';
 }
 
@@ -154,13 +154,12 @@ function scrapeActiveConversation(): ConversationData | null {
         const text = textEl?.textContent?.trim() ?? '';
         if (!text) continue;
 
-        // Determine sender — Twitter DMs show messages in left/right alignment
-        // Self messages are typically right-aligned
-        const messageRow = container.closest('[class*="css-"]');
-        const style = messageRow ? window.getComputedStyle(messageRow) : null;
-        const isFromSelf = style?.justifyContent === 'flex-end'
-          || container.querySelector('[data-testid="message-bubble-self"]') !== null
-          || container.closest('[data-testid="message-bubble-self"]') !== null;
+        // Determine sender — use data-testid attributes (Twitter's standard mechanism)
+        // Self messages have data-testid="message-bubble-self", others have no such marker
+        const isFromSelf = container.closest('[data-testid="messageEntry"]')
+          ? container.querySelector('[data-testid="message-bubble-self"]') !== null
+            || container.closest('[data-testid="message-bubble-self"]') !== null
+          : false;
 
         // Extract timestamp
         const timeEl = container.querySelector('time');
@@ -216,9 +215,9 @@ function scrapeActiveConversation(): ConversationData | null {
 // Track known message IDs for new message detection
 let knownMessageIds = new Set<string>();
 
-function detectNewMessages(): DmMessage[] {
+function detectNewMessages(): { newMessages: DmMessage[]; conversation: ConversationData | null } {
   const conversation = scrapeActiveConversation();
-  if (!conversation) return [];
+  if (!conversation) return { newMessages: [], conversation: null };
 
   const newMessages: DmMessage[] = [];
   const currentIds = new Set<string>();
@@ -231,7 +230,7 @@ function detectNewMessages(): DmMessage[] {
   }
 
   knownMessageIds = currentIds;
-  return newMessages;
+  return { newMessages, conversation };
 }
 
 // ─── Check if user is signed into X ───
@@ -269,10 +268,9 @@ chrome.runtime.onMessage.addListener(
         }
 
         case 'POLL_NEW_MESSAGES': {
-          const newMsgs = detectNewMessages();
-          const conv = scrapeActiveConversation();
+          const { newMessages, conversation: conv } = detectNewMessages();
           sendResponse({
-            newMessages: newMsgs,
+            newMessages,
             conversation: conv ? {
               conversationId: conv.conversationId,
               participantHandle: conv.participantHandle,
@@ -304,10 +302,38 @@ chrome.runtime.onMessage.addListener(
   },
 );
 
-// Initialize known messages on load
-setTimeout(() => {
-  const conv = scrapeActiveConversation();
-  if (conv) {
-    knownMessageIds = new Set(conv.messages.map((m) => m.messageId));
+// Initialize known messages once the message list is available
+function initKnownMessageIds(): void {
+  const messageContainer = document.querySelector('[data-testid="DmScrollerContainer"]');
+  if (messageContainer && messageContainer.children.length > 0) {
+    const conv = scrapeActiveConversation();
+    if (conv) {
+      knownMessageIds = new Set(conv.messages.map((m) => m.messageId));
+    }
+    return;
   }
-}, 2000);
+  // If the message container isn't loaded yet, observe for it
+  const observer = new MutationObserver((_mutations, obs) => {
+    const container = document.querySelector('[data-testid="DmScrollerContainer"]');
+    if (container && container.children.length > 0) {
+      const conv = scrapeActiveConversation();
+      if (conv) {
+        knownMessageIds = new Set(conv.messages.map((m) => m.messageId));
+      }
+      obs.disconnect();
+    }
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+  // Fallback: if observer doesn't fire within 10s, try once
+  setTimeout(() => {
+    observer.disconnect();
+    if (knownMessageIds.size === 0) {
+      const conv = scrapeActiveConversation();
+      if (conv) {
+        knownMessageIds = new Set(conv.messages.map((m) => m.messageId));
+      }
+    }
+  }, 10000);
+}
+
+initKnownMessageIds();

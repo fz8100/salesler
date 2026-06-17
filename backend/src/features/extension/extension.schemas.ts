@@ -30,6 +30,11 @@ export type UpdateConversationInput = z.infer<typeof updateConversationSchema>;
 
 export const heartbeatSchema = z.object({
   version: z.string().max(20),
+  errors: z.array(z.object({
+    source: z.string().max(50),
+    error: z.string().max(500),
+    timestamp: z.string().optional(),
+  })).max(50).optional(),
 });
 
 export type HeartbeatInput = z.infer<typeof heartbeatSchema>;
