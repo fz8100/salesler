@@ -1,15 +1,28 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Document, Page, View, Text } from '@react-pdf/renderer';
 import { styles } from './pdfStyles';
 import PdfCoverSection from './PdfCoverSection';
 import PdfTextSection from './PdfTextSection';
 import PdfPricingSection from './PdfPricingSection';
 import PdfSignatureSection from './PdfSignatureSection';
+import PdfBlockRenderer from './blocks/PdfBlockRenderer';
 
 interface Section {
   id: string;
   type: string;
   title: string;
   content: string;
+  blocks?: Array<{
+    id: string;
+    type: string;
+    content?: string;
+    chartData?: any;
+    tableData?: any;
+    metrics?: any[];
+    timelineItems?: any[];
+    calloutVariant?: string;
+    comparisonColumns?: any[];
+  }>;
   order: number;
 }
 
@@ -92,6 +105,13 @@ export default function ProposalPdfDocument({
                   taxCents={pricing.taxCents}
                   discountCents={pricing.discountCents}
                 />
+              ) : section.blocks && section.blocks.length > 0 ? (
+                <View wrap>
+                  <Text style={styles.sectionTitle}>{section.title}</Text>
+                  {section.blocks.map((block: any) => (
+                    <PdfBlockRenderer key={block.id} block={block} />
+                  ))}
+                </View>
               ) : (
                 <PdfTextSection
                   title={section.title}

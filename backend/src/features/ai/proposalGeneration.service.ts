@@ -9,7 +9,7 @@ import { PROPOSAL_PROMPT_VERSION, getTemplateSystemPrompt } from './proposal.pro
 import { getBrandVoiceSystemBlock } from '@/features/workspaces/brandVoice.helper';
 import { proposalRepository } from '@/features/proposals/proposal.repository';
 import { tryParseCompletedSections } from './proposalStream.helpers';
-import type { ProposalSection, ProposalSectionType } from '@/features/proposals/proposal.types';
+import type { ProposalSection, ProposalSectionType, ProposalContentBlock } from '@/features/proposals/proposal.types';
 import { TEMPLATE_SECTIONS } from '@/features/proposals/proposal.types';
 import type { Tier } from '@/constants';
 
@@ -122,6 +122,47 @@ export const proposalGenerationService = {
       const brandVoiceBlock = await getBrandVoiceSystemBlock(workspaceId);
       if (brandVoiceBlock) systemBlocks.push(brandVoiceBlock);
 
+      const blockSchema = {
+        type: 'object',
+        properties: {
+          id: { type: 'string', description: 'Unique block identifier' },
+          type: { type: 'string', enum: ['text', 'heading', 'chart/bar', 'chart/donut', 'chart/funnel', 'table', 'metric-grid', 'timeline', 'callout', 'comparison', 'pricing', 'terms'], description: 'Block type' },
+          content: { type: 'string', description: 'Markdown content for text, heading, and callout blocks' },
+          chartData: {
+            type: 'object',
+            properties: {
+              labels: { type: 'array', items: { type: 'string' } },
+              datasets: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, values: { type: 'array', items: { type: 'number' } }, color: { type: 'string' } } } },
+              title: { type: 'string' },
+              note: { type: 'string' },
+            },
+          },
+          tableData: {
+            type: 'object',
+            properties: {
+              headers: { type: 'array', items: { type: 'string' } },
+              rows: { type: 'array', items: { type: 'array', items: { type: 'string' } } },
+              caption: { type: 'string' },
+            },
+          },
+          metrics: {
+            type: 'array',
+            items: { type: 'object', properties: { label: { type: 'string' }, value: { type: 'string' }, trend: { type: 'string' }, trendValue: { type: 'string' } } },
+          },
+          timelineItems: {
+            type: 'array',
+            items: { type: 'object', properties: { date: { type: 'string' }, title: { type: 'string' }, description: { type: 'string' } } },
+          },
+          calloutVariant: { type: 'string', enum: ['info', 'success', 'warning', 'highlight'] },
+          comparisonColumns: {
+            type: 'array',
+            items: { type: 'object', properties: { heading: { type: 'string' }, items: { type: 'array', items: { type: 'string' } } } },
+          },
+          layout: { type: 'string', enum: ['full', 'two-column', 'centered'] },
+        },
+        required: ['id', 'type'],
+      };
+
       const toolSchema = {
         type: 'object' as const,
         properties: {
@@ -133,10 +174,11 @@ export const proposalGenerationService = {
                 id: { type: 'string', description: 'Unique section id matching the type' },
                 type: { type: 'string', enum: templateSections as string[], description: 'Section type' },
                 title: { type: 'string', description: 'Section heading' },
-                content: { type: 'string', description: 'Section content in markdown format' },
+                content: { type: 'string', description: 'Section content in markdown format (legacy — prefer blocks)' },
+                blocks: { type: 'array', items: blockSchema, description: 'Rich content blocks for this section' },
                 order: { type: 'number', description: 'Display order, starting at 1' },
               },
-              required: ['id', 'type', 'title', 'content', 'order'],
+              required: ['id', 'type', 'title', 'order'],
             },
             minItems: totalExpected,
             maxItems: totalExpected,
@@ -169,7 +211,8 @@ export const proposalGenerationService = {
             id: raw.id,
             type: raw.type as ProposalSectionType,
             title: raw.title,
-            content: raw.content,
+            content: raw.content ?? '',
+            blocks: raw.blocks as ProposalContentBlock[] | undefined,
             order: raw.order,
           };
           allSections.push(section);

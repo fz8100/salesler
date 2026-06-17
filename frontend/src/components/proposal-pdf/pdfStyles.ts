@@ -165,5 +165,136 @@ export const styles = StyleSheet.create({
     fontSize: 8,
     color: colors.muted,
   },
+  // Block renderer styles
+  blockWrapper: {
+    marginBottom: 12,
+  },
+  headingBlock: {
+    fontSize: 14,
+    fontFamily: 'Helvetica-Bold',
+    color: colors.primary,
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  calloutBox: {
+    borderLeftWidth: 3,
+    paddingLeft: 10,
+    paddingVertical: 8,
+    marginVertical: 8,
+    borderRadius: 4,
+  },
+  calloutContent: {
+    fontSize: 9.5,
+    lineHeight: 1.5,
+    color: colors.primary,
+  },
+  metricGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginVertical: 8,
+  },
+  metricCard: {
+    flex: 1,
+    minWidth: '45%',
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 6,
+    padding: 10,
+    backgroundColor: colors.white,
+  },
+  metricLabel: {
+    fontSize: 7,
+    fontFamily: 'Helvetica-Bold',
+    color: colors.secondary,
+    textTransform: 'uppercase',
+    marginBottom: 4,
+  },
+  metricValue: {
+    fontSize: 16,
+    fontFamily: 'Helvetica-Bold',
+    color: colors.primary,
+  },
+  metricTrend: {
+    fontSize: 8,
+    marginTop: 2,
+  },
+  timelineContainer: {
+    marginVertical: 8,
+    paddingLeft: 4,
+  },
+  timelineItem: {
+    flexDirection: 'row',
+    marginBottom: 10,
+  },
+  timelineDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.accent,
+    marginTop: 4,
+    marginRight: 10,
+  },
+  timelineContent: {
+    flex: 1,
+  },
+  timelineDate: {
+    fontSize: 8,
+    color: colors.secondary,
+    marginBottom: 2,
+  },
+  timelineTitle: {
+    fontSize: 10,
+    fontFamily: 'Helvetica-Bold',
+    color: colors.primary,
+    marginBottom: 2,
+  },
+  timelineDesc: {
+    fontSize: 9,
+    color: colors.secondary,
+    lineHeight: 1.4,
+  },
+  tableCaption: {
+    fontSize: 8,
+    color: colors.secondary,
+    marginBottom: 4,
+  },
+  comparisonContainer: {
+    flexDirection: 'row',
+    gap: 12,
+    marginVertical: 8,
+  },
+  comparisonColumn: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 6,
+    padding: 10,
+    backgroundColor: colors.bgLight,
+  },
+  comparisonHeading: {
+    fontSize: 10,
+    fontFamily: 'Helvetica-Bold',
+    color: colors.primary,
+    marginBottom: 6,
+    textAlign: 'center',
+  },
+  comparisonItem: {
+    fontSize: 9,
+    color: colors.primary,
+    marginBottom: 4,
+    lineHeight: 1.4,
+  },
+  chartTitle: {
+    fontSize: 9,
+    fontFamily: 'Helvetica-Bold',
+    color: colors.primary,
+    marginBottom: 6,
+  },
+  chartNote: {
+    fontSize: 7,
+    color: colors.muted,
+    marginTop: 4,
+  },
 });
 

@@ -54,11 +54,26 @@ export interface ProposalPricing {
   notes?: string;
 }
 
+export interface ProposalContentBlock {
+  id: string;
+  type: 'text' | 'heading' | 'chart/bar' | 'chart/donut' | 'chart/funnel'
+     | 'table' | 'metric-grid' | 'timeline' | 'callout' | 'comparison' | 'pricing' | 'terms';
+  content?: string;
+  chartData?: { labels: string[]; datasets: { name: string; values: number[]; color?: string }[]; title?: string; note?: string };
+  tableData?: { headers: string[]; rows: string[][]; caption?: string };
+  metrics?: { label: string; value: string; trend?: string; trendValue?: string }[];
+  timelineItems?: { date: string; title: string; description?: string }[];
+  calloutVariant?: 'info' | 'success' | 'warning' | 'highlight';
+  comparisonColumns?: { heading: string; items: string[] }[];
+  layout?: 'full' | 'two-column' | 'centered';
+}
+
 export interface ProposalSection {
   id: string;
   type: ProposalSectionType;
   title: string;
-  content: string; // markdown
+  content: string; // markdown (legacy — use blocks for new content)
+  blocks?: ProposalContentBlock[];
   order: number;
 }
 

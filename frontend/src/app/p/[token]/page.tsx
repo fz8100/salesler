@@ -16,6 +16,18 @@ export interface PublicProposalData {
     title: string;
     content: string;
     order: number;
+    blocks?: Array<{
+      id: string;
+      type: string;
+      content?: string;
+      chartData?: Record<string, unknown>;
+      tableData?: Record<string, unknown>;
+      metrics?: Record<string, unknown>[];
+      timelineItems?: Record<string, unknown>[];
+      calloutVariant?: string;
+      comparisonColumns?: Record<string, unknown>[];
+      layout?: string;
+    }>;
   }>;
   pricing: {
     totalCents: number;

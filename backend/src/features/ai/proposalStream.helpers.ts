@@ -4,11 +4,25 @@
  * section objects appear in the accumulating buffer.
  */
 
+interface PartialBlock {
+  id: string;
+  type: string;
+  content?: string;
+  chartData?: unknown;
+  tableData?: unknown;
+  metrics?: unknown[];
+  timelineItems?: unknown[];
+  calloutVariant?: string;
+  comparisonColumns?: unknown[];
+  layout?: string;
+}
+
 interface PartialSection {
   id: string;
   type: string;
   title: string;
-  content: string;
+  content?: string;
+  blocks?: PartialBlock[];
   order: number;
 }
 
@@ -79,7 +93,7 @@ export function tryParseCompletedSections(
           const objectStr = accumulated.slice(objectStart, i + 1);
           try {
             const parsed = JSON.parse(objectStr) as PartialSection;
-            if (parsed.id && parsed.type && parsed.title && parsed.content !== undefined) {
+            if (parsed.id && parsed.type && parsed.title && (parsed.content !== undefined || parsed.blocks !== undefined)) {
               newSections.push(parsed);
             }
           } catch {

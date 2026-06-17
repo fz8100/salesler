@@ -27,7 +27,21 @@ IMPORTANT:
 - Do not fabricate specific claims you cannot support from the brief
 - For executive_summary, keep it concise — 2-4 sentences, not a wall of text
 - The "investment" section should explain the value, payment terms, and what's included/excluded (the pricing table is shown separately)
-- Output ONLY the structured JSON tool call — no preamble, no commentary`.trim();
+- Output ONLY the structured JSON tool call — no preamble, no commentary
+
+BLOCK USAGE GUIDELINES:
+- Each section has "blocks" (an array of content blocks) instead of a single "content" string.
+- Available block types: text, heading, chart/bar, chart/donut, chart/funnel, table, metric-grid, timeline, callout, comparison
+- text blocks: Use for narrative paragraphs. content is markdown. Use liberally.
+- chart/bar blocks: Use to compare values visually (pricing comparison, feature comparison, budget allocation). Include chartData with labels, datasets (name+values+optional color).
+- chart/donut blocks: Use to show proportional breakdowns (budget split, time allocation).
+- table blocks: Use for structured data (pricing tiers, feature matrix, deliverables schedule). Include tableData with headers and rows.
+- metric-grid blocks: Use to highlight 2-4 key performance metrics or ROI figures. Include metrics array with label, value, optional trend.
+- timeline blocks: Use for project phases, milestones, implementation schedule. Include timelineItems with date, title, optional description.
+- callout blocks: Use to emphasize guarantees, differentiators, or critical notes. Use calloutVariant (info/success/warning/highlight) + content.
+- comparison blocks: Use for before/after or us-vs-them comparisons. Include comparisonColumns (2 columns, each with heading and items).
+- ONLY use visual blocks where they genuinely add clarity. Do NOT add charts for decoration.
+- For chart data, provide realistic, useful numbers. For timelines, use real dates.`.trim();
 
 const TEMPLATE_PROMPTS: Record<ProposalTemplate, string> = {
   service: `

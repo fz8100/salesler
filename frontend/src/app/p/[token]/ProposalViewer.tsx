@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -11,6 +12,7 @@ import SignModal from './SignModal';
 import DeclineModal from './DeclineModal';
 import PricingTable from './PricingTable';
 import Typography from '@/components/Typography';
+import BlockRenderer from '@/components/proposal-blocks/web/BlockRenderer';
 
 function renderMarkdown(text: string): string {
   const html = text
@@ -260,21 +262,25 @@ export default function ProposalViewer({ token, initialData, fetchError }: Propo
           </div>
 
           <div className="space-y-10">
-            {sortedSections.map((section) => (
-              <div key={section.id} ref={sectionRef} data-section-id={section.id}>
-                <Typography variant="h2" className="mb-4 text-slate-900">{section.title}</Typography>
-                {isPricingType(section.type) ? (
-                  <PricingTable pricing={data.pricing} />
-                ) : (
-                  <div
-                    className="prose prose-slate max-w-none text-slate-700"
-                    dangerouslySetInnerHTML={{
-                      __html: `<p class="mb-4">${renderMarkdown(section.content)}</p>`,
-                    }}
-                  />
-                )}
-              </div>
-            ))}
+            {sortedSections.map((section) => {
+              const isPricing = section.type === 'pricing' || section.type === 'investment';
+              return (
+                <div key={section.id} ref={sectionRef} data-section-id={section.id}>
+                  <Typography variant="h2" className="mb-4 text-slate-900">{section.title}</Typography>
+                  {isPricing ? (
+                    <PricingTable pricing={data.pricing} />
+                  ) : section.blocks && section.blocks.length > 0 ? (
+                    <div className="space-y-4">
+                      {section.blocks.map((block: any) => (
+                        <BlockRenderer key={block.id} block={block} />
+                      ))}
+                    </div>
+                  ) : section.content ? (
+                    <div className="prose prose-slate max-w-none text-slate-700" dangerouslySetInnerHTML={{ __html: renderMarkdown(section.content) }} />
+                  ) : null}
+                </div>
+              );
+            })}
           </div>
 
           {canSign && signState === 'idle' && (
