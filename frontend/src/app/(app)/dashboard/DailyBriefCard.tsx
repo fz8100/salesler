@@ -241,13 +241,13 @@ export default function DailyBriefCard({ brief, tier, onRegenerate }: Props) {
           collapsed ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]',
         )}>
           <div className="overflow-hidden">
-            <CardContent>
+            <CardContent className="space-y-4">
               <Typography variant="bodySm" className="whitespace-pre-wrap text-slate-700">
                 {stripGreeting(brief.narrative)}
               </Typography>
 
               {brief.priorityDeals.length > 0 && (
-                <div className="mt-4 space-y-2 border-t border-slate-100 pt-3">
+                <div className="space-y-2 border-t border-slate-100 pt-3">
                   <Typography variant="label" className="text-slate-500">
                     {t('priorityDeals')}
                   </Typography>
@@ -280,7 +280,7 @@ export default function DailyBriefCard({ brief, tier, onRegenerate }: Props) {
                 </div>
               )}
 
-              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
+              <div className="flex items-center justify-between border-t border-slate-100 pt-3">
                 <Typography variant="caption" className="text-slate-400">
                   {brief.regenerateCount >= 3
                     ? t('limitReached')

@@ -195,7 +195,7 @@ const RevenueChart = memo(function RevenueChart({ data }: RevenueChartProps) {
   return (
     <Card padding="none" className="overflow-hidden">
       {/* Header: summary + legend + period pills */}
-      <div className="flex flex-col gap-4 px-6 pt-5 sm:flex-row sm:items-start sm:justify-between">
+      <div className="mb-4 flex flex-col gap-4 px-6 pt-5 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <Typography variant="overline" className="text-slate-400">
             Revenue

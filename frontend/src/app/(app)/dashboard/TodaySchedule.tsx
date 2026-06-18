@@ -154,7 +154,7 @@ export default function TodaySchedule() {
             compact
           />
         ) : (
-          <div className="space-y-2">
+          <div>
             {events.map((event) => (
               <EventRow key={event.eventId} event={event} onUpdate={refetchEvents} />
             ))}
@@ -185,8 +185,7 @@ function EventRow({ event, onUpdate }: { event: CalendarEvent; onUpdate: () => v
   const extraCount = event.attendees.length - 3;
 
   return (
-    <div className="rounded-xl border border-slate-200 p-3 hover:bg-slate-50 transition-colors duration-200">
-      <div className="flex items-start gap-3">
+    <div className="flex items-start gap-3 py-2.5 border-b border-slate-50 last:border-0 hover:bg-slate-50 transition-colors duration-200">
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg icon-bg-blue">
           <Clock className="h-4 w-4" />
         </div>
@@ -236,7 +235,6 @@ function EventRow({ event, onUpdate }: { event: CalendarEvent; onUpdate: () => v
           )}
         </div>
       </div>
-    </div>
   );
 }
 

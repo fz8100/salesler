@@ -54,8 +54,8 @@ const PipelineFunnel = memo(function PipelineFunnel({ data, stageConversion, dea
   const totalDeals = data.reduce((s, d) => s + d.count, 0);
 
   return (
-    <Card padding="none">
-      <div className="px-6 pt-5">
+    <Card padding="none" className="p-5">
+      <div>
         <Typography variant="overline" className="text-slate-400">
           Pipeline Funnel
         </Typography>
@@ -64,8 +64,8 @@ const PipelineFunnel = memo(function PipelineFunnel({ data, stageConversion, dea
           <Typography variant="bodySm" className="ml-1.5 font-medium text-slate-400">deals</Typography>
         </Typography>
       </div>
-      <CardContent className="pt-3">
-        <div className="space-y-1">
+      <CardContent>
+        <div className="space-y-2">
           {data.map((stage, i) => {
             const pct = maxCount > 0 ? (stage.count / maxCount) * 100 : 0;
             const color = stageColors[i % stageColors.length];

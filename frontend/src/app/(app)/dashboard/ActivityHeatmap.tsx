@@ -3,7 +3,7 @@
 import { memo, useState, Fragment, type MouseEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import Typography from '@/components/Typography';
-import Card, { CardContent } from '@/components/Card';
+import Card from '@/components/Card';
 import { Calendar } from 'lucide-react';
 
 interface HeatmapCell {
@@ -56,37 +56,34 @@ const ActivityHeatmap = memo(function ActivityHeatmap({ data }: ActivityHeatmapP
 
   if (cells.length === 0) {
     return (
-      <Card padding="none">
-        <CardContent>
-          <div className="flex items-center gap-2">
-            <Calendar className="h-4 w-4 text-slate-400" />
-            <Typography variant="overline">{t('title')}</Typography>
-          </div>
-          <Typography variant="bodySm" className="mt-3 text-slate-400">
-            {t('empty')}
-          </Typography>
-        </CardContent>
-      </Card>
+      <Card padding="none" className="p-5">
+      <div className="flex items-center gap-2">
+        <Calendar className="h-4 w-4 text-slate-400" />
+        <Typography variant="overline">{t('title')}</Typography>
+      </div>
+      <Typography variant="bodySm" className="mt-3 text-slate-400">
+        {t('empty')}
+      </Typography>
+    </Card>
     );
   }
 
   return (
-    <Card padding="none">
-      <CardContent>
-        <div className="flex items-center gap-2">
-          <Calendar className="h-4 w-4 text-slate-400" />
-          <Typography variant="overline">{t('title')}</Typography>
-        </div>
-        <div className="relative mt-3 overflow-x-auto">
-          {tooltip && (
-            <div
-              className="pointer-events-none fixed z-50 rounded-md bg-slate-800 px-2 py-1 text-xs text-white shadow-lg"
-              style={{ left: tooltipPos.x, top: tooltipPos.y }}
-            >
-              {tooltip}
-            </div>
-          )}
-          <div className="grid grid-cols-[auto_repeat(24,minmax(0,1fr))] gap-0.5">
+    <Card padding="none" className="p-5">
+      <div className="flex items-center gap-2">
+        <Calendar className="h-4 w-4 text-slate-400" />
+        <Typography variant="overline">{t('title')}</Typography>
+      </div>
+      <div className="relative mt-3 overflow-x-auto">
+        {tooltip && (
+          <div
+            className="pointer-events-none fixed z-50 rounded-md bg-slate-800 px-2 py-1 text-xs text-white shadow-lg"
+            style={{ left: tooltipPos.x, top: tooltipPos.y }}
+          >
+            {tooltip}
+          </div>
+        )}
+        <div className="grid grid-cols-[auto_repeat(24,minmax(0,1fr))] gap-1">
             {/* Header row */}
             <div />
             {HOUR_LABELS.map((h, i) => (
@@ -116,7 +113,6 @@ const ActivityHeatmap = memo(function ActivityHeatmap({ data }: ActivityHeatmapP
             ))}
           </div>
         </div>
-      </CardContent>
     </Card>
   );
 });

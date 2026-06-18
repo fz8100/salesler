@@ -128,7 +128,7 @@ export default function RecentActivityFeed({
           <EmptyState icon={<Activity className="h-5 w-5" />} title={t('empty')} compact />
         ) : (
           <>
-            <ul className="space-y-1">
+            <ul className="divide-y divide-slate-100">
               {activities.map((item) => {
                 const isClickable = !!(item.entityType && item.entityId && ENTITY_ROUTES[item.entityType]);
                 const { icon, bg } = getEventIconConfig(item.eventType);
@@ -140,7 +140,7 @@ export default function RecentActivityFeed({
                       onClick={() => handleClick(item)}
                       disabled={!isClickable}
                       className={cn(
-                        'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-all duration-200',
+                        'flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-all duration-200',
                         isClickable ? 'cursor-pointer hover:bg-slate-50 hover:shadow-sm' : 'cursor-default',
                         isLive && 'animate-glow-pulse',
                       )}

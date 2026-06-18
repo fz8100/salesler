@@ -50,13 +50,13 @@ const ProposalDonut = memo(function ProposalDonut({ data }: ProposalDonutProps) 
   // When only 1 status exists, a donut is misleading — show as stat list instead
   if (entries.length === 1) {
     return (
-      <Card padding="none">
-        <div className="px-6 pt-5">
+      <Card padding="none" className="p-5">
+        <div>
           <Typography variant="overline" className="text-slate-400">
             Proposals
           </Typography>
         </div>
-        <CardContent className="pb-5 pt-2">
+        <CardContent>
           <Typography variant="bodyLg" className="text-2xl font-bold text-slate-900 tabular-nums">{total}</Typography>
           <div className="mt-1 flex items-center gap-2">
             <span
@@ -82,13 +82,13 @@ const ProposalDonut = memo(function ProposalDonut({ data }: ProposalDonutProps) 
   }
 
   return (
-    <Card padding="none">
-      <div className="px-6 pt-5">
+    <Card padding="none" className="p-5">
+      <div>
         <Typography variant="overline" className="text-slate-400">
           Proposals
         </Typography>
       </div>
-      <CardContent className="pb-5 pt-2">
+      <CardContent>
         {/* Donut with center label */}
         <div className="relative">
           <DonutChartWidget
@@ -105,7 +105,7 @@ const ProposalDonut = memo(function ProposalDonut({ data }: ProposalDonutProps) 
         </div>
 
         {/* Legend grid */}
-        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2">
+        <div className="mt-4 grid grid-cols-2 gap-3">
           {entries.map((entry) => (
             <div key={entry.name} className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
