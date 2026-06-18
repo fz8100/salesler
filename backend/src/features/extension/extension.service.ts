@@ -6,9 +6,12 @@ import { publishEvent, publishRealtimeEvent } from '@/lib/eventbridge';
 import { REALTIME_EVENTS } from '@/constants/realtimeEvents';
 import { extensionRepository } from './extension.repository';
 import { contactRepository } from '@/features/contacts/contact.repository';
+import { companyRepository } from '@/features/contacts/company.repository';
 import type { AuthContext } from '@/features/auth/auth.types';
 import type { DmConversationRecord } from './extension.types';
 import type { IngestInput, UpdateConversationInput, HeartbeatInput, ListConversationsQuery } from './extension.schemas';
+import { emailRepository } from '@/features/email/email.repository';
+import type { InboxChannel } from '@/features/email/email.types';
 
 const CURRENT_VERSION = '1.0.0';
 
@@ -105,6 +108,27 @@ export const extensionService = {
       return { messageId, conversationId, contactId: conversation.contactId };
     }
 
+    // Bridge DM to inbox: create an EmailRecord so it appears in the /email API
+    emailRepository.create({
+      emailId: `dm_msg_${ulid()}`,
+      workspaceId: ctx.workspaceId,
+      integrationEmail: 'extension',
+      messageId: `${source}_${messageId}`,
+      threadId: `dm_${conversationId}`,
+      from: participant.handle,
+      fromName: participant.displayName || participant.handle,
+      to: [],
+      subject: `DM from ${participant.displayName || participant.handle}`,
+      bodyText: message.text.slice(0, 500),
+      snippet: message.text.slice(0, 150),
+      direction: message.isFromSelf ? 'outbound' : 'inbound',
+      channel: source as InboxChannel,
+      isRead: false,
+      _search: [(participant.displayName || participant.handle), participant.handle, message.text.slice(0, 200)].join(' ').toLowerCase(),
+      receivedAt: message.timestamp,
+      createdAt: now,
+    }).catch((err: unknown) => { logger.warn('Failed to bridge DM to inbox', { err, messageId }); });
+
     // Skip self-messages for AI classification
     if (!message.isFromSelf) {
       // Auto-create contact if not already linked
@@ -147,6 +171,41 @@ export const extensionService = {
     conversation: DmConversationRecord,
   ): Promise<string | undefined> {
     try {
+      // Check if a contact with this handle already exists (dedup by handle)
+      if (participant.handle) {
+        const existingContacts = await contactRepository.list(ctx.workspaceId, {
+          search: participant.handle,
+          limit: 10,
+        });
+        const existingContact = existingContacts.items.find(
+          (c) => c.notes?.includes(`Handle: ${participant.handle}`),
+        );
+        if (existingContact) {
+          // Link existing contact to conversation
+          await extensionRepository.updateConversationContact(
+            ctx.workspaceId,
+            conversation.source,
+            conversation.conversationId,
+            existingContact.contactId,
+          );
+
+          logger.info('Linked existing contact from DM', {
+            contactId: existingContact.contactId,
+            handle: participant.handle,
+            workspaceId: ctx.workspaceId,
+          });
+
+          // Create company record if participant has company data
+          if (participant.company) {
+            await this.ensureCompanyRecord(ctx, participant.company).catch(
+              (err: unknown) => { logger.warn('Failed to create company record', { err }); },
+            );
+          }
+
+          return existingContact.contactId;
+        }
+      }
+
       // Try to find existing contact by profile URL in notes
       // For DM contacts we create them with the handle as a lookup key
       const nameParts = (participant.displayName || participant.handle).split(' ');
@@ -188,9 +247,63 @@ export const extensionService = {
         workspaceId: ctx.workspaceId,
       });
 
+      // Create company record if participant has company data
+      if (participant.company) {
+        await this.ensureCompanyRecord(ctx, participant.company).catch(
+          (err: unknown) => { logger.warn('Failed to create company record', { err }); },
+        );
+      }
+
       return contactId;
     } catch (err) {
       logger.warn('Failed to auto-create contact from DM', { err, handle: participant.handle });
+      return undefined;
+    }
+  },
+
+  async ensureCompanyRecord(
+    ctx: AuthContext,
+    companyName: string,
+  ): Promise<string | undefined> {
+    try {
+      // Check if a company with this name already exists
+      const existingCompanies = await companyRepository.list(ctx.workspaceId, {
+        search: companyName,
+        limit: 5,
+      });
+      const existingCompany = existingCompanies.items.find(
+        (c) => c.name.toLowerCase() === companyName.toLowerCase(),
+      );
+      if (existingCompany) {
+        return existingCompany.companyId;
+      }
+
+      // Create new company record
+      const companyId = `comp_${ulid()}`;
+      const now = new Date().toISOString();
+
+      await companyRepository.create({
+        companyId,
+        workspaceId: ctx.workspaceId,
+        name: companyName,
+        tags: [],
+        source: 'auto_dm' as CompanyRecord['source'],
+        _search: companyName.toLowerCase(),
+        peopleCount: 1,
+        dealsCount: 0,
+        createdAt: now,
+        updatedAt: now,
+      });
+
+      logger.info('Auto-created company record from DM', {
+        companyId,
+        name: companyName,
+        workspaceId: ctx.workspaceId,
+      });
+
+      return companyId;
+    } catch (err) {
+      logger.warn('Failed to auto-create company record', { err, companyName });
       return undefined;
     }
   },
@@ -260,4 +373,4 @@ export const extensionService = {
 };
 
 // Type import for the auto-create contact workaround
-import type { ContactRecord } from '@/features/contacts/contact.types';
+import type { ContactRecord, CompanyRecord } from '@/features/contacts/contact.types';

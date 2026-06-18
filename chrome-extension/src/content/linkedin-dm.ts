@@ -58,6 +58,15 @@ function getLoggedInName(): string {
   return '';
 }
 
+function safeQuery(primary: string, fallback: string): Element | null {
+  return document.querySelector(primary) || document.querySelector(fallback);
+}
+
+function safeQueryAll(primary: string, fallback: string): NodeListOf<Element> {
+  const primaryResult = document.querySelectorAll(primary);
+  return primaryResult.length > 0 ? primaryResult : document.querySelectorAll(fallback);
+}
+
 function extractConversationIdFromUrl(): string {
   // URL pattern: linkedin.com/messaging/thread/2-abc123...
   const match = window.location.pathname.match(/\/messaging\/thread\/([^/]+)/);
@@ -145,12 +154,17 @@ function scrapeActiveConversation(): ConversationData | null {
       '.msg-thread__link-to-profile h2',
       '.msg-overlay-conversation-bubble__title h2',
       '.msg-thread__topic-name',
+      '[data-test-message-thread-header] h2',
+      '[data-test-message-thread-name]',
     ]);
 
     // Try to get profile URL and extract handle
     let participantProfileUrl: string | undefined;
     let participantHandle = conversationId;
-    const profileLink = document.querySelector('.msg-thread__link-to-profile a[href*="/in/"], .msg-s-message-group__profile-link');
+    const profileLink = safeQuery(
+      '.msg-thread__link-to-profile a[href*="/in/"], .msg-s-message-group__profile-link',
+      '[data-test-message-profile-link]',
+    );
     if (profileLink) {
       participantProfileUrl = profileLink.getAttribute('href') ?? undefined;
       if (participantProfileUrl) {
@@ -163,6 +177,7 @@ function scrapeActiveConversation(): ConversationData | null {
     const participantCompany = getText([
       '.msg-thread__link-to-profile .msg-thread__occupation',
       '.msg-s-message-group__occupation',
+      '[data-test-message-occupation]',
     ]);
     let company: string | undefined;
     let role: string | undefined;
@@ -183,17 +198,20 @@ function scrapeActiveConversation(): ConversationData | null {
 
     // Scrape messages
     const messages: DmMessage[] = [];
-    const messageGroups = document.querySelectorAll('.msg-s-message-list__event, .msg-s-event-listitem');
+    const messageGroups = safeQueryAll(
+      '.msg-s-message-list__event, .msg-s-event-listitem',
+      '[data-test-message-list-item]',
+    );
 
     for (const msgEl of messageGroups) {
       try {
         // Extract message text
-        const textEl = msgEl.querySelector('.msg-s-event-listitem__body, .msg-s-event__content p');
+        const textEl = msgEl.querySelector('.msg-s-event-listitem__body, .msg-s-event__content p, [data-test-message-body]');
         const text = textEl?.textContent?.trim() ?? '';
         if (!text) continue;
 
         // Determine sender
-        const senderEl = msgEl.querySelector('.msg-s-message-group__name, .msg-s-event-listitem__sender');
+        const senderEl = msgEl.querySelector('.msg-s-message-group__name, .msg-s-event-listitem__sender, [data-test-message-sender-name]');
         const senderName = senderEl?.textContent?.trim() ?? '';
         const isFromSelf = senderName === loggedInName || msgEl.classList.contains('msg-s-message-list--is-own');
 
@@ -251,24 +269,30 @@ function scrapeActiveConversation(): ConversationData | null {
   }
 }
 
-// Track known message IDs for new message detection
-let knownMessageIds = new Set<string>();
+// Track known message IDs per conversation for new message detection
+const knownMessageIds = new Map<string, Set<string>>();
 
 function detectNewMessages(): { newMessages: DmMessage[]; conversation: ConversationData | null } {
   const conversation = scrapeActiveConversation();
   if (!conversation) return { newMessages: [], conversation: null };
+
+  const conversationId = conversation.conversationId;
+  if (!knownMessageIds.has(conversationId)) {
+    knownMessageIds.set(conversationId, new Set<string>());
+  }
+  const knownSet = knownMessageIds.get(conversationId)!;
 
   const newMessages: DmMessage[] = [];
   const currentIds = new Set<string>();
 
   for (const msg of conversation.messages) {
     currentIds.add(msg.messageId);
-    if (!knownMessageIds.has(msg.messageId)) {
+    if (!knownSet.has(msg.messageId)) {
       newMessages.push(msg);
     }
   }
 
-  knownMessageIds = currentIds;
+  knownMessageIds.set(conversationId, currentIds);
   return { newMessages, conversation };
 }
 
@@ -347,11 +371,14 @@ chrome.runtime.onMessage.addListener(
 
 // Initialize known messages once the message list is available
 function initKnownMessageIds(): void {
+  const conversationId = extractConversationIdFromUrl();
+  if (!conversationId) return;
+
   const messageContainer = document.querySelector('.msg-s-message-list__events, .msg-s-event-listitem');
   if (messageContainer) {
     const conv = scrapeActiveConversation();
     if (conv) {
-      knownMessageIds = new Set(conv.messages.map((m) => m.messageId));
+      knownMessageIds.set(conversationId, new Set(conv.messages.map((m) => m.messageId)));
     }
     return;
   }
@@ -361,7 +388,7 @@ function initKnownMessageIds(): void {
     if (container) {
       const conv = scrapeActiveConversation();
       if (conv) {
-        knownMessageIds = new Set(conv.messages.map((m) => m.messageId));
+        knownMessageIds.set(conversationId, new Set(conv.messages.map((m) => m.messageId)));
       }
       obs.disconnect();
     }
@@ -370,10 +397,11 @@ function initKnownMessageIds(): void {
   // Fallback: if observer doesn't fire within 10s, try once
   setTimeout(() => {
     observer.disconnect();
-    if (knownMessageIds.size === 0) {
+    const knownSet = knownMessageIds.get(conversationId);
+    if (!knownSet || knownSet.size === 0) {
       const conv = scrapeActiveConversation();
       if (conv) {
-        knownMessageIds = new Set(conv.messages.map((m) => m.messageId));
+        knownMessageIds.set(conversationId, new Set(conv.messages.map((m) => m.messageId)));
       }
     }
   }, 10000);

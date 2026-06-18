@@ -212,24 +212,30 @@ function scrapeActiveConversation(): ConversationData | null {
   }
 }
 
-// Track known message IDs for new message detection
-let knownMessageIds = new Set<string>();
+// Track known message IDs per conversation for new message detection
+const knownMessageIds = new Map<string, Set<string>>();
 
 function detectNewMessages(): { newMessages: DmMessage[]; conversation: ConversationData | null } {
   const conversation = scrapeActiveConversation();
   if (!conversation) return { newMessages: [], conversation: null };
+
+  const conversationId = conversation.conversationId;
+  if (!knownMessageIds.has(conversationId)) {
+    knownMessageIds.set(conversationId, new Set<string>());
+  }
+  const knownSet = knownMessageIds.get(conversationId)!;
 
   const newMessages: DmMessage[] = [];
   const currentIds = new Set<string>();
 
   for (const msg of conversation.messages) {
     currentIds.add(msg.messageId);
-    if (!knownMessageIds.has(msg.messageId)) {
+    if (!knownSet.has(msg.messageId)) {
       newMessages.push(msg);
     }
   }
 
-  knownMessageIds = currentIds;
+  knownMessageIds.set(conversationId, currentIds);
   return { newMessages, conversation };
 }
 
@@ -304,11 +310,14 @@ chrome.runtime.onMessage.addListener(
 
 // Initialize known messages once the message list is available
 function initKnownMessageIds(): void {
+  const conversationId = extractConversationIdFromUrl();
+  if (!conversationId) return;
+
   const messageContainer = document.querySelector('[data-testid="DmScrollerContainer"]');
   if (messageContainer && messageContainer.children.length > 0) {
     const conv = scrapeActiveConversation();
     if (conv) {
-      knownMessageIds = new Set(conv.messages.map((m) => m.messageId));
+      knownMessageIds.set(conversationId, new Set(conv.messages.map((m) => m.messageId)));
     }
     return;
   }
@@ -318,7 +327,7 @@ function initKnownMessageIds(): void {
     if (container && container.children.length > 0) {
       const conv = scrapeActiveConversation();
       if (conv) {
-        knownMessageIds = new Set(conv.messages.map((m) => m.messageId));
+        knownMessageIds.set(conversationId, new Set(conv.messages.map((m) => m.messageId)));
       }
       obs.disconnect();
     }
@@ -327,10 +336,11 @@ function initKnownMessageIds(): void {
   // Fallback: if observer doesn't fire within 10s, try once
   setTimeout(() => {
     observer.disconnect();
-    if (knownMessageIds.size === 0) {
+    const knownSet = knownMessageIds.get(conversationId);
+    if (!knownSet || knownSet.size === 0) {
       const conv = scrapeActiveConversation();
       if (conv) {
-        knownMessageIds = new Set(conv.messages.map((m) => m.messageId));
+        knownMessageIds.set(conversationId, new Set(conv.messages.map((m) => m.messageId)));
       }
     }
   }, 10000);
