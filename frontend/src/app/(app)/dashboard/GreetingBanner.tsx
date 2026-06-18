@@ -46,7 +46,7 @@ const GreetingBanner = memo(function GreetingBanner({
 
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl bg-gradient-to-r ${config.gradient} p-6 shadow-sm sm:p-8`}
+      className={`relative overflow-hidden rounded-2xl bg-gradient-to-r ${config.gradient} p-5 shadow-sm sm:p-6`}
     >
       {/* Decorative shapes */}
       <div className="pointer-events-none absolute -right-6 -top-6 h-32 w-32 rounded-full bg-white/10" />
@@ -56,11 +56,9 @@ const GreetingBanner = memo(function GreetingBanner({
       <div className="relative z-10 flex items-center justify-between gap-4">
         {/* Text content */}
         <div className="min-w-0 flex-1">
-          <Typography variant="h1" className="text-xl font-bold tracking-tight text-white sm:text-2xl">
-            {greeting}
-          </Typography>
-          <Typography variant="bodySm" className="mt-1.5 font-medium text-primary-200/70">
-            {dateStr}
+          <Typography variant="h1" className="text-lg font-bold tracking-tight text-white sm:text-xl">
+            {greeting} <span className="text-primary-200/50">·</span>{' '}
+            <span className="text-base font-medium text-primary-200/70 sm:text-lg">{dateStr}</span>
           </Typography>
           {summary && (
             <Typography variant="bodySm" className="mt-2 text-white/90">

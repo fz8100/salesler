@@ -54,6 +54,37 @@ function PageTitle() {
         </div>
       ) : (
         <div className="min-w-0">
+          {/* Breadcrumbs for deep paths */}
+          {(() => {
+            const segments = pathname.split('/').filter(Boolean);
+            if (segments.length > 1) {
+              // Derive breadcrumb labels
+              const crumbs: { label: string; href: string }[] = [];
+              for (let i = 0; i < segments.length; i++) {
+                const seg = segments[i];
+                const href = '/' + segments.slice(0, i + 1).join('/');
+                const isLast = i === segments.length - 1;
+                // Check if segment looks like an ID (uuid or hash)
+                const isId = /^[a-f0-9]{8,}/i.test(seg) || seg.length > 20;
+                if (isLast && isId) {
+                  crumbs.push({ label: 'Detail', href });
+                } else {
+                  crumbs.push({ label: seg.charAt(0).toUpperCase() + seg.slice(1), href });
+                }
+              }
+              return (
+                <Typography variant="bodyXs" className="mb-0.5 text-slate-400">
+                  {crumbs.map((crumb, idx) => (
+                    <span key={crumb.href}>
+                      {idx > 0 && <span className="mx-1">›</span>}
+                      <Link href={crumb.href} className="hover:text-slate-600 transition-colors">{crumb.label}</Link>
+                    </span>
+                  ))}
+                </Typography>
+              );
+            }
+            return null;
+          })()}
           <Typography
             variant={config.showBackButton ? 'bodySm' : 'h5'}
             className={cn(
@@ -190,7 +221,7 @@ export default function TopHeader({ togglePalette, userName, userEmail, initials
   return (
     <>
       {/* Desktop top header */}
-      <header className="hidden h-16 shrink-0 items-center justify-between border-b border-slate-100 bg-white px-6 md:flex">
+      <header className="hidden h-14 shrink-0 items-center justify-between border-b border-slate-100 bg-white/80 backdrop-blur-md px-6 md:flex">
         {/* Left: page title */}
         <PageTitle />
 

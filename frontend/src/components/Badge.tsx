@@ -2,7 +2,7 @@ import { memo, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
 export interface BadgeProps {
-  variant?: 'default' | 'success' | 'warning' | 'danger' | 'info' | 'primary';
+  variant?: 'default' | 'success' | 'warning' | 'danger' | 'info' | 'primary' | 'outline';
   size?: 'sm' | 'md' | 'lg';
   icon?: ReactNode;
   dot?: boolean;

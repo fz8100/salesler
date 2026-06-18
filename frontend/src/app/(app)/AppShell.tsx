@@ -141,7 +141,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               href={item.href}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                'relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors motion-reduce:transition-none',
+                'relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors motion-reduce:transition-none active:scale-90 transition-transform',
                 active
                   ? 'text-accent-600'
                   : 'text-slate-500 hover:text-slate-700',
@@ -150,7 +150,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               <item.Icon className="h-5 w-5" />
               {t(item.labelKey)}
               {active && (
-                <span className="absolute bottom-1 h-1 w-1 rounded-full bg-accent-500" />
+                <span className="absolute bottom-1 h-1.5 w-1.5 rounded-full bg-accent-500" />
               )}
             </Link>
           );

@@ -8,7 +8,7 @@
   --font-inter: var(--font-inter), system-ui, -apple-system, sans-serif;
   --font-poppins: var(--font-poppins), system-ui, -apple-system, sans-serif;
 
-  /* Emerald accent palette — brand identity / success (backward compat) */
+  /* Emerald accent palette — brand identity / success color */
   --color-accent-50:  #ecfdf5;
   --color-accent-100: #d1fae5;
   --color-accent-200: #a7f3d0;
@@ -210,12 +210,6 @@ h1, h2, h3, h4, h5, h6 {
 .icon-bg-amber { background-color: #fffbeb; color: #d97706; }
 .icon-bg-rose { background-color: #fff1f2; color: #e11d48; }
 .icon-bg-purple { background-color: #faf5ff; color: #7c3aed; }
-
-/* ── Trend utilities ──────────────────────────────────────────── */
-
-.trend-up { color: #059669; }
-.trend-down { color: #e11d48; }
-.trend-neutral { color: #64748b; }
 
 /* ── Custom scrollbar ─────────────────────────────────────────── */
 

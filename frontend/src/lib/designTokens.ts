@@ -7,7 +7,7 @@
  */
 
 export const COLORS = {
-  /** Emerald — brand identity / success color (backward compat with accent-*) */
+  /** Emerald — brand/success palette. Aliased below for semantic use. */
   accent: {
     50: '#ecfdf5',
     100: '#d1fae5',
@@ -59,6 +59,9 @@ export const COLORS = {
   amber: { 500: '#f59e0b' },
   sky: { 500: '#0ea5e9' },
 } as const;
+
+/** Semantic alias — success color maps to the accent/emerald palette */
+export const SUCCESS = COLORS.accent;
 
 export const RADIUS = {
   default: '0.5rem',

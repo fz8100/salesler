@@ -10,7 +10,7 @@ type Variant =
   | 'h3'
   | 'h4'
   | 'h5'
-  | 'h6'
+  // h6 removed — use overline variant instead
   | 'bodyLg'
   | 'bodyMd'
   | 'bodySm'
@@ -36,8 +36,6 @@ const variantClasses: Record<Variant, string> = {
   h3: 'text-lg font-semibold font-poppins',
   h4: 'text-base font-semibold font-poppins',
   h5: 'text-sm font-semibold font-poppins',
-  /** @deprecated Use `overline` instead — h6 is not a true heading */
-  h6: 'text-xs font-semibold uppercase tracking-wider text-slate-500 font-inter',
   bodyLg: 'text-lg leading-relaxed font-inter',
   bodyMd: 'text-base leading-relaxed font-inter',
   bodySm: 'text-sm leading-relaxed font-inter',
@@ -57,7 +55,6 @@ const defaultElement: Record<Variant, ElementType> = {
   h3: 'h3',
   h4: 'h4',
   h5: 'h5',
-  h6: 'h6',
   bodyLg: 'p',
   bodyMd: 'p',
   bodySm: 'p',

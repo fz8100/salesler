@@ -89,7 +89,7 @@ export default function ResponsiveDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 animate-fade-in-down md:items-center md:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-sm animate-fade-in-down md:items-center md:p-4"
       onClick={handleBackdropClick}
       role="presentation"
     >

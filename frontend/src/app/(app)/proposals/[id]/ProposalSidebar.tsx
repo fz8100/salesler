@@ -16,7 +16,7 @@ export default function ProposalSidebar({ sections, activeSectionId, onSelectSec
 
   return (
     <aside className="hidden w-48 flex-shrink-0 overflow-y-auto border-r border-slate-200 bg-white p-3 md:block">
-      <Typography variant="h6" className="mb-3 px-2">
+      <Typography variant="overline" className="mb-3 px-2">
         {t('editor.sections')}
       </Typography>
       <nav className="space-y-0.5">

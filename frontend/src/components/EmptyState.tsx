@@ -39,7 +39,7 @@ const EmptyState = memo(function EmptyState({
           {icon}
         </div>
       )}
-      <Typography variant="h3" className={cn('text-slate-700', compact ? 'text-sm' : 'text-sm')}>{title}</Typography>
+      <Typography variant="h3" className={cn('text-slate-700', compact ? 'text-xs' : 'text-sm')}>{title}</Typography>
       {description && (
         <Typography variant="bodyXs" className="mt-1 text-slate-400">{description}</Typography>
       )}

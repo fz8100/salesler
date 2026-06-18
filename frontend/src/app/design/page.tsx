@@ -76,7 +76,7 @@ export default function DesignSystemPage() {
           {(
             [
               'displayXl', 'displayLg', 'displayMd',
-              'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+              'h1', 'h2', 'h3', 'h4', 'h5',
               'bodyLg', 'bodyMd', 'bodySm', 'bodyXs',
               'caption', 'overline', 'label', 'code',
             ] as const
