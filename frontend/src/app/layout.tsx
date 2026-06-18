@@ -5,6 +5,7 @@ import { getLocale, getMessages } from 'next-intl/server';
 import { Toaster } from 'sonner';
 import { COLORS } from '@/lib/designTokens';
 import ReduxProvider from '@/providers/ReduxProvider';
+import ErrorBoundary from '@/components/ErrorBoundary';
 import './globals.css';
 
 const poppins = Poppins({
@@ -34,7 +35,7 @@ export const viewport: Viewport = {
   themeColor: COLORS.slate[900],
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
+  maximumScale: 5,
   viewportFit: 'cover',
 };
 
@@ -51,7 +52,9 @@ export default async function RootLayout({
       <body className="min-h-full flex flex-col font-sans text-slate-900 bg-white">
         <ReduxProvider>
           <NextIntlClientProvider messages={messages}>
-            {children}
+            <ErrorBoundary>
+              {children}
+            </ErrorBoundary>
             <Toaster position="top-right" richColors closeButton />
           </NextIntlClientProvider>
         </ReduxProvider>

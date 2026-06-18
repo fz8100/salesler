@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { AlertCircle } from 'lucide-react';
 import { useAppSelector } from '@/store/hooks';
@@ -26,10 +26,11 @@ export default function BrandVoiceSettingsPage() {
   const user = useAppSelector((s) => s.auth.user);
   const canEdit = user?.tier !== 'free';
   const [showUpgrade, setShowUpgrade] = useState(false);
+  const [voice, setVoice] = useState<BrandVoiceData | null>(null);
 
   const { data: rawVoice, isLoading: loading, isError: loadError, refetch } = useGetBrandVoiceQuery();
 
-  const voice: BrandVoiceData | null = rawVoice
+  const currentVoice: BrandVoiceData | null = rawVoice
     ? {
         tone: rawVoice.tone,
         description: rawVoice.description,
@@ -39,6 +40,12 @@ export default function BrandVoiceSettingsPage() {
         lastUpdatedAt: rawVoice.lastUpdatedAt ?? '',
       }
     : null;
+
+  useEffect(() => {
+    if (currentVoice) {
+      setVoice(currentVoice);
+    }
+  }, [currentVoice]);
 
   if (loading) {
     return (
@@ -108,7 +115,7 @@ export default function BrandVoiceSettingsPage() {
           {t('description')}
         </Typography>
       </div>
-      <BrandVoiceForm voice={voice} onUpdate={() => {}} />
+      <BrandVoiceForm voice={voice} onUpdate={(updated) => setVoice(updated)} />
     </div>
   );
 }

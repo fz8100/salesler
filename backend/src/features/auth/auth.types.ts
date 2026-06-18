@@ -8,6 +8,7 @@ export interface AuthContext {
   sessionId: string;
   isSuperAdmin: boolean;
   scopes?: string[]; // present only for API key auth
+  emailVerified?: boolean;
 }
 
 export interface UserRecord {

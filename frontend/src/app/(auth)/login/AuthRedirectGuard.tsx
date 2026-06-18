@@ -14,7 +14,7 @@ export default function AuthRedirectGuard() {
     if (!isHydrated || !isAuthenticated || !user) return;
     if (user.isSuperAdmin) {
       router.replace('/admin');
-    } else if (user.onboardingStep < 4) {
+    } else if (user.onboardingStep < 6) {
       router.replace('/onboarding');
     } else {
       router.replace('/dashboard');

@@ -19,9 +19,20 @@ export default function ResponsiveDialog({
   ariaLabel,
 }: ResponsiveDialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (open) {
+      triggerRef.current = document.activeElement as HTMLElement;
+    }
+
+    if (!open) {
+      if (triggerRef.current) {
+        triggerRef.current.focus();
+        triggerRef.current = null;
+      }
+      return;
+    }
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {

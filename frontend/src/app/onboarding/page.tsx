@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 import {
   useGetOnboardingQuery,
   useAdvanceOnboardingMutation,
@@ -58,7 +59,7 @@ export default function OnboardingPage() {
         setCurrentStep(result.step);
       }
     } catch {
-      // Silently fail
+      toast.error(t('advanceError'));
     } finally {
       setAdvancing(false);
     }
@@ -70,7 +71,7 @@ export default function OnboardingPage() {
       await completeOnboarding().unwrap();
       router.push('/dashboard');
     } catch {
-      // Silently fail
+      toast.error(t('advanceError'));
     } finally {
       setAdvancing(false);
     }
@@ -127,24 +128,28 @@ export default function OnboardingPage() {
           <StepConnectEmail
             onNext={handleAdvance}
             onSkip={handleAdvance}
+            advancing={advancing}
           />
         )}
         {currentStep === 2 && (
           <StepConnectCalendar
             onNext={handleAdvance}
             onSkip={handleAdvance}
+            advancing={advancing}
           />
         )}
         {currentStep === 3 && (
           <StepSyncProgress
             onNext={handleAdvance}
             onSkip={handleAdvance}
+            advancing={advancing}
           />
         )}
         {currentStep === 4 && (
           <StepDealReview
             onNext={handleAdvance}
             onSkip={handleAdvance}
+            advancing={advancing}
           />
         )}
         {currentStep === 5 && (

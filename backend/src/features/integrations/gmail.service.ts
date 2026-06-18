@@ -43,6 +43,8 @@ export const gmailService = {
       secure: true,
       auth: { user: input.email, pass: input.appPassword },
       logger: false,
+      connectionTimeout: 15000,  // 15 seconds
+      socketTimeout: 30000,      // 30 seconds
     });
 
     try {

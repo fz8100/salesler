@@ -48,6 +48,8 @@ async function pollOne(integration: IntegrationRecord): Promise<void> {
     secure: true,
     auth: { user: email, pass: appPassword },
     logger: false,
+    connectionTimeout: 15000,  // 15 seconds
+    socketTimeout: 30000,      // 30 seconds
   });
 
   try {

@@ -19,7 +19,7 @@ function hashToken(raw: string): string {
   return createHash('sha256').update(raw).digest('hex');
 }
 
-export async function authenticate(req: Request, _res: Response, next: NextFunction) {
+export async function authenticate(req: Request, res: Response, next: NextFunction) {
   try {
     const header = req.headers.authorization;
     if (!header?.startsWith('Bearer ')) throw new AuthenticationError();
@@ -58,7 +58,19 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
         tier: claims.tier,
         sessionId: claims.sid,
         isSuperAdmin: claims.sa === true,
+        emailVerified: claims.emailVerified,
       };
+
+      // Require email verification for all authenticated endpoints except auth operations
+      const skipVerificationPaths = ['/auth/verify-email', '/auth/resend-verification', '/auth/logout', '/auth/me'];
+      const needsVerification = !skipVerificationPaths.some(p => req.path.startsWith(p));
+      if (needsVerification && req.auth.emailVerified === false) {
+        res.status(403).json({
+          success: false,
+          error: { code: 'EMAIL_NOT_VERIFIED', message: 'Please verify your email address' }
+        });
+        return;
+      }
     }
     next();
   } catch (err) {

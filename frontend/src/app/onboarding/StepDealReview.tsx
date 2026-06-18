@@ -10,9 +10,10 @@ import Badge from '@/components/Badge';
 interface StepDealReviewProps {
   onNext: () => void;
   onSkip: () => void;
+  advancing?: boolean;
 }
 
-export default function StepDealReview({ onNext, onSkip }: StepDealReviewProps) {
+export default function StepDealReview({ onNext, onSkip, advancing }: StepDealReviewProps) {
   const t = useTranslations('onboarding.steps.dealReview');
   const { data, isLoading } = useListDealsQuery({ limit: 10 });
 

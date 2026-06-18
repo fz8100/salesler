@@ -12,9 +12,10 @@ import Button from '@/components/Button';
 interface StepSyncProgressProps {
   onNext: () => void;
   onSkip: () => void;
+  advancing?: boolean;
 }
 
-export default function StepSyncProgress({ onNext, onSkip }: StepSyncProgressProps) {
+export default function StepSyncProgress({ onNext, onSkip, advancing }: StepSyncProgressProps) {
   const t = useTranslations('onboarding.steps.syncProgress');
   const [startSync] = useStartSyncMutation();
   const user = useAppSelector((s) => s.auth.user);

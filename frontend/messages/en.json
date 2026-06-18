@@ -418,7 +418,11 @@
       "sent": "Sent",
       "viewed": "Viewed",
       "accepted": "Accepted",
-      "rejected": "Rejected"
+      "rejected": "Rejected",
+      "ready": "Ready",
+      "signed": "Signed",
+      "declined": "Declined",
+      "expired": "Expired"
     },
     "card": {
       "views": "views",
@@ -1289,6 +1293,7 @@
     "title": "Welcome to Salesler",
     "subtitle": "Let's get you set up",
     "stepOf": "Step {current} of {total}",
+    "advanceError": "Failed to advance. Please try again.",
     "steps": {
       "welcome": {
         "title": "Welcome, {name}!",

@@ -33,7 +33,7 @@ interface Proposal {
   proposalId: string;
   title: string;
   template: 'service' | 'project' | 'retainer';
-  status: 'generating' | 'draft' | 'sent' | 'viewed' | 'accepted' | 'rejected';
+  status: 'generating' | 'draft' | 'sent' | 'viewed' | 'accepted' | 'rejected' | 'ready' | 'signed' | 'declined' | 'expired';
   contactName?: string;
   contactEmail?: string;
   dealName?: string;
@@ -75,6 +75,10 @@ const STATUS_BADGE_MAP: Record<Proposal['status'], 'default' | 'success' | 'warn
   viewed: 'warning',
   accepted: 'success',
   rejected: 'danger',
+  ready: 'info',
+  signed: 'success',
+  declined: 'danger',
+  expired: 'warning',
 };
 
 const STATUS_COLOR_BAR: Record<Proposal['status'], string> = {
@@ -84,6 +88,10 @@ const STATUS_COLOR_BAR: Record<Proposal['status'], string> = {
   viewed: '#f59e0b',
   accepted: '#10b981',
   rejected: '#ef4444',
+  ready: '#3b82f6',
+  signed: '#10b981',
+  declined: '#ef4444',
+  expired: '#f59e0b',
 };
 
 const PROGRESS_STEPS = ['draft', 'sent', 'viewed', 'accepted'] as const;

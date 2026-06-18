@@ -14,9 +14,11 @@ import Button from '@/components/Button';
 export default function StepConnectCalendar({
   onNext,
   onSkip,
+  advancing,
 }: {
   onNext: () => void;
   onSkip: () => void;
+  advancing?: boolean;
 }) {
   const t = useTranslations('onboarding.steps.connectCalendar');
   const searchParams = useSearchParams();

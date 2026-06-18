@@ -25,9 +25,11 @@ type ConnectFormData = z.infer<typeof connectSchema>;
 export default function StepConnectEmail({
   onNext,
   onSkip,
+  advancing,
 }: {
   onNext: () => void;
   onSkip: () => void;
+  advancing?: boolean;
 }) {
   const t = useTranslations('onboarding.steps.connectEmail');
   const [error, setError] = useState('');

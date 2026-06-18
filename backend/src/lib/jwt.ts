@@ -9,6 +9,7 @@ export interface JwtClaims {
   tier: 'free' | 'solo' | 'team';
   sid: string;
   sa?: true; // only present if superadmin
+  emailVerified?: boolean;
 }
 
 // PEM keys may be stored as single-line strings with literal \n in env vars.

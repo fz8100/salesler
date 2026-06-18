@@ -80,6 +80,7 @@ async function buildLoginResult(
     role: wsInfo.role,
     tier: wsInfo.tier,
     sid: sessionId,
+    emailVerified: user.emailVerified,
     ...(isSuperAdmin ? { sa: true as const } : {}),
   });
 
@@ -205,6 +206,7 @@ export const authServiceLogin = {
       role: wsInfo.role,
       tier: wsInfo.tier,
       sid: session.sessionId,
+      emailVerified: user.emailVerified,
       ...(isSuperAdmin ? { sa: true as const } : {}),
     });
 
