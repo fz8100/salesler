@@ -14,7 +14,6 @@ interface HeatmapCell {
 
 interface ActivityHeatmapProps {
   data: HeatmapCell[] | undefined;
-  loading: boolean;
 }
 
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -34,22 +33,10 @@ function getOpacity(maxCount: number): (count: number) => string {
   };
 }
 
-const ActivityHeatmap = memo(function ActivityHeatmap({ data, loading }: ActivityHeatmapProps) {
+const ActivityHeatmap = memo(function ActivityHeatmap({ data }: ActivityHeatmapProps) {
   const t = useTranslations('dashboard.activityHeatmap');
   const [tooltip, setTooltip] = useState<string | null>(null);
   const [tooltipPos, setTooltipPos] = useState({ x: 0, y: 0 });
-
-  if (loading) {
-    return (
-      <Card padding="none">
-        <CardContent>
-          <div className="h-4 w-20 animate-shimmer rounded" />
-          <div className="mt-3 h-32 animate-shimmer rounded-lg" />
-        </CardContent>
-      </Card>
-    );
-  }
-
   const cells = data ?? [];
   const maxCount = Math.max(1, ...cells.map((c) => c.count));
   const intensity = getOpacity(maxCount);

@@ -15,7 +15,6 @@ interface WinItem {
 
 interface RecentWinsProps {
   wins: WinItem[] | undefined;
-  loading: boolean;
 }
 
 function formatCurrency(cents: number): string {
@@ -33,24 +32,8 @@ function relativeDate(dateStr: string): string {
   return `${days}d ago`;
 }
 
-const RecentWins = memo(function RecentWins({ wins, loading }: RecentWinsProps) {
+const RecentWins = memo(function RecentWins({ wins }: RecentWinsProps) {
   const t = useTranslations('dashboard.recentWins');
-
-  if (loading) {
-    return (
-      <Card padding="none">
-        <CardContent>
-          <div className="h-4 w-24 animate-shimmer rounded" />
-          <div className="mt-3 space-y-3">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="h-14 animate-shimmer rounded-lg" />
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
   const list = wins ?? [];
 
   return (
@@ -87,7 +70,7 @@ const RecentWins = memo(function RecentWins({ wins, loading }: RecentWinsProps) 
             ))}
             {list.length > 0 && list[0] && (
               <Typography variant="caption" className="block text-center text-slate-400">
-                {'\u{1F389}'}
+                <Trophy className="inline-block h-3 w-3 text-amber-500" />{' '}{t('title')}
               </Typography>
             )}
           </div>

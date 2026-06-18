@@ -1701,6 +1701,29 @@
         "90d": "90D",
         "12mo": "12M"
       }
+    },
+    "widgetSettings": {
+      "title": "Customize Dashboard",
+      "showHide": "Show or hide widgets",
+      "reorder": "Drag or use arrows to reorder",
+      "reset": "Reset to defaults",
+      "done": "Done",
+      "hidden": "Hidden widgets"
+    },
+    "widgets": {
+      "greeting": "Greeting",
+      "pipeline": "Pipeline Stats",
+      "brief": "Daily Brief",
+      "revenue": "Revenue Chart",
+      "heatmap": "Activity Heatmap",
+      "attention": "Needs Attention",
+      "activity": "Recent Activity",
+      "wins": "Recent Wins",
+      "winrate": "Win Rate",
+      "proposals": "Proposals",
+      "funnel": "Pipeline Funnel",
+      "schedule": "Today's Schedule",
+      "reminders": "Reminders"
     }
   },
   "admin": {

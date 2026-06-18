@@ -2,8 +2,10 @@
 
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
+import { Settings } from 'lucide-react';
 
 import { useRealtime } from '@/hooks/useRealtime';
+import { useDashboardLayout } from '@/hooks/useDashboardLayout';
 import { useSetPageHeader } from '@/contexts/PageHeaderContext';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import {
@@ -30,6 +32,7 @@ import RecentWins from './RecentWins';
 import ActivityHeatmap from './ActivityHeatmap';
 import WelcomeBanner from './WelcomeBanner';
 import GreetingBanner from './GreetingBanner';
+import DashboardSettingsModal from './DashboardSettingsModal';
 
 const ACTIVITY_LIMIT = 15;
 const EMPTY_ACTIVITIES: ActivityItem[] = [];
@@ -113,12 +116,18 @@ export default function DashboardClient() {
     }
   });
 
+  const { widgets } = useDashboardLayout();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
   // M-6: Treat errors as "settled" so the dashboard still renders.
   // Each section will show its own error UI rather than blocking the whole page.
   const loading =
     (briefLoading && !briefError) ||
     (attentionLoading && !attentionError) ||
     (remindersLoading && !remindersError);
+
+  const widgetOf = (id: string) =>
+    widgets.find((w) => w.id === id) ?? { id, label: '', visible: true, order: 0 };
 
   const now = new Date();
   const greetingKey = getGreetingKey(now.getHours());
@@ -155,70 +164,126 @@ export default function DashboardClient() {
       <WelcomeBanner />
 
       {/* Greeting Banner (full width) */}
-      <GreetingBanner
-        greeting={t(`greeting.${greetingKey}`, { name: firstName })}
-        dateStr={dateStr}
-        timeOfDay={greetingKey}
-        summary={
-          stats
-            ? t('pipelineSummary', { count: stats.openDealsCount, plural: stats.openDealsCount !== 1 ? 's' : '', value: formatCompactCurrency(stats.totalPipelineValue) })
-            : undefined
-        }
-      />
+      <div className="relative">
+        <GreetingBanner
+          greeting={t(`greeting.${greetingKey}`, { name: firstName })}
+          dateStr={dateStr}
+          timeOfDay={greetingKey}
+          summary={
+            stats
+              ? t('pipelineSummary', { count: stats.openDealsCount, plural: stats.openDealsCount !== 1 ? 's' : '', value: formatCompactCurrency(stats.totalPipelineValue) })
+              : undefined
+          }
+        />
+        <button
+          type="button"
+          onClick={() => setSettingsOpen(true)}
+          className="absolute right-4 top-4 z-20 rounded-full bg-white/15 p-2 text-white/80 backdrop-blur-sm transition-colors hover:bg-white/25 hover:text-white"
+          aria-label={t('widgetSettings.title')}
+        >
+          <Settings className="h-5 w-5" />
+        </button>
+      </div>
 
       {/* ── Row 1: Stat Cards ── */}
-      <div className="mt-6">
-        <PipelineSnapshot
-          stats={stats ?? null}
-          loading={statsLoading}
-          error={statsError}
-          onRetry={refetchStats}
-        />
-      </div>
+      {widgetOf('pipeline').visible && (
+        <div className="mt-6" style={{ order: widgetOf('pipeline').order }}>
+          <PipelineSnapshot
+            stats={stats ?? null}
+            loading={statsLoading}
+            error={statsError}
+            onRetry={refetchStats}
+          />
+        </div>
+      )}
 
       {/* ── Row 2: Daily Brief (full width) ── */}
-      <div className="mt-6">
-        <DailyBriefCard
-          brief={brief ?? null}
-          tier={tier}
-          onRegenerate={() => dispatch(dashboardApi.util.invalidateTags(['Brief']))}
-        />
-      </div>
+      {widgetOf('brief').visible && (
+        <div className="mt-6" style={{ order: widgetOf('brief').order }}>
+          <DailyBriefCard
+            brief={brief ?? null}
+            tier={tier}
+            onRegenerate={() => dispatch(dashboardApi.util.invalidateTags(['Brief']))}
+          />
+        </div>
+      )}
 
       {/* ── Main content (2/3) + Sidebar (1/3) ── */}
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Left column */}
         <div className="space-y-6 lg:col-span-2">
-          {stats && <RevenueChart data={stats.revenueTrend} />}
-          <NeedsAttentionList
-            cards={attention}
-            onUpdate={() => dispatch(dashboardApi.util.invalidateTags(['Attention']))}
-          />
-          <RecentActivityFeed
-            activities={activities}
-            loading={activityLoading}
-            error={activityError}
-            onRetry={refetchActivity}
-            liveIds={new Set(liveActivities.map((a) => a.id))}
-          />
-          {stats && <ActivityHeatmap data={stats.activityHeatmap} loading={statsLoading} />}
+          {widgetOf('revenue').visible && (
+            <div style={{ order: widgetOf('revenue').order }}>
+              {stats && <RevenueChart data={stats.revenueTrend} />}
+            </div>
+          )}
+          {widgetOf('attention').visible && (
+            <div style={{ order: widgetOf('attention').order }}>
+              <NeedsAttentionList
+                cards={attention}
+                onUpdate={() => dispatch(dashboardApi.util.invalidateTags(['Attention']))}
+              />
+            </div>
+          )}
+          {widgetOf('activity').visible && (
+            <div style={{ order: widgetOf('activity').order }}>
+              <RecentActivityFeed
+                activities={activities}
+                loading={activityLoading}
+                error={activityError}
+                onRetry={refetchActivity}
+                liveIds={new Set(liveActivities.map((a) => a.id))}
+              />
+            </div>
+          )}
+          {widgetOf('heatmap').visible && (
+            <div style={{ order: widgetOf('heatmap').order }}>
+              {stats && <ActivityHeatmap data={stats.activityHeatmap} />}
+            </div>
+          )}
         </div>
 
         {/* Right column */}
         <div className="space-y-4 stagger-children">
           <QuickActions showVoice={hasVoice} />
-          {stats && <RecentWins wins={stats.recentWins} loading={statsLoading} />}
-          {stats && <WinRateChart data={stats.winRateTrend} currentRate={stats.winRate30d} />}
-          {stats && <ProposalDonut data={stats.proposalBreakdown} />}
-          {stats && <PipelineFunnel data={stats.pipelineFunnel} stageConversion={stats.stageConversion} dealVelocity={stats.dealVelocity} />}
-          <TodaySchedule />
-          <ReminderPanel
-            reminders={reminders}
-            tier={tier}
-            onUpdate={() => dispatch(dashboardApi.util.invalidateTags(['Reminders']))}
-          />
+          {widgetOf('wins').visible && (
+            <div style={{ order: widgetOf('wins').order }}>
+              {stats && <RecentWins wins={stats.recentWins} />}
+            </div>
+          )}
+          {widgetOf('winrate').visible && (
+            <div style={{ order: widgetOf('winrate').order }}>
+              {stats && <WinRateChart data={stats.winRateTrend} currentRate={stats.winRate30d} />}
+            </div>
+          )}
+          {widgetOf('proposals').visible && (
+            <div style={{ order: widgetOf('proposals').order }}>
+              {stats && <ProposalDonut data={stats.proposalBreakdown} />}
+            </div>
+          )}
+          {widgetOf('funnel').visible && (
+            <div style={{ order: widgetOf('funnel').order }}>
+              {stats && <PipelineFunnel data={stats.pipelineFunnel} stageConversion={stats.stageConversion} dealVelocity={stats.dealVelocity} />}
+            </div>
+          )}
+          {widgetOf('schedule').visible && (
+            <div style={{ order: widgetOf('schedule').order }}>
+              <TodaySchedule />
+            </div>
+          )}
+          {widgetOf('reminders').visible && (
+            <div style={{ order: widgetOf('reminders').order }}>
+              <ReminderPanel
+                reminders={reminders}
+                tier={tier}
+                onUpdate={() => dispatch(dashboardApi.util.invalidateTags(['Reminders']))}
+              />
+            </div>
+          )}
         </div>
       </div>
+
+      <DashboardSettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
     </section>
   );
