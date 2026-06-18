@@ -47,6 +47,28 @@ export interface ProposalTemplate {
   tone: string;
   usageCount: number;
   createdAt: string;
+  sections?: { title: string; content?: string }[];
+}
+
+export interface CreateFromTemplateArgs {
+  templateId: string;
+  title: string;
+  tone?: 'professional' | 'friendly' | 'direct' | 'detailed';
+  contactName?: string;
+  contactEmail?: string;
+  contactId?: string;
+  dealId?: string;
+  dealName?: string;
+  pricing: {
+    mode: 'itemized' | 'fixed' | 'hourly';
+    lineItems: Array<{ description: string; quantity: number; unitPriceCents: number; totalCents: number }>;
+    fixedPriceCents?: number;
+    hourlyRateCents?: number;
+    estimatedHours?: number;
+    taxPercent?: number;
+    discountCents?: number;
+    totalCents: number;
+  };
 }
 
 export interface GenerateProposalBody {
@@ -166,6 +188,16 @@ export const proposalsApi = createApi({
       query: (id) => ({ url: `/proposals/templates/${id}`, method: 'DELETE' }),
       invalidatesTags: ['ProposalTemplates'],
     }),
+
+    // Create proposal from template
+    createFromTemplate: builder.mutation<Proposal, CreateFromTemplateArgs>({
+      query: (body) => ({
+        url: '/proposals/create-from-template',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Proposals'],
+    }),
   }),
 });
 
@@ -185,4 +217,5 @@ export const {
   useListTemplatesQuery,
   useSaveAsTemplateMutation,
   useDeleteTemplateMutation,
+  useCreateFromTemplateMutation,
 } = proposalsApi;

@@ -8,6 +8,8 @@ import { workspaceRepository } from '@/features/workspaces/workspace.repository'
 import { membershipRepository } from '@/features/workspaces/membership.repository';
 import { subscriptionRepository } from '@/features/workspaces/subscription.repository';
 import { stagesRepository } from '@/features/deals/stages.repository';
+import { createDefaultTemplates } from '@/features/proposals/defaultTemplates';
+import { logger } from '@/lib/logger';
 import type { Role, Tier } from '@/constants';
 
 interface WorkspaceInfo {
@@ -57,6 +59,11 @@ export async function bootstrapWorkspace(
 
   // Create default pipeline stages
   await stagesRepository.ensureDefaults(workspaceId);
+
+  // Seed default proposal templates (fire-and-forget — don't block bootstrap)
+  createDefaultTemplates(workspaceId, userId).catch((err) =>
+    logger.warn('Failed to seed default templates', { workspaceId, err }),
+  );
 
   return { workspaceId, role, tier };
 }

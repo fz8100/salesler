@@ -659,6 +659,26 @@
       "discount": "Discount",
       "tax": "Tax",
       "total": "Total"
+    },
+    "templatePicker": {
+      "title": "Create from Template",
+      "subtitle": "Choose a template to get started with pre-written, professional content",
+      "createProposal": "Use this template",
+      "selectTemplate": "Select Template",
+      "titleLabel": "Proposal title",
+      "contactLabel": "Client contact",
+      "contactPlaceholder": "Name or email",
+      "dealLabel": "Linked deal (optional)",
+      "dealPlaceholder": "Deal name",
+      "createButton": "Create Draft Proposal",
+      "creating": "Creating...",
+      "noTemplates": "No templates available",
+      "noTemplatesFree": "Start by selecting one of our default templates to customize your first proposal",
+      "sections": "{count} sections",
+      "preview": "Preview",
+      "created": "Proposal created!",
+      "loading": "Loading templates...",
+      "error": "Failed to load templates"
     }
   },
   "settings": {

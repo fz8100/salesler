@@ -26,6 +26,11 @@ import type { Step, WizardState } from './newProposal.types';
 export default function NewProposalPage() {
   const t = useTranslations('proposals');
   const router = useRouter();
+  const tier = useAppSelector((s) => s.auth.user?.tier ?? 'free');
+  if (tier === 'free') {
+    router.replace('/proposals');
+    return;
+  }
   useSetPageHeader({
     title: t('new.title'),
     showBackButton: true,

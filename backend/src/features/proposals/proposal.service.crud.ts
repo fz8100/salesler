@@ -7,8 +7,9 @@ import type { AuthContext } from '@/features/auth/auth.types';
 import { proposalRepository } from './proposal.repository';
 import { proposalAnalyticsRepository } from './proposalAnalytics.repository';
 import { quotaService } from '@/features/ai/quota.service';
+import { proposalTemplateRepository } from './proposalTemplate.repository';
 import type { ProposalRecord } from './proposal.types';
-import type { GenerateProposalInput, UpdateProposalInput } from './proposal.schemas';
+import type { GenerateProposalInput, UpdateProposalInput, CreateFromTemplateInput } from './proposal.schemas';
 import type { AuthCtx } from './proposal.helpers';
 
 function buildSearchField(parts: (string | undefined)[]): string {
@@ -149,6 +150,70 @@ export const proposalCrudService = {
     logger.info('Proposal deleted', { proposalId, workspaceId: ctx.workspaceId });
   },
 
+  // ─── Create from Template ───
+
+  async createFromTemplate(
+    ctx: AuthCtx,
+    input: CreateFromTemplateInput,
+  ): Promise<ProposalRecord> {
+    const { workspaceId } = ctx;
+
+    // Fetch the template
+    const template = await proposalTemplateRepository.getById(workspaceId, input.templateId);
+    if (!template) {
+      throw new NotFoundError('Template not found');
+    }
+
+    // Clone sections with new IDs and smart pre-fill placeholders
+    const sections = template.sections.map((s) => ({
+      id: `sec_${ulid()}`,
+      type: s.type,
+      title: s.title,
+      content: s.content
+        .replace(/\[Client Company\]/g, input.contactName || '')
+        .replace(/\[Client Contact\]/g, input.contactEmail || input.contactName || '')
+        .replace(/\[Project Name\]/g, input.title),
+      order: s.order,
+    }));
+
+    const proposalId = `prop_${ulid()}`;
+    const now = new Date().toISOString();
+
+    const proposal: ProposalRecord = {
+      proposalId,
+      workspaceId,
+      title: input.title,
+      template: template.baseTemplate,
+      status: 'draft',
+      tone: input.tone,
+      contactId: input.contactId,
+      contactName: input.contactName,
+      contactEmail: input.contactEmail,
+      dealId: input.dealId,
+      dealName: input.dealName,
+      sections,
+      pricing: input.pricing,
+      viewCount: 0,
+      _search: buildSearchField([
+        input.title,
+        input.contactName,
+        input.dealName,
+      ]),
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    await proposalRepository.create(proposal);
+
+    // Bump template usage count (fire-and-forget)
+    proposalTemplateRepository
+      .incrementUsageCount(workspaceId, input.templateId)
+      .catch((err: unknown) => logger.warn('Failed to increment template usage count', { workspaceId, templateId: input.templateId }, err));
+
+    logger.info('Proposal created from template', { proposalId, workspaceId, templateId: input.templateId });
+    return proposal;
+  },
+
   // ─── Duplicate Proposal ───
 
   async duplicateProposal(ctx: AuthCtx, proposalId: string): Promise<ProposalRecord> {
@@ -157,8 +222,7 @@ export const proposalCrudService = {
       throw new NotFoundError('Proposal not found');
     }
 
-    // Atomically check quota and increment (prevents TOCTOU race)
-    await quotaService.checkAndIncrementProposalQuota(ctx.workspaceId);
+    // Duplicating is not AI generation — no quota check needed
 
     const newProposalId = `prop_${ulid()}`;
     const now = new Date().toISOString();

@@ -13,6 +13,7 @@ import {
   suggestTitleSchema,
   listProposalsQuerySchema,
   createTemplateSchema,
+  createFromTemplateSchema,
 } from './proposal.schemas';
 import { ulid } from 'ulid';
 import { proposalRepository } from './proposal.repository';
@@ -154,6 +155,17 @@ export const proposalController = {
     try {
       const result = await proposalService.getShareLink(req.auth, req.params.id);
       ok(res, result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  // POST /proposals/create-from-template
+  async createFromTemplate(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const input = createFromTemplateSchema.parse(req.body);
+      const proposal = await proposalService.createFromTemplate(req.auth, input);
+      ok(res, { proposal });
     } catch (err) {
       next(err);
     }

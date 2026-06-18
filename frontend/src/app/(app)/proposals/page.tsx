@@ -26,7 +26,8 @@ import EmptyState from '@/components/EmptyState';
 import Tabs from '@/components/Tabs';
 
 import { cn } from '@/lib/cn';
-import { Plus, Search, FileText, MoreVertical, Eye, Copy, Trash2 } from 'lucide-react';
+import { Plus, Search, FileText, MoreVertical, Eye, Copy, Trash2, LayoutTemplate } from 'lucide-react';
+import TemplatePicker from './TemplatePicker';
 
 interface Proposal {
   proposalId: string;
@@ -205,6 +206,9 @@ export default function ProposalsPage() {
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
   const [duplicating, setDuplicating] = useState<string | null>(null);
+  const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
+
+  const tier = useAppSelector((s) => s.auth.user?.tier ?? 'free');
 
   const setStatusFilter = (status: StatusFilter) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -286,10 +290,23 @@ export default function ProposalsPage() {
     <section className="flex h-full flex-col p-6">
       {/* Actions */}
       <div className="mb-6 flex items-center justify-end">
-        <Button size="sm" iconLeft={<Plus className="h-4 w-4" />} onClick={() => router.push('/proposals/new')}>
+        <Button
+          size="sm"
+          iconLeft={<Plus className="h-4 w-4" />}
+          onClick={() => {
+            if (tier === 'free') {
+              setTemplatePickerOpen(true);
+            } else {
+              router.push('/proposals/new');
+            }
+          }}
+        >
           {t('newProposal')}
         </Button>
       </div>
+
+      {/* Template Picker Dialog */}
+      <TemplatePicker open={templatePickerOpen} onClose={() => setTemplatePickerOpen(false)} />
 
       {/* Usage count banner */}
       {stats != null && (
@@ -345,13 +362,19 @@ export default function ProposalsPage() {
                 {t('emptyState.title')}
               </Typography>
               <Typography variant="bodySm" className="mb-8 text-slate-500">
-                {t('emptyState.description')}
+                {tier === 'free' ? 'Create your first proposal \u2014 choose from one of our professional templates' : t('emptyState.description')}
               </Typography>
               <div className="mx-auto grid max-w-2xl grid-cols-1 gap-3 sm:grid-cols-3">
                 {(['service', 'project', 'retainer'] as const).map((tpl) => (
                   <button
                     key={tpl}
-                    onClick={() => router.push(`/proposals/new?template=${tpl}`)}
+                    onClick={() => {
+                      if (tier === 'free') {
+                        setTemplatePickerOpen(true);
+                      } else {
+                        router.push(`/proposals/new?template=${tpl}`);
+                      }
+                    }}
                     className="rounded-xl border-2 border-slate-200 p-4 text-left transition-all duration-200 hover:border-accent-300 hover:bg-accent-50 hover:shadow-sm active:scale-95"
                   >
                     <Typography variant="h5" className="mb-1">
@@ -363,7 +386,13 @@ export default function ProposalsPage() {
                   </button>
                 ))}
               </div>
-              <Button className="mt-6" iconLeft={<Plus className="h-4 w-4" />} onClick={() => router.push('/proposals/new')}>
+              <Button className="mt-6" iconLeft={tier === 'free' ? <LayoutTemplate className="h-4 w-4" /> : <Plus className="h-4 w-4" />} onClick={() => {
+                if (tier === 'free') {
+                  setTemplatePickerOpen(true);
+                } else {
+                  router.push('/proposals/new');
+                }
+              }}>
                 {t('newProposal')}
               </Button>
             </Card>

@@ -103,3 +103,16 @@ export const createTemplateSchema = z.object({
   proposalId: z.string().min(1), // Save from existing proposal
 });
 export type CreateTemplateInput = z.infer<typeof createTemplateSchema>;
+
+export const createFromTemplateSchema = z.object({
+  templateId: z.string().min(1),
+  title: z.string().min(1).max(200),
+  tone: z.enum(['professional', 'friendly', 'direct', 'detailed']).default('professional'),
+  contactName: z.string().max(200).optional(),
+  contactEmail: z.string().email().optional(),
+  contactId: z.string().optional(),
+  dealId: z.string().optional(),
+  dealName: z.string().max(200).optional(),
+  pricing: pricingSchema,
+});
+export type CreateFromTemplateInput = z.infer<typeof createFromTemplateSchema>;

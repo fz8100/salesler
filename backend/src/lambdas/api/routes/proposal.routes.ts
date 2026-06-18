@@ -18,6 +18,9 @@ proposalRouter.post('/templates', proposalController.createTemplate);
 proposalRouter.get('/templates/:templateId', proposalController.getTemplate);
 proposalRouter.delete('/templates/:templateId', proposalController.deleteTemplate);
 
+// Create proposal from a saved template
+proposalRouter.post('/create-from-template', proposalController.createFromTemplate);
+
 // List
 proposalRouter.get('/', proposalController.list);
 
