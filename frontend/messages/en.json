@@ -795,7 +795,7 @@
       "close": "Close",
       "gmail": {
         "title": "Gmail (App Password)",
-        "description": "Connect your Gmail with an app password. Recommended — works for everyone, no verification limits.",
+        "description": "Connect your Gmail with an app password. Recommended \u00e2\u20ac\u201d works for everyone, no verification limits.",
         "statusConnected": "Connected",
         "statusError": "Connection error",
         "statusDisconnected": "Disconnected",
@@ -829,7 +829,7 @@
           "accountLimit": "Account limit reached. Upgrade your plan to connect more Gmail accounts.",
           "generic": "Something went wrong. Please try again."
         },
-        "testSuccess": "Connected — found {count} messages in your inbox",
+        "testSuccess": "Connected \u00e2\u20ac\u201d found {count} messages in your inbox",
         "testButton": "Test Connection",
         "cancelButton": "Cancel",
         "security": "Your credentials are encrypted and never shared with third parties."
@@ -937,7 +937,7 @@
     "billing": {
       "title": "Billing",
       "trialBanner": {
-        "heading": "Solo trial — {days} day{plural} remaining",
+        "heading": "Solo trial \u00e2\u20ac\u201d {days} day{plural} remaining",
         "ending": "Your trial is ending soon. Subscribe now to keep your Solo features.",
         "endsOn": "Trial ends on {date}.",
         "subscribe": "Subscribe",
@@ -968,7 +968,7 @@
         "upgrade": "Upgrade",
         "reactivate": "Reactivate",
         "reactivating": "Reactivating...",
-        "pastDueWarning": "Payment failed — update your card to continue.",
+        "pastDueWarning": "Payment failed \u00e2\u20ac\u201d update your card to continue.",
         "updatePayment": "Update Payment Method",
         "seats": "{used} of {total} seats"
       },
@@ -1017,7 +1017,7 @@
         "values": {
           "unlimited": "Unlimited",
           "included": "Included",
-          "notIncluded": "—"
+          "notIncluded": "\u00e2\u20ac\u201d"
         }
       },
       "invoices": {
@@ -1322,7 +1322,7 @@
         "testing": "Testing...",
         "connectButton": "Connect",
         "connecting": "Connecting...",
-        "testSuccess": "Connected — found {count} messages in your inbox",
+        "testSuccess": "Connected \u00e2\u20ac\u201d found {count} messages in your inbox",
         "connectedAs": "Connected as {email}",
         "errors": {
           "connectionFailed": "Could not connect to Gmail. Check your email and app password.",
@@ -1444,7 +1444,7 @@
   },
   "realtime": {
     "offline": "You're offline",
-    "reconnecting": "Reconnecting…",
+    "reconnecting": "Reconnecting\u00e2\u20ac\u00a6",
     "degraded": "Connection lost. Reload to reconnect.",
     "connected": "Connected",
     "newDealCreated": "New deal created",
@@ -1592,7 +1592,7 @@
     },
     "attention": {
       "title": "Needs Attention",
-      "empty": "All deals on track — nice work!",
+      "empty": "All deals on track \u00e2\u20ac\u201d nice work!",
       "snooze": "Snooze",
       "dismiss": "Dismiss",
       "snooze1d": "1 day",
@@ -1630,7 +1630,7 @@
     },
     "schedule": {
       "title": "Today's Schedule",
-      "empty": "No meetings today — great time for outreach!",
+      "empty": "No meetings today \u00e2\u20ac\u201d great time for outreach!",
       "connectCta": "Connect your calendar to see meetings here",
       "connectButton": "Connect Calendar",
       "allDay": "All day",
@@ -1686,15 +1686,21 @@
     "pipelineSummary": "You have {count} active deal{plural} worth {value} in your pipeline",
     "recentWins": {
       "title": "Recent Wins",
-      "empty": "No recent wins — keep pushing!",
+      "empty": "No recent wins \u00e2\u20ac\u201d keep pushing!",
       "wonOn": "Won on {date}"
     },
     "activityHeatmap": {
       "title": "Activity",
-      "empty": "No activity data yet"
+      "empty": "No activity data yet",
+      "tooltip": "{day} {hour}: {count} activities"
     },
     "revenueChart": {
-      "periods": { "7d": "7D", "30d": "30D", "90d": "90D", "12mo": "12M" }
+      "periods": {
+        "7d": "7D",
+        "30d": "30D",
+        "90d": "90D",
+        "12mo": "12M"
+      }
     }
   },
   "admin": {
