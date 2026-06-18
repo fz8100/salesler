@@ -1,0 +1,14 @@
+{
+  "Rules": [
+    {
+      "ID": "DeleteVoiceMemosAfter30Days",
+      "Filter": {
+        "Prefix": "voice-memos/"
+      },
+      "Status": "Enabled",
+      "Expiration": {
+        "Days": 30
+      }
+    }
+  ]
+}

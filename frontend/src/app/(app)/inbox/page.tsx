@@ -113,6 +113,7 @@ export default function InboxPage() {
 
   const { data, isLoading: loading, isError } = useListEmailsQuery({
     q: debouncedSearch || undefined,
+    channel: activeChannel !== 'all' ? activeChannel : undefined,
     ...filterParams,
     limit: 25,
   });

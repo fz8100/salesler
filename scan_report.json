@@ -1,0 +1,28 @@
+{
+  "missingFiles": [],
+  "todos": [
+    {
+      "file": "c:\\Saas\\Salesler\\salesler\\backend\\src\\features\\email\\email.service.ts",
+      "line": 45,
+      "content": "// TODO [M-18]: Replace this homegrown MIME parser with the `mailparser` library."
+    },
+    {
+      "file": "c:\\Saas\\Salesler\\salesler\\backend\\src\\features\\email\\email.service.ts",
+      "line": 90,
+      "content": "// TODO [M-18]: With mailparser, use `parsed.references` instead of regex extraction"
+    },
+    {
+      "file": "c:\\Saas\\Salesler\\salesler\\backend\\src\\features\\voice\\voiceMemo.service.ts",
+      "line": 26,
+      "content": "// TODO [H-11]: Configure an S3 Lifecycle Policy on the `voice-memos/` prefix to"
+    },
+    {
+      "file": "c:\\Saas\\Salesler\\salesler\\backend\\src\\lambdas\\websocket\\connect.ts",
+      "line": 17,
+      "content": "// TODO: Implement periodic token re-validation via $default handler heartbeat"
+    }
+  ],
+  "mocks": [],
+  "emptyFunctions": [],
+  "notImplemented": []
+}

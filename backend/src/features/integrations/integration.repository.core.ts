@@ -42,7 +42,9 @@ export const integrationRepository = {
     let lastKey: Record<string, unknown> | undefined;
 
     do {
-      const result = await ddb.send(
+      // eslint-disable-next-line prefer-const
+      let result: Record<string, unknown> = {};
+      result = (await ddb.send(
         new QueryCommand({
           TableName: TABLE,
           IndexName: 'GSI6',
@@ -55,9 +57,59 @@ export const integrationRepository = {
           },
           ...(lastKey ? { ExclusiveStartKey: lastKey } : {}),
         }),
-      );
+      )) as unknown as Record<string, unknown>;
       items.push(...((result.Items ?? []) as IntegrationRecord[]));
-      lastKey = result.LastEvaluatedKey;
+      lastKey = result.LastEvaluatedKey as Record<string, unknown> | undefined;
+    } while (lastKey);
+
+    return items;
+  },
+
+  async listByTypeForSync(type: IntegrationType): Promise<IntegrationRecord[]> {
+    const items: IntegrationRecord[] = [];
+    let lastKey: Record<string, unknown> | undefined;
+
+    // Get connected integrations
+    do {
+      let result: Record<string, unknown> = {};
+      result = (await ddb.send(
+        new QueryCommand({
+          TableName: TABLE,
+          IndexName: 'GSI6',
+          KeyConditionExpression: 'GSI6PK = :pk',
+          FilterExpression: '#status = :connected',
+          ExpressionAttributeNames: { '#status': 'status' },
+          ExpressionAttributeValues: {
+            ':pk': `INTEGRATION#${type}`,
+            ':connected': 'connected',
+          },
+          ...(lastKey ? { ExclusiveStartKey: lastKey } : {}),
+        }),
+      )) as unknown as Record<string, unknown>;
+      items.push(...((result.Items ?? []) as IntegrationRecord[]));
+      lastKey = result.LastEvaluatedKey as Record<string, unknown> | undefined;
+    } while (lastKey);
+
+    // Also get error-status integrations so they can be retried
+    lastKey = undefined;
+    do {
+      let result: Record<string, unknown> = {};
+      result = (await ddb.send(
+        new QueryCommand({
+          TableName: TABLE,
+          IndexName: 'GSI6',
+          KeyConditionExpression: 'GSI6PK = :pk',
+          FilterExpression: '#status = :error',
+          ExpressionAttributeNames: { '#status': 'status' },
+          ExpressionAttributeValues: {
+            ':pk': `INTEGRATION#${type}`,
+            ':error': 'error',
+          },
+          ...(lastKey ? { ExclusiveStartKey: lastKey } : {}),
+        }),
+      )) as unknown as Record<string, unknown>;
+      items.push(...((result.Items ?? []) as IntegrationRecord[]));
+      lastKey = result.LastEvaluatedKey as Record<string, unknown> | undefined;
     } while (lastKey);
 
     return items;

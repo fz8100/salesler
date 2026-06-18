@@ -8,7 +8,7 @@ import { logger } from '@/lib/logger';
 import type { IntegrationRecord } from '@/features/integrations/integration.types';
 
 export async function pollAllIntegrations(): Promise<void> {
-  const integrations = await integrationRepository.listByType('gmail');
+  const integrations = await integrationRepository.listByTypeForSync('gmail');
 
   logger.info('IMAP poller starting', { count: integrations.length });
 

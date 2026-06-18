@@ -190,7 +190,7 @@ export const proposalsApi = createApi({
     }),
 
     // Create proposal from template
-    createFromTemplate: builder.mutation<Proposal, CreateFromTemplateArgs>({
+    createFromTemplate: builder.mutation<{ proposalId: string }, CreateFromTemplateArgs>({
       query: (body) => ({
         url: '/proposals/create-from-template',
         method: 'POST',

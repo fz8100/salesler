@@ -10,6 +10,7 @@ export default function ConnectionStatus() {
   const [browserOnline, setBrowserOnline] = useState(true);
   const [wsStatus, setWsStatus] = useState<RealtimeStatus>('connected');
   const [showConnected, setShowConnected] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
   const prevStatusRef = useRef<RealtimeStatus>('connected');
 
   useEffect(() => {
@@ -27,6 +28,7 @@ export default function ConnectionStatus() {
       }
       prevStatusRef.current = status;
       setWsStatus(status);
+      setDismissed(false);
     });
 
     return () => {
@@ -40,6 +42,7 @@ export default function ConnectionStatus() {
   const isOffline = !browserOnline;
   const isReconnecting = wsStatus === 'connecting' && browserOnline;
 
+  if (dismissed && !showConnected) return null;
   if (!isOffline && !isDegraded && !isReconnecting && !showConnected) return null;
 
   let message = t('reconnecting');
@@ -69,6 +72,21 @@ export default function ConnectionStatus() {
         <Badge variant={variant} icon={icon}>
           {message}
         </Badge>
+        {isDegraded && (
+          <button
+            onClick={() => setDismissed(true)}
+            className="ml-1 text-slate-400 hover:text-slate-600 transition-colors"
+            aria-label="Dismiss"
+          >
+            <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+              <path
+                fillRule="evenodd"
+                d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                clipRule="evenodd"
+              />
+            </svg>
+          </button>
+        )}
       </div>
     </aside>
   );

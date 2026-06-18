@@ -56,12 +56,13 @@ export const inboxApi = createApi({
   endpoints: (builder) => ({
     listEmails: builder.query<
       { emails: Email[]; cursor?: string },
-      { q?: string; unread?: boolean; linked?: boolean; isSalesEmail?: boolean; cursor?: string; limit?: number }
+      { q?: string; channel?: string; unread?: boolean; linked?: boolean; isSalesEmail?: boolean; cursor?: string; limit?: number }
     >({
-      query: ({ q, unread, linked, isSalesEmail, cursor, limit = 25 }) => ({
+      query: ({ q, channel, unread, linked, isSalesEmail, cursor, limit = 25 }) => ({
         url: '/email',
         params: {
           q,
+          channel,
           unread: unread !== undefined ? String(unread) : undefined,
           linked: linked !== undefined ? String(linked) : undefined,
           isSalesEmail: isSalesEmail !== undefined ? String(isSalesEmail) : undefined,

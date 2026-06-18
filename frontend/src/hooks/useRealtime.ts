@@ -51,6 +51,7 @@ export function useRealtime(
     let pingInterval: ReturnType<typeof setInterval> | null = null;
     let reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
     let disposed = false;
+    let lastPongTime = Date.now();
 
     const connect = async () => {
       if (disposed) return;
@@ -92,6 +93,12 @@ export function useRealtime(
         // Keep-alive ping every 30s
         pingInterval = setInterval(() => {
           if (ws?.readyState === WebSocket.OPEN) {
+            // Check if pong was received within the last 60 seconds
+            if (Date.now() - lastPongTime > 60000) {
+              // No pong received — connection is stale
+              ws.close();
+              return;
+            }
             const currentToken = getAccessToken();
             ws.send(JSON.stringify({ type: 'ping', token: currentToken }));
           }
@@ -101,6 +108,10 @@ export function useRealtime(
       ws.onmessage = (e) => {
         try {
           const msg = JSON.parse(e.data as string) as RealtimeMessage;
+          if (msg.type === 'pong') {
+            lastPongTime = Date.now();
+            return;
+          }
           sessionStorage.setItem('ws:lastSeenAt', new Date().toISOString());
           handlerRef.current(msg);
         } catch {
@@ -120,7 +131,11 @@ export function useRealtime(
         if (disposed) return;
 
         if (reconnectAttempt >= MAX_RECONNECT_ATTEMPTS) {
-          emitStatus('degraded');
+          if (reconnectAttempt === MAX_RECONNECT_ATTEMPTS) {
+            emitStatus('degraded');
+          }
+          // Periodic retry even in degraded mode — try every 5 minutes
+          reconnectTimeout = setTimeout(connect, 5 * 60 * 1000);
           return;
         }
 

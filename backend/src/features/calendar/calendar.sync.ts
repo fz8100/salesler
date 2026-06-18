@@ -1,5 +1,6 @@
 import { logger } from '@/lib/logger';
 import { encrypt, decrypt } from '@/lib/crypto';
+import { withRetry } from '@/lib/retry';
 import { integrationRepository } from '@/features/integrations/integration.repository';
 import { calendarRepository } from './calendar.repository';
 import {
@@ -16,7 +17,7 @@ const SYNC_WINDOW_DAYS = 30;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export async function syncAllCalendars(): Promise<void> {
-  const integrations = await integrationRepository.listByType('google_calendar');
+  const integrations = await integrationRepository.listByTypeForSync('google_calendar');
   logger.info('Calendar sync started', { integrationCount: integrations.length });
 
   for (const integration of integrations) {
@@ -71,16 +72,22 @@ async function syncIntegration(integration: IntegrationRecord): Promise<void> {
   // Only refresh access token when expired; otherwise reuse the stored one.
   let accessToken: string;
   if (!ensureValidToken(credentials)) {
-    const refreshed = await refreshAccessToken(credentials.refreshToken);
+    const refreshed = await withRetry(() => refreshAccessToken(credentials.refreshToken), { maxAttempts: 2 });
     accessToken = refreshed.accessToken;
     credentials.accessToken = refreshed.accessToken;
     credentials.expiresAt = refreshed.expiresAt;
+    // Persist refreshed token immediately so it's not lost on subsequent failure
+    await integrationRepository.upsert({
+      ...integration,
+      encryptedCredentials: encrypt(JSON.stringify(credentials)),
+      updatedAt: new Date().toISOString(),
+    }).catch(() => {});
   } else {
     // Token still valid — reuse stored access token
     accessToken = credentials.accessToken ?? '';
     if (!accessToken) {
       // No stored token despite valid expiry — refresh once
-      const refreshed = await refreshAccessToken(credentials.refreshToken);
+      const refreshed = await withRetry(() => refreshAccessToken(credentials.refreshToken), { maxAttempts: 2 });
       accessToken = refreshed.accessToken;
       credentials.accessToken = refreshed.accessToken;
       credentials.expiresAt = refreshed.expiresAt;
@@ -135,12 +142,23 @@ async function syncIntegration(integration: IntegrationRecord): Promise<void> {
     await classifyAndLink(integration.workspaceId, eventsToClassify);
   }
 
-  // Save updated credentials
-  await integrationRepository.upsert({
-    ...integration,
-    encryptedCredentials: encrypt(JSON.stringify(credentials)),
-    updatedAt: new Date().toISOString(),
-  });
+  // If integration was in error state, auto-recover it
+  if (integration.status === 'error') {
+    await integrationRepository.upsert({
+      ...integration,
+      status: 'connected' as const,
+      consecutiveFailures: 0,
+      encryptedCredentials: encrypt(JSON.stringify(credentials)),
+      updatedAt: new Date().toISOString(),
+    });
+  } else {
+    // Save updated credentials
+    await integrationRepository.upsert({
+      ...integration,
+      encryptedCredentials: encrypt(JSON.stringify(credentials)),
+      updatedAt: new Date().toISOString(),
+    });
+  }
 
   await integrationRepository.recordSuccess(
     integration.workspaceId,
@@ -168,15 +186,21 @@ async function syncCalendar(
   const timeMin = new Date(now - SYNC_WINDOW_DAYS * MS_PER_DAY).toISOString();
   const timeMax = new Date(now + SYNC_WINDOW_DAYS * MS_PER_DAY).toISOString();
 
-  let result = await fetchEvents(accessToken, calendarId, {
-    syncToken,
-    timeMin: syncToken ? undefined : timeMin,
-    timeMax: syncToken ? undefined : timeMax,
-  });
+  let result = await withRetry(
+    () => fetchEvents(accessToken, calendarId, {
+      syncToken,
+      timeMin: syncToken ? undefined : timeMin,
+      timeMax: syncToken ? undefined : timeMax,
+    }),
+    { maxAttempts: 2 },
+  );
 
   // 410 Gone: syncToken invalid, do full sync
   if (!result.nextSyncToken && syncToken) {
-    result = await fetchEvents(accessToken, calendarId, { timeMin, timeMax });
+    result = await withRetry(
+      () => fetchEvents(accessToken, calendarId, { timeMin, timeMax }),
+      { maxAttempts: 2 },
+    );
   }
 
   // Store per-calendar sync token
