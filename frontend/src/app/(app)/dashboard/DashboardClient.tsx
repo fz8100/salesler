@@ -26,6 +26,8 @@ import RevenueChart from './RevenueChart';
 import PipelineFunnel from './PipelineFunnel';
 import WinRateChart from './WinRateChart';
 import ProposalDonut from './ProposalDonut';
+import RecentWins from './RecentWins';
+import ActivityHeatmap from './ActivityHeatmap';
 import WelcomeBanner from './WelcomeBanner';
 import GreetingBanner from './GreetingBanner';
 
@@ -199,11 +201,13 @@ export default function DashboardClient() {
             onRetry={refetchActivity}
             liveIds={new Set(liveActivities.map((a) => a.id))}
           />
+          {stats && <ActivityHeatmap data={stats.activityHeatmap} loading={statsLoading} />}
         </div>
 
         {/* Right column */}
         <div className="space-y-4 stagger-children">
           <QuickActions showVoice={hasVoice} />
+          {stats && <RecentWins wins={stats.recentWins} loading={statsLoading} />}
           {stats && <WinRateChart data={stats.winRateTrend} currentRate={stats.winRate30d} />}
           {stats && <ProposalDonut data={stats.proposalBreakdown} />}
           {stats && <PipelineFunnel data={stats.pipelineFunnel} stageConversion={stats.stageConversion} dealVelocity={stats.dealVelocity} />}

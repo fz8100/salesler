@@ -75,6 +75,8 @@ export interface DashboardStats {
   dealsSparkline: number[];
   revenueSparkline: number[];
   proposalsSparkline: number[];
+  recentWins: { dealId: string; name: string; value: number; wonLostAt: string }[];
+  activityHeatmap: { hour: number; day: number; count: number }[];
 }
 
 export interface ActivityItem {
@@ -195,11 +197,12 @@ export async function computeStats(ctx: AuthContext): Promise<DashboardStats> {
   const stagesRecord = await stagesRepository.get(ctx.workspaceId);
   const sortedStages = [...stagesRecord.stages].sort((a, b) => a.order - b.order);
   const nonTerminalStages = sortedStages.filter((s) => !s.isTerminal);
-  const stageProbabilities = [0.1, 0.25, 0.5, 0.75, 0.9];
   const forecastedRevenue = openDeals.reduce((sum, deal) => {
     const stageIndex = nonTerminalStages.findIndex((s) => s.id === deal.stage);
-    if (stageIndex >= 0 && stageIndex < stageProbabilities.length) {
-      return sum + Math.round(deal.value * stageProbabilities[stageIndex]);
+    const totalStages = nonTerminalStages.length;
+    const probability = totalStages > 0 ? (stageIndex + 1) / (totalStages + 1) : 0;
+    if (stageIndex >= 0) {
+      return sum + Math.round(deal.value * probability);
     }
     return sum;
   }, 0);
@@ -238,8 +241,7 @@ export async function computeStats(ctx: AuthContext): Promise<DashboardStats> {
     const toId = nonTerminalStages[i + 1].id;
     const fromCount = stageCountMap.get(fromId) ?? 0;
     const toCount = stageCountMap.get(toId) ?? 0;
-    const total = fromCount + toCount;
-    const rate = total > 0 ? Math.round((toCount / total) * 100) : 0;
+    const rate = fromCount > 0 ? Math.round((toCount / fromCount) * 100) : 0;
     stageConversion.push({
       from: nonTerminalStages[i].name,
       to: nonTerminalStages[i + 1].name,
@@ -253,7 +255,7 @@ export async function computeStats(ctx: AuthContext): Promise<DashboardStats> {
   const stageDaysMap = new Map<string, { totalDays: number; count: number }>();
   for (const deal of openDeals) {
     const existing = stageDaysMap.get(deal.stage) ?? { totalDays: 0, count: 0 };
-    existing.totalDays += deal.daysInStage;
+    existing.totalDays += Math.floor((Date.now() - new Date(deal.stageEnteredAt).getTime()) / 86400000);
     existing.count += 1;
     stageDaysMap.set(deal.stage, existing);
   }
@@ -266,6 +268,36 @@ export async function computeStats(ctx: AuthContext): Promise<DashboardStats> {
       dealCount: data?.count ?? 0,
     };
   });
+
+  // ── Recent wins (last 30 days, top 5) ──
+  const thirtyDaysAgoDate = new Date(now - THIRTY_DAYS_MS).toISOString();
+  const recentWins = nonDeleted
+    .filter((d) => d.status === 'won' && d.wonLostAt && d.wonLostAt >= thirtyDaysAgoDate)
+    .sort((a, b) => (a.wonLostAt! < b.wonLostAt! ? 1 : -1))
+    .slice(0, 5)
+    .map((d) => ({
+      dealId: d.dealId,
+      name: d.name,
+      value: d.value,
+      wonLostAt: d.wonLostAt!,
+    }));
+
+  // ── Activity heatmap (hour × day aggregation from fetchActivity) ──
+  const activityEntries = await fetchActivity(ctx, FETCH_LIMIT);
+  const heatmapMap = new Map<string, { hour: number; day: number; count: number }>();
+  for (const entry of activityEntries) {
+    const date = new Date(entry.timestamp);
+    const hour = date.getHours();
+    const day = date.getDay();
+    const key = `${day}-${hour}`;
+    const existing = heatmapMap.get(key);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      heatmapMap.set(key, { hour, day, count: 1 });
+    }
+  }
+  const activityHeatmap = Array.from(heatmapMap.values());
 
   // ── 12-week sparkline arrays (matching Opsler pattern) ──
   const dealsSparkline: number[] = [];
@@ -312,6 +344,8 @@ export async function computeStats(ctx: AuthContext): Promise<DashboardStats> {
     dealsSparkline,
     revenueSparkline,
     proposalsSparkline,
+    recentWins,
+    activityHeatmap,
   };
 }
 

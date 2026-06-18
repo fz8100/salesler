@@ -83,6 +83,8 @@ export interface DashboardStats {
   dealsSparkline: number[];
   revenueSparkline: number[];
   proposalsSparkline: number[];
+  recentWins: { dealId: string; name: string; value: number; wonLostAt: string }[];
+  activityHeatmap: { hour: number; day: number; count: number }[];
 }
 
 export interface ActivityItem {

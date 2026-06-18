@@ -1531,6 +1531,11 @@
       "notFound": "Not found.",
       "validationFailed": "Please check your input and try again."
     },
+    "errorBoundary": {
+      "title": "Something went wrong",
+      "description": "Please refresh the page to try again.",
+      "refresh": "Refresh Page"
+    },
     "states": {
       "loading": "Loading...",
       "saving": "Saving...",
@@ -1679,6 +1684,15 @@
       "getStarted": "Get Started"
     },
     "pipelineSummary": "You have {count} active deal{plural} worth {value} in your pipeline",
+    "recentWins": {
+      "title": "Recent Wins",
+      "empty": "No recent wins — keep pushing!",
+      "wonOn": "Won on {date}"
+    },
+    "activityHeatmap": {
+      "title": "Activity",
+      "empty": "No activity data yet"
+    },
     "revenueChart": {
       "periods": { "7d": "7D", "30d": "30D", "90d": "90D", "12mo": "12M" }
     }

@@ -168,12 +168,12 @@ const RevenueChart = memo(function RevenueChart({ data }: RevenueChartProps) {
       filtered = data.slice(-7);
       break;
     case '90d':
-      // 30 data points shown as weekly aggregates (~4 weeks)
-      filtered = aggregateToWeeks(data, 4);
+      // 30 data points aggregated into 13 weekly chunks (~1 week per chunk)
+      filtered = aggregateToWeeks(data, 13);
       break;
     case '12mo':
-      // Frontend-only aggregation of 30 daily points into ~4 weekly points
-      filtered = aggregateToWeeks(data, 4);
+      // 30 data points aggregated into 12 monthly chunks
+      filtered = aggregateToWeeks(data, 12);
       break;
     case '30d':
     default:
