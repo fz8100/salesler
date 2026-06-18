@@ -196,6 +196,7 @@ export const proposalsApi = createApi({
         method: 'POST',
         body,
       }),
+      transformResponse: (res: { proposal: { proposalId: string } }) => res.proposal,
       invalidatesTags: ['Proposals'],
     }),
   }),

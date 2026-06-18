@@ -887,10 +887,11 @@ export async function createDefaultTemplates(
 ): Promise<void> {
   const now = new Date().toISOString();
 
-  for (const tpl of DEFAULT_TEMPLATES) {
-    const templateRecord: ProposalTemplateRecord = {
-      ...tpl,
-      templateId: `ptpl_${ulid()}`,
+  await Promise.all(
+    DEFAULT_TEMPLATES.map(async (tpl) => {
+      const templateRecord: ProposalTemplateRecord = {
+        ...tpl,
+        templateId: `ptpl_${ulid()}`,
       workspaceId,
       createdBy: userId,
       usageCount: 0,
@@ -898,8 +899,9 @@ export async function createDefaultTemplates(
       updatedAt: now,
     };
 
-    await proposalTemplateRepository.create(templateRecord);
-  }
+      await proposalTemplateRepository.create(templateRecord);
+    }),
+  );
 
   logger.info('Default proposal templates seeded', {
     workspaceId,

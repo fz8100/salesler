@@ -171,7 +171,7 @@ export const proposalCrudService = {
       title: s.title,
       content: s.content
         .replace(/\[Client Company\]/g, input.contactName || '')
-        .replace(/\[Client Contact\]/g, input.contactEmail || input.contactName || '')
+        .replace(/\[Client Contact\]/g, input.contactName || input.contactEmail || '')
         .replace(/\[Project Name\]/g, input.title),
       order: s.order,
     }));
