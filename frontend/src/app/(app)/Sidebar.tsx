@@ -20,7 +20,7 @@ export default function Sidebar({ collapsed, toggleCollapsed, currentPath }: Sid
   return (
     <nav
       className={cn(
-        'hidden flex-col bg-slate-900 md:flex transition-all duration-300',
+        'hidden flex-col bg-gradient-to-b from-primary-950 via-primary-975 to-primary-990 md:flex transition-all duration-300',
         collapsed ? 'w-20' : 'w-64',
       )}
       aria-label="Main"

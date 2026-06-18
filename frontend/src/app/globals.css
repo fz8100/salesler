@@ -31,6 +31,9 @@
   --color-primary-700: #047857;
   --color-primary-800: #065f46;
   --color-primary-900: #064e3b;
+  --color-primary-950: #022c22;
+  --color-primary-975: #021f18;
+  --color-primary-990: #011a14;
 
   /* Secondary palette — warm amber/gold (contrast, warnings, highlights) */
   --color-secondary-50:  #fffbeb;
