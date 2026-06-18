@@ -11,8 +11,24 @@ interface FunnelStage {
   value: number;
 }
 
+interface StageConversion {
+  from: string;
+  to: string;
+  rate: number;
+  fromCount: number;
+  toCount: number;
+}
+
+interface DealVelocity {
+  stage: string;
+  avgDays: number;
+  dealCount: number;
+}
+
 interface PipelineFunnelProps {
   data: FunnelStage[];
+  stageConversion?: StageConversion[];
+  dealVelocity?: DealVelocity[];
 }
 
 const stageColors = [
@@ -31,7 +47,7 @@ function formatValue(cents: number): string {
   return `$${d.toFixed(0)}`;
 }
 
-const PipelineFunnel = memo(function PipelineFunnel({ data }: PipelineFunnelProps) {
+const PipelineFunnel = memo(function PipelineFunnel({ data, stageConversion, dealVelocity }: PipelineFunnelProps) {
   if (!data || data.length === 0) return null;
 
   const maxCount = Math.max(...data.map((d) => d.count), 1);
@@ -49,10 +65,11 @@ const PipelineFunnel = memo(function PipelineFunnel({ data }: PipelineFunnelProp
         </Typography>
       </div>
       <CardContent className="pt-3">
-        <div className="space-y-3">
+        <div className="space-y-1">
           {data.map((stage, i) => {
             const pct = maxCount > 0 ? (stage.count / maxCount) * 100 : 0;
             const color = stageColors[i % stageColors.length];
+            const conversion = stageConversion?.[i];
 
             return (
               <div key={stage.stage}>
@@ -62,7 +79,7 @@ const PipelineFunnel = memo(function PipelineFunnel({ data }: PipelineFunnelProp
                     <Typography variant="bodyXs" className="font-semibold text-slate-700 tabular-nums">
                       {stage.count}
                     </Typography>
-                    <Typography variant="caption" className="text-[10px] text-slate-400 tabular-nums">
+                    <Typography variant="caption" className="text-xs text-slate-400 tabular-nums">
                       {formatValue(stage.value)}
                     </Typography>
                   </div>
@@ -76,10 +93,40 @@ const PipelineFunnel = memo(function PipelineFunnel({ data }: PipelineFunnelProp
                     }}
                   />
                 </div>
+                {/* Stage conversion arrow between non-terminal stages */}
+                {conversion && i < data.length - 1 && (
+                  <div className="flex items-center justify-center py-1">
+                    <Typography variant="caption" className="text-emerald-600 font-medium">
+                      &rarr; {conversion.rate}% &rarr;
+                    </Typography>
+                  </div>
+                )}
               </div>
             );
           })}
         </div>
+
+        {/* Deal Velocity section */}
+        {dealVelocity && dealVelocity.length > 0 && (
+          <div className="mt-4 border-t border-slate-100 pt-3">
+            <Typography variant="caption" className="text-slate-400 mb-2 block">
+              Average Time in Stage
+            </Typography>
+            <div className="flex flex-wrap gap-1.5">
+              {dealVelocity.map((dv) => (
+                <span
+                  key={dv.stage}
+                  className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-700"
+                >
+                  <Typography variant="caption" className="text-slate-500">{dv.stage}: </Typography>
+                  <Typography variant="caption" className="ml-0.5 font-medium text-slate-700">
+                    {dv.avgDays}d avg
+                  </Typography>
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

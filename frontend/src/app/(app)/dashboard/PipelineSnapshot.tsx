@@ -16,6 +16,9 @@ interface DashboardStats {
   openDealsCount: number;
   wonCount30d: number;
   lostCount30d: number;
+  forecastedRevenue: number;
+  avgDealSize: number;
+  avgCloseDays: number;
   proposalBreakdown: {
     draft: number;
     sent: number;
@@ -73,8 +76,8 @@ export default function PipelineSnapshot({ stats, loading, error, onRetry }: Pip
 
   if (loading || !stats) {
     return (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 stagger-children">
-        {Array.from({ length: 4 }).map((_, i) => (
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 stagger-children">
+        {Array.from({ length: 6 }).map((_, i) => (
           <StatCard key={i} title="" value="" loading />
         ))}
       </div>
@@ -85,7 +88,7 @@ export default function PipelineSnapshot({ stats, loading, error, onRetry }: Pip
   const hasClosedDeals = stats.winRateSampleSize >= 3;
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 stagger-children">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 stagger-children">
       {/* Pipeline Value */}
       <StatCard
         title={t('totalValue')}
@@ -154,6 +157,32 @@ export default function PipelineSnapshot({ stats, loading, error, onRetry }: Pip
                 { value: stats.lostCount30d, label: 'Lost' },
               ]
         }
+      />
+
+      {/* Forecasted Revenue */}
+      <StatCard
+        title={t('forecastedRevenue')}
+        value={formatCurrency(stats.forecastedRevenue)}
+        primaryLabel={t('forecastedRevenueSub')}
+        icon={<TrendingUp className="h-4 w-4" />}
+        colorScheme="purple"
+        trend={{
+          value: stats.totalPipelineValue > 0 ? Math.round((stats.forecastedRevenue / stats.totalPipelineValue) * 100) : 0,
+          label: 'of pipeline',
+        }}
+      />
+
+      {/* Avg Deal Size */}
+      <StatCard
+        title={t('avgDealSize')}
+        value={formatCurrency(stats.avgDealSize)}
+        primaryLabel={t('avgDealSizeSub', { days: stats.avgCloseDays })}
+        icon={<DollarSign className="h-4 w-4" />}
+        colorScheme="amber"
+        secondaryMetrics={[
+          { value: stats.openDealsCount, label: 'Open' },
+          { value: stats.wonCount30d, label: 'Won' },
+        ]}
       />
     </div>
   );

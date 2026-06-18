@@ -70,6 +70,11 @@ export interface DashboardStats {
   openDealsCount: number;
   wonCount30d: number;
   lostCount30d: number;
+  forecastedRevenue: number;
+  avgDealSize: number;
+  avgCloseDays: number;
+  stageConversion: Array<{ from: string; to: string; rate: number; fromCount: number; toCount: number }>;
+  dealVelocity: Array<{ stage: string; avgDays: number; dealCount: number }>;
   revenueTrend: RevenueTrendPoint[];
   winRateTrend: WinRateTrendPoint[];
   pipelineFunnel: PipelineFunnelStage[];

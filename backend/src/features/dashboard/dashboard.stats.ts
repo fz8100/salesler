@@ -1,11 +1,13 @@
 import { dealRepository } from '@/features/deals/deal.repository';
 import { proposalRepository } from '@/features/proposals/proposal.repository';
 import { auditRepository } from '@/features/audit/audit.repository';
+import { stagesRepository } from '@/features/deals/stages.repository';
 import type { AuthContext } from '@/features/auth/auth.types';
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+const NINETY_DAYS_MS = 90 * 24 * 60 * 60 * 1000;
 const FETCH_LIMIT = 200;
 
 const EXCLUDED_EVENT_PREFIXES = ['auth.', 'billing.', 'workspace.', 'member.'];
@@ -36,6 +38,20 @@ export interface ProposalBreakdown {
   rejected: number;
 }
 
+export interface StageConversion {
+  from: string;
+  to: string;
+  rate: number;
+  fromCount: number;
+  toCount: number;
+}
+
+export interface DealVelocity {
+  stage: string;
+  avgDays: number;
+  dealCount: number;
+}
+
 export interface DashboardStats {
   totalPipelineValue: number;
   totalPipelineChange: number;
@@ -50,6 +66,11 @@ export interface DashboardStats {
   winRateTrend: WinRateTrendPoint[];
   pipelineFunnel: PipelineFunnelStage[];
   proposalBreakdown: ProposalBreakdown;
+  forecastedRevenue: number;
+  avgDealSize: number;
+  avgCloseDays: number;
+  stageConversion: StageConversion[];
+  dealVelocity: DealVelocity[];
   /** 12-week sparkline arrays for metric cards */
   dealsSparkline: number[];
   revenueSparkline: number[];
@@ -170,6 +191,82 @@ export async function computeStats(ctx: AuthContext): Promise<DashboardStats> {
     }
   }
 
+  // ── Forecasted revenue (weighted by stage win probability) ──
+  const stagesRecord = await stagesRepository.get(ctx.workspaceId);
+  const sortedStages = [...stagesRecord.stages].sort((a, b) => a.order - b.order);
+  const nonTerminalStages = sortedStages.filter((s) => !s.isTerminal);
+  const stageProbabilities = [0.1, 0.25, 0.5, 0.75, 0.9];
+  const forecastedRevenue = openDeals.reduce((sum, deal) => {
+    const stageIndex = nonTerminalStages.findIndex((s) => s.id === deal.stage);
+    if (stageIndex >= 0 && stageIndex < stageProbabilities.length) {
+      return sum + Math.round(deal.value * stageProbabilities[stageIndex]);
+    }
+    return sum;
+  }, 0);
+
+  // ── Average deal size ──
+  const avgDealSize = openDeals.length > 0 ? Math.round(totalPipelineValue / openDeals.length) : 0;
+
+  // ── Average days to close (won deals in last 90 days) ──
+  const ninetyDaysAgo = new Date(now - NINETY_DAYS_MS).toISOString();
+  const wonLast90d = nonDeleted.filter(
+    (d) => d.status === 'won' && d.wonLostAt && d.wonLostAt >= ninetyDaysAgo,
+  );
+  const totalCloseDays = wonLast90d.reduce((sum, deal) => {
+    if (deal.wonLostAt && deal.createdAt) {
+      return sum + (new Date(deal.wonLostAt).getTime() - new Date(deal.createdAt).getTime()) / 86400000;
+    }
+    return sum;
+  }, 0);
+  const avgCloseDays =
+    wonLast90d.length > 0 ? Math.round((totalCloseDays / wonLast90d.length) * 10) / 10 : 0;
+
+  // ── Stage conversion (adjacent non-terminal stages, last 90 days) ──
+  const recentDeals = nonDeleted.filter(
+    (d) =>
+      (d.createdAt >= ninetyDaysAgo) ||
+      (d.wonLostAt && d.wonLostAt >= ninetyDaysAgo),
+  );
+  const stageCountMap = new Map<string, number>();
+  for (const deal of recentDeals) {
+    const key = deal.stage;
+    stageCountMap.set(key, (stageCountMap.get(key) ?? 0) + 1);
+  }
+  const stageConversion: StageConversion[] = [];
+  for (let i = 0; i < nonTerminalStages.length - 1; i++) {
+    const fromId = nonTerminalStages[i].id;
+    const toId = nonTerminalStages[i + 1].id;
+    const fromCount = stageCountMap.get(fromId) ?? 0;
+    const toCount = stageCountMap.get(toId) ?? 0;
+    const total = fromCount + toCount;
+    const rate = total > 0 ? Math.round((toCount / total) * 100) : 0;
+    stageConversion.push({
+      from: nonTerminalStages[i].name,
+      to: nonTerminalStages[i + 1].name,
+      rate,
+      fromCount,
+      toCount,
+    });
+  }
+
+  // ── Deal velocity (avg days in stage for open deals) ──
+  const stageDaysMap = new Map<string, { totalDays: number; count: number }>();
+  for (const deal of openDeals) {
+    const existing = stageDaysMap.get(deal.stage) ?? { totalDays: 0, count: 0 };
+    existing.totalDays += deal.daysInStage;
+    existing.count += 1;
+    stageDaysMap.set(deal.stage, existing);
+  }
+  const dealVelocity: DealVelocity[] = nonTerminalStages.map((stage) => {
+    const data = stageDaysMap.get(stage.id);
+    const avgDays = data && data.count > 0 ? Math.round((data.totalDays / data.count) * 10) / 10 : 0;
+    return {
+      stage: stage.name,
+      avgDays,
+      dealCount: data?.count ?? 0,
+    };
+  });
+
   // ── 12-week sparkline arrays (matching Opsler pattern) ──
   const dealsSparkline: number[] = [];
   const revenueSparkline: number[] = [];
@@ -207,6 +304,11 @@ export async function computeStats(ctx: AuthContext): Promise<DashboardStats> {
     winRateTrend,
     pipelineFunnel,
     proposalBreakdown,
+    forecastedRevenue,
+    avgDealSize,
+    avgCloseDays,
+    stageConversion,
+    dealVelocity,
     dealsSparkline,
     revenueSparkline,
     proposalsSparkline,

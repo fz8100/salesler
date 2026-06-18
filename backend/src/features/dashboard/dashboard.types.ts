@@ -59,3 +59,17 @@ export interface BriefPreferences {
   briefEnabled: boolean;
   briefHour: number;
 }
+
+export interface StageConversion {
+  from: string;
+  to: string;
+  rate: number;
+  fromCount: number;
+  toCount: number;
+}
+
+export interface DealVelocity {
+  stage: string;
+  avgDays: number;
+  dealCount: number;
+}

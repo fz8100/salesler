@@ -1654,6 +1654,10 @@
       "proposalsSentSub": "last 7 days",
       "winRate": "Win Rate",
       "winRateSub": "{count} deals in 30d",
+      "forecastedRevenue": "Forecasted Revenue",
+      "forecastedRevenueSub": "weighted by stage",
+      "avgDealSize": "Avg Deal Size",
+      "avgDealSizeSub": "{days}d avg close",
       "error": "Could not load stats",
       "retry": "Try again"
     },
@@ -1674,7 +1678,10 @@
       "description": "You're all set to close more deals. Start by creating your first deal or connecting your email.",
       "getStarted": "Get Started"
     },
-    "pipelineSummary": "You have {count} active deal{plural} worth {value} in your pipeline"
+    "pipelineSummary": "You have {count} active deal{plural} worth {value} in your pipeline",
+    "revenueChart": {
+      "periods": { "7d": "7D", "30d": "30D", "90d": "90D", "12mo": "12M" }
+    }
   },
   "admin": {
     "nav": {

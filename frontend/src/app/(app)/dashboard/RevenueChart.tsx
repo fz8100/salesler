@@ -2,6 +2,7 @@
 'use client';
 
 import { memo, useState, useCallback } from 'react';
+import { useTranslations } from 'next-intl';
 import Typography from '@/components/Typography';
 import {
   ResponsiveContainer,
@@ -99,6 +100,15 @@ function CustomTooltip({ active, payload, label }: TooltipProps<number, string>)
   );
 }
 
+/* ── Period options ── */
+
+const periods = [
+  { key: '7d' as PeriodKey, labelKey: '7d' },
+  { key: '30d' as PeriodKey, labelKey: '30d' },
+  { key: '90d' as PeriodKey, labelKey: '90d' },
+  { key: '12mo' as PeriodKey, labelKey: '12mo' },
+];
+
 /* ── Custom vertical cursor line ── */
 
 function CustomCursor({ points, height }: { points?: { x: number; y: number }[]; height?: number }) {
@@ -120,22 +130,56 @@ function CustomCursor({ points, height }: { points?: { x: number; y: number }[];
 
 /* ── Period config ── */
 
-const periods = [
-  { key: '7d', label: '7d', days: 7 },
-  { key: '30d', label: '30d', days: 30 },
-] as const;
+type PeriodKey = '7d' | '30d' | '90d' | '12mo';
+
+/* ── Aggregation helpers ── */
+
+function aggregateToWeeks(points: RevenueTrendPoint[], numWeeks: number): RevenueTrendPoint[] {
+  if (points.length === 0) return [];
+  const chunkSize = Math.max(1, Math.floor(points.length / numWeeks));
+  const weeks: RevenueTrendPoint[] = [];
+  for (let i = 0; i < points.length; i += chunkSize) {
+    const chunk = points.slice(i, i + chunkSize);
+    const first = chunk[0]!;
+    weeks.push({
+      date: first.date,
+      won: chunk.reduce((s, p) => s + p.won, 0),
+      pipeline: chunk.reduce((s, p) => s + p.pipeline, 0),
+      proposals: chunk.reduce((s, p) => s + p.proposals, 0),
+    });
+  }
+  return weeks;
+}
 
 /* ── Main component ── */
 
 const RevenueChart = memo(function RevenueChart({ data }: RevenueChartProps) {
-  const [period, setPeriod] = useState<'7d' | '30d'>('30d');
+  const t = useTranslations('dashboard.revenueChart');
+  const [period, setPeriod] = useState<PeriodKey>('30d');
 
-  const handlePeriod = useCallback((key: '7d' | '30d') => setPeriod(key), []);
+  const handlePeriod = useCallback((key: PeriodKey) => setPeriod(key), []);
 
   if (!data || data.length === 0) return null;
 
-  const days = period === '7d' ? 7 : 30;
-  const filtered = data.slice(-days);
+  // Filter/aggregate data based on period
+  let filtered: RevenueTrendPoint[];
+  switch (period) {
+    case '7d':
+      filtered = data.slice(-7);
+      break;
+    case '90d':
+      // 30 data points shown as weekly aggregates (~4 weeks)
+      filtered = aggregateToWeeks(data, 4);
+      break;
+    case '12mo':
+      // Frontend-only aggregation of 30 daily points into ~4 weekly points
+      filtered = aggregateToWeeks(data, 4);
+      break;
+    case '30d':
+    default:
+      filtered = data.slice(-30);
+      break;
+  }
 
   // Summary stats — total across all series
   const totalRevenue = filtered.reduce((s, d) => s + d.won + d.pipeline + d.proposals, 0);
@@ -202,7 +246,7 @@ const RevenueChart = memo(function RevenueChart({ data }: RevenueChartProps) {
                   : 'text-slate-500 hover:text-slate-700'
               }`}
             >
-              {p.label}
+              {t(`periods.${p.labelKey}`)}
             </button>
           ))}
         </div>

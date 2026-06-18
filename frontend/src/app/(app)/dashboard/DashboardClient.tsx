@@ -206,7 +206,7 @@ export default function DashboardClient() {
           <QuickActions showVoice={hasVoice} />
           {stats && <WinRateChart data={stats.winRateTrend} currentRate={stats.winRate30d} />}
           {stats && <ProposalDonut data={stats.proposalBreakdown} />}
-          {stats && <PipelineFunnel data={stats.pipelineFunnel} />}
+          {stats && <PipelineFunnel data={stats.pipelineFunnel} stageConversion={stats.stageConversion} dealVelocity={stats.dealVelocity} />}
           <TodaySchedule />
           <ReminderPanel
             reminders={reminders}
