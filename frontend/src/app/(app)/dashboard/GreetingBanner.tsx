@@ -56,7 +56,7 @@ const GreetingBanner = memo(function GreetingBanner({
       <div className="relative z-10 flex items-center justify-between gap-4">
         {/* Text content */}
         <div className="min-w-0 flex-1">
-          <Typography variant="h1" className="text-lg font-bold tracking-tight text-white sm:text-xl">
+          <Typography as="h1" className="text-lg font-bold tracking-tight text-white sm:text-xl">
             {greeting} <span className="text-primary-200/50">·</span>{' '}
             <span className="text-base font-medium text-primary-200/70 sm:text-lg">{dateStr}</span>
           </Typography>

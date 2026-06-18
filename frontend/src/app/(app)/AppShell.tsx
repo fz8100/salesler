@@ -141,7 +141,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               href={item.href}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                'relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors motion-reduce:transition-none active:scale-90 transition-transform',
+                'relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition motion-reduce:transition-none active:scale-90',
                 active
                   ? 'text-accent-600'
                   : 'text-slate-500 hover:text-slate-700',
