@@ -201,6 +201,7 @@ export const PER_SEAT_LIMITS: LimitKey[] = [
 
 /** Check if a feature is available for a given tier */
 export function canUseFeature(tier: Tier, feature: FeatureKey): boolean {
+  if (!PRICING[tier]) return false;
   return PRICING[tier].features[feature];
 }
 
@@ -214,6 +215,7 @@ export function isWithinLimit(
   currentUsage: number,
   seatCount?: number,
 ): boolean {
+  if (!PRICING[tier]) return false;
   const raw = PRICING[tier].limits[limit];
   if (raw === null) return true; // unlimited
   const effective = (PER_SEAT_LIMITS.includes(limit) && tier === 'team' && seatCount)
@@ -231,6 +233,7 @@ export function getEffectiveLimit(
   limit: LimitKey,
   seatCount?: number,
 ): number | null {
+  if (!PRICING[tier]) return null;
   const raw = PRICING[tier].limits[limit];
   if (raw === null) return null;
   return (PER_SEAT_LIMITS.includes(limit) && tier === 'team' && seatCount)
