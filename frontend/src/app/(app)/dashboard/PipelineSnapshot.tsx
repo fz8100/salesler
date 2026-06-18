@@ -86,6 +86,9 @@ export default function PipelineSnapshot({ stats, loading, error, onRetry }: Pip
 
   const winRateSparkline = stats.winRateTrend.map((w) => w.rate);
   const hasClosedDeals = stats.winRateSampleSize >= 3;
+  const avgDealSizeSparkline = stats.revenueSparkline.map((v, i) =>
+    Math.round(v / Math.max(stats.dealsSparkline[i] ?? 1, 1)),
+  );
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 stagger-children">
@@ -166,6 +169,7 @@ export default function PipelineSnapshot({ stats, loading, error, onRetry }: Pip
         primaryLabel={t('forecastedRevenueSub')}
         icon={<TrendingUp className="h-4 w-4" />}
         colorScheme="purple"
+        sparklineData={stats.revenueSparkline}
         trend={{
           value: stats.totalPipelineValue > 0 ? Math.round((stats.forecastedRevenue / stats.totalPipelineValue) * 100) : 0,
           label: 'of pipeline',
@@ -179,6 +183,7 @@ export default function PipelineSnapshot({ stats, loading, error, onRetry }: Pip
         primaryLabel={t('avgDealSizeSub', { days: stats.avgCloseDays })}
         icon={<DollarSign className="h-4 w-4" />}
         colorScheme="amber"
+        sparklineData={avgDealSizeSparkline}
         secondaryMetrics={[
           { value: stats.openDealsCount, label: 'Open' },
           { value: stats.wonCount30d, label: 'Won' },
