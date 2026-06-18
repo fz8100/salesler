@@ -86,7 +86,7 @@ const WinRateChart = memo(function WinRateChart({ data, currentRate }: WinRateCh
           <div className="w-20 self-end">
             <Sparkline
               data={rates}
-              color={COLORS.accent[500]}
+              color={COLORS.primary[500]}
               height={40}
               showArea
               strokeWidth={1.5}

@@ -43,7 +43,7 @@ export default function DesignSystemPage() {
         <div className="space-y-3">
           <Typography variant="h4">Accent (Emerald)</Typography>
           <div className="flex flex-wrap gap-2">
-            {Object.entries(COLORS.accent).map(([shade, hex]) => (
+            {Object.entries(COLORS.primary).map(([shade, hex]) => (
               <ColorSwatch key={shade} label={`accent-${shade}`} hex={hex} />
             ))}
           </div>
@@ -64,7 +64,7 @@ export default function DesignSystemPage() {
             <ColorSwatch label="error" hex={COLORS.red[500]} />
             <ColorSwatch label="warning" hex={COLORS.amber[500]} />
             <ColorSwatch label="info" hex={COLORS.sky[500]} />
-            <ColorSwatch label="success" hex={COLORS.accent[500]} />
+            <ColorSwatch label="success" hex={COLORS.primary[500]} />
           </div>
         </div>
       </section>

@@ -32,12 +32,12 @@ interface PipelineFunnelProps {
 }
 
 const stageColors = [
-  COLORS.accent[300],
-  COLORS.accent[400],
-  COLORS.accent[500],
-  COLORS.accent[600],
-  COLORS.accent[700],
-  COLORS.accent[800],
+  COLORS.primary[300],
+  COLORS.primary[400],
+  COLORS.primary[500],
+  COLORS.primary[600],
+  COLORS.primary[700],
+  COLORS.primary[800],
 ];
 
 function formatValue(cents: number): string {
