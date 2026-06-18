@@ -50,6 +50,7 @@ const Tabs = memo(function Tabs({
             onClick={() => onChange(tab.value)}
             className={cn(
               'inline-flex items-center gap-1.5 whitespace-nowrap font-medium transition-all duration-200',
+              variant === 'underline' && 'transition-[border-color] duration-200 ease-in-out',
               fullWidth && 'flex-1 justify-center',
               // Underline variant
               variant === 'underline' && [
@@ -63,7 +64,7 @@ const Tabs = memo(function Tabs({
                 'rounded-md px-3 py-1.5 text-sm',
                 isActive
                   ? 'bg-white text-accent-600 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-700',
+                  : 'text-slate-500 border border-slate-200 hover:text-slate-700',
               ],
               // Boxed variant
               variant === 'boxed' && [

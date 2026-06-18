@@ -6,20 +6,23 @@ interface CardProps extends HTMLAttributes<HTMLElement> {
   hover?: boolean;
   padding?: 'none' | 'sm' | 'md' | 'lg';
   as?: ElementType;
+  accentBar?: boolean;
 }
 
 export default function Card({
   variant = 'ambient',
   hover,
   padding = 'md',
+  accentBar,
   as: Element = 'section',
   className,
+  children,
   ...rest
 }: CardProps) {
   return (
     <Element
       className={cn(
-        'rounded-2xl border border-slate-100 bg-white',
+        'relative rounded-xl border border-slate-100 bg-white',
         variant === 'ambient' && 'shadow-[0_1px_3px_0_rgb(0_0_0/0.04)]',
         variant === 'raised' && 'shadow-raised',
         variant === 'flat' && 'shadow-none',
@@ -33,7 +36,12 @@ export default function Card({
         className,
       )}
       {...rest}
-    />
+    >
+      {accentBar && (
+        <div className="absolute top-0 left-0 right-0 h-[3px] bg-primary-500 rounded-t-xl pointer-events-none" />
+      )}
+      {children}
+    </Element>
   );
 }
 
@@ -43,7 +51,7 @@ export function CardHeader({
 }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn('flex flex-col gap-1.5 px-6 pt-5 pb-0', className)}
+      className={cn('flex flex-col gap-1.5 p-0', className)}
       {...rest}
     />
   );
@@ -79,7 +87,7 @@ export function CardContent({
 }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn('px-6 py-5', className)}
+      className={cn('p-0', className)}
       {...rest}
     />
   );

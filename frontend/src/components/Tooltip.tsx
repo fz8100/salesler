@@ -59,6 +59,13 @@ const Tooltip = memo(function Tooltip({
     right: 'left-full top-1/2 -translate-y-1/2 ml-2',
   };
 
+  const arrowPositionClasses: Record<string, string> = {
+    top: '-bottom-1 left-1/2 -translate-x-1/2',
+    bottom: '-top-1 left-1/2 -translate-x-1/2',
+    left: '-right-1 top-1/2 -translate-y-1/2',
+    right: '-left-1 top-1/2 -translate-y-1/2',
+  };
+
   return (
     <div
       ref={triggerRef}
@@ -78,6 +85,8 @@ const Tooltip = memo(function Tooltip({
             positionClasses[adjustedPos],
           )}
         >
+          {/* Arrow pointing toward the trigger */}
+          <div className={cn('absolute h-2 w-2 rotate-45 bg-slate-900', arrowPositionClasses[adjustedPos])} />
           {content}
         </div>
       )}

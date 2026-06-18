@@ -59,7 +59,7 @@ const GreetingBanner = memo(function GreetingBanner({
           <Typography variant="h1" className="text-xl font-bold tracking-tight text-white sm:text-2xl">
             {greeting}
           </Typography>
-          <Typography variant="bodySm" className="mt-1.5 font-medium text-emerald-100/70">
+          <Typography variant="bodySm" className="mt-1.5 font-medium text-primary-200/70">
             {dateStr}
           </Typography>
           {summary && (

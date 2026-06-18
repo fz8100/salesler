@@ -33,7 +33,7 @@ const EmptyState = memo(function EmptyState({
     >
       {icon && (
         <div className={cn(
-          'mx-auto mb-3 flex items-center justify-center rounded-full bg-white shadow-sm text-slate-400',
+          'mx-auto mb-3 flex items-center justify-center rounded-full text-slate-300',
           compact ? 'h-10 w-10' : 'h-12 w-12',
         )}>
           {icon}

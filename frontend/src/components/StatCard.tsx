@@ -19,6 +19,7 @@ interface StatCardProps {
   primaryLabel?: string;
   icon?: ReactNode;
   trend?: { value: number; direction?: 'up' | 'down' | 'neutral'; label?: string };
+  trendLabel?: string;
   secondaryMetrics?: SecondaryMetric[];
   sparklineData?: number[];
   colorScheme?: 'emerald' | 'blue' | 'purple' | 'amber' | 'rose';
@@ -76,8 +77,10 @@ const colorConfig = {
 
 const TrendBadge = memo(function TrendBadge({
   trend,
+  trendLabel,
 }: {
   trend: NonNullable<StatCardProps['trend']>;
+  trendLabel?: string;
 }) {
   const dir = trend.direction ?? (trend.value >= 0 ? 'up' : 'down');
   if (dir === 'neutral') return null;
@@ -98,6 +101,9 @@ const TrendBadge = memo(function TrendBadge({
         />
       </svg>
       {Math.abs(trend.value)}%
+      {trendLabel && (
+        <span className="ml-1 text-slate-400 font-normal">{trendLabel}</span>
+      )}
     </span>
   );
 });
@@ -116,7 +122,7 @@ const MiniSparkline = memo(function MiniSparkline({
   const gradId = `spark-${color}`;
 
   return (
-    <div style={{ width: 90, height: 36 }}>
+    <div style={{ width: 120, height: 36 }}>
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={chartData} margin={{ top: 0, right: 0, left: 0, bottom: 0 }}>
           <defs>
@@ -153,7 +159,7 @@ const LoadingSkeleton = memo(function LoadingSkeleton() {
           <div className="mb-1 h-8 w-24 rounded bg-slate-200" />
           <div className="h-3 w-16 rounded bg-slate-100" />
         </div>
-        <div className="h-9 w-[90px] rounded bg-slate-100" />
+        <div className="h-9 w-[120px] rounded bg-slate-100" />
       </div>
       <div className="flex gap-4 border-t border-slate-100 pt-3">
         <div className="h-4 w-16 rounded bg-slate-100" />
@@ -172,6 +178,7 @@ const StatCard = memo(function StatCard({
   primaryLabel,
   icon,
   trend,
+  trendLabel,
   secondaryMetrics,
   sparklineData,
   colorScheme = 'emerald',
@@ -205,7 +212,7 @@ const StatCard = memo(function StatCard({
           )}
           <Typography variant="h5" className="text-slate-900">{title}</Typography>
         </div>
-        {trend && <TrendBadge trend={trend} />}
+        {trend && <TrendBadge trend={trend} trendLabel={trendLabel} />}
       </div>
 
       <div className="mb-3 flex items-end justify-between gap-2 min-w-0">
@@ -239,7 +246,7 @@ const StatCard = memo(function StatCard({
                 {metric.label}
               </span>
               {index < secondaryMetrics.length - 1 && (
-                <span className="text-slate-300">|</span>
+                <span className="text-slate-300">·</span>
               )}
             </span>
           ))}

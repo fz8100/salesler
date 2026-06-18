@@ -64,7 +64,7 @@ export default function WelcomeBanner() {
         </Typography>
         <Link
           href="/pipeline"
-          className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-emerald-400 hover:shadow-md"
+          className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-primary-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-primary-400 hover:shadow-md"
         >
           {t('dashboard.welcomeBanner.getStarted')}
           <ArrowRight className="h-4 w-4" />

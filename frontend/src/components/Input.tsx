@@ -43,14 +43,14 @@ const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           aria-invalid={hasError || undefined}
           aria-describedby={hasError ? `${inputId}-error` : helperText ? `${inputId}-helper` : undefined}
           className={cn(
-            'w-full h-12 min-h-[48px] px-3 text-sm bg-white text-slate-900 placeholder-slate-400',
-            'border-2 rounded-lg transition-all duration-200',
+            'w-full h-10 min-h-[44px] px-3 text-sm bg-white text-slate-900 placeholder-slate-400',
+            'border rounded-lg transition-all duration-200',
             'hover:border-accent-400',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:border-primary-500',
+            'focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 focus:outline-none',
             'disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed disabled:hover:border-slate-300',
             hasError
-              ? 'border-red-500 focus-visible:ring-red-500'
-              : 'border-slate-300 focus-visible:ring-primary-500',
+              ? 'border-red-500 focus:ring-red-500/20'
+              : 'border-slate-300',
             leftIcon && 'pl-10',
             (rightIcon || showClear) && 'pr-10',
             className,
