@@ -74,7 +74,7 @@ export const proposalCrudService = {
       entityType: 'proposal',
       entityId: proposalId,
       metadata: { proposalTitle: input.title, source: 'ai' },
-    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
 
     logger.info('Proposal created, generation queued', { proposalId, workspaceId });
     return proposal;
@@ -127,7 +127,8 @@ export const proposalCrudService = {
 
     // Return updated record
     const updated = await proposalRepository.getById(ctx.workspaceId, proposalId);
-    return updated!;
+    if (!updated) throw new Error('Proposal not found after update');
+    return updated;
   },
 
   // ─── Delete Proposal ───
@@ -145,7 +146,7 @@ export const proposalCrudService = {
       entityType: 'proposal',
       entityId: proposalId,
       metadata: { proposalTitle: proposal.title },
-    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
 
     logger.info('Proposal deleted', { proposalId, workspaceId: ctx.workspaceId });
   },
@@ -208,7 +209,7 @@ export const proposalCrudService = {
     // Bump template usage count (fire-and-forget)
     proposalTemplateRepository
       .incrementUsageCount(workspaceId, input.templateId)
-      .catch((err: unknown) => logger.warn('Failed to increment template usage count', { workspaceId, templateId: input.templateId }, err));
+      .catch((err: unknown) => { logger.warn('Failed to increment template usage count', { workspaceId, templateId: input.templateId }, err); });
 
     logger.info('Proposal created from template', { proposalId, workspaceId, templateId: input.templateId });
     return proposal;

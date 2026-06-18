@@ -83,8 +83,9 @@ export async function detectForWorkspace(workspaceId: string): Promise<void> {
         if (daysSinceViewed >= 3) {
           // Check if outbound email sent since view
           const { items: activities } = await activityRepository.listByDeal(workspaceId, deal.dealId, { limit: 10 });
+          const lastViewed = proposal.lastViewedAt;
           const hasOutboundSinceView = activities.some(
-            (a) => a.type === 'email_sent' && a.createdAt > proposal.lastViewedAt!,
+            (a) => a.type === 'email_sent' && a.createdAt > lastViewed,
           );
           if (!hasOutboundSinceView) {
             await maybeCreateReminder(workspaceId, ownerId, deal, 'proposal_no_reply', {
@@ -136,9 +137,9 @@ export async function detectForWorkspace(workspaceId: string): Promise<void> {
             `Meeting follow-up action required`,
           ),
           description: toneAdjust(tone,
-            `${deal.name} — meeting ${Math.floor(hoursSinceMeeting / 24)} day(s) ago with no follow-up`,
-            `You had a meeting about ${deal.name} ${Math.floor(hoursSinceMeeting / 24)} day(s) ago — time to send a follow-up!`,
-            `A meeting regarding ${deal.name} occurred ${Math.floor(hoursSinceMeeting / 24)} day(s) ago. No follow-up has been recorded.`,
+            `${deal.name} — meeting ${String(Math.floor(hoursSinceMeeting / 24))} day(s) ago with no follow-up`,
+            `You had a meeting about ${deal.name} ${String(Math.floor(hoursSinceMeeting / 24))} day(s) ago — time to send a follow-up!`,
+            `A meeting regarding ${deal.name} occurred ${String(Math.floor(hoursSinceMeeting / 24))} day(s) ago. No follow-up has been recorded.`,
           ),
         });
       }
@@ -211,7 +212,7 @@ async function maybeCreateReminder(
     linkUrl: `/deals/${deal.dealId}`,
     metadata: { dealId: deal.dealId, reminderType: type },
     idempotencyKey: `reminder:${reminderId}:${new Date().toISOString().slice(0, 10)}`,
-  }).catch((err) => logger.warn('Failed to dispatch reminder notification', { err, reminderId }));
+  }).catch((err: unknown) => { logger.warn('Failed to dispatch reminder notification', { err, reminderId }); });
 
   logger.info('Reminder created', { workspaceId, dealId: deal.dealId, type, reminderId });
 }

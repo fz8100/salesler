@@ -58,7 +58,7 @@ export const extensionService = {
         workspaceId: ctx.workspaceId,
         conversationId,
         source,
-      }).catch((err) => logger.warn('Failed to publish dm conversation realtime event', { err }));
+      }).catch((err: unknown) => { logger.warn('Failed to publish dm conversation realtime event', { err }); });
     } else {
       // Update lastMessageAt if newer
       if (!conversation.lastMessageAt || message.timestamp > conversation.lastMessageAt) {
@@ -67,7 +67,7 @@ export const extensionService = {
           source,
           conversationId,
           message.timestamp,
-        ).catch((err) => logger.warn('Failed to update conversation lastMessageAt', { err }));
+        ).catch((err: unknown) => { logger.warn('Failed to update conversation lastMessageAt', { err }); });
       }
       // Update participant info if changed
       if (participant.company && participant.company !== conversation.participantCompany) {
@@ -122,7 +122,7 @@ export const extensionService = {
         participantName: participant.displayName || participant.handle,
         messageText: message.text,
         messageId,
-      }).catch((err) => logger.warn('Failed to publish extension.dm_received event', { err }));
+      }).catch((err: unknown) => { logger.warn('Failed to publish extension.dm_received event', { err }); });
 
       // Publish realtime event
       publishRealtimeEvent([`workspace:${ctx.workspaceId}`], {
@@ -133,7 +133,7 @@ export const extensionService = {
         participantHandle: participant.handle,
         participantName: participant.displayName || participant.handle,
         messagePreview: message.text.slice(0, 100),
-      }).catch((err) => logger.warn('Failed to publish dm.received realtime event', { err }));
+      }).catch((err: unknown) => { logger.warn('Failed to publish dm.received realtime event', { err }); });
 
       return { messageId, conversationId, contactId };
     }
@@ -226,7 +226,7 @@ export const extensionService = {
       conversationId,
       source,
       isSynced: input.isSynced,
-    }).catch((err) => logger.warn('Failed to publish dm conversation update realtime event', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to publish dm conversation update realtime event', { err }); });
 
     logger.info('DM conversation sync toggled', {
       workspaceId: ctx.workspaceId,

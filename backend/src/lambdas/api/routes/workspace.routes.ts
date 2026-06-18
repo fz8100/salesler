@@ -9,24 +9,24 @@ export const workspaceRouter = Router();
 workspaceRouter.use(authenticate);
 
 // Brand Voice (must be before /:id to avoid param conflicts)
-workspaceRouter.get('/brand-voice', brandVoiceController.get);
-workspaceRouter.patch('/brand-voice', requireTier('solo'), brandVoiceController.update);
-workspaceRouter.post('/brand-voice/preview', requireTier('solo'), brandVoiceController.preview);
-workspaceRouter.post('/brand-voice/reset', requireTier('solo'), brandVoiceController.reset);
+workspaceRouter.get('/brand-voice', (req, res, next) => brandVoiceController.get(req, res, next));
+workspaceRouter.patch('/brand-voice', requireTier('solo'), (req, res, next) => brandVoiceController.update(req, res, next));
+workspaceRouter.post('/brand-voice/preview', requireTier('solo'), (req, res, next) => brandVoiceController.preview(req, res, next));
+workspaceRouter.post('/brand-voice/reset', requireTier('solo'), (req, res, next) => brandVoiceController.reset(req, res, next));
 
 // Workspace CRUD
-workspaceRouter.get('/', workspaceController.list);
-workspaceRouter.post('/', workspaceController.create);
-workspaceRouter.get('/:id', workspaceController.get);
-workspaceRouter.patch('/:id', workspaceController.update);
-workspaceRouter.delete('/:id', workspaceController.delete);
+workspaceRouter.get('/', (req, res, next) => workspaceController.list(req, res, next));
+workspaceRouter.post('/', (req, res, next) => workspaceController.create(req, res, next));
+workspaceRouter.get('/:id', (req, res, next) => workspaceController.get(req, res, next));
+workspaceRouter.patch('/:id', (req, res, next) => workspaceController.update(req, res, next));
+workspaceRouter.delete('/:id', (req, res, next) => workspaceController.delete(req, res, next));
 
 // Invites (owner actions)
-workspaceRouter.post('/:id/invites', inviteController.create);
-workspaceRouter.get('/:id/invites', inviteController.listByWorkspace);
-workspaceRouter.delete('/:id/invites/:inviteId', inviteController.cancel);
+workspaceRouter.post('/:id/invites', (req, res, next) => inviteController.create(req, res, next));
+workspaceRouter.get('/:id/invites', (req, res, next) => inviteController.listByWorkspace(req, res, next));
+workspaceRouter.delete('/:id/invites/:inviteId', (req, res, next) => inviteController.cancel(req, res, next));
 
 // Members
-workspaceRouter.get('/:id/members', inviteController.listMembers);
-workspaceRouter.post('/:id/members/:userId/remove', inviteController.removeMember);
-workspaceRouter.patch('/:id/members/:userId', inviteController.updateMemberRole);
+workspaceRouter.get('/:id/members', (req, res, next) => inviteController.listMembers(req, res, next));
+workspaceRouter.post('/:id/members/:userId/remove', (req, res, next) => inviteController.removeMember(req, res, next));
+workspaceRouter.patch('/:id/members/:userId', (req, res, next) => inviteController.updateMemberRole(req, res, next));

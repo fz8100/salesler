@@ -229,8 +229,14 @@ export const adminRepository = {
         (i) => i.userId === opts.actor || i.userEmail?.toLowerCase().includes(actor),
       );
     }
-    if (opts.from) items = items.filter((i) => i.timestamp >= opts.from!);
-    if (opts.to) items = items.filter((i) => i.timestamp <= opts.to!);
+    if (opts.from) {
+      const from = opts.from;
+      items = items.filter((i) => i.timestamp >= from);
+    }
+    if (opts.to) {
+      const to = opts.to;
+      items = items.filter((i) => i.timestamp <= to);
+    }
 
     const nextCursor = result.LastEvaluatedKey
       ? Buffer.from(JSON.stringify(result.LastEvaluatedKey)).toString('base64url')

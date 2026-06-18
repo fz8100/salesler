@@ -125,7 +125,7 @@ export const dealExtractionService = {
       // S11.01: Store thread mapping for future multi-thread matching
       if (input.threadId) {
         dealRepository.putThreadMapping(input.workspaceId, input.threadId, recentOpenDeal.dealId)
-          .catch((err) => logger.warn('Failed to store thread mapping', { err }));
+          .catch((err: unknown) => { logger.warn('Failed to store thread mapping', { err }); });
       }
 
       logger.info('Email added as activity to existing deal', {
@@ -204,7 +204,7 @@ export const dealExtractionService = {
     // S11.01: Store thread mapping for future multi-thread matching
     if (input.threadId) {
       dealRepository.putThreadMapping(input.workspaceId, input.threadId, dealId)
-        .catch((err) => logger.warn('Failed to store thread mapping', { err }));
+        .catch((err: unknown) => { logger.warn('Failed to store thread mapping', { err }); });
     }
 
     // Broadcast real-time event
@@ -220,7 +220,7 @@ export const dealExtractionService = {
         stageName: deal.stageName,
         source: 'auto_email',
       },
-    }).catch((err) => logger.warn('Failed to publish deal.auto_created realtime event', { err, dealId }));
+    }).catch((err: unknown) => { logger.warn('Failed to publish deal.auto_created realtime event', { err, dealId }); });
 
     // S19.05: Dispatch deal_auto_created notification to all workspace members
     membershipRepository.listByWorkspace(input.workspaceId).then((members) => {
@@ -235,7 +235,7 @@ export const dealExtractionService = {
         metadata: { dealId, source: 'auto_email', emailId: input.emailId },
         idempotencyKey: `deal_auto_created:${dealId}`,
       });
-    }).catch((err) => logger.warn('Failed to dispatch deal_auto_created notification', { err, dealId }));
+    }).catch((err: unknown) => { logger.warn('Failed to dispatch deal_auto_created notification', { err, dealId }); });
 
     logger.info('Deal auto-created from email', {
       workspaceId: input.workspaceId,

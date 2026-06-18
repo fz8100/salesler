@@ -75,7 +75,7 @@ export const voiceExtractionService = {
         cache_creation_input_tokens: (response.usage as { cache_creation_input_tokens?: number }).cache_creation_input_tokens,
         cache_read_input_tokens: (response.usage as { cache_read_input_tokens?: number }).cache_read_input_tokens,
       },
-    }).catch((err) => logger.warn('Failed to record voice extraction AI usage', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to record voice extraction AI usage', { err }); });
 
     const parsed: VoiceInsights = VoiceInsightsSchema.parse(JSON.parse(firstBlock.text.trim()));
     return parsed;

@@ -7,33 +7,33 @@ export const proposalRouter = Router();
 proposalRouter.use(authenticate);
 
 // Stats and utilities — must be before /:id to avoid route conflicts
-proposalRouter.get('/stats', proposalController.getStats);
-proposalRouter.get('/usage', proposalController.getUsage);
-proposalRouter.post('/suggest-title', requireTier('solo'), proposalController.suggestTitle);
-proposalRouter.post('/generate', requireTier('solo'), proposalController.generate);
+proposalRouter.get('/stats', (req, res, next) => proposalController.getStats(req, res, next));
+proposalRouter.get('/usage', (req, res, next) => proposalController.getUsage(req, res, next));
+proposalRouter.post('/suggest-title', requireTier('solo'), (req, res, next) => proposalController.suggestTitle(req, res, next));
+proposalRouter.post('/generate', requireTier('solo'), (req, res, next) => proposalController.generate(req, res, next));
 
 // S12.03: Proposal templates — must be before /:id to avoid route conflicts
-proposalRouter.get('/templates', proposalController.listTemplates);
-proposalRouter.post('/templates', proposalController.createTemplate);
-proposalRouter.get('/templates/:templateId', proposalController.getTemplate);
-proposalRouter.delete('/templates/:templateId', proposalController.deleteTemplate);
+proposalRouter.get('/templates', (req, res, next) => proposalController.listTemplates(req, res, next));
+proposalRouter.post('/templates', (req, res, next) => proposalController.createTemplate(req, res, next));
+proposalRouter.get('/templates/:templateId', (req, res, next) => proposalController.getTemplate(req, res, next));
+proposalRouter.delete('/templates/:templateId', (req, res, next) => proposalController.deleteTemplate(req, res, next));
 
 // Create proposal from a saved template
-proposalRouter.post('/create-from-template', proposalController.createFromTemplate);
+proposalRouter.post('/create-from-template', (req, res, next) => proposalController.createFromTemplate(req, res, next));
 
 // List
-proposalRouter.get('/', proposalController.list);
+proposalRouter.get('/', (req, res, next) => proposalController.list(req, res, next));
 
 // Single proposal CRUD
-proposalRouter.get('/:id', proposalController.getProposal);
-proposalRouter.patch('/:id', proposalController.updateProposal);
-proposalRouter.delete('/:id', proposalController.deleteProposal);
+proposalRouter.get('/:id', (req, res, next) => proposalController.getProposal(req, res, next));
+proposalRouter.patch('/:id', (req, res, next) => proposalController.updateProposal(req, res, next));
+proposalRouter.delete('/:id', (req, res, next) => proposalController.deleteProposal(req, res, next));
 
 // Section operations
-proposalRouter.patch('/:id/sections/:sectionId', proposalController.updateSection);
-proposalRouter.post('/:id/ai-edit', requireTier('solo'), proposalController.aiEditSection);
+proposalRouter.patch('/:id/sections/:sectionId', (req, res, next) => proposalController.updateSection(req, res, next));
+proposalRouter.post('/:id/ai-edit', requireTier('solo'), (req, res, next) => proposalController.aiEditSection(req, res, next));
 
 // Sharing and lifecycle
-proposalRouter.post('/:id/send', proposalController.sendProposal);
-proposalRouter.post('/:id/get-link', proposalController.getShareLink);
-proposalRouter.post('/:id/duplicate', proposalController.duplicateProposal);
+proposalRouter.post('/:id/send', (req, res, next) => proposalController.sendProposal(req, res, next));
+proposalRouter.post('/:id/get-link', (req, res, next) => proposalController.getShareLink(req, res, next));
+proposalRouter.post('/:id/duplicate', (req, res, next) => proposalController.duplicateProposal(req, res, next));

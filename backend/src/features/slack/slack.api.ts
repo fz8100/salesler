@@ -121,8 +121,9 @@ async function slackFetch<T>(
 }
 
 export function buildOAuthUrl(state: string): string {
+  if (!env.SLACK_CLIENT_ID) throw new ExternalServiceError('SLACK_CLIENT_ID is not configured');
   const params = new URLSearchParams({
-    client_id: env.SLACK_CLIENT_ID!,
+    client_id: env.SLACK_CLIENT_ID,
     scope: BOT_SCOPES,
     redirect_uri: `${env.API_URL}/slack/callback`,
     state,
@@ -131,9 +132,12 @@ export function buildOAuthUrl(state: string): string {
 }
 
 export async function exchangeOAuthCode(code: string): Promise<SlackOAuthResponse> {
+  if (!env.SLACK_CLIENT_ID || !env.SLACK_CLIENT_SECRET) {
+    throw new ExternalServiceError('Slack OAuth credentials are not configured');
+  }
   const params = new URLSearchParams({
-    client_id: env.SLACK_CLIENT_ID!,
-    client_secret: env.SLACK_CLIENT_SECRET!,
+    client_id: env.SLACK_CLIENT_ID,
+    client_secret: env.SLACK_CLIENT_SECRET,
     code,
     redirect_uri: `${env.API_URL}/slack/callback`,
   });

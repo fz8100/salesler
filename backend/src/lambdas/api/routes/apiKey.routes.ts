@@ -9,6 +9,6 @@ apiKeyRouter.use(authenticate);
 apiKeyRouter.use(requireOwner);
 apiKeyRouter.use(requireTier('team'));
 
-apiKeyRouter.post('/', apiKeyController.create);
-apiKeyRouter.get('/', apiKeyController.list);
-apiKeyRouter.delete('/:id', apiKeyController.revoke);
+apiKeyRouter.post('/', (req, res, next) => apiKeyController.create(req, res, next));
+apiKeyRouter.get('/', (req, res, next) => apiKeyController.list(req, res, next));
+apiKeyRouter.delete('/:id', (req, res, next) => apiKeyController.revoke(req, res, next));

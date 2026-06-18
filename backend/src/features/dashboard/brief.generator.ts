@@ -132,7 +132,7 @@ export async function generateBriefForUser(
       body: `${openDeals.length} open deal${openDeals.length !== 1 ? 's' : ''}, ${wins.length} win${wins.length !== 1 ? 's' : ''} this week`,
       linkUrl: '/dashboard',
       idempotencyKey: `daily_brief:${workspaceId}:${userId}:${today}`,
-    }).catch((err) => logger.warn('Failed to dispatch daily_brief notification', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to dispatch daily_brief notification', { err }); });
 
     // Send daily brief email via SES
     const emailHtml = sesService.templates.dailyBrief({
@@ -148,7 +148,7 @@ export async function generateBriefForUser(
       to: user.email,
       subject: `Your Salesler Daily Brief - ${today}`,
       html: emailHtml,
-    }).catch((err) => logger.warn('Failed to send daily_brief email', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to send daily_brief email', { err }); });
 
     logger.info('Brief generated', { workspaceId, userId, date: today });
     return brief;

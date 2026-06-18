@@ -34,7 +34,7 @@ export function requireOwner(ctx: AuthContext): void {
   }
 }
 
-export async function findActiveIntegration(workspaceId: string): Promise<IntegrationRecord> {
+export async function findActiveIntegration(workspaceId: string): Promise<IntegrationRecord & { encryptedCredentials: string }> {
   const integrations = await integrationRepository.listByWorkspace(
     workspaceId,
     'slack',
@@ -48,7 +48,7 @@ export async function findActiveIntegration(workspaceId: string): Promise<Integr
     throw new NotFoundError('No active Slack integration found');
   }
 
-  return active;
+  return active as IntegrationRecord & { encryptedCredentials: string };
 }
 
 export const slackService = {

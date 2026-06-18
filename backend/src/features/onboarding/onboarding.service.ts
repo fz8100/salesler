@@ -22,7 +22,7 @@ export const onboardingService = {
     // Fix 5.8: Record initial step entry (fire-and-forget, idempotent)
     onboardingAnalyticsService
       .recordStepEntry(userId, user.lastWorkspaceId ?? '', step)
-      .catch((err) => logger.warn('Failed to record initial step entry', { err }));
+      .catch((err: unknown) => { logger.warn('Failed to record initial step entry', { err }); });
 
     return {
       step,
@@ -59,10 +59,10 @@ export const onboardingService = {
     const workspaceId = user.lastWorkspaceId ?? '';
     onboardingAnalyticsService
       .recordStepCompletion(userId, currentStep)
-      .catch((err) => logger.warn('Failed to record step completion analytics', { err }));
+      .catch((err: unknown) => { logger.warn('Failed to record step completion analytics', { err }); });
     onboardingAnalyticsService
       .recordStepEntry(userId, workspaceId, nextStep)
-      .catch((err) => logger.warn('Failed to record step entry analytics', { err }));
+      .catch((err: unknown) => { logger.warn('Failed to record step entry analytics', { err }); });
 
     logger.info('Onboarding advanced', { userId, from: currentStep, to: nextStep });
 

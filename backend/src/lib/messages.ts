@@ -52,7 +52,7 @@ export const MESSAGES = {
     trial: {
       expiredSubject: 'Your Salesler trial has ended',
       reminderSubject: (days: number) =>
-        days === 1 ? 'Your Salesler trial expires tomorrow' : `Your Salesler trial ends in ${days} days`,
+        days === 1 ? 'Your Salesler trial expires tomorrow' : `Your Salesler trial ends in ${String(days)} days`,
     },
   },
 };

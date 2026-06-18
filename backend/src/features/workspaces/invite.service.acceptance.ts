@@ -106,7 +106,7 @@ export const inviteServiceAcceptance = {
       entityType: 'member',
       entityId: ctx.userId,
       metadata: { role: invite.role, invitedBy: invite.invitedBy },
-    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
 
     logger.info('Invite accepted', {
       inviteId: invite.inviteId,
@@ -222,7 +222,7 @@ export const inviteServiceAcceptance = {
         removedUserName: removedUser?.name,
         removedUserEmail: removedUser?.email,
       },
-    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
 
     logger.info('Member removed', { workspaceId, removedUserId: targetUserId });
   },
@@ -282,7 +282,7 @@ export const inviteServiceAcceptance = {
         oldRole: targetMembership.role,
         newRole: role,
       },
-    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
 
     logger.info('Member role updated', { workspaceId, targetUserId, role });
   },

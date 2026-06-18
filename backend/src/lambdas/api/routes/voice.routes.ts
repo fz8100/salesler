@@ -6,10 +6,10 @@ import { voiceController } from '@/features/voice/voice.controller';
 export const voiceRouter = Router();
 voiceRouter.use(authenticate);
 
-voiceRouter.get('/usage', voiceController.getUsage);
-voiceRouter.post('/start', requireTier('solo'), voiceController.startRecording);
-voiceRouter.post('/:memoId/finalize', requireTier('solo'), voiceController.finalizeRecording);
-voiceRouter.get('/:memoId', voiceController.getById);
-voiceRouter.get('/', voiceController.list);
-voiceRouter.patch('/:memoId', voiceController.update);
-voiceRouter.delete('/:memoId', voiceController.deleteMemo);
+voiceRouter.get('/usage', (req, res, next) => voiceController.getUsage(req, res, next));
+voiceRouter.post('/start', requireTier('solo'), (req, res, next) => voiceController.startRecording(req, res, next));
+voiceRouter.post('/:memoId/finalize', requireTier('solo'), (req, res, next) => voiceController.finalizeRecording(req, res, next));
+voiceRouter.get('/:memoId', (req, res, next) => voiceController.getById(req, res, next));
+voiceRouter.get('/', (req, res, next) => voiceController.list(req, res, next));
+voiceRouter.patch('/:memoId', (req, res, next) => voiceController.update(req, res, next));
+voiceRouter.delete('/:memoId', (req, res, next) => voiceController.deleteMemo(req, res, next));

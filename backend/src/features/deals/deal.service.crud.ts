@@ -111,19 +111,19 @@ export const dealCrudService = {
         stageName: deal.stageName,
         status: deal.status,
       },
-    }).catch((err) => logger.warn('Failed to publish deal.created realtime event', { err, dealId }));
+    }).catch((err: unknown) => { logger.warn('Failed to publish deal.created realtime event', { err, dealId }); });
 
     auditLog(ctx, {
       eventType: 'deal.created',
       entityType: 'deal',
       entityId: dealId,
       metadata: { dealName: input.name, value: input.value, source: input.source ?? 'manual' },
-    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
 
     // Fix 5.7: Track aha moment (fire-and-forget)
     onboardingAnalyticsService
       .recordAhaMoment(ctx.userId, 'first_deal_created', { dealId })
-      .catch((err) => logger.warn('Failed to record aha moment', { err }));
+      .catch((err: unknown) => { logger.warn('Failed to record aha moment', { err }); });
 
     logger.info('Deal created', { dealId, workspaceId: ctx.workspaceId });
     return deal;
@@ -241,7 +241,7 @@ export const dealCrudService = {
       changes: { stage: input.stage, stageName: updates.stageName, value: input.value, name: input.name },
       oldStage: existing.stage,
       oldStageName: existing.stageName,
-    }).catch((err) => logger.warn('Failed to publish deal update realtime event', { err, dealId }));
+    }).catch((err: unknown) => { logger.warn('Failed to publish deal update realtime event', { err, dealId }); });
 
     const auditEventType = (input.stage && input.stage !== existing.stage)
       ? 'deal.stage_changed'
@@ -256,7 +256,7 @@ export const dealCrudService = {
           ? { oldStage: existing.stageName, newStage: updates.stageName }
           : {}),
       },
-    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
 
     logger.info('Deal updated', { dealId, workspaceId: ctx.workspaceId });
   },
@@ -273,14 +273,14 @@ export const dealCrudService = {
       type: REALTIME_EVENTS.DEAL_DELETED,
       dealId,
       workspaceId: ctx.workspaceId,
-    }).catch((err) => logger.warn('Failed to publish deal.deleted realtime event', { err, dealId }));
+    }).catch((err: unknown) => { logger.warn('Failed to publish deal.deleted realtime event', { err, dealId }); });
 
     auditLog(ctx, {
       eventType: 'deal.deleted',
       entityType: 'deal',
       entityId: dealId,
       metadata: { dealName: existing.name, value: existing.value },
-    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
 
     logger.info('Deal soft-deleted', { dealId, workspaceId: ctx.workspaceId });
   },

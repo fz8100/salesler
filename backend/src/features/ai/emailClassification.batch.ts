@@ -17,7 +17,7 @@ export async function classifyBatchChunk(
 ): Promise<Map<string, ClassificationResult>> {
   const emailBlocks = batch.map((input, idx) => {
     const formatted = formatEmailForClassification(input);
-    return `--- Email ${idx + 1} ---\n${formatted}`;
+    return `--- Email ${String(idx + 1)} ---\n${formatted}`;
   });
 
   const userContent = emailBlocks.join('\n\n');
@@ -90,7 +90,7 @@ export async function classifyBatchChunk(
           ? (response.usage.cache_read_input_tokens as number)
           : undefined,
     },
-  }).catch((err) => logger.warn('Failed to record AI usage', { err }));
+  }).catch((err: unknown) => { logger.warn('Failed to record AI usage', { err }); });
 
   // Map results back to emailMessageIds and store
   const resultMap = new Map<string, ClassificationResult>();

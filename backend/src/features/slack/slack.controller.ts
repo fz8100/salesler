@@ -169,7 +169,7 @@ export const slackController = {
         teamId: team_id ?? '',
         userId: user_id ?? '',
         responseUrl: response_url ?? '',
-      }).catch((err) => {
+      }).catch((err: unknown) => {
         logger.error('Failed to process slash command', err, { teamId: team_id });
       });
     });
@@ -198,7 +198,7 @@ export const slackController = {
     if (body.type === 'event_callback') {
       setImmediate(() => {
         processSlackEvent(body as unknown as Parameters<typeof processSlackEvent>[0]).catch(
-          (err) => {
+          (err: unknown) => {
             logger.error('Failed to process Slack event', err, {
               eventId: body.event_id as string,
             });

@@ -101,7 +101,7 @@ export async function classifyEmail(
       cache_creation_input_tokens: (response.usage as { cache_creation_input_tokens?: number }).cache_creation_input_tokens,
       cache_read_input_tokens: (response.usage as { cache_read_input_tokens?: number }).cache_read_input_tokens,
     },
-  }).catch((err) => logger.warn('Failed to record AI usage', { err }));
+  }).catch((err: unknown) => { logger.warn('Failed to record AI usage', { err }); });
 
   // Store for idempotency (approximate cost — precise after usage tracking)
   await storeClassification(input.workspaceId, input.emailMessageId, result, 0);

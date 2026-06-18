@@ -46,7 +46,7 @@ export const followupDraftRefiner = {
       .catch((err: unknown) => {
         if ((err as { name?: string }).name === 'ConditionalCheckFailedException') {
           throw new TierLimitError(
-            `You have reached your ${tier} plan limit of ${limit} AI follow-up drafts per month. Upgrade to create more.`,
+            `You have reached your ${tier} plan limit of ${String(limit)} AI follow-up drafts per month. Upgrade to create more.`,
           );
         }
         throw err;
@@ -107,7 +107,7 @@ export const followupDraftRefiner = {
         cache_creation_input_tokens: (response.usage as { cache_creation_input_tokens?: number }).cache_creation_input_tokens,
         cache_read_input_tokens: (response.usage as { cache_read_input_tokens?: number }).cache_read_input_tokens,
       },
-    }).catch((err) => logger.warn('Failed to record followup refine AI usage', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to record followup refine AI usage', { err }); });
 
     return refined;
   },

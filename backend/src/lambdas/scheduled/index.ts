@@ -154,7 +154,7 @@ export const handler = async (): Promise<void> => {
                 to: owner.email,
                 subject: 'Your Salesler trial has ended',
                 html,
-              }).catch((err) => logger.warn('Trial expiry email failed', { workspaceId: workspace.workspaceId, error: err }));
+              }).catch((err: unknown) => { logger.warn('Trial expiry email failed', { workspaceId: workspace.workspaceId, error: err }); });
             }
             continue;
           }
@@ -171,9 +171,9 @@ export const handler = async (): Promise<void> => {
                 to: owner.email,
                 subject: daysRemaining === 1
                   ? 'Your Salesler trial expires tomorrow'
-                  : `Your Salesler trial ends in ${daysRemaining} days`,
+                  : `Your Salesler trial ends in ${String(daysRemaining)} days`,
                 html,
-              }).catch((err) => logger.warn('Trial reminder email failed', { workspaceId: workspace.workspaceId, error: err }));
+              }).catch((err: unknown) => { logger.warn('Trial reminder email failed', { workspaceId: workspace.workspaceId, error: err }); });
             }
           }
         } catch (err) {
@@ -310,7 +310,7 @@ async function checkAndSetReconciliation(key: string, intervalMs: number): Promi
 
   const lastRun = (result.Item?.timestamp as number) ?? 0;
   if (now - lastRun < intervalMs) {
-    logger.info(`Skipping ${key} — last run ${Math.round((now - lastRun) / 60000)}m ago`);
+    logger.info(`Skipping ${key} — last run ${String(Math.round((now - lastRun) / 60000))}m ago`);
     return false;
   }
 

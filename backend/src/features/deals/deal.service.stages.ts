@@ -59,7 +59,7 @@ export const dealStagesService = {
       entityType: 'stage',
       entityId: newStage.id,
       metadata: { stageName: input.name },
-    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
 
     logger.info('Stage created', { stageId: newStage.id, workspaceId: ctx.workspaceId });
     return newStage;
@@ -125,7 +125,7 @@ export const dealStagesService = {
       entityType: 'stage',
       entityId: stageId,
       metadata: { stageName: stage.name },
-    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
 
     logger.info('Stage deleted', { stageId, workspaceId: ctx.workspaceId });
   },
@@ -142,7 +142,7 @@ export const dealStagesService = {
       entityType: 'stage',
       entityId: ctx.workspaceId,
       metadata: {},
-    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
 
     logger.info('Stages reset to defaults', { workspaceId: ctx.workspaceId });
     return [...DEFAULT_STAGES];
@@ -163,7 +163,11 @@ export const dealStagesService = {
     }
 
     // Ensure terminal stages are last
-    const reordered = stageIds.map((id) => record.stages.find((s) => s.id === id)!);
+    const reordered = stageIds.map((id) => {
+      const stage = record.stages.find((s) => s.id === id);
+      if (!stage) throw new NotFoundError(`Stage ${id} not found`);
+      return stage;
+    });
     const nonTerminal = reordered.filter((s) => !s.isTerminal);
     const terminal = reordered.filter((s) => s.isTerminal);
     const final = [...nonTerminal, ...terminal];

@@ -265,7 +265,7 @@ export const followupDraftGenerator = {
       if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
         draftText += event.delta.text;
         if (onDelta) {
-          await onDelta(event.delta.text).catch((err) => logger.warn('Failed to deliver streaming delta', { error: (err as Error).message }));
+          await onDelta(event.delta.text).catch((err: unknown) => { logger.warn('Failed to deliver streaming delta', { error: (err as Error).message }); });
         }
       }
     }
@@ -283,7 +283,7 @@ export const followupDraftGenerator = {
         cache_creation_input_tokens: (finalMessage.usage as { cache_creation_input_tokens?: number }).cache_creation_input_tokens,
         cache_read_input_tokens: (finalMessage.usage as { cache_read_input_tokens?: number }).cache_read_input_tokens,
       },
-    }).catch((err) => logger.warn('Failed to record followup draft AI usage', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to record followup draft AI usage', { err }); });
 
     return draftText;
   },

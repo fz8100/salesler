@@ -233,7 +233,7 @@ export const onboardingAnalyticsService = {
           stepCompletionCounts[step.step] = (stepCompletionCounts[step.step] ?? 0) + 1;
           if (step.durationMs) {
             if (!stepDurations[step.step]) stepDurations[step.step] = [];
-            stepDurations[step.step]!.push(step.durationMs);
+            stepDurations[step.step].push(step.durationMs);
           }
           if (step.step > maxCompletedStep) maxCompletedStep = step.step;
         }

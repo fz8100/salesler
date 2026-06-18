@@ -13,9 +13,7 @@ export async function handleVoiceMemoUploaded(detail: VoiceMemoEventDetail): Pro
     type: REALTIME_EVENTS.VOICE_MEMO_PROGRESS,
     memoId,
     message: 'Transcribing audio...',
-  }).catch((err) =>
-    logger.warn('Failed to broadcast voice memo progress', { err, memoId }),
-  );
+  }).catch((err: unknown) => { logger.warn('Failed to broadcast voice memo progress', { err, memoId }); });
 
   try {
     await withRetry(() => voiceMemoService.processMemo(detail), { maxAttempts: 2 });
@@ -34,9 +32,9 @@ export async function handleVoiceMemoUploaded(detail: VoiceMemoEventDetail): Pro
       type: REALTIME_EVENTS.VOICE_MEMO_FAILED,
       memoId,
       error: errorMessage,
-    }).catch((e) =>
-      logger.warn('Failed to broadcast voice memo failure', { e, memoId }),
-    );
+    }).catch((e: unknown) => {
+      logger.warn('Failed to broadcast voice memo failure', { e, memoId });
+    });
 
     throw err;
   }

@@ -61,9 +61,7 @@ export async function bootstrapWorkspace(
   await stagesRepository.ensureDefaults(workspaceId);
 
   // Seed default proposal templates (fire-and-forget — don't block bootstrap)
-  createDefaultTemplates(workspaceId, userId).catch((err) =>
-    logger.warn('Failed to seed default templates', { workspaceId, err }),
-  );
+  createDefaultTemplates(workspaceId, userId).catch((err: unknown) => { logger.warn('Failed to seed default templates', { workspaceId, err }); });
 
   return { workspaceId, role, tier };
 }

@@ -40,7 +40,7 @@ export const extensionController = {
       const ctx = getCtx(req);
       const { source, id } = req.params;
       const input = updateConversationSchema.parse(req.body);
-      await extensionService.updateConversation(ctx, source!, id!, input);
+      await extensionService.updateConversation(ctx, source, id, input);
       res.json({ success: true });
     } catch (err) {
       next(err);

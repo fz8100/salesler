@@ -113,8 +113,8 @@ export async function computeStats(ctx: AuthContext): Promise<DashboardStats> {
   const revenueTrend: RevenueTrendPoint[] = [];
   for (let i = 29; i >= 0; i--) {
     const dayDate = new Date(now - i * 24 * 60 * 60 * 1000);
-    const dayStr = dayDate.toISOString().split('T')[0]!;
-    const dayNext = new Date(dayDate.getTime() + 24 * 60 * 60 * 1000).toISOString().split('T')[0]!;
+    const dayStr = dayDate.toISOString().split('T')[0] ?? '';
+    const dayNext = new Date(dayDate.getTime() + 24 * 60 * 60 * 1000).toISOString().split('T')[0] ?? '';
     // Won deals (closed-won revenue)
     const won = nonDeleted
       .filter((d) => d.status === 'won' && d.wonLostAt && d.wonLostAt >= dayStr && d.wonLostAt < dayNext)

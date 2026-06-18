@@ -98,9 +98,7 @@ async function dispatchToUser(
         createdAt: notif.createdAt,
       },
       showToast: !inQuiet || isCritical,
-    }).catch((err) =>
-      logger.warn('Failed to broadcast notification', { userId, err }),
-    );
+    }).catch((err: unknown) => { logger.warn('Failed to broadcast notification', { userId, err }); });
   }
 
   // ── Push ──
@@ -114,9 +112,7 @@ async function dispatchToUser(
           url: payload.linkUrl,
           tag: `${payload.type}:${payload.idempotencyKey ?? randomUUID()}`,
         })
-        .catch((err) =>
-          logger.warn('Failed to send push notification', { userId, err }),
-        );
+        .catch((err: unknown) => { logger.warn('Failed to send push notification', { userId, err }); });
     }
   }
 

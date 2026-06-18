@@ -14,7 +14,7 @@ export async function pollAllIntegrations(): Promise<void> {
 
   const results = await Promise.allSettled(
     integrations.map((integration) =>
-      pollOne(integration).catch((err) => {
+      pollOne(integration).catch((err: unknown) => {
         logger.error('IMAP poll failed for integration', err, {
           workspaceId: integration.workspaceId,
           email: integration.email,

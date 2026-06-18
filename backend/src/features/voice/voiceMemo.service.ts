@@ -103,9 +103,7 @@ export const voiceMemoService = {
     pendingUploads.delete(memoId); // Clean up regardless of outcome
     if (uploadedAt && Date.now() - uploadedAt > MAX_UPLOAD_AGE_MS) {
       // Attempt to clean up the orphaned S3 object
-      await deleteObject(input.audioS3Key).catch((err) =>
-        logger.warn('Failed to delete orphaned voice memo from S3', { err, memoId }),
-      );
+      await deleteObject(input.audioS3Key).catch((err: unknown) => { logger.warn('Failed to delete orphaned voice memo from S3', { err, memoId }); });
       throw new ValidationError(
         'Voice memo upload has expired. Please record again. Uploads must be finalized within 10 minutes.',
       );
@@ -238,9 +236,7 @@ export const voiceMemoService = {
 
     // Delete audio from S3
     if (memo.audioS3Key) {
-      await deleteObject(memo.audioS3Key).catch((err) =>
-        logger.warn('Failed to delete voice memo audio from S3', { err, memoId }),
-      );
+      await deleteObject(memo.audioS3Key).catch((err: unknown) => { logger.warn('Failed to delete voice memo audio from S3', { err, memoId }); });
     }
 
     await voiceRepository.delete(ctx.workspaceId, memoId);

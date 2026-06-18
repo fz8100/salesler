@@ -5,6 +5,6 @@ import { auditController } from '@/features/audit/audit.controller';
 export const auditRouter = Router();
 auditRouter.use(authenticate);
 
-auditRouter.get('/', auditController.listLogs);
-auditRouter.get('/export', auditController.exportCsv);
-auditRouter.get('/me', auditController.getUserActivity);
+auditRouter.get('/', (req, res, next) => auditController.listLogs(req, res, next));
+auditRouter.get('/export', (req, res, next) => auditController.exportCsv(req, res, next));
+auditRouter.get('/me', (req, res, next) => auditController.getUserActivity(req, res, next));

@@ -34,7 +34,7 @@ export const proposalSectionsService = {
       section.content,
       section.title,
       ctx.userId,
-    ).catch((err) => logger.warn('Failed to create version snapshot', { err, proposalId, sectionId }));
+    ).catch((err: unknown) => { logger.warn('Failed to create version snapshot', { err, proposalId, sectionId }); });
 
     await proposalRepository.updateSection(
       ctx.workspaceId,
@@ -45,6 +45,7 @@ export const proposalSectionsService = {
     );
 
     const updated = await proposalRepository.getById(ctx.workspaceId, proposalId);
-    return updated!;
+    if (!updated) throw new Error('Proposal not found after section update');
+    return updated;
   },
 };

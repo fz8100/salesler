@@ -132,7 +132,7 @@ export const inviteServiceCrud = {
       entityType: 'invite',
       entityId: inviteId,
       metadata: { email: input.email, role: invite.role },
-    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
 
     logger.info('Invite created', { inviteId, workspaceId, email: input.email });
     return { invite, token };
@@ -211,7 +211,7 @@ export const inviteServiceCrud = {
       entityType: 'invite',
       entityId: inviteId,
       metadata: { email: invite.email },
-    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
 
     logger.info('Invite cancelled', { inviteId, workspaceId });
   },

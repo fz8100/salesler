@@ -239,7 +239,7 @@ export const proposalRepository = {
       throw new Error(`Section not found: ${sectionId}`);
     }
 
-    const section = { ...sections[idx]! };
+    const section = { ...sections[idx] };
     if (updates.content !== undefined) section.content = updates.content;
     if (updates.title !== undefined) section.title = updates.title;
     sections[idx] = section;

@@ -6,17 +6,17 @@ import { workspaceController } from '@/features/workspaces/workspace.controller'
 export const authRouter = Router();
 
 // Public routes (no auth required)
-authRouter.post('/signup', authController.signup);
-authRouter.post('/login', authController.login);
-authRouter.post('/refresh', authController.refresh);
-authRouter.post('/forgot-password', authController.forgotPassword);
-authRouter.post('/reset-password', authController.resetPassword);
-authRouter.get('/verify-email', authController.verifyEmailGet);
-authRouter.post('/verify-email', authController.verifyEmail);
-authRouter.post('/resend-verification', authController.resendVerification);
+authRouter.post('/signup', (req, res, next) => authController.signup(req, res, next));
+authRouter.post('/login', (req, res, next) => authController.login(req, res, next));
+authRouter.post('/refresh', (req, res, next) => authController.refresh(req, res, next));
+authRouter.post('/forgot-password', (req, res, next) => authController.forgotPassword(req, res, next));
+authRouter.post('/reset-password', (req, res, next) => authController.resetPassword(req, res, next));
+authRouter.get('/verify-email', (req, res, next) => authController.verifyEmailGet(req, res, next));
+authRouter.post('/verify-email', (req, res, next) => authController.verifyEmail(req, res, next));
+authRouter.post('/resend-verification', (req, res, next) => authController.resendVerification(req, res, next));
 
 // Authenticated routes
-authRouter.post('/logout', authenticate, authController.logout);
-authRouter.get('/me', authenticate, authController.me);
-authRouter.post('/change-password', authenticate, authController.changePassword);
-authRouter.post('/switch-workspace', authenticate, workspaceController.switchWorkspace);
+authRouter.post('/logout', authenticate, (req, res, next) => authController.logout(req, res, next));
+authRouter.get('/me', authenticate, (req, res, next) => authController.me(req, res, next));
+authRouter.post('/change-password', authenticate, (req, res, next) => authController.changePassword(req, res, next));
+authRouter.post('/switch-workspace', authenticate, (req, res, next) => workspaceController.switchWorkspace(req, res, next));

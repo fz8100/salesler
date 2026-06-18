@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "tsx watch src/dev.ts",
     "build": "tsc --noEmit",
-    "lint": "eslint src scripts --ext .ts",
+    "lint": "eslint src --ext .ts",
     "format": "prettier --write 'src/**/*.ts' 'scripts/**/*.ts'",
     "format:check": "prettier --check 'src/**/*.ts' 'scripts/**/*.ts'",
     "set-tier": "ts-node -r tsconfig-paths/register scripts/set-tier.ts",

@@ -5,10 +5,10 @@ import { onboardingController } from '@/features/onboarding/onboarding.controlle
 export const onboardingRouter = Router();
 onboardingRouter.use(authenticate);
 
-onboardingRouter.get('/', onboardingController.getProgress);
-onboardingRouter.post('/advance', onboardingController.advance);
-onboardingRouter.post('/complete', onboardingController.complete);
-onboardingRouter.post('/start-sync', onboardingController.startSync);
-onboardingRouter.post('/feedback', onboardingController.submitFeedback);
-onboardingRouter.get('/aha-moments', onboardingController.getAhaMoments);
-onboardingRouter.get('/analytics', onboardingController.getStepAnalytics);
+onboardingRouter.get('/', (req, res, next) => onboardingController.getProgress(req, res, next));
+onboardingRouter.post('/advance', (req, res, next) => onboardingController.advance(req, res, next));
+onboardingRouter.post('/complete', (req, res, next) => onboardingController.complete(req, res, next));
+onboardingRouter.post('/start-sync', (req, res, next) => onboardingController.startSync(req, res, next));
+onboardingRouter.post('/feedback', (req, res, next) => onboardingController.submitFeedback(req, res, next));
+onboardingRouter.get('/aha-moments', (req, res, next) => onboardingController.getAhaMoments(req, res, next));
+onboardingRouter.get('/analytics', (req, res, next) => onboardingController.getStepAnalytics(req, res, next));

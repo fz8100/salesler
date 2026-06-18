@@ -9,7 +9,7 @@ export const extensionRouter = Router();
 extensionRouter.use(authenticate);
 extensionRouter.use(requireTier('solo'));
 
-extensionRouter.post('/ingest', extensionController.ingest);
-extensionRouter.get('/conversations', extensionController.listConversations);
-extensionRouter.patch('/conversations/:source/:id', extensionController.updateConversation);
-extensionRouter.post('/heartbeat', extensionController.heartbeat);
+extensionRouter.post('/ingest', (req, res, next) => extensionController.ingest(req, res, next));
+extensionRouter.get('/conversations', (req, res, next) => extensionController.listConversations(req, res, next));
+extensionRouter.patch('/conversations/:source/:id', (req, res, next) => extensionController.updateConversation(req, res, next));
+extensionRouter.post('/heartbeat', (req, res, next) => extensionController.heartbeat(req, res, next));

@@ -136,7 +136,7 @@ export async function processSlackEvent(payload: SlackEventPayload): Promise<voi
           input_tokens: classifyResponse.usage.input_tokens,
           output_tokens: classifyResponse.usage.output_tokens,
         },
-      }).catch((err) => logger.warn('Failed to record AI usage', { err }));
+      }).catch((err: unknown) => { logger.warn('Failed to record AI usage', { err }); });
 
       const parsed = JSON.parse(responseText);
       if (parsed.isSales && parsed.confidence >= 0.8 && slackUserEmail) {
@@ -216,7 +216,7 @@ export async function processSlackEvent(payload: SlackEventPayload): Promise<voi
     integration.workspaceId,
     event.channel,
     now,
-  ).catch((err) => logger.warn('Failed to update channel lastMessageAt', { channelId: event.channel }, err));
+  ).catch((err: unknown) => { logger.warn('Failed to update channel lastMessageAt', { channelId: event.channel }, err); });
 
   // Create activity if we matched a contact with a deal
   let activityId: string | undefined;

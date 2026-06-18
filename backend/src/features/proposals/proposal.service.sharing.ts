@@ -112,20 +112,18 @@ export const proposalSharingService = {
 
     sesService
       .sendEmail({ to: input.recipientEmail, subject, html: emailHtml })
-      .catch((err) =>
-        logger.warn('Failed to send proposal email', {
+      .catch((err: unknown) => { logger.warn('Failed to send proposal email', {
           err,
           proposalId,
           to: input.recipientEmail,
-        }),
-      );
+        }); });
 
     auditLog(ctx as unknown as AuthContext, {
       eventType: 'proposal.sent',
       entityType: 'proposal',
       entityId: proposalId,
       metadata: { proposalTitle: proposal.title, recipientEmail: input.recipientEmail },
-    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
 
     logger.info('Proposal sent', {
       proposalId,
@@ -202,9 +200,7 @@ export const proposalSharingService = {
         proposalId: share.proposalId,
         workspaceId: share.workspaceId,
         expiredAt: share.expiresAt,
-      }).catch((err) =>
-        logger.warn('Failed to broadcast proposal expired event', { err, proposalId: share.proposalId }),
-      );
+      }).catch((err: unknown) => { logger.warn('Failed to broadcast proposal expired event', { err, proposalId: share.proposalId }); });
       throw new ValidationError('This proposal link has expired');
     }
 
@@ -273,9 +269,7 @@ export const proposalSharingService = {
       workspaceId: share.workspaceId,
       viewCount: (proposal.viewCount ?? 0) + 1,
       viewedAt: now,
-    }).catch((err) =>
-      logger.warn('Failed to broadcast proposal viewed event', { err, proposalId: share.proposalId }),
-    );
+    }).catch((err: unknown) => { logger.warn('Failed to broadcast proposal viewed event', { err, proposalId: share.proposalId }); });
 
     // Notify Slack on first view (status transition to 'viewed')
     if (newStatus !== proposal.status) {
@@ -284,9 +278,7 @@ export const proposalSharingService = {
         event: 'proposal_viewed',
         dealName: proposal.dealName ?? proposal.title,
         contactName: proposal.contactName,
-      }).catch((err) =>
-        logger.warn('Failed to send Slack proposal viewed notification', { err, proposalId: share.proposalId }),
-      );
+      }).catch((err: unknown) => { logger.warn('Failed to send Slack proposal viewed notification', { err, proposalId: share.proposalId }); });
 
       // Dispatch in-app/email/push notification
       membershipRepository.listByWorkspace(share.workspaceId).then((members) => {
@@ -299,12 +291,8 @@ export const proposalSharingService = {
           linkUrl: `/proposals/${share.proposalId}`,
           metadata: { proposalId: share.proposalId },
           idempotencyKey: `proposal_viewed:${share.proposalId}`,
-        }).catch((err) =>
-          logger.warn('Failed to dispatch proposal viewed notification', { err, proposalId: share.proposalId }),
-        );
-      }).catch((err) =>
-        logger.warn('Failed to list members for proposal viewed notification', { err }),
-      );
+        }).catch((err: unknown) => { logger.warn('Failed to dispatch proposal viewed notification', { err, proposalId: share.proposalId }); });
+      }).catch((err: unknown) => { logger.warn('Failed to list members for proposal viewed notification', { err }); });
     }
 
     logger.info('Proposal view event recorded', {
@@ -418,21 +406,17 @@ export const proposalSharingService = {
     publishRealtimeEvent([`workspace:${share.workspaceId}`], {
       type: REALTIME_EVENTS.PROPOSAL_ACCEPTED,
       ...signedPayload,
-    }).catch((err) =>
-      logger.warn('Failed to broadcast proposal accepted event', {
+    }).catch((err: unknown) => { logger.warn('Failed to broadcast proposal accepted event', {
         err,
         proposalId: share.proposalId,
-      }),
-    );
+      }); });
     publishRealtimeEvent([`workspace:${share.workspaceId}`], {
       type: REALTIME_EVENTS.PROPOSAL_SIGNED,
       ...signedPayload,
-    }).catch((err) =>
-      logger.warn('Failed to broadcast proposal signed event', {
+    }).catch((err: unknown) => { logger.warn('Failed to broadcast proposal signed event', {
         err,
         proposalId: share.proposalId,
-      }),
-    );
+      }); });
 
     notifySlack({
       workspaceId: share.workspaceId,
@@ -440,9 +424,7 @@ export const proposalSharingService = {
       dealName: proposal.dealName ?? proposal.title,
       contactName: proposal.contactName,
       extra: { 'Signed by': `${input.name} (${input.email})` },
-    }).catch((err) =>
-      logger.warn('Failed to send Slack proposal signed notification', { err, proposalId: share.proposalId }),
-    );
+    }).catch((err: unknown) => { logger.warn('Failed to send Slack proposal signed notification', { err, proposalId: share.proposalId }); });
 
     // Dispatch in-app/email/push notification
     membershipRepository.listByWorkspace(share.workspaceId).then((members) => {
@@ -455,12 +437,8 @@ export const proposalSharingService = {
         linkUrl: `/proposals/${share.proposalId}`,
         metadata: { proposalId: share.proposalId, signerName: input.name, signerEmail: input.email },
         idempotencyKey: `proposal_signed:${share.proposalId}`,
-      }).catch((err) =>
-        logger.warn('Failed to dispatch proposal signed notification', { err, proposalId: share.proposalId }),
-      );
-    }).catch((err) =>
-      logger.warn('Failed to list members for proposal signed notification', { err }),
-    );
+      }).catch((err: unknown) => { logger.warn('Failed to dispatch proposal signed notification', { err, proposalId: share.proposalId }); });
+    }).catch((err: unknown) => { logger.warn('Failed to list members for proposal signed notification', { err }); });
 
     logger.info('Proposal accepted', {
       proposalId: share.proposalId,
@@ -516,12 +494,10 @@ export const proposalSharingService = {
       workspaceId: share.workspaceId,
       reason,
       rejectedAt: now,
-    }).catch((err) =>
-      logger.warn('Failed to broadcast proposal rejected event', {
+    }).catch((err: unknown) => { logger.warn('Failed to broadcast proposal rejected event', {
         err,
         proposalId: share.proposalId,
-      }),
-    );
+      }); });
 
     logger.info('Proposal declined', {
       proposalId: share.proposalId,

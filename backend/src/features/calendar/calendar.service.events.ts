@@ -197,7 +197,7 @@ ${contactContext ? `\nKNOWN CONTACTS:\n${contactContext}` : ''}`;
         cache_creation_input_tokens: (response.usage as { cache_creation_input_tokens?: number }).cache_creation_input_tokens,
         cache_read_input_tokens: (response.usage as { cache_read_input_tokens?: number }).cache_read_input_tokens,
       },
-    }).catch((err) => logger.warn('Failed to record prep notes usage', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to record prep notes usage', { err }); });
 
     logger.info('Prep notes generated', { workspaceId: ctx.workspaceId, eventId });
     return notes;

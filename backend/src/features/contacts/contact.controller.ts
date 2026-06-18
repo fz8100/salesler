@@ -41,7 +41,7 @@ export const contactController = {
       // Fix 5.7: Track aha moment (fire-and-forget)
       onboardingAnalyticsService
         .recordAhaMoment(req.auth.userId, 'first_contact_created', { contactId: contact.contactId })
-        .catch((err) => logger.warn('Failed to record aha moment', { err }));
+        .catch((err: unknown) => { logger.warn('Failed to record aha moment', { err }); });
 
       created(res, contact);
     } catch (err) {

@@ -187,7 +187,7 @@ export const sesService = {
         <div style="background-color:#f0fdf4;border-radius:8px;padding:16px;margin:16px 0;color:#166534;font-size:14px;line-height:1.6">
           ${escapeHtml(narrative)}
         </div>
-        <p style="color:#64748b;font-size:13px"><strong>${totalOpenDeals}</strong> open deal${totalOpenDeals !== 1 ? 's' : ''} &middot; <strong>${pipelineValue}</strong> pipeline value</p>
+        <p style="color:#64748b;font-size:13px"><strong>${String(totalOpenDeals)}</strong> open deal${totalOpenDeals !== 1 ? 's' : ''} &middot; <strong>${pipelineValue}</strong> pipeline value</p>
         ${dealListHtml}
         <p style="text-align:center;margin:32px 0">
           <a href="${escapeHtml(env.APP_URL)}/dashboard" style="${btnStyle}">Open Dashboard</a>
@@ -200,7 +200,7 @@ export const sesService = {
     trialReminder({ name, daysRemaining }: { name: string; daysRemaining: number }): string {
       const urgency = daysRemaining <= 1
         ? 'Your trial expires tomorrow. Subscribe now to keep your Solo features.'
-        : `Your free trial ends in ${daysRemaining} days. Subscribe to keep all your Solo features including AI email classification, follow-up drafts, voice memos, and more.`;
+        : `Your free trial ends in ${String(daysRemaining)} days. Subscribe to keep all your Solo features including AI email classification, follow-up drafts, voice memos, and more.`;
       return emailWrapper(`
         <h2>${MESSAGES.email.trial.reminderSubject(daysRemaining)}</h2>
         <p>Hi ${escapeHtml(name)},</p>

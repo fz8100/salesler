@@ -52,7 +52,7 @@ export const followupController = {
   async getDraft(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const { draftId } = req.params;
-      const draft = await followupDraftService.getDraft(req.auth.workspaceId, draftId!);
+      const draft = await followupDraftService.getDraft(req.auth.workspaceId, draftId);
       if (!draft) {
         ok(res, { draftId, status: 'generating' });
         return;

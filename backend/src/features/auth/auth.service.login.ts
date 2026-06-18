@@ -38,7 +38,11 @@ async function handleFailedLogin(
     return;
   }
 
-  const count = await userRepository.incrementFailedLogins(userId, windowStart!);
+  if (!windowStart) {
+    throw new Error('Unexpected: windowStart is undefined despite valid window');
+  }
+
+  const count = await userRepository.incrementFailedLogins(userId, windowStart);
   if (count >= LOCKOUT_THRESHOLD) {
     await userRepository.update(userId, {
       lockedUntil: now + LOCKOUT_DURATION_MS,
@@ -95,7 +99,7 @@ async function buildLoginResult(
       userName: user.name,
       userEmail: user.email,
     },
-  ).catch((err) => logger.warn('Failed to write audit log', { err }));
+  ).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
 
   logger.info('User logged in', { userId: user.userId, workspaceId: wsInfo.workspaceId });
 
@@ -106,7 +110,7 @@ async function buildLoginResult(
       { userId: user.userId, name: user.name, email: user.email },
       ipAddress,
       userAgent,
-    ).catch((err) => logger.warn('Superadmin device check failed', { err }));
+    ).catch((err: unknown) => { logger.warn('Superadmin device check failed', { err }); });
   }
 
   return {
@@ -247,7 +251,7 @@ export const authServiceLogin = {
             userName: user.name,
             userEmail: user.email,
           },
-        ).catch((err) => logger.warn('Failed to write audit log', { err }));
+        ).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
       }
     }
   },

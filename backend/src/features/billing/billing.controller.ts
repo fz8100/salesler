@@ -8,7 +8,8 @@ export const billingController = {
   async getSubscription(req: Request, res: Response, next: NextFunction) {
     try {
       const data = await billingService.getSubscription(req.auth.workspaceId);
-      return ok(res, data);
+      ok(res, data);
+      return;
     } catch (err) { return next(err); }
   },
 
@@ -21,14 +22,16 @@ export const billingController = {
         body.tier,
         body.billingCycle,
       );
-      return ok(res, data);
+      ok(res, data);
+      return;
     } catch (err) { return next(err); }
   },
 
   async createPortalSession(req: Request, res: Response, next: NextFunction) {
     try {
       const data = await billingService.createPortalSession(req.auth.workspaceId);
-      return ok(res, data);
+      ok(res, data);
+      return;
     } catch (err) { return next(err); }
   },
 
@@ -40,14 +43,16 @@ export const billingController = {
         body.reason,
         body.feedback,
       );
-      return ok(res, data);
+      ok(res, data);
+      return;
     } catch (err) { return next(err); }
   },
 
   async reactivateSubscription(req: Request, res: Response, next: NextFunction) {
     try {
       const data = await billingService.reactivateSubscription(req.auth.workspaceId);
-      return ok(res, data);
+      ok(res, data);
+      return;
     } catch (err) { return next(err); }
   },
 
@@ -55,21 +60,24 @@ export const billingController = {
     try {
       const body = changeCycleSchema.parse(req.body);
       const data = await billingService.changeBillingCycle(req.auth.workspaceId, body.billingCycle);
-      return ok(res, data);
+      ok(res, data);
+      return;
     } catch (err) { return next(err); }
   },
 
   async addSeat(req: Request, res: Response, next: NextFunction) {
     try {
       const data = await billingService.addSeat(req.auth.workspaceId);
-      return ok(res, data);
+      ok(res, data);
+      return;
     } catch (err) { return next(err); }
   },
 
   async removeSeat(req: Request, res: Response, next: NextFunction) {
     try {
       const data = await billingService.removeSeat(req.auth.workspaceId);
-      return ok(res, data);
+      ok(res, data);
+      return;
     } catch (err) { return next(err); }
   },
 
@@ -77,7 +85,8 @@ export const billingController = {
     try {
       const query = invoiceListSchema.parse(req.query);
       const data = await billingService.listInvoices(req.auth.workspaceId, query.limit, query.cursor);
-      return ok(res, data);
+      ok(res, data);
+      return;
     } catch (err) { return next(err); }
   },
 
@@ -85,7 +94,8 @@ export const billingController = {
   async startTrial(req: Request, res: Response, next: NextFunction) {
     try {
       const data = await billingService.startTrial(req.auth.workspaceId, req.auth.userId);
-      return ok(res, data);
+      ok(res, data);
+      return;
     } catch (err) { return next(err); }
   },
 
@@ -93,7 +103,8 @@ export const billingController = {
   async extendTrial(req: Request, res: Response, next: NextFunction) {
     try {
       const data = await billingService.extendTrial(req.auth.workspaceId);
-      return ok(res, data);
+      ok(res, data);
+      return;
     } catch (err) { return next(err); }
   },
 

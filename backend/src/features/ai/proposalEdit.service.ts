@@ -98,7 +98,7 @@ export const proposalEditService = {
           response.usage as { cache_read_input_tokens?: number }
         ).cache_read_input_tokens,
       },
-    }).catch((err) => logger.warn('Failed to record section refine AI usage', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to record section refine AI usage', { err }); });
 
     logger.info('Section refined successfully', { workspaceId, proposalId, sectionId });
     return parsed.content;
@@ -182,7 +182,7 @@ export const proposalEditService = {
           response.usage as { cache_read_input_tokens?: number }
         ).cache_read_input_tokens,
       },
-    }).catch((err) => logger.warn('Failed to record title suggestion AI usage', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to record title suggestion AI usage', { err }); });
 
     return parsed.titles;
   },

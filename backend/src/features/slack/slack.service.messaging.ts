@@ -79,7 +79,7 @@ export const slackService = {
     }
 
     const credentials: SlackCredentials = JSON.parse(
-      decrypt(integration.encryptedCredentials!),
+      decrypt(integration.encryptedCredentials),
     );
     credentials.notificationChannelId = input.notificationChannelId ?? undefined;
 
@@ -98,7 +98,7 @@ export const slackService = {
   async reply(ctx: AuthContext, input: SlackReplyInput): Promise<{ ts: string }> {
     const integration = await findActiveIntegration(ctx.workspaceId);
     const credentials: SlackCredentials = JSON.parse(
-      decrypt(integration.encryptedCredentials!),
+      decrypt(integration.encryptedCredentials),
     );
 
     // M-33: Verify the channelId belongs to this workspace's Slack integration

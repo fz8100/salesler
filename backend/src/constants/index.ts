@@ -201,7 +201,7 @@ export const PER_SEAT_LIMITS: LimitKey[] = [
 
 /** Check if a feature is available for a given tier */
 export function canUseFeature(tier: Tier, feature: FeatureKey): boolean {
-  return PRICING[tier].features[feature] === true;
+  return PRICING[tier].features[feature];
 }
 
 /**

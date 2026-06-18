@@ -63,7 +63,8 @@ export const dashboardService = {
 
     // Build attention cards
     const cards: AttentionCard[] = topScored.map((s) => {
-      const deal = filteredDeals.find((d) => d.dealId === s.dealId)!;
+      const deal = filteredDeals.find((d) => d.dealId === s.dealId);
+      if (!deal) throw new Error(`Scored deal ${s.dealId} not found in filtered deals`);
       return {
         dealId: deal.dealId,
         dealName: deal.name,
@@ -101,8 +102,10 @@ export const dashboardService = {
       '1w': 7 * 24 * 60 * 60 * 1000,
     };
 
-    const snoozeUntil = new Date(Date.now() + durationMs[input.duration]!).toISOString();
-    const expiresAt = Math.floor((Date.now() + durationMs[input.duration]!) / 1000);
+    const duration = durationMs[input.duration];
+    if (!duration) throw new ValidationError(`Invalid duration: ${input.duration}`);
+    const snoozeUntil = new Date(Date.now() + duration).toISOString();
+    const expiresAt = Math.floor((Date.now() + duration) / 1000);
 
     await dashboardRepository.putDismiss({
       workspaceId: ctx.workspaceId,
@@ -179,7 +182,7 @@ export const dashboardService = {
             expiresAt: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60, // 7-day TTL
           }),
         ),
-      ).catch((err) => logger.warn('Failed to clean up duplicate reminders', { err }));
+      ).catch((err: unknown) => { logger.warn('Failed to clean up duplicate reminders', { err }); });
     }
 
     return Array.from(seen.values());
@@ -204,10 +207,12 @@ export const dashboardService = {
       '3d': 3 * 24 * 60 * 60 * 1000,
       '1w': 7 * 24 * 60 * 60 * 1000,
     };
+    const duration = durationMs[input.duration];
+    if (!duration) throw new ValidationError(`Invalid duration: ${input.duration}`);
 
     await dashboardRepository.updateReminder(ctx.workspaceId, reminderId, {
       status: 'snoozed',
-      snoozeUntil: new Date(Date.now() + durationMs[input.duration]!).toISOString(),
+      snoozeUntil: new Date(Date.now() + duration).toISOString(),
       snoozeCount: reminder.snoozeCount + 1,
       updatedAt: new Date().toISOString(),
     });

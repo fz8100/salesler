@@ -80,7 +80,7 @@ async function storeClassification(
       Item: item,
       ConditionExpression: 'attribute_not_exists(PK)', // idempotent
     }),
-  ).catch((err) => {
+  ).catch((err: unknown) => {
     // Ignore ConditionalCheckFailedException — already classified
     if ((err as { name?: string }).name !== 'ConditionalCheckFailedException') throw err;
   });

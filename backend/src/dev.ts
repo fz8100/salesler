@@ -196,7 +196,7 @@ app.post('/dev/poll-emails', async (_req, res) => {
 
 // ── Start server + background workers ────────────────────────────
 app.listen(PORT, () => {
-  console.log(`\nDev server: http://localhost:${PORT}\n`);
+  logger.info(`\nDev server: http://localhost:${String(PORT)}\n`);
 
   // Email poller — every 2 min (matches Lambda schedule)
   void runEmailPoll();

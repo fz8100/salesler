@@ -76,9 +76,7 @@ export async function handleEmailReceived(detail: EmailReceivedDetail): Promise<
       classificationConfidence: classification.confidence,
       classificationCategory: classification.category,
     })
-    .catch((err) =>
-      logger.warn('Failed to update email classification fields', { err, emailId }),
-    );
+    .catch((err: unknown) => { logger.warn('Failed to update email classification fields', { err, emailId }); });
 
   if (!classification.isSales || classification.confidence < 0.8) {
     logger.info('Email not classified as sales — skipping deal extraction', {
@@ -180,12 +178,10 @@ export async function handleEmailBatchClassify(detail: EmailBatchClassifyDetail)
         classificationConfidence: classification.confidence,
         classificationCategory: classification.category,
       })
-      .catch((err) =>
-        logger.warn('Failed to update email classification fields', {
+      .catch((err: unknown) => { logger.warn('Failed to update email classification fields', {
           err,
           emailId: input.emailId,
-        }),
-      );
+        }); });
 
     // Trigger deal extraction for high-confidence sales emails
     if (classification.isSales && classification.confidence >= 0.8) {

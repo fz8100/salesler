@@ -55,7 +55,7 @@ export const apiKeyService = {
       entityType: 'apiKey',
       entityId: keyId,
       metadata: { keyName: input.name },
-    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
 
     logger.info('API key created', { keyId, workspaceId: ctx.workspaceId });
 
@@ -87,7 +87,7 @@ export const apiKeyService = {
       entityType: 'apiKey',
       entityId: keyId,
       metadata: { keyName: key.name },
-    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
 
     logger.info('API key revoked', { keyId, workspaceId: ctx.workspaceId });
   },

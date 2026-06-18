@@ -125,7 +125,7 @@ export const emailRepository = {
 
     // In-memory sort for non-date fields (no GSI available)
     if (!isDateSort && items.length > 1) {
-      const field = opts.sortBy!;
+      const field = opts.sortBy;
       items.sort((a, b) => {
         const av = field === 'from' ? (a.from ?? '') : (a.subject ?? '');
         const bv = field === 'from' ? (b.from ?? '') : (b.subject ?? '');

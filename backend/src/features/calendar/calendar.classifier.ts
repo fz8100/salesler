@@ -133,7 +133,7 @@ export async function classifyEvents(
           ? (usage.cache_read_input_tokens as number)
           : undefined,
     },
-  }).catch((err) => logger.warn('Failed to record AI usage', {}, err));
+  }).catch((err: unknown) => { logger.warn('Failed to record AI usage', {}, err); });
 
   const resultMap = new Map<string, ClassificationResult>();
   for (const r of parsed.data.results) {

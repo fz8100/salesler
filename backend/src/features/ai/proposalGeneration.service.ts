@@ -39,10 +39,8 @@ function broadcastProgress(
     type: REALTIME_EVENTS.PROPOSAL_GENERATION_PROGRESS,
     proposalId,
     percent,
-    message: message ?? `Generating proposal... ${percent}%`,
-  }).catch((err) =>
-    logger.warn('Failed to broadcast progress', { err, proposalId, percent }),
-  );
+    message: message ?? `Generating proposal... ${String(percent)}%`,
+  }).catch((err: unknown) => { logger.warn('Failed to broadcast progress', { err, proposalId, percent }); });
 }
 
 function buildPricingDescription(pricing: {
@@ -58,11 +56,11 @@ function buildPricingDescription(pricing: {
   }
   if (pricing.mode === 'hourly') {
     const rate = pricing.hourlyRateCents ? `$${(pricing.hourlyRateCents / 100).toFixed(2)}/hr` : 'TBD';
-    const hours = pricing.estimatedHours ? `${pricing.estimatedHours} estimated hours` : '';
+    const hours = pricing.estimatedHours ? `${String(pricing.estimatedHours)} estimated hours` : '';
     return `Hourly rate: ${rate}${hours ? ', ' + hours : ''}. Total: $${(pricing.totalCents / 100).toFixed(2)}`;
   }
   const lines = pricing.lineItems.map(
-    (li) => `- ${li.description}: ${li.quantity} × $${(li.unitPriceCents / 100).toFixed(2)} = $${(li.totalCents / 100).toFixed(2)}`,
+    (li) => `- ${li.description}: ${String(li.quantity)} × $${(li.unitPriceCents / 100).toFixed(2)} = $${(li.totalCents / 100).toFixed(2)}`,
   );
   return `Itemized pricing:\n${lines.join('\n')}\nTotal: $${(pricing.totalCents / 100).toFixed(2)}`;
 }
@@ -218,9 +216,7 @@ export const proposalGenerationService = {
           allSections.push(section);
 
           // Persist section atomically
-          proposalRepository.appendSection(workspaceId, proposal.SK, section).catch((err) =>
-            logger.warn('Failed to append section', { err, proposalId, sectionId: section.id }),
-          );
+          proposalRepository.appendSection(workspaceId, proposal.SK, section).catch((err: unknown) => { logger.warn('Failed to append section', { err, proposalId, sectionId: section.id }); });
 
           // Broadcast streaming event
           const percent = Math.round((parsedCount / totalExpected) * 80) + 15;
@@ -231,9 +227,7 @@ export const proposalGenerationService = {
             sectionIndex: parsedCount - 1,
             totalExpected,
             percent,
-          }).catch((err) =>
-            logger.warn('Failed to broadcast streaming event', { err, proposalId }),
-          );
+          }).catch((err: unknown) => { logger.warn('Failed to broadcast streaming event', { err, proposalId }); });
         }
       });
 
@@ -284,7 +278,7 @@ export const proposalGenerationService = {
           cache_creation_input_tokens: usage.cache_creation_input_tokens,
           cache_read_input_tokens: usage.cache_read_input_tokens,
         },
-      }).catch((err) => logger.warn('Failed to record AI usage', { err, proposalId }));
+      }).catch((err: unknown) => { logger.warn('Failed to record AI usage', { err, proposalId }); });
 
       publishRealtimeEvent([`workspace:${workspaceId}`], {
         type: REALTIME_EVENTS.PROPOSAL_GENERATION_COMPLETE,
@@ -292,9 +286,7 @@ export const proposalGenerationService = {
         percent: 100,
         message: 'Proposal ready',
         promptVersion: PROPOSAL_PROMPT_VERSION,
-      }).catch((err) =>
-        logger.warn('Failed to broadcast generation complete', { err, proposalId }),
-      );
+      }).catch((err: unknown) => { logger.warn('Failed to broadcast generation complete', { err, proposalId }); });
 
       logger.info('Proposal generation complete', {
         workspaceId, proposalId, sectionCount: allSections.length, aiCostCents,
@@ -309,17 +301,17 @@ export const proposalGenerationService = {
           generationError: errorMessage,
           updatedAt: new Date().toISOString(),
         })
-        .catch((updateErr) =>
-          logger.warn('Failed to update proposal error state', { updateErr, proposalId }),
-        );
+        .catch((updateErr: unknown) => {
+          logger.warn('Failed to update proposal error state', { updateErr, proposalId });
+        });
 
       publishRealtimeEvent([`workspace:${workspaceId}`], {
         type: REALTIME_EVENTS.PROPOSAL_GENERATION_FAILED,
         proposalId,
         error: errorMessage,
-      }).catch((e) =>
-        logger.warn('Failed to broadcast generation failure', { e, proposalId }),
-      );
+      }).catch((e: unknown) => {
+        logger.warn('Failed to broadcast generation failure', { e, proposalId });
+      });
 
       throw err;
     }

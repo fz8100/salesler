@@ -103,7 +103,7 @@ export const adminService = {
     );
 
     const { items: recentAudit } = await adminRepository.listGlobalAudit({ limit: 50, workspace: workspaceId });
-    auditLog(ctx, { eventType: 'admin.workspace_viewed', entityType: 'workspace', entityId: workspaceId, metadata: { actorType: 'superadmin' } }).catch((err) => logger.warn('Failed to write audit log', { error: (err as Error).message }));
+    auditLog(ctx, { eventType: 'admin.workspace_viewed', entityType: 'workspace', entityId: workspaceId, metadata: { actorType: 'superadmin' } }).catch((err: unknown) => { logger.warn('Failed to write audit log', { error: (err as Error).message }); });
 
     return {
       workspace: {
@@ -166,7 +166,7 @@ export const adminService = {
     const recentAudit = allAuditItems.filter((e) => e.userId === userId).slice(0, 100);
     const loginHistory = allAuditItems.filter((e) => e.eventType.startsWith('auth.') && e.userId === userId).slice(0, 30);
 
-    auditLog(ctx, { eventType: 'admin.user_viewed', entityType: 'user', entityId: userId, metadata: { actorType: 'superadmin' } }).catch((err) => logger.warn('Failed to write audit log', { error: (err as Error).message }));
+    auditLog(ctx, { eventType: 'admin.user_viewed', entityType: 'user', entityId: userId, metadata: { actorType: 'superadmin' } }).catch((err: unknown) => { logger.warn('Failed to write audit log', { error: (err as Error).message }); });
 
     return {
       user: {
@@ -194,7 +194,7 @@ export const adminService = {
     ctx: AuthContext,
     opts: { limit: number; cursor?: string; type?: string; workspace?: string; actor?: string; from?: string; to?: string },
   ) {
-    auditLog(ctx, { eventType: 'admin.audit_searched', metadata: { actorType: 'superadmin', type: opts.type, workspace: opts.workspace, actor: opts.actor } }).catch((err) => logger.warn('Failed to write audit log', { error: (err as Error).message }));
+    auditLog(ctx, { eventType: 'admin.audit_searched', metadata: { actorType: 'superadmin', type: opts.type, workspace: opts.workspace, actor: opts.actor } }).catch((err: unknown) => { logger.warn('Failed to write audit log', { error: (err as Error).message }); });
     return adminRepository.listGlobalAudit(opts);
   },
 

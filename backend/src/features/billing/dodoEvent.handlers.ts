@@ -186,9 +186,7 @@ export const dodoEventService = {
     }
 
     // Send escalation email to workspace owner
-    await sendPaymentFailureEmail(sub.workspaceId, failureCount).catch((err) =>
-      logger.warn('Failed to send payment failure email', { workspaceId: sub.workspaceId, error: err }),
-    );
+    await sendPaymentFailureEmail(sub.workspaceId, failureCount).catch((err: unknown) => { logger.warn('Failed to send payment failure email', { workspaceId: sub.workspaceId, error: err }); });
 
     await publishRealtimeEvent([`workspace:${sub.workspaceId}`], {
       type: REALTIME_EVENTS.BILLING_PAYMENT_FAILED,
@@ -258,10 +256,10 @@ async function notifyTierChange(workspaceId: string, tier: string): Promise<void
   // Keep workspace profile tier in sync with the subscription record
   workspaceRepository
     .update(workspaceId, { tier: tier as 'free' | 'solo' | 'team', updatedAt: new Date().toISOString() })
-    .catch((err) => logger.warn('Failed to sync workspace profile tier', { workspaceId, error: (err as Error).message }));
+    .catch((err: unknown) => { logger.warn('Failed to sync workspace profile tier', { workspaceId, error: (err as Error).message }); });
 
   publishRealtimeEvent([`workspace:${workspaceId}`], {
     type: REALTIME_EVENTS.BILLING_TIER_CHANGED,
     tier,
-  }).catch((err) => logger.warn('Failed to broadcast tier change', { workspaceId, error: (err as Error).message }));
+  }).catch((err: unknown) => { logger.warn('Failed to broadcast tier change', { workspaceId, error: (err as Error).message }); });
 }

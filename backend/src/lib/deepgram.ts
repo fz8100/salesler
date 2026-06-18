@@ -51,7 +51,7 @@ export async function transcribeFromUrl(audioUrl: string, language = 'en'): Prom
   if (!response.ok) {
     const text = await response.text();
     logger.error('Deepgram transcription failed', { status: response.status, body: text });
-    throw new Error(`Deepgram transcription failed: ${response.status}`);
+    throw new Error(`Deepgram transcription failed: ${String(response.status)}`);
   }
 
   const data = (await response.json()) as DeepgramResult;

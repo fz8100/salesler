@@ -46,7 +46,7 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
       // Fire-and-forget lastUsedAt update
       apiKeyRepository
         .updateLastUsed(apiKey.workspaceId, apiKey.keyId, new Date().toISOString())
-        .catch((err) => logger.warn('Failed to update API key lastUsedAt', { error: (err as Error).message }));
+        .catch((err: unknown) => { logger.warn('Failed to update API key lastUsedAt', { error: (err as Error).message }); });
     } else {
       // JWT auth path (existing)
       const claims = verifyJwt(token);

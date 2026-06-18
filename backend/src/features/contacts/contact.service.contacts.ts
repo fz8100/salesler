@@ -92,7 +92,7 @@ export const contactService = {
       entityType: 'contact',
       entityId: contactId,
       metadata: { contactName: displayName, source: input.source ?? 'manual' },
-    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
 
     logger.info('Contact created', { contactId, workspaceId: ctx.workspaceId });
     return contact;
@@ -151,7 +151,7 @@ export const contactService = {
       entityType: 'contact',
       entityId: contactId,
       metadata: { contactName: displayName },
-    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
 
     logger.info('Contact updated', { contactId, workspaceId: ctx.workspaceId });
   },
@@ -169,7 +169,7 @@ export const contactService = {
       entityType: 'contact',
       entityId: contactId,
       metadata: { contactName: existing.displayName },
-    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
 
     logger.info('Contact soft-deleted', { contactId, workspaceId: ctx.workspaceId });
   },
@@ -210,7 +210,7 @@ export const contactService = {
       entityType: 'contact',
       entityId: contactIds[0],
       metadata: { count: deleted },
-    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
     logger.info('Contacts bulk-deleted', { count: deleted, workspaceId: ctx.workspaceId });
     return { deleted };
   },

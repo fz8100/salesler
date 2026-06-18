@@ -102,7 +102,9 @@ function checkUnansweredInbound(activities: ActivityRecord[]): boolean {
   // Check if last inbound email has no subsequent outbound
   let lastInboundIdx = -1;
   for (let i = 0; i < activities.length; i++) {
-    if (activities[i]!.type === 'email_received') {
+    const activity = activities[i];
+    if (!activity) continue;
+    if (activity.type === 'email_received') {
       lastInboundIdx = i;
       break; // activities are sorted newest first
     }
@@ -111,7 +113,9 @@ function checkUnansweredInbound(activities: ActivityRecord[]): boolean {
 
   // Check if there's an outbound after (before in the array since newest first)
   for (let i = 0; i < lastInboundIdx; i++) {
-    if (activities[i]!.type === 'email_sent') {
+    const activity = activities[i];
+    if (!activity) continue;
+    if (activity.type === 'email_sent') {
       return false;
     }
   }

@@ -8,7 +8,7 @@ import type { Tier } from '@/constants';
 
 function getCurrentYearMonth(): string {
   const d = new Date();
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+  return `${String(d.getUTCFullYear())}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
 async function getWorkspaceTier(workspaceId: string): Promise<Tier> {
@@ -88,7 +88,7 @@ export const quotaService = {
     } catch (err) {
       if (err instanceof ConditionalCheckFailedException) {
         throw new TierLimitError(
-          `You have reached your ${tier} plan limit of ${limit} proposals per month. Upgrade to create more.`,
+          `You have reached your ${tier} plan limit of ${String(limit)} proposals per month. Upgrade to create more.`,
         );
       }
       throw err;

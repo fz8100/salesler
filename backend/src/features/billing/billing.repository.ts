@@ -8,6 +8,7 @@ export const billingRepository = {
   // ─── Subscription ──────────────────────────────────
 
   async getSubscription(workspaceId: string): Promise<SubscriptionRecord | null> {
+    /* eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- DDB response is inherently untyped */
     const { Item } = await ddb.send(
       new GetCommand({ TableName: TABLE, Key: { PK: `WS#${workspaceId}`, SK: 'SUBSCRIPTION' } }),
     );
@@ -67,6 +68,7 @@ export const billingRepository = {
 
   /** Look up workspace by Dodo customer ID (webhook flow) */
   async findByDodoCustomerId(dodoCustomerId: string): Promise<SubscriptionRecord | null> {
+    /* eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- DDB response is inherently untyped */
     const { Items } = await ddb.send(
       new QueryCommand({
         TableName: TABLE,
@@ -81,6 +83,7 @@ export const billingRepository = {
 
   /** Look up workspace by Dodo subscription ID (webhook flow) */
   async findByDodoSubscriptionId(dodoSubId: string): Promise<SubscriptionRecord | null> {
+    /* eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- DDB response is inherently untyped */
     const { Items } = await ddb.send(
       new QueryCommand({
         TableName: TABLE,
@@ -96,6 +99,7 @@ export const billingRepository = {
   // ─── Webhook Idempotency ──────────────────────────
 
   async getWebhookEvent(eventId: string): Promise<WebhookEventRecord | null> {
+    /* eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- DDB response is inherently untyped */
     const { Item } = await ddb.send(
       new GetCommand({
         TableName: TABLE,
@@ -178,6 +182,7 @@ export const billingRepository = {
     limit: number,
     cursor?: string,
   ): Promise<{ invoices: InvoiceRecord[]; nextCursor: string | null }> {
+    /* eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- DDB response is inherently untyped */
     const { Items, LastEvaluatedKey } = await ddb.send(
       new QueryCommand({
         TableName: TABLE,
@@ -190,6 +195,7 @@ export const billingRepository = {
       }),
     );
 
+    /* eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Items comes from untyped DDB response */
     const invoices = (Items ?? []).map((item) => stripDdbFields(item) as InvoiceRecord);
     const nextCursor = LastEvaluatedKey
       ? Buffer.from(JSON.stringify(LastEvaluatedKey)).toString('base64url')

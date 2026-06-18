@@ -75,7 +75,7 @@ export const dealLifecycleService = {
         stage: terminalStage.id,
         stageName: terminalStage.name,
       },
-    }).catch((err) => logger.warn('Failed to publish deal close realtime event', { err, dealId }));
+    }).catch((err: unknown) => { logger.warn('Failed to publish deal close realtime event', { err, dealId }); });
 
     notifySlack({
       workspaceId: ctx.workspaceId,
@@ -84,7 +84,7 @@ export const dealLifecycleService = {
       contactName: existing.contactName,
       value: existing.value,
       extra: input.reason ? { Reason: input.reason } : undefined,
-    }).catch((err) => logger.warn('Failed to send Slack deal close notification', { err, dealId }));
+    }).catch((err: unknown) => { logger.warn('Failed to send Slack deal close notification', { err, dealId }); });
 
     // Dispatch in-app/email/push notifications to all workspace members
     membershipRepository.listByWorkspace(ctx.workspaceId).then((members) => {
@@ -101,15 +101,15 @@ export const dealLifecycleService = {
         linkUrl: `/deals/${dealId}`,
         metadata: { dealId, result: input.result },
         idempotencyKey: `deal_close:${dealId}:${input.result}`,
-      }).catch((err) => logger.warn('Failed to dispatch deal close notification', { err, dealId }));
-    }).catch((err) => logger.warn('Failed to list members for deal close notification', { err, dealId }));
+      }).catch((err: unknown) => { logger.warn('Failed to dispatch deal close notification', { err, dealId }); });
+    }).catch((err: unknown) => { logger.warn('Failed to list members for deal close notification', { err, dealId }); });
 
     auditLog(ctx, {
       eventType: 'deal.updated',
       entityType: 'deal',
       entityId: dealId,
       metadata: { dealName: existing.name, result: input.result, reason: input.reason, value: existing.value },
-    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
 
     logger.info('Deal closed', { dealId, result: input.result, workspaceId: ctx.workspaceId });
   },
@@ -243,7 +243,7 @@ export const dealLifecycleService = {
         stageName: duplicate.stageName,
         status: duplicate.status,
       },
-    }).catch((err) => logger.warn('Failed to publish deal.created realtime event', { err, dealId: newDealId }));
+    }).catch((err: unknown) => { logger.warn('Failed to publish deal.created realtime event', { err, dealId: newDealId }); });
 
     logger.info('Deal duplicated', { originalDealId: dealId, newDealId, workspaceId: ctx.workspaceId });
     return duplicate;
@@ -310,7 +310,7 @@ export const dealLifecycleService = {
       workspaceId: ctx.workspaceId,
       bulk: true,
       dealIds: input.dealIds,
-    }).catch((err) => logger.warn('Failed to publish bulk delete realtime event', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to publish bulk delete realtime event', { err }); });
 
     logger.info('Bulk delete complete', { count: deleted, workspaceId: ctx.workspaceId });
     return { deleted };

@@ -13,7 +13,7 @@ export async function requireSuperAdmin(req: Request, _res: Response, next: Next
     auditLog(req.auth, {
       eventType: 'admin.access_denied',
       metadata: { path: req.path, method: req.method },
-    }).catch((err) => logger.warn('Failed to write audit log', { error: (err as Error).message }));
+    }).catch((err: unknown) => { logger.warn('Failed to write audit log', { error: (err as Error).message }); });
     return next(new AuthorizationError('Superadmin required'));
   }
   next();

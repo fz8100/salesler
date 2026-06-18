@@ -15,9 +15,7 @@ export async function handleFollowupDraftRequested(detail: FollowupDraftEventDet
     draftId,
     percent: 30,
     message: 'Loading context...',
-  }).catch((err) =>
-    logger.warn('Failed to broadcast followup draft progress', { err, draftId }),
-  );
+  }).catch((err: unknown) => { logger.warn('Failed to broadcast followup draft progress', { err, draftId }); });
 
   try {
     const draftText = await withRetry(
@@ -48,17 +46,17 @@ export async function handleFollowupDraftRequested(detail: FollowupDraftEventDet
     logger.error('Follow-up draft generation failed', err, { draftId, workspaceId });
 
     // Persist failure so the frontend can poll and show an error
-    followupDraftService.failDraft(workspaceId, draftId, errorMessage).catch((e) =>
-      logger.warn('Failed to persist draft failure', { e, draftId }),
-    );
+    followupDraftService.failDraft(workspaceId, draftId, errorMessage).catch((e: unknown) => {
+      logger.warn('Failed to persist draft failure', { e, draftId });
+    });
 
     publishRealtimeEvent(channels, {
       type: REALTIME_EVENTS.FOLLOWUP_DRAFT_FAILED,
       draftId,
       error: errorMessage,
-    }).catch((e) =>
-      logger.warn('Failed to broadcast followup draft failure', { e, draftId }),
-    );
+    }).catch((e: unknown) => {
+      logger.warn('Failed to broadcast followup draft failure', { e, draftId });
+    });
 
     throw err;
   }

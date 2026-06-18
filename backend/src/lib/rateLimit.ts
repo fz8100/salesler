@@ -44,7 +44,7 @@ export async function checkRateLimit(
 
     // Off-by-one fix: allow exactly `max` requests (count starts at 1 after first ADD)
     if (count > max) {
-      throw new RateLimitError(`Rate limit exceeded: ${count}/${max} per ${windowSec}s`);
+      throw new RateLimitError(`Rate limit exceeded: ${String(count)}/${String(max)} per ${String(windowSec)}s`);
     }
   } catch (err) {
     if (err instanceof ConditionalCheckFailedException) {

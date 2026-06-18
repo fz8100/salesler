@@ -27,7 +27,9 @@ function computeThreadId(messageId: string, inReplyTo?: string, references?: str
   if (references) {
     const refs = references.split(/\s+/).filter(Boolean);
     if (refs.length > 0) {
-      return createHash('sha256').update(refs[0]!).digest('hex').slice(0, 16);
+      const firstRef = refs[0];
+      if (!firstRef) return createHash('sha256').update(messageId).digest('hex').slice(0, 16);
+      return createHash('sha256').update(firstRef).digest('hex').slice(0, 16);
     }
   }
   if (inReplyTo) {
@@ -171,13 +173,13 @@ export const emailService = {
       snippet: email.snippet,
       direction,
       receivedAt: email.receivedAt,
-    }).catch((err) => logger.warn('Failed to publish email.received realtime event', { err, emailId }));
+    }).catch((err: unknown) => { logger.warn('Failed to publish email.received realtime event', { err, emailId }); });
 
     // Fix 6.12: Auto-create contact from inbound email sender (fire-and-forget)
     if (direction === 'inbound' && fromAddr !== 'unknown') {
       contactAutoCreateService
         .ensureContactFromEmail(workspaceId, fromAddr, fromName, integrationEmail)
-        .catch((err) => logger.warn('Failed to auto-create contact from email', { err, fromAddr }));
+        .catch((err: unknown) => { logger.warn('Failed to auto-create contact from email', { err, fromAddr }); });
     }
 
     logger.info('Email ingested', { workspaceId, emailId, from: fromAddr, direction });

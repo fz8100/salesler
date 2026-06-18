@@ -44,13 +44,13 @@ export const emailController = {
           metadata: { to: input.to, fromEmail: input.fromEmail },
           userId: req.auth.userId,
           createdAt: new Date().toISOString(),
-        }).catch((err) => logger.warn('Failed to record email_sent activity', { err }));
+        }).catch((err: unknown) => { logger.warn('Failed to record email_sent activity', { err }); });
       }
 
       // Fix 5.7: Track aha moment (fire-and-forget)
       onboardingAnalyticsService
         .recordAhaMoment(req.auth.userId, 'first_email_sent', { to: input.to })
-        .catch((err) => logger.warn('Failed to record aha moment', { err }));
+        .catch((err: unknown) => { logger.warn('Failed to record aha moment', { err }); });
 
       ok(res, { message: 'Email sent' });
     } catch (err) {
@@ -244,7 +244,7 @@ export const emailController = {
               emailId: email.emailId,
             });
           }
-        }).catch((err) => {
+        }).catch((err: unknown) => {
           logger.warn('Deal extraction from feedback failed', { err, emailId: email.emailId });
         });
       }
@@ -256,7 +256,7 @@ export const emailController = {
           dealRepository.update(req.auth.workspaceId, email.dealId, {
             userArchived: true,
             updatedAt: new Date().toISOString(),
-          }).catch((err) => {
+          }).catch((err: unknown) => {
             logger.warn('Failed to archive deal from feedback', { err, dealId: email.dealId });
           });
         }

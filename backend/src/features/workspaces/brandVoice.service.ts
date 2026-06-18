@@ -74,7 +74,7 @@ export const brandVoiceService = {
       entityType: 'workspace',
       entityId: ctx.workspaceId,
       metadata: { tone: updated.tone },
-    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
 
     logger.info('Brand voice updated', { workspaceId: ctx.workspaceId, userId: ctx.userId });
     return updated;
@@ -114,7 +114,7 @@ export const brandVoiceService = {
         cache_creation_input_tokens: (response.usage as { cache_creation_input_tokens?: number }).cache_creation_input_tokens,
         cache_read_input_tokens: (response.usage as { cache_read_input_tokens?: number }).cache_read_input_tokens,
       },
-    }).catch((err) => logger.warn('Failed to record brand voice preview usage', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to record brand voice preview usage', { err }); });
 
     return preview;
   },
@@ -153,7 +153,7 @@ export const brandVoiceService = {
         input_tokens: finalMessage.usage.input_tokens,
         output_tokens: finalMessage.usage.output_tokens,
       },
-    }).catch((err) => logger.warn('Failed to record brand voice preview usage', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to record brand voice preview usage', { err }); });
   },
 
   async _buildPreviewParams(ctx: AuthContext, input: BrandVoicePreviewInput) {
@@ -204,7 +204,7 @@ export const brandVoiceService = {
       entityType: 'workspace',
       entityId: ctx.workspaceId,
       metadata: { action: 'reset' },
-    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
 
     logger.info('Brand voice reset', { workspaceId: ctx.workspaceId, userId: ctx.userId });
     return defaults;

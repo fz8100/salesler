@@ -65,7 +65,7 @@ export const workspaceService = {
       entityType: 'workspace',
       entityId: workspaceId,
       metadata: { workspaceName: input.name.trim() },
-    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
 
     logger.info('Workspace created', { workspaceId, userId: ctx.userId });
     return workspace;
@@ -97,7 +97,7 @@ export const workspaceService = {
       entityType: 'workspace',
       entityId: workspaceId,
       metadata: { fieldsChanged: Object.keys(input) },
-    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
 
     logger.info('Workspace updated', { workspaceId, userId: ctx.userId });
   },
@@ -168,7 +168,7 @@ export const workspaceService = {
       entityType: 'workspace',
       entityId: workspaceId,
       metadata: { workspaceName: wsRecord?.name },
-    }).catch((err) => logger.warn('Failed to write audit log', { err }));
+    }).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
 
     logger.info('Workspace soft-deleted', { workspaceId, userId: ctx.userId });
   },

@@ -49,7 +49,7 @@ export function tryParseCompletedSections(
   const sectionsMatch = accumulated.match(/"sections"\s*:\s*\[/);
   if (!sectionsMatch) return newSections;
 
-  const arrayStart = accumulated.indexOf('[', sectionsMatch.index!);
+  const arrayStart = accumulated.indexOf('[', sectionsMatch.index);
   if (arrayStart === -1) return newSections;
 
   // Walk through the string finding complete JSON objects

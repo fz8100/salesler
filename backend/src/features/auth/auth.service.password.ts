@@ -63,7 +63,7 @@ export const authServicePassword = {
             userName: user.name,
             userEmail: user.email,
           },
-        ).catch((err) => logger.warn('Failed to write audit log', { err }));
+        ).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
       }
     }
 
@@ -127,7 +127,7 @@ export const authServicePassword = {
             userName: user.name,
             userEmail: user.email,
           },
-        ).catch((err) => logger.warn('Failed to write audit log', { err }));
+        ).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
       }
     }
 
