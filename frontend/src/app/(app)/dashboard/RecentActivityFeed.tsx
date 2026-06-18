@@ -136,7 +136,7 @@ export default function RecentActivityFeed({
                       onClick={() => handleClick(item)}
                       disabled={!isClickable}
                       className={cn(
-                        'flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-all duration-200',
+                        'flex w-full items-center gap-3 rounded-xl px-3 py-4 text-left transition-all duration-200',
                         isClickable ? 'cursor-pointer hover:bg-slate-50 hover:shadow-sm' : 'cursor-default',
                         isLive && 'animate-glow-pulse',
                       )}

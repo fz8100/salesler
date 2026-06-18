@@ -106,7 +106,7 @@ export default function NeedsAttentionList({ cards, onUpdate }: Props) {
             compact
           />
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-4">
             {cards.map((card) => (
               <div
                 key={card.dealId}

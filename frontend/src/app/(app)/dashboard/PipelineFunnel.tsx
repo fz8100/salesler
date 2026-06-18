@@ -59,9 +59,9 @@ const PipelineFunnel = memo(function PipelineFunnel({ data, stageConversion, dea
         <Typography variant="overline" className="text-slate-400">
           Pipeline Funnel
         </Typography>
-        <Typography variant="bodyLg" className="mt-1 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+        <Typography as="div" variant="bodyLg" className="mt-1 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
           {totalDeals}
-          <Typography variant="bodySm" className="ml-1.5 font-medium text-slate-400">deals</Typography>
+          <Typography as="span" variant="bodySm" className="ml-1.5 font-medium text-slate-400">deals</Typography>
         </Typography>
       </div>
       <CardContent>

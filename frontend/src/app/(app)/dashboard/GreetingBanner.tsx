@@ -46,7 +46,7 @@ const GreetingBanner = memo(function GreetingBanner({
 
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl bg-gradient-to-r ${config.gradient} p-5 shadow-sm sm:p-6`}
+      className={`relative overflow-hidden rounded-2xl bg-gradient-to-r ${config.gradient} p-5 pr-14 shadow-sm sm:p-6 sm:pr-16`}
     >
       {/* Decorative shapes */}
       <div className="pointer-events-none absolute -right-6 -top-6 h-32 w-32 rounded-full bg-white/10" />
