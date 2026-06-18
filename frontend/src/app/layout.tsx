@@ -56,7 +56,7 @@ export default async function RootLayout({
 
   return (
     <html lang={locale} className={`${poppins.variable} ${inter.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col font-sans text-slate-900 bg-white">
+      <body className="min-h-full flex flex-col font-sans text-slate-900">
         <ReduxProvider>
           <NextIntlClientProvider messages={messages}>
             <ErrorBoundary>

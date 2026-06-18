@@ -23,7 +23,7 @@ export default function Card({
     <Element
       className={cn(
         'relative rounded-xl border border-slate-100 bg-white',
-        variant === 'ambient' && 'shadow-[0_1px_3px_0_rgb(0_0_0/0.04)]',
+        variant === 'ambient' && 'shadow-sm shadow-[0_1px_3px_0_rgb(0_0_0/0.04)]',
         variant === 'raised' && 'shadow-raised',
         variant === 'flat' && 'shadow-none',
         variant === 'glass' && 'glass border-white/20 shadow-ambient',

@@ -137,7 +137,7 @@ html {
 }
 
 body {
-  background: #f8fafc;
+  background: #f1f5f9;
   color: var(--color-foreground);
   font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv05', 'cv11', 'ss01';

@@ -2,7 +2,6 @@
 
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/cn';
-import Typography from '@/components/Typography';
 import { Search } from 'lucide-react';
 
 interface SearchTriggerProps {
@@ -17,25 +16,15 @@ export default function SearchTrigger({ onClick, dark = false }: SearchTriggerPr
     <button
       onClick={onClick}
       className={cn(
-        'flex min-h-11 items-center gap-2 rounded-lg px-3 py-1.5 transition-all duration-200 motion-reduce:transition-none',
+        'flex items-center gap-2 rounded-full px-3 py-1.5 text-sm transition-colors duration-200',
         dark
-          ? 'border border-white/20 bg-white/10 text-white/90 hover:bg-white/20'
-          : 'border-2 border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-700',
+          ? 'bg-white/10 text-white/70 hover:bg-white/20'
+          : 'bg-slate-100 text-slate-400 hover:bg-slate-200',
       )}
       aria-label={t('triggerLabel')}
     >
-      <Search className="h-4 w-4" />
-      <Typography variant="bodySm" as="span" className={cn('hidden lg:inline', dark ? 'text-white/60' : 'text-slate-400')}>
-        {t('triggerLabel')}
-      </Typography>
-      <kbd className={cn(
-        'hidden rounded px-1.5 py-0.5 text-[10px] font-medium lg:inline-block',
-        dark
-          ? 'border border-white/20 bg-white/10 text-white/50'
-          : 'border border-slate-200 bg-white text-slate-400',
-      )}>
-        {t('shortcutHint')}
-      </kbd>
+      <Search className="h-4 w-4 shrink-0" />
+      <span className="hidden lg:inline">{t('triggerLabel')}</span>
     </button>
   );
 }
