@@ -187,7 +187,7 @@ export default function DashboardClient() {
 
       {/* ── Row 1: Stat Cards ── */}
       {widgetOf('pipeline').visible && (
-        <div className="mt-6" style={{ order: widgetOf('pipeline').order }}>
+        <div className="mt-8" style={{ order: widgetOf('pipeline').order }}>
           <PipelineSnapshot
             stats={stats ?? null}
             loading={statsLoading}
@@ -208,10 +208,10 @@ export default function DashboardClient() {
         </div>
       )}
 
-      {/* ── Main content (2/3) + Sidebar (1/3) ── */}
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Left column */}
-        <div className="flex flex-col space-y-6 lg:col-span-2">
+      {/* ── Main content + Sidebar ── */}
+      <div className="mt-8 grid grid-cols-1 gap-8 xl:grid-cols-7">
+        {/* Left column (60% on desktop) */}
+        <div className="flex flex-col space-y-6 xl:col-span-4">
           {widgetOf('revenue').visible && (
             <div style={{ order: widgetOf('revenue').order }}>
               {stats && <RevenueChart data={stats.revenueTrend} />}
@@ -243,8 +243,8 @@ export default function DashboardClient() {
           )}
         </div>
 
-        {/* Right column */}
-        <div className="flex flex-col space-y-4 stagger-children">
+        {/* Right column (40% on desktop) */}
+        <div className="flex flex-col space-y-6 xl:col-span-3">
           <QuickActions showVoice={hasVoice} />
           {widgetOf('wins').visible && (
             <div style={{ order: widgetOf('wins').order }}>
