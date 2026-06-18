@@ -38,13 +38,13 @@ const RecentWins = memo(function RecentWins({ wins }: RecentWinsProps) {
 
   return (
     <Card padding="none" className="p-5">
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 mb-3">
         <Trophy className="h-4 w-4 text-amber-500" />
         <Typography variant="overline">{t('title')}</Typography>
       </div>
 
       {list.length === 0 ? (
-        <Typography variant="bodySm" className="mt-3 text-slate-400">
+        <Typography variant="bodySm" className="py-8 text-center text-slate-400">
           {t('empty')}
         </Typography>
       ) : (

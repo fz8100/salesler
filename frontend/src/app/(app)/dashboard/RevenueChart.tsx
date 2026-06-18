@@ -193,9 +193,9 @@ const RevenueChart = memo(function RevenueChart({ data }: RevenueChartProps) {
   const isUp = changePercent >= 0;
 
   return (
-    <Card padding="none" className="overflow-hidden">
+    <Card padding="none" className="p-5 overflow-hidden">
       {/* Header: summary + legend + period pills */}
-      <div className="mb-4 flex flex-col gap-4 px-6 pt-5 sm:flex-row sm:items-start sm:justify-between">
+      <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <Typography variant="overline" className="text-slate-400">
             Revenue
@@ -253,7 +253,7 @@ const RevenueChart = memo(function RevenueChart({ data }: RevenueChartProps) {
       </div>
 
       {/* Stacked spline area chart */}
-      <div className="px-2 pb-2 pt-4 sm:px-4">
+      <div className="pb-2 pt-4">
         <ResponsiveContainer width="100%" height={240}>
           <AreaChart
             data={filtered}

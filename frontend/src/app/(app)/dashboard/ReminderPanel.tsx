@@ -57,7 +57,7 @@ export default function ReminderPanel({ reminders, tier, onUpdate }: Props) {
   if (tier === 'free') {
     return (
       <>
-        <Card padding="none">
+        <Card padding="none" className="p-5">
           <CardHeader><CardTitle>{t('upgradeTitle')}</CardTitle></CardHeader>
           <CardContent>
             <Typography variant="bodySm" className="text-slate-500">
@@ -110,7 +110,7 @@ export default function ReminderPanel({ reminders, tier, onUpdate }: Props) {
   };
 
   return (
-    <Card padding="none">
+    <Card padding="none" className="p-5">
       <CardHeader><CardTitle>{t('title')}</CardTitle></CardHeader>
       <CardContent>
         {error && (

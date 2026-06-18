@@ -103,7 +103,7 @@ export default function DailyBriefCard({ brief, tier, onRegenerate }: Props) {
   if (!canAccessBrief) {
     return (
       <>
-        <Card padding="none">
+        <Card padding="none" className="p-5">
           <CardHeader>
             <CardTitle>{t('upgradeTitle')}</CardTitle>
           </CardHeader>
@@ -190,8 +190,8 @@ export default function DailyBriefCard({ brief, tier, onRegenerate }: Props) {
 
   return (
     <>
-      <Card padding="none" className="rounded-2xl border-slate-200/70 shadow-sm">
-        <CardHeader className="flex-row items-center justify-between">
+      <Card padding="none" className="p-5 rounded-2xl border-slate-200/70 shadow-sm">
+        <CardHeader className="flex-row items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <span className="icon-bg-emerald flex h-8 w-8 items-center justify-center rounded-lg">
               <Sparkles className="h-4 w-4" />
@@ -247,7 +247,7 @@ export default function DailyBriefCard({ brief, tier, onRegenerate }: Props) {
               </Typography>
 
               {brief.priorityDeals.length > 0 && (
-                <div className="space-y-2 border-t border-slate-100 pt-3">
+                <div className="space-y-3 border-t border-slate-100 pt-4">
                   <Typography variant="label" className="text-slate-500">
                     {t('priorityDeals')}
                   </Typography>
@@ -280,7 +280,7 @@ export default function DailyBriefCard({ brief, tier, onRegenerate }: Props) {
                 </div>
               )}
 
-              <div className="flex items-center justify-between border-t border-slate-100 pt-3">
+              <div className="flex items-center justify-between border-t border-slate-100 pt-4">
                 <Typography variant="caption" className="text-slate-400">
                   {brief.regenerateCount >= 3
                     ? t('limitReached')

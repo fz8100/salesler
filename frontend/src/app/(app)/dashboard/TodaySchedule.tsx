@@ -91,7 +91,7 @@ export default function TodaySchedule() {
 
   if (loading) {
     return (
-      <Card padding="none">
+      <Card padding="none" className="p-5">
         <CardHeader>
           <CardTitle>{t('title')}</CardTitle>
         </CardHeader>
@@ -107,7 +107,7 @@ export default function TodaySchedule() {
 
   if (error) {
     return (
-      <Card padding="none">
+      <Card padding="none" className="p-5">
         <CardHeader>
           <CardTitle>{t('title')}</CardTitle>
         </CardHeader>
@@ -125,7 +125,7 @@ export default function TodaySchedule() {
 
   if (!connected) {
     return (
-      <Card padding="none">
+      <Card padding="none" className="p-5">
         <CardHeader>
           <CardTitle>{t('title')}</CardTitle>
         </CardHeader>
@@ -142,7 +142,7 @@ export default function TodaySchedule() {
   }
 
   return (
-    <Card padding="none">
+    <Card padding="none" className="p-5">
       <CardHeader>
         <CardTitle>{t('title')}</CardTitle>
       </CardHeader>
@@ -185,12 +185,12 @@ function EventRow({ event, onUpdate }: { event: CalendarEvent; onUpdate: () => v
   const extraCount = event.attendees.length - 3;
 
   return (
-    <div className="flex items-start gap-3 py-2.5 border-b border-slate-50 last:border-0 hover:bg-slate-50 transition-colors duration-200">
+    <div className="flex items-start gap-3 py-2.5 border-b border-slate-100 last:border-0 hover:bg-slate-50 transition-colors duration-200">
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg icon-bg-blue">
           <Clock className="h-4 w-4" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
             <Typography variant="bodySm" className="shrink-0 text-slate-500">
               {timeStr}
             </Typography>

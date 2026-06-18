@@ -107,7 +107,7 @@ const ProposalDonut = memo(function ProposalDonut({ data }: ProposalDonutProps) 
         {/* Legend grid */}
         <div className="mt-4 grid grid-cols-2 gap-3">
           {entries.map((entry) => (
-            <div key={entry.name} className="flex items-center justify-between gap-2">
+            <div key={entry.name} className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 min-w-0">
                 <span
                   className="h-2.5 w-2.5 shrink-0 rounded-full"

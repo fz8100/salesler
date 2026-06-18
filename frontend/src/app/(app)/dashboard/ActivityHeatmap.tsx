@@ -57,11 +57,11 @@ const ActivityHeatmap = memo(function ActivityHeatmap({ data }: ActivityHeatmapP
   if (cells.length === 0) {
     return (
       <Card padding="none" className="p-5">
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 mb-4">
         <Calendar className="h-4 w-4 text-slate-400" />
         <Typography variant="overline">{t('title')}</Typography>
       </div>
-      <Typography variant="bodySm" className="mt-3 text-slate-400">
+      <Typography variant="bodySm" className="text-slate-400">
         {t('empty')}
       </Typography>
     </Card>
@@ -70,11 +70,11 @@ const ActivityHeatmap = memo(function ActivityHeatmap({ data }: ActivityHeatmapP
 
   return (
     <Card padding="none" className="p-5">
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 mb-4">
         <Calendar className="h-4 w-4 text-slate-400" />
         <Typography variant="overline">{t('title')}</Typography>
       </div>
-      <div className="relative mt-3 overflow-x-auto">
+      <div className="relative overflow-x-auto">
         {tooltip && (
           <div
             className="pointer-events-none fixed z-50 rounded-md bg-slate-800 px-2 py-1 text-xs text-white shadow-lg"
@@ -83,7 +83,7 @@ const ActivityHeatmap = memo(function ActivityHeatmap({ data }: ActivityHeatmapP
             {tooltip}
           </div>
         )}
-        <div className="grid grid-cols-[auto_repeat(24,minmax(0,1fr))] gap-1">
+        <div className="grid grid-cols-[auto_repeat(24,minmax(0,1fr))] gap-[2px]">
             {/* Header row */}
             <div />
             {HOUR_LABELS.map((h, i) => (

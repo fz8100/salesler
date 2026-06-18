@@ -89,7 +89,7 @@ export default function NeedsAttentionList({ cards, onUpdate }: Props) {
   };
 
   return (
-    <Card padding="none">
+    <Card padding="none" className="p-5">
       <CardHeader>
         <CardTitle>{t('title')}</CardTitle>
       </CardHeader>
@@ -126,7 +126,7 @@ export default function NeedsAttentionList({ cards, onUpdate }: Props) {
                     </Typography>
                   </div>
                   {(card.aiReason ?? card.factors[0]) && (
-                    <Typography variant="bodyXs" className="mt-1 inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 font-medium text-amber-700">
+                    <Typography variant="bodyXs" className="mt-2 inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 font-medium text-amber-700">
                       {card.aiReason ?? card.factors[0]}
                     </Typography>
                   )}

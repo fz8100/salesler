@@ -108,7 +108,7 @@ const PipelineFunnel = memo(function PipelineFunnel({ data, stageConversion, dea
 
         {/* Deal Velocity section */}
         {dealVelocity && dealVelocity.length > 0 && (
-          <div className="mt-4 border-t border-slate-100 pt-3">
+          <div className="mt-4 border-t border-slate-100 pt-4">
             <Typography variant="caption" className="text-slate-400 mb-2 block">
               Average Time in Stage
             </Typography>

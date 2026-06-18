@@ -76,10 +76,8 @@ export default function RecentActivityFeed({
 
   if (error) {
     return (
-      <Card padding="none">
-        <div className="px-6 pt-5">
-          <Typography variant="overline" className="text-slate-400">{t('title')}</Typography>
-        </div>
+      <Card padding="none" className="p-5">
+        <Typography variant="overline" className="text-slate-400 mb-4 block">{t('title')}</Typography>
         <CardContent>
           <div className="rounded-xl border-2 border-red-200 bg-red-50 p-4" role="alert">
             <Typography variant="bodySm" className="text-red-700">{t('error')}</Typography>
@@ -92,10 +90,8 @@ export default function RecentActivityFeed({
 
   if (loading) {
     return (
-      <Card padding="none">
-        <div className="px-6 pt-5">
-          <Typography variant="overline" className="text-slate-400">{t('title')}</Typography>
-        </div>
+      <Card padding="none" className="p-5">
+        <Typography variant="overline" className="text-slate-400 mb-4 block">{t('title')}</Typography>
         <CardContent>
           <div className="space-y-4">
             {Array.from({ length: 5 }).map((_, i) => (
@@ -114,8 +110,8 @@ export default function RecentActivityFeed({
   }
 
   return (
-    <Card padding="none">
-      <div className="flex items-center justify-between px-6 pt-5">
+    <Card padding="none" className="p-5">
+      <div className="flex items-center justify-between mb-4">
         <Typography variant="overline" className="text-slate-400">{t('title')}</Typography>
         {newCount > 0 && (
           <span className="inline-flex items-center rounded-full bg-accent-100 px-2 py-0.5 text-[10px] font-semibold text-accent-700 animate-fade-in-up">
@@ -173,7 +169,7 @@ export default function RecentActivityFeed({
                 );
               })}
             </ul>
-            <div className="mt-3 text-center">
+            <div className="pt-3 mt-2 border-t border-slate-100 text-center">
               <button
                 type="button"
                 onClick={() => router.push('/settings/audit-log')}
