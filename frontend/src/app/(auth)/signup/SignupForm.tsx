@@ -41,8 +41,9 @@ export default function SignupForm() {
     try {
       await registerUser(data);
       setSuccess(true);
-    } catch {
-      setServerError(t('errors.generic'));
+    } catch (err: unknown) {
+      const apiError = err as { data?: { error?: { message?: string } } };
+      setServerError(apiError?.data?.error?.message || t('errors.generic'));
     }
   };
 

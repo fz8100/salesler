@@ -3,6 +3,7 @@
 import { useState, useRef, useCallback, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 import { Clock, ChevronUp, ChevronDown, LayoutGrid } from 'lucide-react';
 
 import { useRealtime } from '@/hooks/useRealtime';
@@ -188,7 +189,7 @@ export default function PipelinePage() {
       a.click();
       URL.revokeObjectURL(url);
     } catch {
-      // silently handle
+      toast.error(t('exportError'));
     }
   };
 

@@ -124,6 +124,7 @@ export default function PipelineSettingsPage() {
                   onChange={(e) => handleColorChange(stage.id, e.target.value)}
                   className="h-7 w-7 cursor-pointer rounded border-0 p-0"
                   title={t('stageColor')}
+                  aria-label={t('stageColor')}
                 />
                 <div className="flex-1">
                   <InlineEditText

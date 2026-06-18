@@ -1,6 +1,8 @@
 import { env } from '@/lib/env';
 import { logger } from '@/lib/logger';
 import { NotFoundError } from '@/lib/errors';
+import { EventBridgeClient, DescribeEventBusCommand } from '@aws-sdk/client-eventbridge';
+import { SESClient, GetSendQuotaCommand } from '@aws-sdk/client-ses';
 import { auditLog } from '@/features/audit/audit.service';
 import { userRepository } from '@/features/auth/auth.repository';
 import { membershipRepository } from '@/features/workspaces/membership.repository';
@@ -217,8 +219,21 @@ export const adminService = {
     } catch (err) {
       logger.error('Admin health check DDB failed', { error: (err as Error).message });
     }
-    results.eventbridge = 'ok';
-    results.ses = 'ok';
+    try {
+      const ebClient = new EventBridgeClient({ region: env.AWS_REGION });
+      await ebClient.send(new DescribeEventBusCommand({ Name: env.EVENT_BUS_NAME }));
+      results.eventbridge = 'ok';
+    } catch (err) {
+      logger.error('Admin health check EventBridge failed', { error: (err as Error).message });
+    }
+
+    try {
+      const sesClient = new SESClient({ region: env.AWS_REGION });
+      await sesClient.send(new GetSendQuotaCommand({}));
+      results.ses = 'ok';
+    } catch (err) {
+      logger.error('Admin health check SES failed', { error: (err as Error).message });
+    }
     // Anthropic key presence check (actual API ping deferred)
     results.anthropic = env.ANTHROPIC_API_KEY ? 'ok' : 'error';
     return results;

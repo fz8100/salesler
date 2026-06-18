@@ -65,7 +65,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   // Register service worker for push notifications
   useEffect(() => {
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+      navigator.serviceWorker.register('/sw.js').catch((err: unknown) => { console.warn('SW registration failed', err); });
     }
   }, []);
 

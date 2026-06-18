@@ -101,6 +101,7 @@
       "table": "Table"
     },
     "export": "Export CSV",
+    "exportError": "Failed to export CSV. Please try again.",
     "selected": "selected",
     "bulkDelete": "Delete",
     "clearSelection": "Clear",
@@ -803,6 +804,7 @@
         "consecutiveFailures": "{count} consecutive failures",
         "connectButton": "Connect Gmail",
         "disconnectButton": "Disconnect",
+        "cancelDisconnect": "Cancel",
         "confirmDisconnect": "Disconnect this Gmail account? Email sync will stop and credentials will be removed.",
         "modal": {
           "title": "Connect Gmail",

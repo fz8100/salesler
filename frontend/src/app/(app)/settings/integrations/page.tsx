@@ -35,6 +35,7 @@ export default function IntegrationsPage() {
   const t = useTranslations('settings.integrations');
   const [showConnectModal, setShowConnectModal] = useState(false);
   const [disconnecting, setDisconnecting] = useState<string | null>(null);
+  const [showDisconnectConfirm, setShowDisconnectConfirm] = useState<string | null>(null);
 
   const { data: gmailData, isLoading: loading } = useGetGmailStatusQuery();
   const [disconnectGmail] = useDisconnectGmailMutation();
@@ -43,8 +44,8 @@ export default function IntegrationsPage() {
   const integrations: GmailIntegration[] = gmailData?.integrations ?? [];
 
   const handleDisconnect = async (email: string) => {
-    if (!confirm(t('gmail.confirmDisconnect'))) return;
     setDisconnecting(email);
+    setShowDisconnectConfirm(null);
     try {
       await disconnectGmail(email).unwrap();
     } catch {
@@ -131,15 +132,41 @@ export default function IntegrationsPage() {
                       </Typography>
                     )}
                   </div>
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    className="active:scale-95"
-                    onClick={() => handleDisconnect(integration.email)}
-                    loading={disconnecting === integration.email}
-                  >
-                    {t('gmail.disconnectButton')}
-                  </Button>
+                  <div>
+                    {showDisconnectConfirm === integration.email ? (
+                      <div className="flex items-center gap-2">
+                        <Typography variant="bodySm" className="text-slate-600">
+                          {t('gmail.confirmDisconnect')}
+                        </Typography>
+                        <Button
+                          variant="danger"
+                          size="sm"
+                          onClick={() => handleDisconnect(integration.email)}
+                          loading={disconnecting === integration.email}
+                        >
+                          {t('gmail.disconnectButton')}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setShowDisconnectConfirm(null)}
+                          disabled={disconnecting === integration.email}
+                        >
+                          {t('gmail.cancelDisconnect')}
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        className="active:scale-95"
+                        onClick={() => setShowDisconnectConfirm(integration.email)}
+                        loading={disconnecting === integration.email}
+                      >
+                        {t('gmail.disconnectButton')}
+                      </Button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>

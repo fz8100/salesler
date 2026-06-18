@@ -38,6 +38,9 @@ export const dodoEventService = {
         await this.handlePaymentFailed(payload.data);
         break;
       // S20.03: Handle customer payment method updates from Dodo portal
+      case 'subscription.updated':
+        await this.handleSubscriptionUpdated(payload.data);
+        break;
       case 'customer.updated':
         await this.handleCustomerUpdated(payload.data);
         break;
@@ -93,6 +96,32 @@ export const dodoEventService = {
     });
 
     await notifyTierChange(sub.workspaceId, sub.tier);
+  },
+
+  async handleSubscriptionUpdated(data: DodoWebhookData): Promise<void> {
+    const sub = await resolveSubscription(data);
+    if (!sub) return;
+
+    const tier = getTierByProductId(data.product_id) ?? (data.metadata?.['tier'] as 'solo' | 'team' | undefined);
+    const cycle = mapFrequencyToCycle(data.payment_frequency_interval);
+
+    const updates: Record<string, unknown> = {
+      status: 'active',
+      currentPeriodStart: data.created_at,
+      currentPeriodEnd: data.next_billing_date ?? sub.currentPeriodEnd,
+      billingCycle: cycle,
+      cancelAtPeriodEnd: false,
+      amount: data.recurring_pre_tax_amount ?? sub.amount,
+      currency: data.currency || sub.currency,
+    };
+
+    if (tier) {
+      updates.tier = tier;
+    }
+
+    await billingRepository.updateSubscription(sub.workspaceId, updates);
+
+    await notifyTierChange(sub.workspaceId, tier ?? sub.tier);
   },
 
   async handleSubscriptionCancelled(data: DodoWebhookData): Promise<void> {
