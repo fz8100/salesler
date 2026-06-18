@@ -211,7 +211,7 @@ export default function DashboardClient() {
       {/* ── Main content (2/3) + Sidebar (1/3) ── */}
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Left column */}
-        <div className="space-y-6 lg:col-span-2">
+        <div className="flex flex-col space-y-6 lg:col-span-2">
           {widgetOf('revenue').visible && (
             <div style={{ order: widgetOf('revenue').order }}>
               {stats && <RevenueChart data={stats.revenueTrend} />}
@@ -244,7 +244,7 @@ export default function DashboardClient() {
         </div>
 
         {/* Right column */}
-        <div className="space-y-4 stagger-children">
+        <div className="flex flex-col space-y-4 stagger-children">
           <QuickActions showVoice={hasVoice} />
           {widgetOf('wins').visible && (
             <div style={{ order: widgetOf('wins').order }}>
