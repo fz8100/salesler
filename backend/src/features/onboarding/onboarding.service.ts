@@ -2,7 +2,7 @@ import { PutCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, TABLE } from '@/lib/ddb';
 import { logger } from '@/lib/logger';
 import { ValidationError } from '@/lib/errors';
-import { publishEvent, publishRealtimeEvent } from '@/lib/eventbridge';
+import { publishRealtimeEvent } from '@/lib/eventbridge';
 import { userRepository } from '@/features/auth/auth.repository';
 import { onboardingAnalyticsService } from './analytics.service';
 
@@ -94,19 +94,14 @@ export const onboardingService = {
   },
 
   async startSync(userId: string, workspaceId: string): Promise<{ status: string }> {
-    // Broadcast sync started event via WebSocket
+    // Notify the frontend that sync has started via WebSocket
     await publishRealtimeEvent([`workspace:${workspaceId}`, `user:${userId}`], {
       type: 'sync:started',
       workspaceId,
       userId,
     });
-
-    // Trigger background email batch classification via EventBridge
-    await publishEvent('email.batch_classify', {
-      workspaceId,
-      trigger: 'onboarding',
-    });
-
+    // The actual email sync happens automatically via the email worker's
+    // 2-minute polling cycle -- no explicit trigger needed.
     logger.info('Onboarding sync started', { userId, workspaceId });
     return { status: 'started' };
   },

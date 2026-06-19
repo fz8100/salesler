@@ -1,3 +1,4 @@
+import { pollOne } from '@/lambdas/email-worker/imapPoller';
 import { ImapFlow } from 'imapflow';
 import { encrypt } from '@/lib/crypto';
 import {
@@ -142,6 +143,7 @@ export const gmailService = {
         JSON.stringify({ email: input.email, appPassword: input.appPassword }),
       ),
       consecutiveFailures: 0,
+      initialSyncDays: ctx.tier === 'free' ? 30 : 90,
       connectedAt: now,
       connectedBy: ctx.userId,
       createdAt: now,
@@ -190,16 +192,14 @@ export const gmailService = {
       throw new NotFoundError('Active Gmail integration not found');
     }
 
-    // Publish an EventBridge event to trigger the scheduled sync for this specific integration
-    const { publishEvent } = await import('@/lib/eventbridge');
-    await publishEvent('integration.sync_requested', {
-      workspaceId: ctx.workspaceId,
-      type: 'gmail',
-      userId: ctx.userId,
-      email,
-    });
-
-    logger.info('Manual sync triggered', { workspaceId: ctx.workspaceId, email });
+    // Poll the integration directly instead of publishing an orphan EventBridge event
+    try {
+      await pollOne(existing);
+      logger.info('Manual sync completed', { workspaceId: ctx.workspaceId, email });
+    } catch (err: unknown) {
+      logger.error('Manual sync failed', { workspaceId: ctx.workspaceId, email, err });
+      throw new ExternalServiceError('gmail', (err as Error).message ?? 'Sync failed');
+    }
   },
 
   async getStatus(ctx: AuthContext): Promise<

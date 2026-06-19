@@ -1,6 +1,6 @@
 import type { EventBridgeEvent } from 'aws-lambda';
 import { logger } from '@/lib/logger';
-import { handleEmailReceived, handleEmailBatchClassify } from './handlers/classifyEmail';
+import { handleEmailReceived, handleEmailBatchClassify, handleReclassifyAll } from './handlers/classifyEmail';
 import type { EmailReceivedDetail, EmailBatchClassifyDetail } from './handlers/classifyEmail';
 import { handleProposalGenerate } from './handlers/generateProposal';
 import type { ProposalGenerateDetail } from './handlers/generateProposal';
@@ -24,6 +24,8 @@ export async function handler(
       await handleEmailReceived(event.detail as EmailReceivedDetail);
     } else if (source === 'app.email' && detailType === 'email.batch_classify') {
       await handleEmailBatchClassify(event.detail as EmailBatchClassifyDetail);
+    } else if (source === 'app.email' && detailType === 'email.reclassify_all') {
+      await handleReclassifyAll(event.detail as { workspaceId: string });
     } else if (source === 'app.proposal' && detailType === 'proposal.generate') {
       await handleProposalGenerate(event.detail as ProposalGenerateDetail);
     } else if (source === 'app.followup' && detailType === 'followup.draft_requested') {

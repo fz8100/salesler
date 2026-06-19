@@ -1,6 +1,6 @@
 import { logger } from '@/lib/logger';
 import { env } from '@/lib/env';
-import { publishRealtimeEvent } from '@/lib/eventbridge';
+import { publishEvent, publishRealtimeEvent } from '@/lib/eventbridge';
 import { REALTIME_EVENTS } from '@/constants/realtimeEvents';
 import { sesService } from '@/lib/ses';
 import { billingRepository } from './billing.repository';
@@ -81,6 +81,13 @@ export const dodoEventService = {
 
     await billingRepository.putSubscription(sub);
     await notifyTierChange(workspaceId, tier);
+
+    // Trigger retroactive reclassification of existing unclassified emails
+    await publishEvent('email.reclassify_all', {
+      workspaceId,
+      triggeredBy: 'tier_upgrade',
+      previousTier: 'free',
+    }).catch((err: unknown) => { logger.warn('Failed to publish reclassify event', { err }); });
   },
 
   async handleSubscriptionRenewed(data: DodoWebhookData): Promise<void> {
@@ -96,6 +103,13 @@ export const dodoEventService = {
     });
 
     await notifyTierChange(sub.workspaceId, sub.tier);
+
+    // Trigger retroactive reclassification of existing unclassified emails
+    await publishEvent('email.reclassify_all', {
+      workspaceId: sub.workspaceId,
+      triggeredBy: 'tier_upgrade',
+      previousTier: sub.tier,
+    }).catch((err: unknown) => { logger.warn('Failed to publish reclassify event', { err }); });
   },
 
   async handleSubscriptionUpdated(data: DodoWebhookData): Promise<void> {

@@ -217,3 +217,40 @@ export async function handleEmailBatchClassify(detail: EmailBatchClassifyDetail)
     salesCount: [...classificationResults.values()].filter((r) => r.isSales).length,
   });
 }
+
+export async function handleReclassifyAll(detail: { workspaceId: string }): Promise<void> {
+  const { workspaceId } = detail;
+
+  // Only process for paid tiers
+  const tier = await getWorkspaceTier(workspaceId);
+  if (!canUseFeature(tier, 'ai_email_classification')) {
+    logger.info('Reclassify skipped — tier does not support AI classification', { workspaceId, tier });
+    return;
+  }
+
+  // Query unclassified inbound emails
+  const { items: allEmails } = await emailRepository.list(workspaceId, { limit: 200 });
+  const unclassified = allEmails.filter(
+    (e) => e.direction === 'inbound' && e.isSalesEmail === undefined,
+  );
+
+  if (unclassified.length === 0) {
+    logger.info('No unclassified emails to reclassify', { workspaceId });
+    return;
+  }
+
+  // Build classification inputs
+  const inputs: ClassifyEmailInput[] = unclassified.map((e) => ({
+    workspaceId,
+    emailMessageId: e.emailId,
+    from: e.from,
+    fromName: e.fromName,
+    to: e.to,
+    subject: e.subject || '',
+    bodyText: e.bodyText,
+    integrationEmail: e.integrationEmail,
+  }));
+
+  await emailClassificationService.classifyEmailBatch(workspaceId, inputs);
+  logger.info('Reclassify completed', { workspaceId, count: inputs.length });
+}

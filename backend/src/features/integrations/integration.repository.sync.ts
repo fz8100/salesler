@@ -114,7 +114,7 @@ export const integrationRepository = {
     type: IntegrationType,
     userId: string,
     email: string,
-    config: { syncFrequencySeconds?: number },
+    config: { syncFrequencySeconds?: number; initialSyncDays?: number },
   ): Promise<void> {
     const now = new Date().toISOString();
     const setParts: string[] = ['updatedAt = :now'];
@@ -123,6 +123,11 @@ export const integrationRepository = {
     if (config.syncFrequencySeconds !== undefined) {
       setParts.push('syncFrequencySeconds = :freq');
       values[':freq'] = config.syncFrequencySeconds;
+    }
+
+    if (config.initialSyncDays !== undefined) {
+      setParts.push('initialSyncDays = :initDays');
+      values[':initDays'] = config.initialSyncDays;
     }
 
     await ddb.send(
