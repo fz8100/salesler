@@ -43,10 +43,20 @@ export default function WelcomeBanner() {
   return (
     <div
       className={cn(
-        'relative mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-emerald-900 to-teal-900 p-6 shadow-lg transition-all duration-300 sm:p-8',
+        'relative mb-6 rounded-2xl shadow-lg transition-all duration-300',
         exiting && 'translate-y-[-8px] opacity-0',
       )}
     >
+      {/* Background layer: gradient + decorative blobs clipped to rounded corners */}
+      <div
+        className="absolute inset-0 overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-emerald-900 to-teal-900"
+        aria-hidden="true"
+      >
+        <div className="pointer-events-none absolute -right-8 -top-8 h-40 w-40 rounded-full bg-white/10" />
+        <div className="pointer-events-none absolute -bottom-6 right-20 h-24 w-24 rounded-full bg-white/5" />
+        <div className="pointer-events-none absolute -bottom-10 -right-4 h-32 w-32 rounded-full bg-white/[0.07]" />
+      </div>
+
       <button
         onClick={handleDismiss}
         className="absolute right-3 top-3 z-10 rounded-lg p-1 text-white/60 transition-colors hover:bg-white/10 hover:text-white"
@@ -55,7 +65,8 @@ export default function WelcomeBanner() {
         <X className="h-4 w-4" />
       </button>
 
-      <div className="relative z-10">
+      {/* Content layer (not clipped) */}
+      <div className="relative z-10 p-6 sm:p-8">
         <Typography variant="h2" className="text-xl font-bold text-white sm:text-2xl">
           {t('dashboard.welcomeBanner.welcome', { name: firstName ? `, ${firstName}` : '' })}
         </Typography>
@@ -70,11 +81,6 @@ export default function WelcomeBanner() {
           <ArrowRight className="h-4 w-4" />
         </Link>
       </div>
-
-      {/* Decorative blobs — subtle depth */}
-      <div className="pointer-events-none absolute -right-8 -top-8 h-40 w-40 rounded-full bg-white/10" />
-      <div className="pointer-events-none absolute -bottom-6 right-20 h-24 w-24 rounded-full bg-white/5" />
-      <div className="pointer-events-none absolute -bottom-10 -right-4 h-32 w-32 rounded-full bg-white/[0.07]" />
     </div>
   );
 }

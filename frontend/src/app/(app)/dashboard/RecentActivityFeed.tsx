@@ -124,7 +124,7 @@ export default function RecentActivityFeed({
           <EmptyState icon={<Activity className="h-5 w-5" />} title={t('empty')} compact />
         ) : (
           <>
-            <ul className="divide-y divide-slate-100">
+            <ul className="divide-y divide-slate-100 space-y-3">
               {activities.map((item) => {
                 const isClickable = !!(item.entityType && item.entityId && ENTITY_ROUTES[item.entityType]);
                 const { icon, bg } = getEventIconConfig(item.eventType);

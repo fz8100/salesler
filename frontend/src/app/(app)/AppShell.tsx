@@ -102,7 +102,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         currentPath={pathname}
       />
 
-      <div className="flex flex-1 flex-col overflow-hidden">
+      <div className="flex flex-1 flex-col">
         {/* Top header bar (desktop + mobile) */}
         <TopHeader
           togglePalette={togglePalette}
