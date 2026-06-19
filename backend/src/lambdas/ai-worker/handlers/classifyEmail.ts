@@ -232,28 +232,83 @@ export async function handleReclassifyAll(detail: { workspaceId: string }): Prom
 
   // Query unclassified inbound emails
   const { items: allEmails } = await emailRepository.list(workspaceId, { limit: 200 });
-  const unclassified = allEmails.filter(
-    (e) => e.direction === 'inbound' && e.isSalesEmail === undefined,
-  );
+  const unclassifiedIds = allEmails
+    .filter((e) => e.direction === 'inbound' && e.isSalesEmail === undefined)
+    .map((e) => e.emailId);
 
-  if (unclassified.length === 0) {
+  if (unclassifiedIds.length === 0) {
     logger.info('No unclassified emails to reclassify', { workspaceId });
     return;
   }
 
-  // Build classification inputs
-  const inputs: ClassifyEmailInput[] = unclassified.map((e) => ({
-    workspaceId,
-    emailMessageId: e.emailId,
-    from: e.from,
-    fromName: e.fromName,
-    to: e.to,
-    subject: e.subject || '',
-    bodyText: e.bodyText,
-    integrationEmail: e.integrationEmail,
-    isLikelyNewsletter: e.isLikelyNewsletter,
-  }));
+  // Fetch full email records with SK (needed for updateClassification)
+  const emails = await Promise.all(
+    unclassifiedIds.map((id) => emailRepository.getById(workspaceId, id)),
+  );
 
-  await emailClassificationService.classifyEmailBatch(workspaceId, inputs);
-  logger.info('Reclassify completed', { workspaceId, count: inputs.length });
+  // Build classification inputs — use messageId as the idempotency key (consistent with batch flow)
+  const inputs = [];
+  for (const email of emails) {
+    if (!email) continue;
+    inputs.push({
+      workspaceId,
+      emailMessageId: email.messageId,
+      from: email.from,
+      fromName: email.fromName,
+      to: email.to,
+      subject: email.subject || '',
+      bodyText: email.bodyText,
+      integrationEmail: email.integrationEmail,
+      isLikelyNewsletter: email.isLikelyNewsletter,
+      emailId: email.emailId,
+      SK: email.SK,
+      threadId: email.threadId,
+    });
+  }
+
+  const classificationResults = await emailClassificationService.classifyEmailBatch(workspaceId, inputs);
+
+  // Update email records and trigger deal extraction (same pattern as handleEmailBatchClassify)
+  for (const input of inputs) {
+    const classification = classificationResults.get(input.emailMessageId);
+    if (!classification) continue;
+
+    // Update the email record with classification fields
+    emailRepository
+      .updateClassification(workspaceId, input.SK, {
+        isSalesEmail: classification.isSales,
+        classificationConfidence: classification.confidence,
+        classificationCategory: classification.category,
+      })
+      .catch((err: unknown) => { logger.warn('Failed to update reclassify email fields', {
+          err, emailId: input.emailId,
+        }); });
+
+    // Trigger deal extraction for high-confidence sales emails
+    if (classification.isSales && classification.confidence >= 0.8) {
+      try {
+        await withRetry(
+          () =>
+            dealExtractionService.extractAndCreateDeal({
+              workspaceId,
+              emailId: input.emailId,
+              messageId: input.emailMessageId,
+              threadId: input.threadId,
+              from: input.from,
+              fromName: input.fromName,
+              subject: input.subject,
+              bodyText: input.bodyText,
+              integrationEmail: input.integrationEmail,
+            }),
+          { maxAttempts: 2 },
+        );
+      } catch (err) {
+        logger.warn('Deal extraction failed for reclassified email', {
+          err, workspaceId, emailId: input.emailId,
+        });
+      }
+    }
+  }
+
+  logger.info('Reclassify completed', { workspaceId, count: inputs.length, dealsCreated: classificationResults.size });
 }
