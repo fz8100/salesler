@@ -95,12 +95,13 @@ export const emailRepository = {
       values[':isSalesEmail'] = true;
     }
 
-    // For date sort, DDB reverse-timestamp SK gives newest-first by default.
-    // ScanIndexForward=true gives oldest-first (ascending).
+    // The SK uses a reverse-timestamp (newer items have lexicographically smaller SK).
+    // ScanIndexForward=true (ascending) returns newest-first.
+    // ScanIndexForward=false (descending) returns oldest-first.
     const isDateSort = !opts.sortBy || opts.sortBy === 'date';
     const wantAsc = opts.sortOrder === 'asc';
-    // Default DDB order is newest-first (desc). Flip if asc requested.
-    const scanForward = isDateSort ? wantAsc : false;
+    // Default (no sortOrder) → newest-first. Flip if asc requested.
+    const scanForward = isDateSort ? !wantAsc : false;
 
     const result = await ddb.send(
       new QueryCommand({

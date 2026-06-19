@@ -228,23 +228,33 @@ export const proposalCrudService = {
     const newProposalId = `prop_${ulid()}`;
     const now = new Date().toISOString();
 
+    // Generate new IDs for each section so the duplicate has fully independent sections
+    const sections = original.sections.map((s) => ({
+      ...s,
+      id: `sec_${ulid()}`,
+    }));
+
     const duplicate: ProposalRecord = {
-      ...original,
       proposalId: newProposalId,
+      workspaceId: original.workspaceId,
       title: `Copy of ${original.title}`,
+      template: original.template,
       status: 'draft',
-      sentAt: undefined,
-      sentTo: undefined,
-      sentToName: undefined,
-      shareToken: undefined,
-      shareExpiresAt: undefined,
+      tone: original.tone,
+      brief: original.brief,
+      contactId: original.contactId,
+      contactName: original.contactName,
+      contactEmail: original.contactEmail,
+      dealId: original.dealId,
+      dealName: original.dealName,
+      sections,
+      pricing: original.pricing ? { ...original.pricing, lineItems: original.pricing.lineItems.map((li) => ({ ...li })) } : original.pricing,
       viewCount: 0,
-      lastViewedAt: undefined,
-      acceptedAt: undefined,
-      acceptedBy: undefined,
-      rejectedAt: undefined,
-      rejectionReason: undefined,
-      generationError: undefined,
+      _search: buildSearchField([
+        `Copy of ${original.title}`,
+        original.contactName,
+        original.dealName,
+      ]),
       createdAt: now,
       updatedAt: now,
     };

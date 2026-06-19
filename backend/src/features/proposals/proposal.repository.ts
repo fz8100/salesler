@@ -19,13 +19,19 @@ interface ProposalWithSK extends ProposalRecord {
 
 export const proposalRepository = {
   async create(proposal: ProposalRecord): Promise<void> {
+    // Strip any DDB internal keys (PK, SK) that may have leaked in from
+    // spread operations on records returned by getById (which returns
+    // ProposalWithSK). This prevents accidentally overwriting an existing
+    // item when creating a new one (e.g. during duplicate).
+    const { PK: _pk, SK: _sk, ...clean } = proposal as unknown as Record<string, unknown>;
+
     await ddb.send(
       new PutCommand({
         TableName: TABLE,
         Item: {
           PK: `WS#${proposal.workspaceId}`,
           SK: `PROPOSAL#${proposal.proposalId}`,
-          ...proposal,
+          ...clean,
         },
       }),
     );
