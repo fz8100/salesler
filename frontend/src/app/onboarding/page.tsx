@@ -115,7 +115,7 @@ export default function OnboardingPage() {
       </div>
 
       {/* Step content */}
-      <Card variant="raised" className="w-full max-w-lg p-8">
+      <Card variant="raised" padding="none" className="w-full max-w-lg p-5">
         {currentStep === 0 && (
           <StepWelcome
             name={user?.name?.split(' ')[0] ?? ''}

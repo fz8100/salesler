@@ -224,7 +224,7 @@ export default function DealDetailPage() {
   if (isError && !deal) {
     return (
       <section className="p-6">
-        <Card padding="lg" className="text-center">
+        <Card padding="none" className="p-5 text-center">
           <Typography variant="h3" className="text-slate-400">{t('errors.notFound')}</Typography>
         </Card>
       </section>

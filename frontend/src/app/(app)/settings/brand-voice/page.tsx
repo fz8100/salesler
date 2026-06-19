@@ -77,7 +77,7 @@ export default function BrandVoiceSettingsPage() {
     return (
       <div className="max-w-2xl space-y-6">
         <Typography variant="h2">{t('upgradeTitle')}</Typography>
-        <Card className="rounded-xl p-6">
+        <Card padding="none" className="p-5">
           {/* S16.05: Show current tone preset in read-only mode */}
           <div className="mb-4 rounded-lg bg-slate-50 p-3">
             <Typography variant="bodyXs" className="text-slate-500">{t('currentTone')}</Typography>

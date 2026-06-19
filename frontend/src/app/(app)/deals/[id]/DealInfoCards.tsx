@@ -34,7 +34,7 @@ interface DealInfoCardsProps {
 export default function DealInfoCards({ dealId, deal, t, router, onDraftFollowup }: DealInfoCardsProps) {
   return (
     <div className="space-y-4">
-      <Card padding="none" className="rounded-xl">
+      <Card padding="none" className="p-5">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Info className="h-4 w-4 text-slate-400" />
@@ -139,7 +139,7 @@ export default function DealInfoCards({ dealId, deal, t, router, onDraftFollowup
         </CardContent>
       </Card>
 
-      <Card padding="none" className="rounded-xl">
+      <Card padding="none" className="p-5">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Tag className="h-4 w-4 text-slate-400" />
@@ -166,7 +166,7 @@ export default function DealInfoCards({ dealId, deal, t, router, onDraftFollowup
       </Card>
 
       {/* Proposals placeholder */}
-      <Card padding="none" className="rounded-xl">
+      <Card padding="none" className="p-5">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <FileText className="h-4 w-4 text-slate-400" />
@@ -186,7 +186,7 @@ export default function DealInfoCards({ dealId, deal, t, router, onDraftFollowup
       <DealMeetings dealId={dealId} />
 
       {/* AI Assistant */}
-      <Card padding="none" className="rounded-xl">
+      <Card padding="none" className="p-5">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Sparkles className="h-4 w-4 text-violet-500" />

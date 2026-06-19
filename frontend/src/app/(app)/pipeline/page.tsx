@@ -376,7 +376,7 @@ export default function PipelinePage() {
 
       {/* Table view (S7.10) — full spreadsheet with sortable columns + checkboxes */}
       {!isLoading && deals.length > 0 && view === 'table' && (
-        <Card padding="none" className="overflow-hidden rounded-xl">
+        <Card padding="none" className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>

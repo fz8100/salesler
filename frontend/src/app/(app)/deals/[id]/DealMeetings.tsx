@@ -24,7 +24,7 @@ export default function DealMeetings({ dealId }: { dealId: string }) {
   const linkedEvents = (data?.events ?? []).filter((e) => e.dealId === dealId);
 
   return (
-    <Card padding="none" className="rounded-xl">
+    <Card padding="none" className="p-5">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <Calendar className="h-4 w-4 text-slate-400" />

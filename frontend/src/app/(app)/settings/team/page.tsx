@@ -146,7 +146,7 @@ export default function TeamSettingsPage() {
       )}
 
       {/* Seat Usage Banner */}
-      <Card className="rounded-xl p-4">
+      <Card padding="none" className="p-5">
         <div className="flex items-center justify-between">
           <Typography variant="bodySm" className="text-slate-600">
             {t('seatUsage', { used: usedSeats, total: totalSeats })}

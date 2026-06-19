@@ -64,8 +64,7 @@ export default function IntegrationsPage() {
       </Typography>
 
       {/* Gmail Card */}
-      <Card className="mb-6">
-        <div className="p-6">
+      <Card padding="none" className="p-5 mb-6">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50">
@@ -185,7 +184,6 @@ export default function IntegrationsPage() {
           <Typography variant="bodySm" className="mt-3 text-slate-400">
             {t('gmail.security')}
           </Typography>
-        </div>
       </Card>
 
       {/* Google Calendar */}
