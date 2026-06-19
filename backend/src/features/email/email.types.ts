@@ -28,7 +28,8 @@ export interface EmailRecord {
   // AI classification fields (set after ai-worker classifies inbound email)
   isSalesEmail?: boolean;
   classificationConfidence?: number;
-  classificationCategory?: 'lead' | 'negotiation' | 'scheduling' | 'proposal' | 'customer_question' | 'not_sales';
+  classificationCategory?: 'lead' | 'negotiation' | 'scheduling' | 'proposal' | 'customer_question' | 'not_sales' | 'promotional';
+  isLikelyNewsletter?: boolean;
   attachments?: {
     attachmentId: string;
     filename: string;

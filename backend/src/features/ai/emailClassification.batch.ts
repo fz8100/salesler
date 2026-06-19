@@ -43,7 +43,7 @@ export async function classifyBatchChunk(
                   confidence: { type: 'number', description: '0.0 to 1.0' },
                   category: {
                     type: 'string',
-                    enum: ['lead', 'negotiation', 'scheduling', 'proposal', 'customer_question', 'not_sales'],
+                    enum: ['lead', 'negotiation', 'scheduling', 'proposal', 'customer_question', 'not_sales', 'promotional'],
                   },
                   reasoning: { type: 'string', description: 'One-sentence explanation' },
                 },

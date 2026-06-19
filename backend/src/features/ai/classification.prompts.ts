@@ -12,13 +12,19 @@ Sales emails are those involving:
 
 NOT sales:
 - Newsletters and marketing announcements
+- Promotional emails (discount offers, product launches sent to broad lists)
 - Internal team emails (same domain as user)
 - Receipts and billing notifications
 - Personal correspondence
 - Support requests from existing customers (post-purchase)
 - Job applications
 - Automated notifications (CI, monitoring, alerts)
-- No-reply and mailing list messages`.trim();
+- No-reply and mailing list messages
+- Out-of-office and auto-reply messages
+- Meeting confirmations and calendar notification emails
+
+IMPORTANT DISTINCTIONS:
+- An email is sales-related ONLY if the sender is inquiring about or negotiating to BUY your product/service. It is NOT sales if someone is trying to SELL you something, promote to a general audience, or share a link/recommendation in a non-business context.`.trim();
 
 export const CLASSIFICATION_PROMPT_VERSION = 'v1-2026-05';
 
@@ -49,7 +55,5 @@ export const SKIP_SENDER_PATTERNS = [
   /^unsubscribe@/i,
   /^marketing@/i,
   /^alerts?@/i,
-  /^support@/i,
-  /^help@/i,
-  // Removed info@, hello@, team@ — these are often real business contacts
+  // Removed info@, hello@, team@, support@, help@ — these are often real business contacts
 ];

@@ -66,6 +66,7 @@ export async function handleEmailReceived(detail: EmailReceivedDetail): Promise<
         subject: email.subject,
         bodyText: email.bodyText,
         integrationEmail: email.integrationEmail,
+        isLikelyNewsletter: email.isLikelyNewsletter,
       }),
     { maxAttempts: 2 },
   );
@@ -152,6 +153,7 @@ export async function handleEmailBatchClassify(detail: EmailBatchClassifyDetail)
       subject: email.subject,
       bodyText: email.bodyText,
       integrationEmail,
+      isLikelyNewsletter: email.isLikelyNewsletter,
       emailId: email.emailId,
       SK: email.SK,
       threadId: email.threadId,
@@ -249,6 +251,7 @@ export async function handleReclassifyAll(detail: { workspaceId: string }): Prom
     subject: e.subject || '',
     bodyText: e.bodyText,
     integrationEmail: e.integrationEmail,
+    isLikelyNewsletter: e.isLikelyNewsletter,
   }));
 
   await emailClassificationService.classifyEmailBatch(workspaceId, inputs);

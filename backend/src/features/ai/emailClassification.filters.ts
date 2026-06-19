@@ -9,7 +9,7 @@ export const CLASSIFICATION_BATCH_SIZE = 10;
 // Body truncation: 500 chars is sufficient for sales/not-sales classification.
 // Subject + sender carry most of the signal; the first paragraph of body
 // resolves ambiguous cases. Deal extraction uses its own 2000-char limit.
-export const CLASSIFICATION_BODY_LIMIT = 500;
+export const CLASSIFICATION_BODY_LIMIT = 2000;
 
 export function extractFromEmail(from: string): string {
   // M-45: Strip angle brackets before splitting on '@'.
@@ -40,10 +40,23 @@ export function shouldSkipClassification(
   return { skip: false, reason: '' };
 }
 
+function stripQuotedReply(body: string): string {
+  // Remove lines starting with ">" (quoted reply text)
+  // Remove "On ... wrote:" style headers
+  const lines = body.split('\n').filter(line => {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('>')) return false;
+    if (/^(On\s+.+\s+wrote:|From:.*Sent:.*To:.*Subject:)/i.test(trimmed)) return false;
+    return true;
+  });
+  return lines.join('\n').trim();
+}
+
 export function formatEmailForClassification(
   input: { from: string; fromName?: string; subject: string; bodyText?: string },
 ): string {
-  const bodyTruncated = (input.bodyText ?? '').slice(0, CLASSIFICATION_BODY_LIMIT);
+  const cleanedBody = stripQuotedReply(input.bodyText ?? '');
+  const bodyTruncated = cleanedBody.slice(0, CLASSIFICATION_BODY_LIMIT);
   return [
     `From: ${input.from}${input.fromName ? ` (${input.fromName})` : ''}`,
     `Subject: ${input.subject}`,

@@ -52,7 +52,7 @@ export const emailService = {
     message: ImapMessage,
     opts?: { skipClassificationEvent?: boolean },
   ): Promise<EmailRecord | null> {
-    const messageId = message.envelope.messageId ?? `generated-${ulid()}`;
+    const messageId = message.envelope.messageId ?? `hash-${createHash('sha256').update(message.source.toString()).digest('hex').slice(0, 16)}`;
 
     // Deduplicate by Message-ID
     const exists = await emailRepository.existsByMessageId(workspaceId, messageId);
@@ -91,6 +91,13 @@ export const emailService = {
       .filter(Boolean)
       .join(' ')
       .toLowerCase();
+
+    // Check for newsletter/bulk email headers
+    const headers = parsed.headers;
+    const listUnsubscribe = headers.get('list-unsubscribe');
+    const precedence = String(headers.get('precedence') ?? '');
+    const xMailer = String(headers.get('x-mailer') ?? '');
+    const isLikelyNewsletter = !!(listUnsubscribe || precedence.toLowerCase() === 'bulk' || (xMailer && /newsletter/i.test(xMailer)));
 
     const processedAttachments: NonNullable<EmailRecord['attachments']> = [];
     if (parsed.attachments && parsed.attachments.length > 0) {
@@ -134,6 +141,7 @@ export const emailService = {
       receivedAt,
       createdAt: new Date().toISOString(),
       attachments: processedAttachments.length > 0 ? processedAttachments : undefined,
+      isLikelyNewsletter,
     };
 
     try {

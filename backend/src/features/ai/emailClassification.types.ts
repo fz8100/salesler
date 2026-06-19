@@ -3,7 +3,7 @@ import { z } from 'zod';
 const ClassificationSchema = z.object({
   isSales: z.boolean(),
   confidence: z.number().min(0).max(1),
-  category: z.enum(['lead', 'negotiation', 'scheduling', 'proposal', 'customer_question', 'not_sales']),
+  category: z.enum(['lead', 'negotiation', 'scheduling', 'proposal', 'customer_question', 'not_sales', 'promotional']),
   reasoning: z.string(),
 });
 
@@ -15,7 +15,7 @@ const BatchClassificationSchema = z.object({
       emailIndex: z.number(),
       isSales: z.boolean(),
       confidence: z.number().min(0).max(1),
-      category: z.enum(['lead', 'negotiation', 'scheduling', 'proposal', 'customer_question', 'not_sales']),
+      category: z.enum(['lead', 'negotiation', 'scheduling', 'proposal', 'customer_question', 'not_sales', 'promotional']),
       reasoning: z.string(),
     }),
   ),
@@ -30,6 +30,7 @@ export interface ClassifyEmailInput {
   subject: string;
   bodyText?: string;
   integrationEmail: string; // user's own email — used to determine their domain
+  isLikelyNewsletter?: boolean;
 }
 
 export { ClassificationSchema, BatchClassificationSchema };
