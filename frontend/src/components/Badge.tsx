@@ -2,7 +2,7 @@ import { memo, type ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
 export interface BadgeProps {
-  variant?: 'default' | 'success' | 'warning' | 'danger' | 'info' | 'primary' | 'outline';
+  variant?: 'default' | 'success' | 'warning' | 'danger' | 'info' | 'primary';
   size?: 'sm' | 'md' | 'lg';
   icon?: ReactNode;
   dot?: boolean;
@@ -19,8 +19,7 @@ const variantClasses: Record<string, string> = {
   warning: 'bg-amber-100 text-amber-800 border-amber-200',
   danger: 'bg-red-100 text-red-800 border-red-200',
   info: 'bg-blue-100 text-blue-800 border-blue-200',
-  primary: 'bg-primary-100 text-primary-800 border-primary-200',
-  outline: 'border-slate-300 text-slate-600 bg-transparent',
+  primary: 'bg-accent-100 text-accent-800 border-accent-200',
 };
 
 const sizeClasses: Record<string, string> = {

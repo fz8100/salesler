@@ -33,13 +33,13 @@ const EmptyState = memo(function EmptyState({
     >
       {icon && (
         <div className={cn(
-          'mx-auto mb-3 flex items-center justify-center rounded-full text-slate-300',
+          'mx-auto mb-3 flex items-center justify-center rounded-full bg-white shadow-sm text-slate-400',
           compact ? 'h-10 w-10' : 'h-12 w-12',
         )}>
           {icon}
         </div>
       )}
-      <Typography variant="h3" className={cn('text-slate-700', compact ? 'text-xs' : 'text-sm')}>{title}</Typography>
+      <Typography variant="h3" className={cn('text-slate-700', compact ? 'text-sm' : 'text-sm')}>{title}</Typography>
       {description && (
         <Typography variant="bodyXs" className="mt-1 text-slate-400">{description}</Typography>
       )}

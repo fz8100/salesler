@@ -15,7 +15,7 @@ interface ContactActivityHistoryProps {
 export default function ContactActivityHistory({ activityData, activityLoading, t }: ContactActivityHistoryProps) {
   if (activityLoading) {
     return (
-      <Card padding="none" className="p-5 mt-4">
+      <Card padding="lg" className="mt-4 rounded-xl">
         <div className="space-y-3">
           <div className="h-10 animate-shimmer rounded-lg" />
           <div className="h-10 animate-shimmer rounded-lg" />
@@ -26,7 +26,7 @@ export default function ContactActivityHistory({ activityData, activityLoading, 
   }
 
   return (
-    <Card padding="none" className="p-5 mt-4">
+    <Card padding="lg" className="mt-4 rounded-xl">
       {activityData?.activities && activityData.activities.length > 0 ? (
         <div className="space-y-3">
           {activityData.activities.map((activity) => (

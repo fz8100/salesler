@@ -57,7 +57,7 @@ export default function ReminderPanel({ reminders, tier, onUpdate }: Props) {
   if (tier === 'free') {
     return (
       <>
-        <Card padding="none" className="p-5">
+        <Card padding="none">
           <CardHeader><CardTitle>{t('upgradeTitle')}</CardTitle></CardHeader>
           <CardContent>
             <Typography variant="bodySm" className="text-slate-500">
@@ -110,7 +110,7 @@ export default function ReminderPanel({ reminders, tier, onUpdate }: Props) {
   };
 
   return (
-    <Card padding="none" className="p-5">
+    <Card padding="none">
       <CardHeader><CardTitle>{t('title')}</CardTitle></CardHeader>
       <CardContent>
         {error && (
@@ -160,7 +160,7 @@ export default function ReminderPanel({ reminders, tier, onUpdate }: Props) {
                         {t('snooze')}
                       </Button>
                       {snoozeOpen === reminder.reminderId && (
-                        <div className="absolute left-0 top-full z-10 mt-1 min-w-[180px] rounded-xl border-2 border-slate-200 bg-white p-2 shadow-lg animate-scale-in">
+                        <div className="absolute left-0 top-full z-10 mt-1 rounded-xl border-2 border-slate-200 bg-white p-2 shadow-lg animate-scale-in">
                           {(['1d', '3d', '1w'] as const).map((d) => (
                             <button
                               key={d}

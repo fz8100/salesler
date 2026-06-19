@@ -45,24 +45,22 @@ const GreetingBanner = memo(function GreetingBanner({
   const config = timeConfig[timeOfDay];
 
   return (
-    <div className="relative rounded-2xl shadow-sm">
-      {/* Background layer: gradient + decorative shapes clipped to rounded corners */}
-      <div
-        className={`absolute inset-0 overflow-hidden rounded-2xl bg-gradient-to-r ${config.gradient}`}
-        aria-hidden="true"
-      >
-        <div className="pointer-events-none absolute -right-6 -top-6 h-32 w-32 rounded-full bg-white/10" />
-        <div className="pointer-events-none absolute -bottom-4 right-16 h-20 w-20 rounded-full bg-white/[0.07]" />
-        <div className="pointer-events-none absolute right-28 top-2 h-12 w-12 rounded-full bg-white/[0.05]" />
-      </div>
+    <div
+      className={`relative overflow-hidden rounded-2xl bg-gradient-to-r ${config.gradient} p-6 shadow-sm sm:p-8`}
+    >
+      {/* Decorative shapes */}
+      <div className="pointer-events-none absolute -right-6 -top-6 h-32 w-32 rounded-full bg-white/10" />
+      <div className="pointer-events-none absolute -bottom-4 right-16 h-20 w-20 rounded-full bg-white/[0.07]" />
+      <div className="pointer-events-none absolute right-28 top-2 h-12 w-12 rounded-full bg-white/[0.05]" />
 
-      {/* Content layer (not clipped — so any future dropdowns/tooltips remain visible) */}
-      <div className="relative z-10 flex items-center justify-between gap-4 p-5 pr-14 sm:p-6 sm:pr-16">
+      <div className="relative z-10 flex items-center justify-between gap-4">
         {/* Text content */}
         <div className="min-w-0 flex-1">
-          <Typography as="h1" className="text-lg font-bold tracking-tight text-white sm:text-xl">
-            {greeting} <span className="text-primary-200/50">·</span>{' '}
-            <span className="text-base font-medium text-primary-200/70 sm:text-lg">{dateStr}</span>
+          <Typography variant="h1" className="text-xl font-bold tracking-tight text-white sm:text-2xl">
+            {greeting}
+          </Typography>
+          <Typography variant="bodySm" className="mt-1.5 font-medium text-emerald-100/70">
+            {dateStr}
           </Typography>
           {summary && (
             <Typography variant="bodySm" className="mt-2 text-white/90">

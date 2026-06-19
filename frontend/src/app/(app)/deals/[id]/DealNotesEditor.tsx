@@ -77,7 +77,7 @@ export default function DealNotesEditor({
     <>
       {/* Edit form */}
       {editing && (
-        <Card padding="none" className="p-5 mt-4">
+        <Card padding="none" className="mt-4 rounded-xl">
           <CardContent>
             <div className="space-y-3">
               <Input
@@ -149,7 +149,7 @@ export default function DealNotesEditor({
       {activeTab === 'details' && (
         <>
           {/* Notes */}
-          <Card padding="none" className="p-5 mt-4">
+          <Card padding="none" className="mt-4 rounded-xl">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <FileText className="h-4 w-4 text-slate-400" />

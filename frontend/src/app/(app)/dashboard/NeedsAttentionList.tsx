@@ -89,7 +89,7 @@ export default function NeedsAttentionList({ cards, onUpdate }: Props) {
   };
 
   return (
-    <Card padding="none" className="p-5">
+    <Card padding="none">
       <CardHeader>
         <CardTitle>{t('title')}</CardTitle>
       </CardHeader>
@@ -106,7 +106,7 @@ export default function NeedsAttentionList({ cards, onUpdate }: Props) {
             compact
           />
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-3">
             {cards.map((card) => (
               <div
                 key={card.dealId}
@@ -126,7 +126,7 @@ export default function NeedsAttentionList({ cards, onUpdate }: Props) {
                     </Typography>
                   </div>
                   {(card.aiReason ?? card.factors[0]) && (
-                    <Typography variant="bodyXs" className="mt-2 inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 font-medium text-amber-700">
+                    <Typography variant="bodyXs" className="mt-1 inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 font-medium text-amber-700">
                       {card.aiReason ?? card.factors[0]}
                     </Typography>
                   )}
@@ -153,7 +153,7 @@ export default function NeedsAttentionList({ cards, onUpdate }: Props) {
                       {t('snooze')}
                     </Button>
                     {snoozeOpen === card.dealId && (
-                      <div className="absolute right-0 top-full z-10 mt-1 min-w-[180px] rounded-xl border-2 border-slate-200 bg-white p-2 shadow-lg animate-scale-in">
+                      <div className="absolute right-0 top-full z-10 mt-1 rounded-xl border-2 border-slate-200 bg-white p-2 shadow-lg animate-scale-in">
                         {(['1d', '3d', '1w'] as const).map((d) => (
                           <button
                             key={d}

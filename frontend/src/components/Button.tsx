@@ -3,7 +3,7 @@ import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'success' | 'warning';
-  size?: 'xs' | 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg';
   loading?: boolean;
   iconLeft?: ReactNode;
   iconRight?: ReactNode;
@@ -30,7 +30,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
       className={cn(
         'inline-flex items-center justify-center gap-2 font-medium rounded-lg transition-all duration-200',
         'disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100',
-        'focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:outline-none',
+        'focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:outline-none',
         'active:scale-95',
         // Variants
         variant === 'primary' &&
@@ -48,7 +48,6 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
         variant === 'warning' &&
           'bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-sm hover:shadow-md hover:from-amber-600 hover:to-amber-700',
         // Sizes
-        size === 'xs' && 'h-7 px-2.5 text-xs gap-1.5 rounded-md',
         size === 'sm' && 'h-8 min-h-[44px] px-3 text-sm sm:min-h-0',
         size === 'md' && 'h-10 min-h-[44px] px-4 text-sm sm:min-h-0',
         size === 'lg' && 'h-12 px-5 text-base',
@@ -65,9 +64,9 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
 
 export default Button;
 
-function Spinner({ size }: { size: 'xs' | 'sm' | 'md' | 'lg' }) {
+function Spinner({ size }: { size: 'sm' | 'md' | 'lg' }) {
   const cls =
-    size === 'xs' ? 'h-3 w-3' : size === 'sm' ? 'h-3.5 w-3.5' : size === 'md' ? 'h-4 w-4' : 'h-5 w-5';
+    size === 'sm' ? 'h-3.5 w-3.5' : size === 'md' ? 'h-4 w-4' : 'h-5 w-5';
   return (
     <svg className={cn(cls, 'animate-spin')} viewBox="0 0 24 24" fill="none">
       <circle

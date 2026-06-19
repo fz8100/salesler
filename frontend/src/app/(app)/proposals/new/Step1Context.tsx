@@ -4,11 +4,11 @@ import { useState, useEffect, useRef } from 'react';
 import { Search, Sparkles } from 'lucide-react';
 import { useLazyListContactsQuery } from '@/store/api/contactsApi';
 import { useSuggestProposalTitleMutation } from '@/store/api/proposalsApi';
-import { useAppSelector } from '@/store/hooks';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
 import UpgradeModal from '@/components/UpgradeModal';
+import { useAppSelector } from '@/store/hooks';
 import { cn } from '@/lib/cn';
 import type { WizardState, ContactResult } from './newProposal.types';
 
@@ -24,11 +24,10 @@ export default function Step1Context({ state, onChange, onContinue, t }: Step1Pr
   const [contactResults, setContactResults] = useState<ContactResult[]>([]);
   const [contactDropOpen, setContactDropOpen] = useState(false);
   const [suggestingTitle, setSuggestingTitle] = useState(false);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const contactDebounce = useRef<ReturnType<typeof setTimeout>>(null);
   const contactRef = useRef<HTMLDivElement>(null);
-
-  const [showUpgrade, setShowUpgrade] = useState(false);
-  const user = useAppSelector((s) => s.auth.user);
+  const userTier = useAppSelector((s) => s.auth.user?.tier);
 
   const [triggerContactSearch] = useLazyListContactsQuery();
   const [suggestProposalTitle] = useSuggestProposalTitleMutation();
@@ -76,13 +75,10 @@ export default function Step1Context({ state, onChange, onContinue, t }: Step1Pr
 
   const handleSuggestTitle = async () => {
     if (!state.contactName && !state.template) return;
-
-    // Free users get an upgrade prompt instead of a silent API failure
-    if (user?.tier === 'free') {
-      setShowUpgrade(true);
+    if (userTier === 'free') {
+      setShowUpgradeModal(true);
       return;
     }
-
     setSuggestingTitle(true);
     try {
       const res = await suggestProposalTitle({
@@ -161,10 +157,10 @@ export default function Step1Context({ state, onChange, onContinue, t }: Step1Pr
               type="button"
               onClick={handleSuggestTitle}
               disabled={suggestingTitle}
-              className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-slate-500 transition-all duration-200 hover:bg-accent-50 hover:text-accent-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1 text-xs font-medium text-accent-600 hover:text-accent-700"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              {suggestingTitle ? '...' : 'Suggest'}
+              Suggest
             </button>
           }
         />
@@ -202,14 +198,7 @@ export default function Step1Context({ state, onChange, onContinue, t }: Step1Pr
           {t('new.continue')}
         </Button>
       </div>
-
-      <UpgradeModal
-        open={showUpgrade}
-        onClose={() => setShowUpgrade(false)}
-        title="AI-Powered Title Suggestions"
-        description="Let AI generate the perfect proposal title based on your contact and template. Upgrade to unlock this feature."
-        currentTier={(user?.tier ?? 'free') as 'free' | 'solo' | 'team'}
-      />
+      <UpgradeModal open={showUpgradeModal} onClose={() => setShowUpgradeModal(false)} />
     </div>
   );
 }

@@ -132,7 +132,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       </nav>
 
       {/* Mobile header */}
-      <div className="flex flex-1 flex-col">
+      <div className="flex flex-1 flex-col overflow-hidden">
         <header className="flex h-14 items-center gap-4 border-b border-slate-200 px-4 md:hidden">
           <Typography variant="h4">{t('title')}</Typography>
           <nav className="flex gap-2 overflow-x-auto scrollbar-hide" aria-label={t('title')}>

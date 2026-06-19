@@ -175,7 +175,8 @@ export default function BillingPage() {
       )}
 
       {/* Current Plan Card */}
-      <Card padding="none" className="p-5 mb-6">
+      <Card className="mb-6">
+        <div className="p-6">
           <div className="flex items-start justify-between">
             <div>
               <Typography variant="h3">{planName}</Typography>
@@ -376,6 +377,7 @@ export default function BillingPage() {
               </div>
             </div>
           )}
+        </div>
       </Card>
 
       <PlanComparison currentTier={subAny.tier} isOwner={isOwner} />

@@ -74,7 +74,7 @@ export default function DealHeader({
 
   return (
     <>
-      <Card padding="none" className="p-5">
+      <Card padding="none" className="rounded-xl">
         <CardHeader>
           <div className="flex items-start justify-between">
             <div>

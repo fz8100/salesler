@@ -32,12 +32,12 @@ interface PipelineFunnelProps {
 }
 
 const stageColors = [
-  COLORS.primary[300],
-  COLORS.primary[400],
-  COLORS.primary[500],
-  COLORS.primary[600],
-  COLORS.primary[700],
-  COLORS.primary[800],
+  COLORS.accent[300],
+  COLORS.accent[400],
+  COLORS.accent[500],
+  COLORS.accent[600],
+  COLORS.accent[700],
+  COLORS.accent[800],
 ];
 
 function formatValue(cents: number): string {
@@ -54,18 +54,18 @@ const PipelineFunnel = memo(function PipelineFunnel({ data, stageConversion, dea
   const totalDeals = data.reduce((s, d) => s + d.count, 0);
 
   return (
-    <Card padding="none" className="p-5">
-      <div>
+    <Card padding="none">
+      <div className="px-6 pt-5">
         <Typography variant="overline" className="text-slate-400">
           Pipeline Funnel
         </Typography>
-        <Typography as="div" variant="bodyLg" className="mt-1 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+        <Typography variant="bodyLg" className="mt-1 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
           {totalDeals}
-          <Typography as="span" variant="bodySm" className="ml-1.5 font-medium text-slate-400">deals</Typography>
+          <Typography variant="bodySm" className="ml-1.5 font-medium text-slate-400">deals</Typography>
         </Typography>
       </div>
-      <CardContent>
-        <div className="space-y-2">
+      <CardContent className="pt-3">
+        <div className="space-y-1">
           {data.map((stage, i) => {
             const pct = maxCount > 0 ? (stage.count / maxCount) * 100 : 0;
             const color = stageColors[i % stageColors.length];
@@ -108,7 +108,7 @@ const PipelineFunnel = memo(function PipelineFunnel({ data, stageConversion, dea
 
         {/* Deal Velocity section */}
         {dealVelocity && dealVelocity.length > 0 && (
-          <div className="mt-4 border-t border-slate-100 pt-4">
+          <div className="mt-4 border-t border-slate-100 pt-3">
             <Typography variant="caption" className="text-slate-400 mb-2 block">
               Average Time in Stage
             </Typography>

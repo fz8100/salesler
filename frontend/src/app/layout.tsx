@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Poppins, Inter } from 'next/font/google';
+import { Poppins } from 'next/font/google';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages } from 'next-intl/server';
 import { Toaster } from 'sonner';
@@ -12,13 +12,6 @@ const poppins = Poppins({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
   variable: '--font-poppins',
-  display: 'swap',
-});
-
-const inter = Inter({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-inter',
   display: 'swap',
 });
 
@@ -55,8 +48,8 @@ export default async function RootLayout({
   const messages = await getMessages();
 
   return (
-    <html lang={locale} className={`${poppins.variable} ${inter.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col font-sans text-slate-900">
+    <html lang={locale} className={`${poppins.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col font-sans text-slate-900 bg-white">
         <ReduxProvider>
           <NextIntlClientProvider messages={messages}>
             <ErrorBoundary>

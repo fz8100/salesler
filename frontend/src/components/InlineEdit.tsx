@@ -86,7 +86,7 @@ export function InlineEditText({
         onBlur={handleSave}
         onKeyDown={handleKeyDown}
         className={cn(
-          'rounded border-2 border-accent-300 bg-white px-2 py-0.5 text-sm outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500',
+          'rounded border-2 border-accent-300 bg-white px-2 py-0.5 text-sm outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500',
           inputClassName,
         )}
         placeholder={placeholder}
@@ -175,7 +175,7 @@ export function InlineEditNumber({
         onChange={(e) => setDraft(e.target.value)}
         onBlur={handleSave}
         onKeyDown={handleKeyDown}
-        className="w-28 rounded border-2 border-accent-300 bg-white px-2 py-0.5 text-sm tabular-nums outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
+        className="w-28 rounded border-2 border-accent-300 bg-white px-2 py-0.5 text-sm tabular-nums outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
       />
     </div>
   );
@@ -240,7 +240,7 @@ export function InlineEditSelect({
       value={value}
       onChange={(e) => handleChange(e.target.value)}
       onBlur={() => setEditing(false)}
-      className="rounded border-2 border-accent-300 bg-white px-2 py-0.5 text-sm outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
+      className="rounded border-2 border-accent-300 bg-white px-2 py-0.5 text-sm outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
     >
       {options.map((opt) => (
         <option key={opt.value} value={opt.value}>

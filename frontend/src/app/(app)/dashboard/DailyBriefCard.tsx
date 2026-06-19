@@ -103,7 +103,7 @@ export default function DailyBriefCard({ brief, tier, onRegenerate }: Props) {
   if (!canAccessBrief) {
     return (
       <>
-        <Card padding="none" className="p-5">
+        <Card padding="none">
           <CardHeader>
             <CardTitle>{t('upgradeTitle')}</CardTitle>
           </CardHeader>
@@ -190,8 +190,8 @@ export default function DailyBriefCard({ brief, tier, onRegenerate }: Props) {
 
   return (
     <>
-      <Card padding="none" className="p-5 rounded-2xl border-slate-200/70 shadow-sm">
-        <CardHeader className="flex-row items-center justify-between mb-4">
+      <Card padding="none" className="rounded-2xl border-slate-200/70 shadow-sm">
+        <CardHeader className="flex-row items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="icon-bg-emerald flex h-8 w-8 items-center justify-center rounded-lg">
               <Sparkles className="h-4 w-4" />
@@ -241,13 +241,13 @@ export default function DailyBriefCard({ brief, tier, onRegenerate }: Props) {
           collapsed ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]',
         )}>
           <div className="overflow-hidden">
-            <CardContent className="space-y-4">
+            <CardContent>
               <Typography variant="bodySm" className="whitespace-pre-wrap text-slate-700">
                 {stripGreeting(brief.narrative)}
               </Typography>
 
               {brief.priorityDeals.length > 0 && (
-                <div className="space-y-3 border-t border-slate-100 pt-4">
+                <div className="mt-4 space-y-2 border-t border-slate-100 pt-3">
                   <Typography variant="label" className="text-slate-500">
                     {t('priorityDeals')}
                   </Typography>
@@ -280,7 +280,7 @@ export default function DailyBriefCard({ brief, tier, onRegenerate }: Props) {
                 </div>
               )}
 
-              <div className="flex items-center justify-between border-t border-slate-100 pt-4">
+              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
                 <Typography variant="caption" className="text-slate-400">
                   {brief.regenerateCount >= 3
                     ? t('limitReached')

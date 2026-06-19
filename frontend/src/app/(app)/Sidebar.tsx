@@ -20,7 +20,7 @@ export default function Sidebar({ collapsed, toggleCollapsed, currentPath }: Sid
   return (
     <nav
       className={cn(
-        'hidden flex-col bg-gradient-to-b from-primary-950 via-primary-975 to-primary-990 md:flex transition-all duration-300',
+        'hidden flex-col bg-gradient-to-b from-accent-800 via-accent-900 to-[#032d1e] md:flex transition-all duration-300',
         collapsed ? 'w-20' : 'w-64',
       )}
       aria-label="Main"
@@ -52,8 +52,8 @@ export default function Sidebar({ collapsed, toggleCollapsed, currentPath }: Sid
                 'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200',
                 collapsed && 'justify-center px-2',
                 active
-                  ? 'bg-primary-600/20 text-primary-100 border-l-2 border-primary-400'
-                  : 'text-slate-400 hover:bg-white/10 hover:text-white',
+                  ? 'bg-white/15 text-white'
+                  : 'text-emerald-200/70 hover:bg-white/10 hover:text-white',
               )}
             >
               <item.Icon className="h-5 w-5" />
@@ -74,7 +74,7 @@ export default function Sidebar({ collapsed, toggleCollapsed, currentPath }: Sid
       <div className="shrink-0 border-t border-white/10 p-3">
         <button
           onClick={toggleCollapsed}
-          className="flex w-full items-center justify-center gap-2 rounded-xl px-2 py-2 text-sm text-slate-500 transition-colors duration-200 hover:bg-slate-800 hover:text-slate-300"
+          className="flex w-full items-center justify-center gap-2 rounded-xl px-2 py-2 text-sm text-emerald-300/50 transition-colors duration-200 hover:bg-white/10 hover:text-emerald-200"
         >
           {collapsed ? (
             <ChevronsRight className="h-4 w-4" />

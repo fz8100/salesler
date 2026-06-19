@@ -76,8 +76,10 @@ export default function RecentActivityFeed({
 
   if (error) {
     return (
-      <Card padding="none" className="p-5">
-        <Typography variant="overline" className="text-slate-400 mb-4 block">{t('title')}</Typography>
+      <Card padding="none">
+        <div className="px-6 pt-5">
+          <Typography variant="overline" className="text-slate-400">{t('title')}</Typography>
+        </div>
         <CardContent>
           <div className="rounded-xl border-2 border-red-200 bg-red-50 p-4" role="alert">
             <Typography variant="bodySm" className="text-red-700">{t('error')}</Typography>
@@ -90,8 +92,10 @@ export default function RecentActivityFeed({
 
   if (loading) {
     return (
-      <Card padding="none" className="p-5">
-        <Typography variant="overline" className="text-slate-400 mb-4 block">{t('title')}</Typography>
+      <Card padding="none">
+        <div className="px-6 pt-5">
+          <Typography variant="overline" className="text-slate-400">{t('title')}</Typography>
+        </div>
         <CardContent>
           <div className="space-y-4">
             {Array.from({ length: 5 }).map((_, i) => (
@@ -110,8 +114,8 @@ export default function RecentActivityFeed({
   }
 
   return (
-    <Card padding="none" className="p-5">
-      <div className="flex items-center justify-between mb-4">
+    <Card padding="none">
+      <div className="flex items-center justify-between px-6 pt-5">
         <Typography variant="overline" className="text-slate-400">{t('title')}</Typography>
         {newCount > 0 && (
           <span className="inline-flex items-center rounded-full bg-accent-100 px-2 py-0.5 text-[10px] font-semibold text-accent-700 animate-fade-in-up">
@@ -124,7 +128,7 @@ export default function RecentActivityFeed({
           <EmptyState icon={<Activity className="h-5 w-5" />} title={t('empty')} compact />
         ) : (
           <>
-            <ul className="divide-y divide-slate-100 space-y-3">
+            <ul className="space-y-1">
               {activities.map((item) => {
                 const isClickable = !!(item.entityType && item.entityId && ENTITY_ROUTES[item.entityType]);
                 const { icon, bg } = getEventIconConfig(item.eventType);
@@ -136,7 +140,7 @@ export default function RecentActivityFeed({
                       onClick={() => handleClick(item)}
                       disabled={!isClickable}
                       className={cn(
-                        'flex w-full items-center gap-3 rounded-xl px-3 py-4 text-left transition-all duration-200',
+                        'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-all duration-200',
                         isClickable ? 'cursor-pointer hover:bg-slate-50 hover:shadow-sm' : 'cursor-default',
                         isLive && 'animate-glow-pulse',
                       )}
@@ -169,7 +173,7 @@ export default function RecentActivityFeed({
                 );
               })}
             </ul>
-            <div className="pt-3 mt-2 border-t border-slate-100 text-center">
+            <div className="mt-3 text-center">
               <button
                 type="button"
                 onClick={() => router.push('/settings/audit-log')}

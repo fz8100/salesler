@@ -141,7 +141,7 @@ export default function DealTimeline({ dealId }: { dealId: string }) {
   const loadingMore = isFetching && activities.length > 0;
 
   return (
-    <Card padding="none" className="p-5 mt-4">
+    <Card padding="none" className="mt-4 rounded-xl">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <Clock className="h-4 w-4 text-slate-400" />

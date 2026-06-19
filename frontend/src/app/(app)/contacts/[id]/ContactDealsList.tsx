@@ -18,7 +18,7 @@ export default function ContactDealsList({ dealsData, dealsLoading, t }: Contact
 
   if (dealsLoading) {
     return (
-      <Card padding="none" className="p-5 mt-4">
+      <Card padding="lg" className="mt-4 rounded-xl">
         <div className="space-y-3">
           <div className="h-12 animate-shimmer rounded-lg" />
           <div className="h-12 animate-shimmer rounded-lg" />
@@ -28,7 +28,7 @@ export default function ContactDealsList({ dealsData, dealsLoading, t }: Contact
   }
 
   return (
-    <Card padding="none" className="p-5 mt-4">
+    <Card padding="lg" className="mt-4 rounded-xl">
       {dealsData?.deals && dealsData.deals.length > 0 ? (
         <div className="space-y-2">
           {dealsData.deals.map((deal) => (

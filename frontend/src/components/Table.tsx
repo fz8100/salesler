@@ -22,7 +22,6 @@ interface TableProps<T> {
   loadingRows?: number;
   emptyState?: ReactNode;
   onSort?: (accessor: string, direction: 'asc' | 'desc') => void;
-  compact?: boolean;
   className?: string;
 }
 
@@ -34,7 +33,6 @@ function TableInner<T>({
   loadingRows = 5,
   emptyState,
   onSort,
-  compact = false,
   className,
 }: TableProps<T>) {
   const [sortCol, setSortCol] = useState<string | null>(null);
@@ -83,9 +81,8 @@ function TableInner<T>({
                 <th
                   key={String(col.accessor)}
                   className={cn(
-                    compact ? 'px-3 py-1.5 text-left text-xs' : 'px-4 py-3 text-left text-sm',
-                    'font-semibold text-slate-700',
-                    col.sortable && 'cursor-pointer select-none hover:text-slate-900',
+                    'px-4 py-3 text-left text-xs uppercase tracking-wider font-medium text-slate-500',
+                    col.sortable && 'cursor-pointer select-none hover:text-slate-700',
                     col.className,
                   )}
                   style={col.width ? { width: col.width } : undefined}
@@ -116,7 +113,7 @@ function TableInner<T>({
               Array.from({ length: loadingRows }).map((_, i) => (
                 <tr key={`skel-${i}`} className="border-b border-slate-100">
                   {columns.map((col) => (
-                    <td key={String(col.accessor)} className={compact ? 'px-3 py-1.5' : 'px-4 py-3'}>
+                    <td key={String(col.accessor)} className="px-4 py-3">
                       <div className="h-4 w-3/4 animate-shimmer rounded" />
                     </td>
                   ))}
@@ -140,11 +137,7 @@ function TableInner<T>({
                   {columns.map((col) => (
                     <td
                       key={String(col.accessor)}
-                      className={cn(
-                        compact ? 'px-3 py-1.5 text-xs' : 'px-4 py-3 text-sm',
-                        'text-slate-700',
-                        col.className,
-                      )}
+                      className={cn('px-4 py-3 text-sm text-slate-700', col.className)}
                     >
                       {col.render
                         ? col.render(row)

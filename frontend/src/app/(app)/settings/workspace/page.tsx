@@ -122,7 +122,7 @@ export default function WorkspaceSettingsPage() {
       )}
 
       {/* Workspace Identity */}
-      <Card padding="none" className="p-5 space-y-4">
+      <Card className="space-y-4 rounded-xl p-6">
         <div className="flex gap-2">
           <div className="flex-1">
             <Input
@@ -163,7 +163,7 @@ export default function WorkspaceSettingsPage() {
 
       {/* Delete Workspace — M-36: Type workspace name to confirm */}
       {isOwner && (
-        <Card padding="none" className="p-5 border-2 border-red-200">
+        <Card className="border-2 border-red-200 rounded-xl p-6">
           <Typography variant="h5" className="mb-2 text-red-600">
             {t('deleteTitle')}
           </Typography>
@@ -254,7 +254,7 @@ function ChangePasswordSection() {
   };
 
   return (
-    <Card padding="none" className="p-5 space-y-4">
+    <Card className="space-y-4 rounded-xl p-6">
       <div className="flex items-center gap-2">
         <Lock className="h-5 w-5 text-slate-400" />
         <Typography variant="h5">{t('changePassword.title')}</Typography>

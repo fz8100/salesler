@@ -146,8 +146,8 @@ export default function DashboardClient() {
           timeOfDay={greetingKey}
         />
         <div className="mt-6 space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, i) => (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="h-36 animate-shimmer rounded-xl" />
             ))}
           </div>
@@ -178,7 +178,7 @@ export default function DashboardClient() {
         <button
           type="button"
           onClick={() => setSettingsOpen(true)}
-          className="absolute right-6 top-6 z-20 rounded-full bg-white/15 p-2 text-white/80 backdrop-blur-sm transition-colors hover:bg-white/25 hover:text-white"
+          className="absolute right-4 top-4 z-20 rounded-full bg-white/15 p-2 text-white/80 backdrop-blur-sm transition-colors hover:bg-white/25 hover:text-white"
           aria-label={t('widgetSettings.title')}
         >
           <Settings className="h-5 w-5" />
@@ -187,7 +187,7 @@ export default function DashboardClient() {
 
       {/* ── Row 1: Stat Cards ── */}
       {widgetOf('pipeline').visible && (
-        <div className="mt-8" style={{ order: widgetOf('pipeline').order }}>
+        <div className="mt-6" style={{ order: widgetOf('pipeline').order }}>
           <PipelineSnapshot
             stats={stats ?? null}
             loading={statsLoading}
@@ -208,10 +208,10 @@ export default function DashboardClient() {
         </div>
       )}
 
-      {/* ── Main content + Sidebar ── */}
-      <div className="mt-8 grid grid-cols-1 gap-8 xl:grid-cols-7">
-        {/* Left column (60% on desktop) */}
-        <div className="flex flex-col space-y-6 xl:col-span-4">
+      {/* ── Main content (2/3) + Sidebar (1/3) ── */}
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {/* Left column */}
+        <div className="flex flex-col space-y-6 lg:col-span-2">
           {widgetOf('revenue').visible && (
             <div style={{ order: widgetOf('revenue').order }}>
               {stats && <RevenueChart data={stats.revenueTrend} />}
@@ -243,8 +243,8 @@ export default function DashboardClient() {
           )}
         </div>
 
-        {/* Right column (40% on desktop) */}
-        <div className="flex flex-col space-y-6 xl:col-span-3">
+        {/* Right column */}
+        <div className="flex flex-col space-y-4 stagger-children">
           <QuickActions showVoice={hasVoice} />
           {widgetOf('wins').visible && (
             <div style={{ order: widgetOf('wins').order }}>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
 const STORAGE_KEY = 'salesler_dashboard_layout';
 
@@ -27,10 +27,6 @@ const DEFAULT_WIDGETS: WidgetConfig[] = [
   { id: 'reminders', label: 'dashboard.widgets.reminders', visible: false, order: 12 },
 ];
 
-// ── Module-level shared state so all useDashboardLayout() instances sync ──
-let _widgets = loadWidgets();
-const _listeners = new Set<() => void>();
-
 function loadWidgets(): WidgetConfig[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -46,65 +42,58 @@ function loadWidgets(): WidgetConfig[] {
 }
 
 function saveWidgets(widgets: WidgetConfig[]): void {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(widgets)); } catch { /* noop */ }
-}
-
-function emit() {
-  _listeners.forEach((fn) => fn());
-}
-
-function subscribe(cb: () => void) {
-  _listeners.add(cb);
-  return () => { _listeners.delete(cb); };
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(widgets));
+  } catch {
+    // localStorage quota exceeded or unavailable -- silently ignore
+  }
 }
 
 export function useDashboardLayout() {
-  // useSyncExternalStore ensures ALL components see the same state immediately
-  const widgets = useSyncExternalStore(
-    subscribe,
-    () => _widgets,
-    () => DEFAULT_WIDGETS,
-  );
+  const [widgets, setWidgets] = useState<WidgetConfig[]>(loadWidgets);
 
-  // Persist to localStorage whenever state changes
-  useEffect(() => { saveWidgets(_widgets); }, [widgets]);
+  useEffect(() => {
+    saveWidgets(widgets);
+  }, [widgets]);
 
   const toggleWidget = useCallback((id: string) => {
-    _widgets = _widgets.map((w) => (w.id === id ? { ...w, visible: !w.visible } : w));
-    saveWidgets(_widgets);
-    emit();
+    setWidgets((prev) =>
+      prev.map((w) => (w.id === id ? { ...w, visible: !w.visible } : w)),
+    );
   }, []);
 
   const moveUp = useCallback((id: string) => {
-    const visible = _widgets.filter((w) => w.visible);
-    const idx = visible.findIndex((w) => w.id === id);
-    if (idx <= 0) return;
-    [visible[idx - 1], visible[idx]] = [visible[idx], visible[idx - 1]];
-    visible.forEach((w, i) => { w.order = i; });
-    const hidden = _widgets.filter((w) => !w.visible);
-    hidden.forEach((w, i) => { w.order = visible.length + i; });
-    _widgets = [...visible, ...hidden];
-    saveWidgets(_widgets);
-    emit();
+    setWidgets((prev) => {
+      const visible = prev.filter((w) => w.visible);
+      const idx = visible.findIndex((w) => w.id === id);
+      if (idx <= 0) return prev;
+      const swapped = [...visible];
+      [swapped[idx - 1], swapped[idx]] = [swapped[idx], swapped[idx - 1]];
+      swapped.forEach((w, i) => (w.order = i));
+      const hidden = prev.filter((w) => !w.visible);
+      const offset = swapped.length;
+      hidden.forEach((w, i) => (w.order = offset + i));
+      return [...swapped, ...hidden];
+    });
   }, []);
 
   const moveDown = useCallback((id: string) => {
-    const visible = _widgets.filter((w) => w.visible);
-    const idx = visible.findIndex((w) => w.id === id);
-    if (idx === -1 || idx >= visible.length - 1) return;
-    [visible[idx], visible[idx + 1]] = [visible[idx + 1], visible[idx]];
-    visible.forEach((w, i) => { w.order = i; });
-    const hidden = _widgets.filter((w) => !w.visible);
-    hidden.forEach((w, i) => { w.order = visible.length + i; });
-    _widgets = [...visible, ...hidden];
-    saveWidgets(_widgets);
-    emit();
+    setWidgets((prev) => {
+      const visible = prev.filter((w) => w.visible);
+      const idx = visible.findIndex((w) => w.id === id);
+      if (idx === -1 || idx >= visible.length - 1) return prev;
+      const swapped = [...visible];
+      [swapped[idx], swapped[idx + 1]] = [swapped[idx + 1], swapped[idx]];
+      swapped.forEach((w, i) => (w.order = i));
+      const hidden = prev.filter((w) => !w.visible);
+      const offset = swapped.length;
+      hidden.forEach((w, i) => (w.order = offset + i));
+      return [...swapped, ...hidden];
+    });
   }, []);
 
   const resetToDefault = useCallback(() => {
-    _widgets = DEFAULT_WIDGETS.map((w) => ({ ...w }));
-    saveWidgets(_widgets);
-    emit();
+    setWidgets(DEFAULT_WIDGETS.map((w) => ({ ...w })));
   }, []);
 
   return { widgets, toggleWidget, moveUp, moveDown, resetToDefault };

@@ -190,7 +190,7 @@ export default function TopHeader({ togglePalette, userName, userEmail, initials
   return (
     <>
       {/* Desktop top header */}
-      <header className="hidden h-14 shrink-0 items-center justify-between border-b border-slate-100 bg-white/80 backdrop-blur-md px-6 md:flex">
+      <header className="hidden h-16 shrink-0 items-center justify-between border-b border-slate-100 bg-white px-6 md:flex">
         {/* Left: page title */}
         <PageTitle />
 

@@ -19,7 +19,7 @@ export default function ContactNotesSection({ entity, isContact, id, addContactN
   const [noteInput, setNoteInput] = useState('');
 
   return (
-    <Card padding="none" className="p-5">
+    <Card padding="md" className="rounded-xl">
       <div className="mb-3 flex items-center gap-2">
         <StickyNote className="h-4 w-4 text-slate-400" />
         <Typography variant="h5">{t('sections.notes')}</Typography>

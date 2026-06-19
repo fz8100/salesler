@@ -205,7 +205,7 @@ export default function ContactDetailPage() {
   if (notFound) {
     return (
       <section className="p-6">
-        <Card padding="none" className="p-5 text-center">
+        <Card padding="lg" className="rounded-xl text-center">
           <AlertCircle className="mx-auto mb-3 h-10 w-10 text-slate-300" />
           <Typography variant="h3" className="text-slate-400">{t('errors.notFound')}</Typography>
         </Card>
@@ -240,7 +240,7 @@ export default function ContactDetailPage() {
         {/* Main content */}
         <div className="lg:col-span-2">
           {/* Header card */}
-          <Card padding="none" className="p-5">
+          <Card padding="lg" className="rounded-xl">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-4">
                 <div
@@ -319,7 +319,7 @@ export default function ContactDetailPage() {
 
           {/* Edit form */}
           {editing && (
-            <Card padding="none" className="p-5 mt-4">
+            <Card padding="lg" className="mt-4 rounded-xl">
               {isContact ? (
                 <div className="space-y-3">
                   <div className="grid grid-cols-2 gap-3">
@@ -441,7 +441,7 @@ export default function ContactDetailPage() {
           )}
 
           {activeTab === 'proposals' && (
-            <Card padding="none" className="p-5 mt-4">
+            <Card padding="lg" className="mt-4 rounded-xl">
               {proposalsLoading ? (
                 <div className="space-y-3">
                   <div className="h-12 animate-shimmer rounded-lg" />
@@ -490,7 +490,7 @@ export default function ContactDetailPage() {
         {/* Sidebar */}
         <div className="space-y-4">
           {/* Contact info */}
-          <Card padding="none" className="p-5">
+          <Card padding="md" className="rounded-xl">
             <Typography variant="h5" className="mb-3">
               {isContact ? t('sections.info') : t('sections.companyInfo')}
             </Typography>
@@ -504,7 +504,7 @@ export default function ContactDetailPage() {
           </Card>
 
           {/* Tags */}
-          <Card padding="none" className="p-5">
+          <Card padding="md" className="rounded-xl">
             <Typography variant="h5" className="mb-3">{t('sections.tags')}</Typography>
             <div className="flex flex-wrap gap-1.5">
               {entity.tags.map((tag) => (

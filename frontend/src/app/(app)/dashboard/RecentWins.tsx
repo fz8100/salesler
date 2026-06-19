@@ -3,7 +3,7 @@
 import { memo } from 'react';
 import { useTranslations } from 'next-intl';
 import Typography from '@/components/Typography';
-import Card from '@/components/Card';
+import Card, { CardContent } from '@/components/Card';
 import { Trophy } from 'lucide-react';
 
 interface WinItem {
@@ -37,43 +37,45 @@ const RecentWins = memo(function RecentWins({ wins }: RecentWinsProps) {
   const list = wins ?? [];
 
   return (
-    <Card padding="none" className="p-5">
-      <div className="flex items-center gap-2 mb-3">
-        <Trophy className="h-4 w-4 text-amber-500" />
-        <Typography variant="overline">{t('title')}</Typography>
-      </div>
+    <Card padding="none">
+      <CardContent>
+        <div className="flex items-center gap-2">
+          <Trophy className="h-4 w-4 text-amber-500" />
+          <Typography variant="overline">{t('title')}</Typography>
+        </div>
 
-      {list.length === 0 ? (
-        <Typography variant="bodySm" className="py-8 text-center text-slate-400">
-          {t('empty')}
-        </Typography>
-      ) : (
-        <div className="mt-3">
-          {list.map((win) => (
-            <div
-              key={win.dealId}
-              className="flex items-center justify-between py-3 border-b border-slate-100 last:border-0"
-            >
-              <div className="min-w-0 flex-1">
-                <Typography variant="bodySm" className="truncate font-medium text-slate-900">
-                  {win.name}
-                </Typography>
-                <Typography variant="caption" className="text-slate-400">
-                  {t('wonOn', { date: relativeDate(win.wonLostAt) })}
+        {list.length === 0 ? (
+          <Typography variant="bodySm" className="mt-3 text-slate-400">
+            {t('empty')}
+          </Typography>
+        ) : (
+          <div className="mt-3 space-y-2">
+            {list.map((win) => (
+              <div
+                key={win.dealId}
+                className="flex items-center justify-between rounded-lg border border-emerald-100 bg-emerald-50/50 px-3 py-2.5"
+              >
+                <div className="min-w-0 flex-1">
+                  <Typography variant="bodySm" className="truncate font-medium text-slate-900">
+                    {win.name}
+                  </Typography>
+                  <Typography variant="caption" className="text-slate-400">
+                    {t('wonOn', { date: relativeDate(win.wonLostAt) })}
+                  </Typography>
+                </div>
+                <Typography variant="bodySm" className="ml-3 font-semibold tabular-nums text-emerald-600">
+                  {formatCurrency(win.value)}
                 </Typography>
               </div>
-              <Typography variant="bodySm" className="ml-3 font-semibold tabular-nums text-emerald-600">
-                {formatCurrency(win.value)}
+            ))}
+            {list.length > 0 && list[0] && (
+              <Typography variant="caption" className="block text-center text-slate-400">
+                <Trophy className="inline-block h-3 w-3 text-amber-500" />{' '}{t('title')}
               </Typography>
-            </div>
-          ))}
-          {list.length > 0 && list[0] && (
-            <Typography variant="caption" className="block text-center text-slate-400 pt-3">
-              <Trophy className="inline-block h-3 w-3 text-amber-500" />{' '}{t('title')}
-            </Typography>
-          )}
-        </div>
-      )}
+            )}
+          </div>
+        )}
+      </CardContent>
     </Card>
   );
 });
