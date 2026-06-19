@@ -120,7 +120,7 @@ export async function classifyBatchChunk(
         reasoning: 'missing_from_batch_response',
       };
       resultMap.set(input.emailMessageId, fallback);
-      await storeClassification(workspaceId, input.emailMessageId, fallback, 0);
+      await storeClassification(workspaceId, input.emailMessageId, fallback, 0, model);
     }
   }
 
