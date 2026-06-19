@@ -23,7 +23,7 @@ export default function DashboardSettingsModal({ open, onClose }: DashboardSetti
   const hiddenWidgets = widgets.filter((w) => !w.visible);
 
   return (
-    <ResponsiveDialog open={open} onClose={onClose} maxWidth="max-w-lg" ariaLabel={t('title')}>
+    <ResponsiveDialog open={open} onClose={onClose} maxWidth="max-w-lg sm:max-w-xl" ariaLabel={t('title')}>
       <div className="p-6">
         <Typography variant="h2" className="text-lg font-semibold text-slate-900">
           {t('title')}
@@ -34,7 +34,7 @@ export default function DashboardSettingsModal({ open, onClose }: DashboardSetti
         </Typography>
 
         {/* Visible widgets */}
-        <div className="mt-4 space-y-2">
+        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
           {visibleWidgets.map((w: WidgetConfig) => (
             <div
               key={w.id}
@@ -80,7 +80,7 @@ export default function DashboardSettingsModal({ open, onClose }: DashboardSetti
             <Typography variant="caption" className="mt-4 block text-slate-400">
               {t('hidden')}
             </Typography>
-            <div className="mt-2 space-y-2">
+            <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
               {hiddenWidgets.map((w: WidgetConfig) => (
                 <div
                   key={w.id}
