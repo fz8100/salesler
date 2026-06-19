@@ -1,6 +1,6 @@
-import { anthropic, MODELS } from '@/lib/ai';
 import { logger } from '@/lib/logger';
 import { recordUsage } from './usage.service';
+import { classifyEmailWithFallback } from '@/lib/deepseek';
 import { CLASSIFICATION_SYSTEM_PROMPT } from './classification.prompts';
 import { BatchClassificationSchema, type ClassificationResult, type ClassifyEmailInput } from './emailClassification.types';
 import { storeClassification } from './emailClassification.storage';
@@ -22,49 +22,41 @@ export async function classifyBatchChunk(
 
   const userContent = emailBlocks.join('\n\n');
 
-  const response = await anthropic.messages.create({
-    model: MODELS.HAIKU,
-    max_tokens: 150 * batch.length,
-    system: [{ type: 'text', text: CLASSIFICATION_SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
-    tools: [
-      {
-        name: 'classify_emails',
-        description: 'Classify each email as sales-related or not',
-        input_schema: {
-          type: 'object',
-          properties: {
-            results: {
-              type: 'array',
-              items: {
-                type: 'object',
-                properties: {
-                  emailIndex: { type: 'number', description: 'The email number (1-based)' },
-                  isSales: { type: 'boolean' },
-                  confidence: { type: 'number', description: '0.0 to 1.0' },
-                  category: {
-                    type: 'string',
-                    enum: ['lead', 'negotiation', 'scheduling', 'proposal', 'customer_question', 'not_sales', 'promotional'],
-                  },
-                  reasoning: { type: 'string', description: 'One-sentence explanation' },
+  const { result: batchInput, usage, model } = await classifyEmailWithFallback({
+    systemPrompt: CLASSIFICATION_SYSTEM_PROMPT,
+    userContent,
+    tools: [{
+      name: 'classify_emails',
+      description: 'Classify each email as sales-related or not',
+      input_schema: {
+        type: 'object',
+        properties: {
+          results: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                emailIndex: { type: 'number', description: 'The email number (1-based)' },
+                isSales: { type: 'boolean' },
+                confidence: { type: 'number', description: '0.0 to 1.0' },
+                category: {
+                  type: 'string',
+                  enum: ['lead', 'negotiation', 'scheduling', 'proposal', 'customer_question', 'not_sales', 'promotional'],
                 },
-                required: ['emailIndex', 'isSales', 'confidence', 'category', 'reasoning'],
+                reasoning: { type: 'string', description: 'One-sentence explanation' },
               },
+              required: ['emailIndex', 'isSales', 'confidence', 'category', 'reasoning'],
             },
           },
-          required: ['results'],
         },
+        required: ['results'],
       },
-    ],
-    tool_choice: { type: 'tool', name: 'classify_emails' },
-    messages: [{ role: 'user', content: userContent }],
+    }],
+    toolChoice: 'classify_emails',
+    maxTokens: 150 * batch.length,
   });
 
-  const toolUse = response.content.find((b) => b.type === 'tool_use');
-  if (!toolUse || toolUse.type !== 'tool_use') {
-    throw new Error('No tool use in batch classification response');
-  }
-
-  const parsed = BatchClassificationSchema.safeParse(toolUse.input);
+  const parsed = BatchClassificationSchema.safeParse(batchInput);
   if (!parsed.success) {
     logger.warn('Batch classification parse failed', {
       workspaceId,
@@ -77,19 +69,8 @@ export async function classifyBatchChunk(
   recordUsage({
     workspaceId,
     feature: 'email_classification',
-    model: MODELS.HAIKU,
-    usage: {
-      input_tokens: response.usage.input_tokens,
-      output_tokens: response.usage.output_tokens,
-      cache_creation_input_tokens:
-        'cache_creation_input_tokens' in response.usage
-          ? (response.usage.cache_creation_input_tokens as number)
-          : undefined,
-      cache_read_input_tokens:
-        'cache_read_input_tokens' in response.usage
-          ? (response.usage.cache_read_input_tokens as number)
-          : undefined,
-    },
+    model,
+    usage,
   }).catch((err: unknown) => { logger.warn('Failed to record AI usage', { err }); });
 
   // Map results back to emailMessageIds and store
@@ -114,7 +95,7 @@ export async function classifyBatchChunk(
     };
 
     resultMap.set(emailInput.emailMessageId, result);
-    await storeClassification(workspaceId, emailInput.emailMessageId, result, 0);
+    await storeClassification(workspaceId, emailInput.emailMessageId, result, 0, model);
 
     logger.info('Email classified (batch)', {
       workspaceId,

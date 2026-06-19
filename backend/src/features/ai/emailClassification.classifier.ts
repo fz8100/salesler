@@ -1,7 +1,7 @@
-import { anthropic, MODELS } from '@/lib/ai';
 import { logger } from '@/lib/logger';
 import { recordUsage } from './usage.service';
 import { checkRateLimit } from '@/lib/rateLimit';
+import { classifyEmailWithFallback } from '@/lib/deepseek';
 import { CLASSIFICATION_SYSTEM_PROMPT } from './classification.prompts';
 import { ClassificationSchema, type ClassificationResult, type ClassifyEmailInput } from './emailClassification.types';
 import { getStoredClassification, storeClassification } from './emailClassification.storage';
@@ -72,65 +72,52 @@ export async function classifyEmail(
 
   const userContent = formatEmailForClassification(input);
 
-  const response = await anthropic.messages.create({
-    model: MODELS.HAIKU,
-    max_tokens: 200,
-    system: [{ type: 'text', text: CLASSIFICATION_SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
-    tools: [
-      {
-        name: 'classify_email',
-        description: 'Classify whether this email is sales-related',
-        input_schema: {
-          type: 'object',
-          properties: {
-            isSales: { type: 'boolean', description: 'True if this is a sales-related email' },
-            confidence: { type: 'number', description: '0.0 to 1.0 confidence score' },
-            category: {
-              type: 'string',
-              enum: ['lead', 'negotiation', 'scheduling', 'proposal', 'customer_question', 'not_sales', 'promotional'],
-            },
-            reasoning: { type: 'string', description: 'One-sentence explanation' },
+  const { result, usage, model } = await classifyEmailWithFallback({
+    systemPrompt: CLASSIFICATION_SYSTEM_PROMPT,
+    userContent,
+    tools: [{
+      name: 'classify_email',
+      description: 'Classify whether this email is sales-related',
+      input_schema: {
+        type: 'object',
+        properties: {
+          isSales: { type: 'boolean', description: 'True if this is a sales-related email' },
+          confidence: { type: 'number', description: '0.0 to 1.0 confidence score' },
+          category: {
+            type: 'string',
+            enum: ['lead', 'negotiation', 'scheduling', 'proposal', 'customer_question', 'not_sales', 'promotional'],
           },
-          required: ['isSales', 'confidence', 'category', 'reasoning'],
+          reasoning: { type: 'string', description: 'One-sentence explanation' },
         },
+        required: ['isSales', 'confidence', 'category', 'reasoning'],
       },
-    ],
-    tool_choice: { type: 'tool', name: 'classify_email' },
-    messages: [{ role: 'user', content: userContent }],
+    }],
+    toolChoice: 'classify_email',
+    maxTokens: 200,
   });
 
-  const toolUse = response.content.find((b) => b.type === 'tool_use');
-  if (!toolUse || toolUse.type !== 'tool_use') {
-    throw new Error('No tool use in classification response');
-  }
-
-  const result = ClassificationSchema.parse(toolUse.input);
+  const classificationResult = ClassificationSchema.parse(result);
 
   // Record usage + cost (fire-and-forget — don't fail classification if tracking fails)
   recordUsage({
     workspaceId: input.workspaceId,
     feature: 'email_classification',
-    model: MODELS.HAIKU,
-    usage: {
-      input_tokens: response.usage.input_tokens,
-      output_tokens: response.usage.output_tokens,
-      cache_creation_input_tokens: (response.usage as { cache_creation_input_tokens?: number }).cache_creation_input_tokens,
-      cache_read_input_tokens: (response.usage as { cache_read_input_tokens?: number }).cache_read_input_tokens,
-    },
+    model,
+    usage,
   }).catch((err: unknown) => { logger.warn('Failed to record AI usage', { err }); });
 
   // Store for idempotency (approximate cost — precise after usage tracking)
-  await storeClassification(input.workspaceId, input.emailMessageId, result, 0);
+  await storeClassification(input.workspaceId, input.emailMessageId, classificationResult, 0, model);
 
   logger.info('Email classified', {
     workspaceId: input.workspaceId,
     emailMessageId: input.emailMessageId,
-    isSales: result.isSales,
-    confidence: result.confidence,
-    category: result.category,
+    isSales: classificationResult.isSales,
+    confidence: classificationResult.confidence,
+    category: classificationResult.category,
   });
 
-  return result;
+  return classificationResult;
 }
 
 export async function classifyEmailBatch(

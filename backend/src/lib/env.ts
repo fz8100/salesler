@@ -17,6 +17,7 @@ const schema = z.object({
   MASTER_ENCRYPTION_KEY: z.string().length(44), // base64(32 bytes) = 44 chars
 
   ANTHROPIC_API_KEY: z.string().startsWith('sk-ant-'),
+  DEEPSEEK_API_KEY: z.string().min(1),
   DODO_API_KEY: z.string().min(1),
   DODO_WEBHOOK_SECRET: z.string().min(1),
   DODO_BUSINESS_ID: z.string().min(1).optional(),

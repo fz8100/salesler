@@ -51,6 +51,7 @@ async function storeClassification(
   emailMessageId: string,
   result: ClassificationResult,
   costCents: number,
+  model?: string,
 ): Promise<void> {
   const now = new Date();
 
@@ -63,7 +64,7 @@ async function storeClassification(
     confidence: result.confidence,
     category: result.category,
     classifiedAt: now.toISOString(),
-    model: MODELS.HAIKU,
+    model: model ?? MODELS.HAIKU,
     costCents,
     promptVersion: CLASSIFICATION_PROMPT_VERSION,
   };
