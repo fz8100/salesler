@@ -45,6 +45,7 @@ export const proposalRepository = {
           PK: `WS#${workspaceId}`,
           SK: `PROPOSAL#${proposalId}`,
         },
+        ConsistentRead: true,
       }),
     );
     return (result.Item as ProposalWithSK) ?? null;
