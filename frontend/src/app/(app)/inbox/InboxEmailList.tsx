@@ -214,26 +214,32 @@ export default function InboxEmailList({
                       </Typography>
                     ) : (
                       <>
-                        <button
-                          disabled={feedbackState[email.emailId] === 'pending'}
-                          onClick={(e) => onFeedback(email.emailId, 'sales', e)}
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          aria-disabled={feedbackState[email.emailId] === 'pending'}
+                          onClick={(e) => { e.stopPropagation(); onFeedback(email.emailId, 'sales', e); }}
+                          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onFeedback(email.emailId, 'sales', e as unknown as React.MouseEvent); } }}
                           className={cn(
-                            'inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium transition-all duration-200',
+                            'inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium transition-all duration-200 cursor-pointer',
                             email.isSalesEmail
                               ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
                               : 'border-slate-200 bg-white text-slate-500 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700',
-                            feedbackState[email.emailId] === 'pending' && 'opacity-50',
+                            feedbackState[email.emailId] === 'pending' && 'opacity-50 pointer-events-none',
                           )}
                           title={t('feedback.markSales')}
                         >
                           <ThumbsUp className="h-2.5 w-2.5" />
                           {t('feedback.markSales')}
-                        </button>
-                        <button
-                          disabled={feedbackState[email.emailId] === 'pending'}
-                          onClick={(e) => onFeedback(email.emailId, 'not_sales', e)}
+                        </span>
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          aria-disabled={feedbackState[email.emailId] === 'pending'}
+                          onClick={(e) => { e.stopPropagation(); onFeedback(email.emailId, 'not_sales', e); }}
+                          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onFeedback(email.emailId, 'not_sales', e as unknown as React.MouseEvent); } }}
                           className={cn(
-                            'inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium transition-all duration-200',
+                            'inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium transition-all duration-200 cursor-pointer',
                             email.isSalesEmail === false
                               ? 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
                               : 'border-slate-200 bg-white text-slate-500 hover:border-red-300 hover:bg-red-50 hover:text-red-700',
@@ -243,7 +249,7 @@ export default function InboxEmailList({
                         >
                           <ThumbsDown className="h-2.5 w-2.5" />
                           {t('feedback.markNotSales')}
-                        </button>
+                        </span>
                       </>
                     )}
                   </div>
