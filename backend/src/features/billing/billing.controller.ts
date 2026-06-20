@@ -2,7 +2,12 @@ import type { Request, Response, NextFunction } from 'express';
 import { ok } from '@/lib/response';
 import { billingService } from './billing.service';
 import { dodoEventService } from './dodoEvent.service';
+import { z } from 'zod';
 import { checkoutSchema, cancelSchema, changeCycleSchema, invoiceListSchema } from './billing.schemas';
+
+const downgradeSchema = z.object({
+  tier: z.enum(['solo', 'free']),
+});
 
 export const billingController = {
   async getSubscription(req: Request, res: Response, next: NextFunction) {
@@ -21,6 +26,7 @@ export const billingController = {
         req.auth.userId,
         body.tier,
         body.billingCycle,
+        body.seatCount,
       );
       ok(res, data);
       return;
@@ -60,6 +66,16 @@ export const billingController = {
     try {
       const body = changeCycleSchema.parse(req.body);
       const data = await billingService.changeBillingCycle(req.auth.workspaceId, body.billingCycle);
+      ok(res, data);
+      return;
+    } catch (err) { return next(err); }
+  },
+
+  // G9: Downgrade subscription to a lower tier
+  async downgradeSubscription(req: Request, res: Response, next: NextFunction) {
+    try {
+      const body = downgradeSchema.parse(req.body);
+      const data = await billingService.downgradeSubscription(req.auth.workspaceId, body.tier);
       ok(res, data);
       return;
     } catch (err) { return next(err); }

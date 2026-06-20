@@ -1,15 +1,18 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { UserPlus, AlertCircle } from 'lucide-react';
-import { useAppSelector } from '@/store/hooks';
+import { UserPlus, AlertCircle, LogOut } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import {
   useListMembersQuery,
   useListInvitesQuery,
   useUpdateMemberRoleMutation,
   useRemoveMemberMutation,
   useCancelInviteMutation,
+  useLeaveWorkspaceMutation,
 } from '@/store/api/settingsApi';
+import { logoutWithRedirect } from '@/store/slices/authSlice';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
@@ -30,6 +33,8 @@ export default function TeamSettingsPage() {
   const [error, setError] = useState('');
   const [confirmRemoveMember, setConfirmRemoveMember] = useState<Member | null>(null);
   const [confirmCancelInviteId, setConfirmCancelInviteId] = useState<string | null>(null);
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
   const { data: membersData, isLoading: membersLoading } = useListMembersQuery(workspaceId, {
     skip: !workspaceId,
@@ -37,6 +42,10 @@ export default function TeamSettingsPage() {
   const { data: invitesData, isLoading: invitesLoading } = useListInvitesQuery(workspaceId, {
     skip: !workspaceId || !isOwner,
   });
+
+  const dispatch = useAppDispatch();
+  const router = useRouter();
+  const [leaveWorkspace] = useLeaveWorkspaceMutation();
 
   const [updateMemberRole] = useUpdateMemberRoleMutation();
   const [removeMember] = useRemoveMemberMutation();
@@ -104,6 +113,21 @@ export default function TeamSettingsPage() {
       await updateMemberRole({ workspaceId, memberId: member.userId, role: newRole }).unwrap();
     } catch {
       setError(t('errors.generic'));
+    }
+  };
+
+  const handleLeave = async () => {
+    if (!workspaceId) return;
+    setLeaving(true);
+    try {
+      await leaveWorkspace({ workspaceId }).unwrap();
+      // Redirect to dashboard or workspace list after leaving
+      dispatch(logoutWithRedirect());
+    } catch {
+      setError(t('errors.generic'));
+      setConfirmLeave(false);
+    } finally {
+      setLeaving(false);
     }
   };
 
@@ -204,6 +228,41 @@ export default function TeamSettingsPage() {
             </Button>
           </div>
         </div>
+      )}
+
+      {/* G13: Leave Workspace — visible only to non-owner members */}
+      {!isOwner && (
+        <Card className="rounded-xl border-red-200 p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <Typography variant="bodySm" className="font-medium text-slate-700">
+                {t('leaveHeading')}
+              </Typography>
+              <Typography variant="bodyXs" className="text-slate-500">
+                {t('leaveDescription')}
+              </Typography>
+            </div>
+            {!confirmLeave ? (
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => setConfirmLeave(true)}
+                iconLeft={<LogOut className="h-4 w-4" />}
+              >
+                {t('leaveButton')}
+              </Button>
+            ) : (
+              <div className="flex gap-2">
+                <Button variant="secondary" size="sm" onClick={() => setConfirmLeave(false)}>
+                  {t('confirmNo')}
+                </Button>
+                <Button variant="danger" size="sm" onClick={handleLeave} loading={leaving}>
+                  {t('confirmYes')}
+                </Button>
+              </div>
+            )}
+          </div>
+        </Card>
       )}
 
       {/* Pending Invites */}

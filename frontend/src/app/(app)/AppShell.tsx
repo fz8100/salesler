@@ -5,9 +5,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/cn';
-import { useAppSelector } from '@/store/hooks';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { hydrateAuth } from '@/store/slices/authSlice';
 import { useAuth } from '@/hooks/useAuth';
 import { useRealtime } from '@/hooks/useRealtime';
+import { refreshAccessToken } from '@/lib/authClient';
 import { useSidebarPreference } from '@/hooks/useSidebarPreference';
 import { PageHeaderProvider } from '@/contexts/PageHeaderContext';
 import { ToastProvider, useToast } from '@/components/Toast';
@@ -27,6 +29,7 @@ function RealtimeToastListener() {
   const { addToast } = useToast();
   const t = useTranslations('realtime');
   const user = useAppSelector((s) => s.auth.user);
+  const dispatch = useAppDispatch();
   const channel = user ? `workspace:${user.workspaceId}` : '';
 
   useRealtime(channel, (msg) => {
@@ -42,6 +45,15 @@ function RealtimeToastListener() {
       addToast(t('proposalExpired'), 'warning');
     } else if (msg.type === 'email.received') {
       addToast(t('newEmailReceived'), 'info');
+    } else if (msg.type === 'billing.tier_changed') {
+      // G6/G7: Refresh token so new tier is reflected in JWT immediately
+      const tierName = typeof msg.tier === 'string'
+        ? msg.tier.charAt(0).toUpperCase() + msg.tier.slice(1)
+        : '';
+      addToast(t('tierChanged', { tier: tierName }), 'info');
+      void refreshAccessToken().then(() => {
+        dispatch(hydrateAuth());
+      });
     }
   });
 

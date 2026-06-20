@@ -13,6 +13,8 @@ import {
 import { PRICING } from '@/constants';
 import type { Tier } from '@/constants';
 import { auditLog } from '@/features/audit/audit.service';
+import { billingRepository } from '@/features/billing/billing.repository';
+import { PLANS } from '@/features/billing/plans';
 import { inviteRepository } from './invite.repository';
 import { membershipRepository } from './membership.repository';
 import { subscriptionRepository } from './subscription.repository';
@@ -23,6 +25,23 @@ import type { InviteRecord } from './workspace.types';
 import type { CreateInviteInput } from './invite.schemas';
 
 const INVITE_EXPIRY_DAYS = 7;
+
+/**
+ * Get the effective seat limit for a workspace, accounting for per-seat billing
+ * on the Team tier. For Free/Solo, uses the static PRICING limit. For Team,
+ * reads the actual purchased seat count from the billing subscription.
+ * Returns null if unlimited, but Team always has a finite seat count per billing.
+ */
+export async function getEffectiveSeatLimit(workspaceId: string, tier: Tier): Promise<number> {
+  if (tier === 'team') {
+    const billingSub = await billingRepository.getSubscription(workspaceId);
+    const seatsIncluded = billingSub?.seatsIncluded ?? 0;
+    const seatsAddOn = billingSub?.seatsAddOn ?? 0;
+    const totalPaidSeats = seatsIncluded + seatsAddOn;
+    return Math.max(totalPaidSeats, PLANS.team.minimumSeats);
+  }
+  return PRICING[tier]?.user_limit ?? 1;
+}
 
 function generateInviteToken(): { token: string; tokenHash: string } {
   const token = randomBytes(32).toString('hex');
@@ -71,18 +90,19 @@ export const inviteServiceCrud = {
       );
     }
 
-    // Check seat limit
-    const sub = await subscriptionRepository.get(workspaceId);
-    const tier = sub?.tier ?? 'free';
-    const seatLimit = PRICING[tier as Tier]?.user_limit ?? 1;
+    // Check seat limit — for Team tier, reads actual purchased seats from billing
+    const tier = (await subscriptionRepository.get(workspaceId))?.tier ?? 'free';
+    const seatLimit = await getEffectiveSeatLimit(workspaceId, tier as Tier);
     const currentMembers = await membershipRepository.countMembers(workspaceId);
     // Count pending invites towards seat limit
     const pendingCount = pendingInvites.length;
 
-    // Team tier has unlimited users (null) but minimum 2 seats
-    if (seatLimit !== null && currentMembers + pendingCount >= seatLimit) {
+    if (currentMembers + pendingCount >= seatLimit) {
       throw new TierLimitError(
         `Your ${tier} plan allows ${seatLimit} seat(s). Upgrade to add more members.`,
+        tier === 'team'
+          ? { action: 'add_seat', seatPrice: PLANS.team.seatAddonMonthly, currentSeats: seatLimit }
+          : undefined,
       );
     }
 
@@ -214,5 +234,52 @@ export const inviteServiceCrud = {
     }).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
 
     logger.info('Invite cancelled', { inviteId, workspaceId });
+  },
+
+  // G12: Resend invite — regenerate token and send fresh email
+  async resend(
+    ctx: AuthContext,
+    workspaceId: string,
+    inviteId: string,
+  ): Promise<InviteRecord> {
+    const membership = await membershipRepository.get(workspaceId, ctx.userId);
+    if (!membership || membership.role !== 'owner') {
+      throw new AuthorizationError('Only workspace owners can resend invites');
+    }
+
+    const invite = await inviteRepository.getById(workspaceId, inviteId);
+    if (!invite) {
+      throw new NotFoundError('Invite not found');
+    }
+    if (invite.status !== 'pending') {
+      throw new ValidationError('Only pending invites can be resent');
+    }
+
+    const { token, tokenHash } = generateInviteToken();
+    const expiresAt = Math.floor(Date.now() / 1000) + INVITE_EXPIRY_DAYS * 24 * 3600;
+    await inviteRepository.regenerateToken(workspaceId, inviteId, tokenHash, expiresAt);
+
+    // Resend invite email with new token
+    const workspace = await workspaceRepository.getById(workspaceId);
+    const inviter = await userRepository.getById(ctx.userId);
+    const inviterName = inviter?.name ?? 'A team member';
+    const workspaceName = workspace?.name ?? 'a workspace';
+    const inviteUrl = `${env.APP_URL}/invite/${token}`;
+
+    await sesService.sendEmail({
+      to: invite.email,
+      subject: `${inviterName} invited you to ${workspaceName} on Salesler`,
+      html: sesService.templates.teamInvite({
+        inviterName,
+        inviterEmail: inviter?.email ?? '',
+        workspaceName,
+        role: invite.role,
+        inviteUrl,
+      }),
+    });
+
+    const updated = await inviteRepository.getById(workspaceId, inviteId);
+    if (!updated) throw new NotFoundError('Invite not found after regeneration');
+    return updated;
   },
 };

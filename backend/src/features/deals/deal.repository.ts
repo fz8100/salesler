@@ -207,6 +207,24 @@ export const dealRepository = {
     );
   },
 
+  // Find deals owned by a specific user within a workspace (uses FilterExpression)
+  async listByOwner(workspaceId: string, ownerId: string): Promise<DealRecord[]> {
+    const result = await ddb.send(
+      new QueryCommand({
+        TableName: TABLE,
+        KeyConditionExpression: 'PK = :pk AND begins_with(SK, :prefix)',
+        FilterExpression: 'ownerId = :ownerId AND attribute_not_exists(deletedAt) AND attribute_exists(#stage)',
+        ExpressionAttributeNames: { '#stage': 'stage' },
+        ExpressionAttributeValues: {
+          ':pk': `WS#${workspaceId}`,
+          ':prefix': 'DEAL#',
+          ':ownerId': ownerId,
+        },
+      }),
+    );
+    return (result.Items ?? []) as DealRecord[];
+  },
+
   // Find deals associated with a contact (partition Query + filter — no full-table scan)
   async listByContact(workspaceId: string, contactId: string): Promise<DealRecord[]> {
     const result = await ddb.send(

@@ -69,6 +69,7 @@ export async function createCheckout(
   userId: string,
   tier: Exclude<Tier, 'free'>,
   billingCycle: BillingCycle,
+  seatCount?: number,
 ) {
   const user = await userRepository.getById(userId);
   const email = user?.email ?? '';
@@ -79,9 +80,12 @@ export async function createCheckout(
     ? plan.dodoProductId.annual
     : plan.dodoProductId.monthly;
 
+  // Clamp seatCount to plan minimum — Team requires 2 minimum, Solo is 1
+  const quantity = Math.max(seatCount ?? plan.minimumSeats, plan.minimumSeats);
+
   try {
     const session = await dodoClient.checkoutSessions.create({
-      product_cart: [{ product_id: productId, quantity: 1 }],
+      product_cart: [{ product_id: productId, quantity }],
       customer: { email, name },
       return_url: `${env.APP_URL}/settings/billing?success=true`,
       metadata: {
@@ -89,6 +93,7 @@ export async function createCheckout(
         userId,
         tier,
         billingCycle,
+        seatCount: String(quantity),
       },
     });
 

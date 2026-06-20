@@ -12,6 +12,7 @@ billingRouter.post('/portal', authenticate, requireOwner, (req, res, next) => bi
 billingRouter.post('/cancel', authenticate, requireOwner, (req, res, next) => billingController.cancelSubscription(req, res, next));
 billingRouter.post('/reactivate', authenticate, requireOwner, (req, res, next) => billingController.reactivateSubscription(req, res, next));
 billingRouter.post('/change-cycle', authenticate, requireOwner, (req, res, next) => billingController.changeBillingCycle(req, res, next));
+billingRouter.post('/downgrade', authenticate, requireOwner, (req, res, next) => billingController.downgradeSubscription(req, res, next));
 billingRouter.post('/seats/add', authenticate, requireOwner, (req, res, next) => billingController.addSeat(req, res, next));
 billingRouter.post('/seats/remove', authenticate, requireOwner, (req, res, next) => billingController.removeSeat(req, res, next));
 billingRouter.get('/invoices', authenticate, requireOwner, (req, res, next) => billingController.listInvoices(req, res, next));

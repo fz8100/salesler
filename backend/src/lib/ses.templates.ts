@@ -269,5 +269,33 @@ export const sesService = {
         <p style="color:#64748b;font-size:14px">If you need help, reply to this email.</p>
       `);
     },
+
+    // G3/G8: Notify owner when downgrade leaves excess members
+    downgradeExcessMembers({
+      name,
+      newTier,
+      seatLimit,
+      memberCount,
+      excessCount,
+      teamUrl,
+    }: {
+      name: string;
+      newTier: string;
+      seatLimit: number;
+      memberCount: number;
+      excessCount: number;
+      teamUrl: string;
+    }): string {
+      return emailWrapper(`
+        <h2>Action needed: Downgrade with excess members</h2>
+        <p>Hi ${escapeHtml(name)},</p>
+        <p>Your workspace has been downgraded to the <strong>${escapeHtml(newTier)}</strong> plan, which supports <strong>${String(seatLimit)}</strong> seat${seatLimit !== 1 ? 's' : ''}. You currently have <strong>${String(memberCount)}</strong> member${memberCount !== 1 ? 's' : ''} &mdash; <strong>${String(excessCount)}</strong> more than the new limit.</p>
+        <p>Excess members can no longer perform actions in this workspace. Please remove ${excessCount > 1 ? 'them' : 'this member'} to stay within your plan&rsquo;s limits.</p>
+        <p style="text-align:center;margin:32px 0">
+          <a href="${escapeHtml(teamUrl)}" style="${btnStyle}">Manage Team</a>
+        </p>
+        <p style="color:#64748b;font-size:14px">Or <a href="${escapeHtml(env.APP_URL)}/settings/billing">upgrade your plan</a> to support more seats.</p>
+      `);
+    },
   },
 };

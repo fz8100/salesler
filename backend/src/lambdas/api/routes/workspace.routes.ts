@@ -25,8 +25,10 @@ workspaceRouter.delete('/:id', (req, res, next) => workspaceController.delete(re
 workspaceRouter.post('/:id/invites', (req, res, next) => inviteController.create(req, res, next));
 workspaceRouter.get('/:id/invites', (req, res, next) => inviteController.listByWorkspace(req, res, next));
 workspaceRouter.delete('/:id/invites/:inviteId', (req, res, next) => inviteController.cancel(req, res, next));
+workspaceRouter.post('/:id/invites/:inviteId/resend', (req, res, next) => inviteController.resend(req, res, next));
 
 // Members
 workspaceRouter.get('/:id/members', (req, res, next) => inviteController.listMembers(req, res, next));
 workspaceRouter.post('/:id/members/:userId/remove', (req, res, next) => inviteController.removeMember(req, res, next));
 workspaceRouter.patch('/:id/members/:userId', (req, res, next) => inviteController.updateMemberRole(req, res, next));
+workspaceRouter.post('/:id/leave', (req, res, next) => inviteController.leave(req, res, next));

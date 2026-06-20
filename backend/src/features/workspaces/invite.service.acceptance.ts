@@ -6,14 +6,15 @@ import {
   TierLimitError,
   ValidationError,
 } from '@/lib/errors';
-import { PRICING } from '@/constants';
 import type { Tier } from '@/constants';
 import { auditLog } from '@/features/audit/audit.service';
 import { inviteRepository } from './invite.repository';
 import { membershipRepository } from './membership.repository';
 import { subscriptionRepository } from './subscription.repository';
+import { getEffectiveSeatLimit } from './invite.service.crud';
 import { workspaceRepository } from './workspace.repository';
 import { userRepository } from '@/features/auth/auth.repository';
+import { reassignDealsToOwner } from './dealReassign';
 import type { AuthContext } from '@/features/auth/auth.types';
 import type { MembershipRecord } from './workspace.types';
 
@@ -70,14 +71,13 @@ export const inviteServiceAcceptance = {
       };
     }
 
-    // Recheck seat limit before adding
+    // Recheck seat limit before adding — for Team tier, reads actual purchased seats from billing
     const sub = await subscriptionRepository.get(invite.workspaceId);
     const tier = sub?.tier ?? 'free';
-    const seatLimit = PRICING[tier as Tier]?.user_limit ?? 1;
+    const seatLimit = await getEffectiveSeatLimit(invite.workspaceId, tier as Tier);
     const currentMembers = await membershipRepository.countMembers(invite.workspaceId);
 
-    // Team tier has unlimited users (null)
-    if (seatLimit !== null && currentMembers >= seatLimit) {
+    if (currentMembers >= seatLimit) {
       throw new TierLimitError(
         'This workspace has reached its seat limit. The workspace owner needs to upgrade.',
       );
@@ -159,9 +159,11 @@ export const inviteServiceAcceptance = {
       }),
     );
 
+    const totalSeats = await getEffectiveSeatLimit(workspaceId, tier as Tier);
+
     return {
       members,
-      totalSeats: PRICING[tier as Tier]?.user_limit ?? 1,
+      totalSeats,
       usedSeats: memberships.length,
       tier,
     };
@@ -198,16 +200,12 @@ export const inviteServiceAcceptance = {
       }
     }
 
-    try {
-      // Use conditional delete: if target is not an owner, unconditional delete is fine;
-      // if target is an owner, the pre-check above ensures at least 2 owners exist.
-      await membershipRepository.remove(workspaceId, targetUserId);
-    } catch (err) {
-      if ((err as { name?: string }).name === 'ConditionalCheckFailedException') {
-        throw new ValidationError('Cannot remove the only owner of a workspace');
-      }
-      throw err;
-    }
+    // G4: Reassign all deals owned by the removed member to the removing owner
+    const ownerUser = await userRepository.getById(ctx.userId);
+    const dealsReassigned = await reassignDealsToOwner(workspaceId, targetUserId, ctx.userId, ownerUser?.name ?? 'Unknown');
+
+    // Pre-check above ensures sole-owner protection (if target is owner, at least 2 exist).
+    await membershipRepository.remove(workspaceId, targetUserId);
 
     // Revoke all sessions for removed user
     const { sessionRepository } = await import('@/features/auth/session.repository');
@@ -221,10 +219,11 @@ export const inviteServiceAcceptance = {
       metadata: {
         removedUserName: removedUser?.name,
         removedUserEmail: removedUser?.email,
+        dealsReassigned,
       },
     }).catch((err: unknown) => { logger.warn('Failed to write audit log', { err }); });
 
-    logger.info('Member removed', { workspaceId, removedUserId: targetUserId });
+    logger.info('Member removed', { workspaceId, removedUserId: targetUserId, dealsReassigned });
   },
 
   async updateMemberRole(

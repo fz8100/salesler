@@ -97,4 +97,28 @@ export const inviteRepository = {
       }),
     );
   },
+
+  /** G12: Regenerate token for a resend — updates tokenHash, expiry, and GSI keys */
+  async regenerateToken(
+    workspaceId: string,
+    inviteId: string,
+    newTokenHash: string,
+    newExpiresAt: number,
+  ): Promise<void> {
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLE,
+        Key: { PK: `WS#${workspaceId}`, SK: `INVITE#${inviteId}` },
+        UpdateExpression:
+          'SET tokenHash = :th, GSI2PK = :g2pk, GSI2SK = :g2sk, expiresAt = :exp, createdAt = :now REMOVE acceptedAt, acceptedByUserId',
+        ExpressionAttributeValues: {
+          ':th': newTokenHash,
+          ':g2pk': `INVITE_TOKEN#${newTokenHash}`,
+          ':g2sk': `WS#${workspaceId}`,
+          ':exp': newExpiresAt,
+          ':now': new Date().toISOString(),
+        },
+      }),
+    );
+  },
 };

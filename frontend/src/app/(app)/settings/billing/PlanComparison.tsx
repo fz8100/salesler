@@ -2,12 +2,12 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { CheckCircle, X } from 'lucide-react';
+import { CheckCircle, X, AlertCircle } from 'lucide-react';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
 import { cn } from '@/lib/cn';
-import { useCreateCheckoutMutation } from '@/store/api/settingsApi';
+import { useCreateCheckoutMutation, useDowngradeSubscriptionMutation } from '@/store/api/settingsApi';
 
 interface PlanComparisonProps {
   currentTier: string;
@@ -37,14 +37,21 @@ export default function PlanComparison({ currentTier, isOwner }: PlanComparisonP
   const t = useTranslations('settings.billing.plans');
   const [cycle, setCycle] = useState<'monthly' | 'annual'>('monthly');
   const [upgrading, setUpgrading] = useState<string | null>(null);
+  // G9: Downgrade confirmation state
+  const [downgrading, setDowngrading] = useState<string | null>(null);
+  const [downgradeError, setDowngradeError] = useState('');
 
   const [createCheckout] = useCreateCheckoutMutation();
+  const [downgradeSubscription] = useDowngradeSubscriptionMutation();
 
   const handleUpgrade = async (tier: string) => {
     if (!isOwner || tier === 'free' || tier === currentTier) return;
     setUpgrading(tier);
     try {
-      const res = await createCheckout({ tier, billingCycle: cycle }).unwrap();
+      // Team tier requires minimum 2 seats for checkout
+      const body: { tier: string; billingCycle: string; seatCount?: number } = { tier, billingCycle: cycle };
+      if (tier === 'team') body.seatCount = 2;
+      const res = await createCheckout(body).unwrap();
       if (res.checkoutUrl) {
         window.location.href = res.checkoutUrl;
       }
@@ -52,6 +59,22 @@ export default function PlanComparison({ currentTier, isOwner }: PlanComparisonP
       // Silent - RTK will handle error state
     } finally {
       setUpgrading(null);
+    }
+  };
+
+  // G9: Confirm and execute downgrade
+  const handleDowngrade = async (tier: string) => {
+    if (!isOwner) return;
+    setDowngradeError('');
+    setDowngrading(tier);
+    try {
+      await downgradeSubscription({ tier }).unwrap();
+      window.location.reload();
+    } catch (err) {
+      const error = err as { data?: { error?: { message?: string } } };
+      setDowngradeError(error.data?.error?.message ?? 'Failed to downgrade. Please try again.');
+    } finally {
+      setDowngrading(null);
     }
   };
 
@@ -147,6 +170,7 @@ export default function PlanComparison({ currentTier, isOwner }: PlanComparisonP
                   const tierIdx = tierOrder[tier];
                   const isCurrent = tier === currentTier;
                   const isUpgrade = tierIdx > currentOrder;
+                  const isDowngrade = tierIdx < currentOrder;
                   return (
                     <td key={tier} className={cn('px-3 pt-4 pb-2 text-center', isCurrent && 'bg-accent-50 rounded-b-xl border-2 border-t-0 border-accent-500')}>
                       {isCurrent ? (
@@ -162,6 +186,15 @@ export default function PlanComparison({ currentTier, isOwner }: PlanComparisonP
                         >
                           {t('upgradeButton')}
                         </Button>
+                      ) : isDowngrade && isOwner ? (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="active:scale-95"
+                          onClick={() => setDowngrading(tier)}
+                        >
+                          {t('downgradeButton')}
+                        </Button>
                       ) : null}
                     </td>
                   );
@@ -170,6 +203,36 @@ export default function PlanComparison({ currentTier, isOwner }: PlanComparisonP
             </tfoot>
           </table>
         </div>
+
+        {/* G9: Downgrade confirmation dialog */}
+        {downgrading && (
+          <div className="mt-4 rounded-xl border-2 border-amber-200 bg-amber-50 p-4">
+            <div className="flex items-start gap-3">
+              <AlertCircle className="h-5 w-5 shrink-0 text-amber-500 mt-0.5" />
+              <div className="flex-1">
+                <Typography variant="bodySm" className="font-medium text-amber-800">
+                  {t('downgradeConfirm.title', { tier: downgrading.charAt(0).toUpperCase() + downgrading.slice(1) })}
+                </Typography>
+                <Typography variant="bodyXs" className="mt-1 text-amber-600">
+                  {t('downgradeConfirm.description')}
+                </Typography>
+                {downgradeError && (
+                  <Typography variant="bodyXs" className="mt-2 text-red-600 font-medium">
+                    {downgradeError}
+                  </Typography>
+                )}
+                <div className="mt-3 flex gap-2">
+                  <Button variant="secondary" size="sm" onClick={() => { setDowngrading(null); setDowngradeError(''); }}>
+                    {t('downgradeConfirm.cancel')}
+                  </Button>
+                  <Button variant="danger" size="sm" onClick={() => handleDowngrade(downgrading)} loading={downgrading !== null}>
+                    {t('downgradeConfirm.confirm')}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </Card>
   );

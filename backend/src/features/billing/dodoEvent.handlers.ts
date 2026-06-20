@@ -3,12 +3,14 @@ import { env } from '@/lib/env';
 import { publishEvent, publishRealtimeEvent } from '@/lib/eventbridge';
 import { REALTIME_EVENTS } from '@/constants/realtimeEvents';
 import { sesService } from '@/lib/ses';
+import type { Tier } from '@/constants';
 import { billingRepository } from './billing.repository';
 import { workspaceRepository } from '@/features/workspaces/workspace.repository';
 import { userRepository } from '@/features/auth/auth.repository';
 import { subscriptionRepository } from '@/features/workspaces/subscription.repository';
 import { PLANS, getTierByProductId } from './plans';
-import type { Tier } from '@/constants';
+import { notifyExcessMembersOnDowngrade } from './downgradeNotification';
+import { TIER_ORDER } from './billing.types';
 import type { SubscriptionRecord, BillingCycle } from './billing.types';
 import type { DodoWebhookData, DodoWebhookPayload } from './dodoEvent.validation';
 
@@ -61,6 +63,16 @@ export const dodoEventService = {
     const cycle = mapFrequencyToCycle(data.payment_frequency_interval);
     const now = new Date().toISOString();
 
+    // G2: Check for existing subscription to preserve seatsAddOn on renewal/upgrade
+    const existing = await billingRepository.findByDodoCustomerId(data.customer.customer_id);
+    const checkoutSeatCount = Number(data.metadata?.['seatCount'] ?? 1);
+    // For new Team subscriptions, compute seatsAddOn from checkout metadata.
+    // For existing subscriptions, preserve the prior seatsAddOn value.
+    // For Solo, seatsAddOn is always 0 (no seat add-ons on Solo).
+    const preservedAddOns = existing
+      ? existing.seatsAddOn
+      : (tier === 'team' ? Math.max(checkoutSeatCount - plan.seatsIncluded, 0) : 0);
+
     const sub: SubscriptionRecord = {
       workspaceId,
       dodoSubscriptionId: data.subscription_id ?? '',
@@ -72,21 +84,37 @@ export const dodoEventService = {
       currentPeriodEnd: data.next_billing_date ?? now,
       cancelAtPeriodEnd: false,
       seatsIncluded: plan.seatsIncluded,
-      seatsAddOn: 0,
+      seatsAddOn: preservedAddOns,
       amount: data.recurring_pre_tax_amount ?? 0,
       currency: data.currency,
-      createdAt: now,
+      createdAt: existing?.createdAt ?? now,
       updatedAt: now,
     };
 
-    await billingRepository.putSubscription(sub);
+    if (existing) {
+      await billingRepository.updateSubscription(workspaceId, {
+        tier,
+        status: 'active',
+        billingCycle: cycle,
+        currentPeriodStart: data.created_at,
+        currentPeriodEnd: data.next_billing_date ?? existing.currentPeriodEnd,
+        cancelAtPeriodEnd: false,
+        seatsIncluded: plan.seatsIncluded,
+        seatsAddOn: preservedAddOns,
+        amount: data.recurring_pre_tax_amount ?? 0,
+        currency: data.currency,
+      });
+    } else {
+      await billingRepository.putSubscription(sub);
+    }
+
     await notifyTierChange(workspaceId, tier);
 
     // Trigger retroactive reclassification of existing unclassified emails
     await publishEvent('email.reclassify_all', {
       workspaceId,
       triggeredBy: 'tier_upgrade',
-      previousTier: 'free',
+      previousTier: existing?.tier ?? 'free',
     }).catch((err: unknown) => { logger.warn('Failed to publish reclassify event', { err }); });
   },
 
@@ -119,6 +147,15 @@ export const dodoEventService = {
     const tier = getTierByProductId(data.product_id) ?? (data.metadata?.['tier'] as 'solo' | 'team' | undefined);
     const cycle = mapFrequencyToCycle(data.payment_frequency_interval);
 
+    // GAP-3: Detect downgrade and validate member count before applying tier change.
+    // Dodo is the billing source of truth — we apply the change but warn the owner
+    // if member count exceeds the new tier's seat limit.
+    if (tier && TIER_ORDER[tier] < TIER_ORDER[sub.tier]) {
+      await notifyExcessMembersOnDowngrade(sub.workspaceId, sub.tier, tier).catch(
+        (err: unknown) => { logger.warn('Downgrade member notification failed', { workspaceId: sub.workspaceId, error: err }); },
+      );
+    }
+
     const updates: Record<string, unknown> = {
       status: 'active',
       currentPeriodStart: data.created_at,
@@ -131,6 +168,13 @@ export const dodoEventService = {
 
     if (tier) {
       updates.tier = tier;
+      // Sync seat configuration to the new tier's plan definition
+      const plan = PLANS[tier as Exclude<Tier, 'free'>];
+      updates.seatsIncluded = plan.seatsIncluded;
+      // Preserve seatsAddOn if staying on the same tier, reset if changed
+      if (tier !== sub.tier) {
+        updates.seatsAddOn = 0;
+      }
     }
 
     await billingRepository.updateSubscription(sub.workspaceId, updates);

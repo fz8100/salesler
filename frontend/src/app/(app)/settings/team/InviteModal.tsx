@@ -7,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { X, Mail, AlertCircle } from 'lucide-react';
 import { useAppSelector } from '@/store/hooks';
-import { useSendInviteMutation } from '@/store/api/settingsApi';
+import { useSendInviteMutation, useAddSeatMutation } from '@/store/api/settingsApi';
 import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Input from '@/components/Input';
@@ -32,8 +32,12 @@ export default function InviteModal({ onClose, onSuccess }: InviteModalProps) {
   const user = useAppSelector((s) => s.auth.user);
   const [serverError, setServerError] = useState('');
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  // G11: Seat-purchase confirmation state
+  const [seatPurchase, setSeatPurchase] = useState<{ seatPrice: number; formData: FormData } | null>(null);
+  const [purchasingSeat, setPurchasingSeat] = useState(false);
 
   const [sendInvite] = useSendInviteMutation();
+  const [addSeat] = useAddSeatMutation();
 
   const {
     register,
@@ -47,6 +51,7 @@ export default function InviteModal({ onClose, onSuccess }: InviteModalProps) {
   const onSubmit = async (data: FormData) => {
     if (!user?.workspaceId) return;
     setServerError('');
+    setSeatPurchase(null);
     try {
       await sendInvite({
         workspaceId: user.workspaceId,
@@ -56,12 +61,42 @@ export default function InviteModal({ onClose, onSuccess }: InviteModalProps) {
       }).unwrap();
       onSuccess();
     } catch (err) {
-      const error = err as { status?: number; code?: string; message?: string; data?: { error?: { code?: string; message?: string } } };
-      if (error.status === 402 || error.code === 'TIER_LIMIT_REACHED' || error.data?.error?.code === 'TIER_LIMIT_REACHED') {
-        setShowUpgradeModal(true);
+      const error = err as { status?: number; code?: string; message?: string; data?: { error?: { code?: string; message?: string; details?: Record<string, unknown> } } };
+      const errCode = error.status === 402 || error.data?.error?.code === 'TIER_LIMIT_REACHED';
+      if (errCode) {
+        // G11: Check if this is a seat-purchase case (Team tier at seat limit)
+        const details = error.data?.error?.details as { action?: string; seatPrice?: number } | undefined;
+        if (details?.action === 'add_seat' && details?.seatPrice) {
+          setSeatPurchase({ seatPrice: details.seatPrice, formData: data });
+        } else {
+          setShowUpgradeModal(true);
+        }
       } else {
         setServerError(error.data?.error?.message ?? error.message ?? tErrors('generic'));
       }
+    }
+  };
+
+  // G11: Purchase seat then retry invite with stored form data
+  const handlePurchaseSeat = async () => {
+    if (!user?.workspaceId || !seatPurchase) return;
+    setPurchasingSeat(true);
+    try {
+      await addSeat().unwrap();
+      // Retry the invite with stored form data
+      await sendInvite({
+        workspaceId: user.workspaceId,
+        email: seatPurchase.formData.email,
+        role: seatPurchase.formData.role,
+        personalMessage: seatPurchase.formData.personalMessage,
+      }).unwrap();
+      onSuccess();
+    } catch (err) {
+      const error = err as { status?: number; data?: { error?: { code?: string; message?: string } } };
+      setServerError(error.data?.error?.message ?? tErrors('generic'));
+    } finally {
+      setPurchasingSeat(false);
+      setSeatPurchase(null);
     }
   };
 
@@ -92,6 +127,23 @@ export default function InviteModal({ onClose, onSuccess }: InviteModalProps) {
             <X className="h-5 w-5" />
           </button>
         </div>
+
+        {/* G11: Seat purchase confirmation */}
+        {seatPurchase && (
+          <div className="mb-4 flex flex-col gap-3 rounded-xl border-2 border-blue-200 bg-blue-50 p-4">
+            <Typography variant="bodySm" className="text-blue-700">
+              Adding this member requires 1 more seat at ${(seatPurchase.seatPrice / 100).toFixed(0)}/month. Continue?
+            </Typography>
+            <div className="flex gap-2">
+              <Button variant="secondary" size="sm" onClick={() => setSeatPurchase(null)}>
+                {t('cancel')}
+              </Button>
+              <Button size="sm" onClick={handlePurchaseSeat} loading={purchasingSeat}>
+                {t('purchaseSeat') ?? 'Purchase seat & invite'}
+              </Button>
+            </div>
+          </div>
+        )}
 
         {serverError && (
           <div role="alert" className="mb-4 flex items-center gap-2 rounded-xl border-2 border-red-200 bg-red-50 p-3">

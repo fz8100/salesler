@@ -101,6 +101,33 @@ export const inviteController = {
     }
   },
 
+  /** POST /workspaces/:id/invites/:inviteId/resend */
+  async resend(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const invite = await inviteService.resend(req.auth, req.params.id, req.params.inviteId);
+      ok(res, {
+        id: invite.inviteId,
+        email: invite.email,
+        role: invite.role,
+        status: invite.status,
+        createdAt: invite.createdAt,
+        expiresAt: new Date(invite.expiresAt * 1000).toISOString(),
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  /** POST /workspaces/:id/leave */
+  async leave(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      await inviteService.leave(req.auth, req.params.id);
+      ok(res, { message: 'Left workspace' });
+    } catch (err) {
+      next(err);
+    }
+  },
+
   /** PATCH /workspaces/:id/members/:userId */
   async updateMemberRole(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {

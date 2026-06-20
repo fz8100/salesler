@@ -781,6 +781,9 @@
       "confirmNo": "No, go back",
       "roleOwner": "Owner",
       "roleMember": "Member",
+      "leaveHeading": "Leave workspace",
+      "leaveDescription": "You will lose access to all deals, contacts, and proposals in this workspace.",
+      "leaveButton": "Leave",
       "errors": {
         "generic": "Something went wrong. Please try again.",
         "seatLimit": "Your plan's seat limit has been reached. Upgrade to add more members."
@@ -980,6 +983,13 @@
         "perMonth": "/mo",
         "current": "Current",
         "upgradeButton": "Upgrade",
+        "downgradeButton": "Downgrade",
+        "downgradeConfirm": {
+          "title": "Downgrade to {tier}?",
+          "description": "You will lose access to features not included in the {tier} plan. This change takes effect immediately.",
+          "cancel": "Cancel",
+          "confirm": "Downgrade now"
+        },
         "downgrade": "Downgrade",
         "free": {
           "name": "Free",
@@ -1452,7 +1462,8 @@
     "proposalSigned": "Proposal signed!",
     "proposalDeclined": "Proposal declined",
     "proposalExpired": "Proposal link expired",
-    "newEmailReceived": "New email received"
+    "newEmailReceived": "New email received",
+    "tierChanged": "Plan changed to {tier}"
   },
   "offline": {
     "title": "You're offline",

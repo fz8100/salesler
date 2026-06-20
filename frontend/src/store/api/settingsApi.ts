@@ -148,6 +148,15 @@ export const settingsApi = createApi({
       }),
       invalidatesTags: ['Members'],
     }),
+    // G5: Leave workspace (self-service member leave)
+    leaveWorkspace: builder.mutation<void, { workspaceId: string }>({
+      query: ({ workspaceId }) => ({
+        url: `/workspaces/${workspaceId}/leave`,
+        method: 'POST',
+        body: {},
+      }),
+      invalidatesTags: ['Members'],
+    }),
     listInvites: builder.query<{ invites: Invite[] }, string>({
       query: (workspaceId) => ({ url: `/workspaces/${workspaceId}/invites` }),
       providesTags: ['Invites'],
@@ -219,7 +228,7 @@ export const settingsApi = createApi({
       }),
       providesTags: ['Invoices'],
     }),
-    createCheckout: builder.mutation<{ checkoutUrl: string }, { tier: string; billingCycle: string }>({
+    createCheckout: builder.mutation<{ checkoutUrl: string }, { tier: string; billingCycle: string; seatCount?: number }>({
       query: (body) => ({ url: '/billing/checkout', method: 'POST', body }),
     }),
     getBillingPortal: builder.mutation<{ portalUrl: string }, void>({
@@ -237,6 +246,11 @@ export const settingsApi = createApi({
     changeBillingCycle: builder.mutation<{ prorationAmount?: number }, { billingCycle: 'monthly' | 'annual' }>({
       query: (body) => ({ url: '/billing/change-cycle', method: 'POST', body }),
       invalidatesTags: ['Subscription'],
+    }),
+    // G9: Downgrade subscription to a lower tier
+    downgradeSubscription: builder.mutation<{ previousTier: string; tier: string }, { tier: string }>({
+      query: (body) => ({ url: '/billing/downgrade', method: 'POST', body }),
+      invalidatesTags: ['Subscription', 'Members'],
     }),
     // GAP-53: Seat management
     addSeat: builder.mutation<{ totalSeats: number; addOnSeats: number }, void>({
@@ -298,6 +312,7 @@ export const {
   useListMembersQuery,
   useUpdateMemberRoleMutation,
   useRemoveMemberMutation,
+  useLeaveWorkspaceMutation,
   useListInvitesQuery,
   useSendInviteMutation,
   useCancelInviteMutation,
@@ -316,6 +331,7 @@ export const {
   useReactivateSubscriptionMutation,
   useCancelSubscriptionMutation,
   useChangeBillingCycleMutation,
+  useDowngradeSubscriptionMutation,
   useAddSeatMutation,
   useRemoveSeatMutation,
   useStartTrialMutation,

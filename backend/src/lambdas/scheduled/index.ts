@@ -9,6 +9,7 @@ import { membershipRepository } from '@/features/workspaces/membership.repositor
 import { subscriptionRepository } from '@/features/workspaces/subscription.repository';
 import { userRepository } from '@/features/auth/auth.repository';
 import { billingRepository } from '@/features/billing/billing.repository';
+import { notifyExcessMembersOnDowngrade } from '@/features/billing/downgradeNotification';
 import { generateBriefForUser } from '@/features/dashboard/brief.generator';
 import { detectForWorkspace } from '@/features/dashboard/reminder.detector';
 import { sesService } from '@/lib/ses';
@@ -211,6 +212,7 @@ export const handler = async (): Promise<void> => {
           // Check if subscription period has ended with cancel flag
           if (sub.cancelAtPeriodEnd && sub.currentPeriodEnd && sub.currentPeriodEnd < now) {
             // Downgrade to free
+            const previousTier = sub.tier;
             await billingRepository.updateSubscription(workspace.workspaceId, {
               tier: 'free' as Tier,
               status: 'canceled',
@@ -220,14 +222,20 @@ export const handler = async (): Promise<void> => {
             await workspaceRepository.update(workspace.workspaceId, { tier: 'free', updatedAt: new Date().toISOString() });
             logger.info('Subscription expired — downgraded to free', {
               workspaceId: workspace.workspaceId,
-              previousTier: sub.tier,
+              previousTier,
             });
+
+            // G8: Warn owner if member count exceeds new tier's seat limit
+            await notifyExcessMembersOnDowngrade(workspace.workspaceId, previousTier, 'free').catch(
+              (err: unknown) => { logger.warn('Excess member notification failed', { workspaceId: workspace.workspaceId, error: err }); },
+            );
           }
 
           // GAP-55 safety net: downgrade stale past_due subscriptions (7+ days)
           if (sub.status === 'past_due' && sub.lastPaymentFailureAt) {
             const msSinceFailure = Date.now() - new Date(sub.lastPaymentFailureAt).getTime();
             if (msSinceFailure > 7 * 24 * 3600 * 1000) {
+              const previousTier = sub.tier;
               await billingRepository.updateSubscription(workspace.workspaceId, {
                 tier: 'free' as Tier,
                 status: 'paused',
@@ -237,9 +245,14 @@ export const handler = async (): Promise<void> => {
               await workspaceRepository.update(workspace.workspaceId, { tier: 'free', updatedAt: new Date().toISOString() });
               logger.info('Stale past_due subscription downgraded to free', {
                 workspaceId: workspace.workspaceId,
-                previousTier: sub.tier,
+                previousTier,
                 daysPastDue: Math.round(msSinceFailure / (24 * 3600 * 1000)),
               });
+
+              // G8: Warn owner if member count exceeds new tier's seat limit
+              await notifyExcessMembersOnDowngrade(workspace.workspaceId, previousTier, 'free').catch(
+                (err: unknown) => { logger.warn('Excess member notification failed', { workspaceId: workspace.workspaceId, error: err }); },
+              );
             }
           }
         } catch (err) {
@@ -329,4 +342,3 @@ async function checkAndSetReconciliation(key: string, intervalMs: number): Promi
 
   return true;
 }
-

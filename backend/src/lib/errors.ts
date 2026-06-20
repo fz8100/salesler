@@ -43,8 +43,8 @@ export class ConflictError extends AppError {
 }
 
 export class TierLimitError extends AppError {
-  constructor(message: string) {
-    super(message, 'TIER_LIMIT_REACHED', 402);
+  constructor(message: string, details?: unknown) {
+    super(message, 'TIER_LIMIT_REACHED', 402, details);
   }
 }
 
