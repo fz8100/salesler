@@ -861,7 +861,7 @@
         "upgradeTitle": "Slack Integration",
         "upgradeDescription": "Capture Slack messages as sales activity. Upgrade to Solo or higher to connect.",
         "upgradeCta": "Upgrade plan",
-        "notConfigured": "Slack integration is not configured. Contact your administrator.",
+        "notConfigured": "Slack is not configured. Set SLACK_CLIENT_ID and SLACK_CLIENT_SECRET in your backend .env file.",
         "ownerOnly": "Only workspace owners can manage the Slack integration.",
         "errors": {
           "generic": "Something went wrong. Please try again."

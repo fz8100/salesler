@@ -53,7 +53,20 @@ export default function SlackIntegration() {
       const result = await triggerGetAuthUrl();
       if (result.data?.url) {
         window.location.href = result.data.url;
+        return;
       }
+      // RTK Query returns errors in result.error, not via throw
+      if (result.error) {
+        const status = (result.error as { status?: number }).status;
+        if (status === 402) { setShowUpgrade(true); return; }
+        if (status === 403) { setError(t('ownerOnly')); return; }
+        const msg = (result.error as { data?: { message?: string } }).data?.message;
+        if (msg?.includes('not configured')) {
+          setError(t('notConfigured'));
+          return;
+        }
+      }
+      setError(t('errors.generic'));
     } catch (err) {
       const s = (err as { status?: number }).status;
       if (s === 402) setShowUpgrade(true);
