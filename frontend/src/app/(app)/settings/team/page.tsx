@@ -134,15 +134,15 @@ export default function TeamSettingsPage() {
   if (loading) {
     return (
       <div className="max-w-3xl space-y-6">
-        <div className="h-8 w-48 animate-shimmer rounded-xl bg-slate-100" />
-        <div className="h-20 animate-shimmer rounded-xl bg-slate-100" />
-        <div className="h-48 animate-shimmer rounded-xl bg-slate-100" />
+        <div className="h-8 w-48 animate-shimmer rounded-xl bg-neutral-100" />
+        <div className="h-20 animate-shimmer rounded-xl bg-neutral-100" />
+        <div className="h-48 animate-shimmer rounded-xl bg-neutral-100" />
       </div>
     );
   }
 
   const seatPct = totalSeats > 0 ? (usedSeats / totalSeats) * 100 : 0;
-  const seatColor = seatPct >= 100 ? 'bg-red-500' : seatPct >= 80 ? 'bg-amber-500' : 'bg-accent-500';
+  const seatColor = seatPct >= 100 ? 'bg-red-500' : seatPct >= 80 ? 'bg-amber-500' : 'bg-primary-500';
 
   return (
     <div className="max-w-3xl space-y-8">
@@ -172,14 +172,14 @@ export default function TeamSettingsPage() {
       {/* Seat Usage Banner */}
       <Card className="rounded-xl p-4">
         <div className="flex items-center justify-between">
-          <Typography variant="bodySm" className="text-slate-600">
+          <Typography variant="bodySm" className="text-neutral-600">
             {t('seatUsage', { used: usedSeats, total: totalSeats })}
           </Typography>
           <Typography variant="caption">
             {t('plan', { tier: tier.charAt(0).toUpperCase() + tier.slice(1) })}
           </Typography>
         </div>
-        <div className="mt-2 h-2 rounded-full bg-slate-100">
+        <div className="mt-2 h-2 rounded-full bg-neutral-100">
           <div
             className={`h-2 rounded-full transition-all ${seatColor}`}
             style={{ width: `${Math.min(seatPct, 100)}%` }}
@@ -235,10 +235,10 @@ export default function TeamSettingsPage() {
         <Card className="rounded-xl border-red-200 p-4">
           <div className="flex items-center justify-between">
             <div>
-              <Typography variant="bodySm" className="font-medium text-slate-700">
+              <Typography variant="bodySm" className="font-medium text-neutral-700">
                 {t('leaveHeading')}
               </Typography>
-              <Typography variant="bodyXs" className="text-slate-500">
+              <Typography variant="bodyXs" className="text-neutral-500">
                 {t('leaveDescription')}
               </Typography>
             </div>

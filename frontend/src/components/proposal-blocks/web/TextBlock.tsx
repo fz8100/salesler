@@ -14,7 +14,7 @@ export default function TextBlock({ content }: { content: string }) {
   if (!content) return null;
   return (
     <div
-      className="prose prose-slate max-w-none text-slate-700 text-base leading-relaxed"
+      className="prose prose-neutral max-w-none text-neutral-700 text-base leading-relaxed"
       dangerouslySetInnerHTML={{ __html: renderMarkdown(content) }}
     />
   );

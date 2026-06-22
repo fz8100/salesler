@@ -155,7 +155,7 @@ export default function VoiceMemoList({ dealId, workspaceId }: VoiceMemoListProp
   };
 
   return (
-    <Card padding="none" className="mt-4 rounded-xl">
+    <Card padding="none" className="mt-4 rounded-[24px]">
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2 text-base">
@@ -169,7 +169,7 @@ export default function VoiceMemoList({ dealId, workspaceId }: VoiceMemoListProp
         {isLoading && (
           <div className="space-y-3">
             {Array.from({ length: 2 }).map((_, i) => (
-              <div key={i} className="h-16 animate-shimmer rounded-xl bg-slate-100" />
+              <div key={i} className="h-16 animate-shimmer rounded-xl bg-neutral-100" />
             ))}
           </div>
         )}
@@ -187,24 +187,24 @@ export default function VoiceMemoList({ dealId, workspaceId }: VoiceMemoListProp
             {memos.map((memo) => (
               <div
                 key={memo.memoId}
-                className="rounded-xl border-2 border-slate-200 p-3 transition-all duration-200 hover:border-slate-300 hover:bg-slate-50"
+                className="rounded-[24px] border-2 border-neutral-200 p-3 transition-all duration-200 hover:border-neutral-300 hover:bg-neutral-50"
               >
                 {/* Header */}
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <div className="flex items-center gap-2">
                       {memo.status === 'processing' && (
-                        <Loader2 className="h-4 w-4 animate-spin text-accent-500" />
+                        <Loader2 className="h-4 w-4 animate-spin text-primary-500" />
                       )}
-                      <Typography variant="bodySm" className="font-medium text-slate-800">
+                      <Typography variant="bodySm" className="font-medium text-neutral-800">
                         {memo.title}
                       </Typography>
                     </div>
                     <div className="mt-1 flex items-center gap-2">
-                      <Typography variant="bodyXs" className="text-slate-400">
+                      <Typography variant="bodyXs" className="text-neutral-400">
                         {formatDuration(memo.audioDurationSeconds)}
                       </Typography>
-                      <Typography variant="bodyXs" className="text-slate-400">
+                      <Typography variant="bodyXs" className="text-neutral-400">
                         {new Date(memo.createdAt).toLocaleDateString()}
                       </Typography>
                       {memo.status === 'processing' && (
@@ -228,7 +228,7 @@ export default function VoiceMemoList({ dealId, workspaceId }: VoiceMemoListProp
                     {memo.status === 'complete' && (
                       <button
                         onClick={() => setExpandedId(expandedId === memo.memoId ? null : memo.memoId)}
-                        className="rounded-lg border-2 border-transparent p-1 text-slate-400 transition-all duration-200 hover:border-slate-200 hover:bg-slate-100 hover:text-slate-600"
+                        className="rounded-xl border-2 border-transparent p-1 text-neutral-400 transition-all duration-200 hover:border-neutral-200 hover:bg-neutral-100 hover:text-neutral-600"
                       >
                         {expandedId === memo.memoId ? (
                           <ChevronUp className="h-4 w-4" />
@@ -239,7 +239,7 @@ export default function VoiceMemoList({ dealId, workspaceId }: VoiceMemoListProp
                     )}
                     <button
                       onClick={() => handleDeleteClick(memo.memoId)}
-                      className="rounded-lg border-2 border-transparent p-1 text-slate-400 transition-all duration-200 hover:border-red-200 hover:bg-red-50 hover:text-red-500"
+                      className="rounded-xl border-2 border-transparent p-1 text-neutral-400 transition-all duration-200 hover:border-red-200 hover:bg-red-50 hover:text-red-500"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -248,20 +248,20 @@ export default function VoiceMemoList({ dealId, workspaceId }: VoiceMemoListProp
 
                 {/* L-13: Inline delete confirmation */}
                 {confirmDeleteId === memo.memoId && (
-                  <div className="mt-2 flex items-center gap-3 rounded-lg border-2 border-red-200 bg-red-50 p-2">
+                  <div className="mt-2 flex items-center gap-3 rounded-xl border-2 border-red-200 bg-red-50 p-2">
                     <Typography variant="bodyXs" className="text-red-700">
                       {t('confirmDelete')}
                     </Typography>
                     <div className="ml-auto flex gap-1.5">
                       <button
                         onClick={() => setConfirmDeleteId(null)}
-                        className="rounded-lg px-2 py-1 text-xs font-medium text-slate-600 transition-all duration-200 hover:bg-slate-100"
+                        className="rounded-xl px-2 py-1 text-xs font-medium text-neutral-600 transition-all duration-200 hover:bg-neutral-100"
                       >
                         {t('confirmNo')}
                       </button>
                       <button
                         onClick={handleDeleteConfirm}
-                        className="rounded-lg bg-red-600 px-2 py-1 text-xs font-medium text-white transition-all duration-200 hover:bg-red-700"
+                        className="rounded-xl bg-red-600 px-2 py-1 text-xs font-medium text-white transition-all duration-200 hover:bg-red-700"
                       >
                         {t('confirmYes')}
                       </button>
@@ -271,15 +271,15 @@ export default function VoiceMemoList({ dealId, workspaceId }: VoiceMemoListProp
 
                 {/* Expanded content */}
                 {expandedId === memo.memoId && memo.status === 'complete' && (
-                  <div className="mt-3 space-y-3 border-t border-slate-100 pt-3">
+                  <div className="mt-3 space-y-3 border-t border-neutral-100 pt-3">
                     {/* Transcript */}
                     {memo.transcript && (
                       <div>
-                        <Typography variant="bodyXs" className="mb-1 flex items-center gap-1 font-medium text-slate-500">
+                        <Typography variant="bodyXs" className="mb-1 flex items-center gap-1 font-medium text-neutral-500">
                           <FileText className="h-3 w-3" />
                           {t('transcript')}
                         </Typography>
-                        <Typography variant="bodySm" className="whitespace-pre-wrap text-slate-600">
+                        <Typography variant="bodySm" className="whitespace-pre-wrap text-neutral-600">
                           {memo.transcript}
                         </Typography>
                       </div>
@@ -291,18 +291,18 @@ export default function VoiceMemoList({ dealId, workspaceId }: VoiceMemoListProp
                         {/* Action Items */}
                         {memo.insights.actionItems.length > 0 && (
                           <div>
-                            <Typography variant="bodyXs" className="mb-1 flex items-center gap-1 font-medium text-slate-500">
+                            <Typography variant="bodyXs" className="mb-1 flex items-center gap-1 font-medium text-neutral-500">
                               <CheckCircle className="h-3 w-3" />
                               {t('actionItems')}
                             </Typography>
                             <ul className="space-y-1">
                               {memo.insights.actionItems.map((item, i) => (
-                                <li key={i} className="flex items-start gap-2 rounded-lg p-1.5 transition-all duration-200 hover:bg-slate-50">
-                                  <CheckCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-accent-500" />
-                                  <Typography variant="bodySm" className="text-slate-700">
+                                <li key={i} className="flex items-start gap-2 rounded-xl p-1.5 transition-all duration-200 hover:bg-neutral-50">
+                                  <CheckCircle className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary-500" />
+                                  <Typography variant="bodySm" className="text-neutral-700">
                                     {item.text}
                                     {item.dueHint && (
-                                      <span className="ml-1 text-slate-400">({item.dueHint})</span>
+                                      <span className="ml-1 text-neutral-400">({item.dueHint})</span>
                                     )}
                                   </Typography>
                                 </li>
@@ -314,11 +314,11 @@ export default function VoiceMemoList({ dealId, workspaceId }: VoiceMemoListProp
                         {/* Suggested Next Step */}
                         {memo.insights.suggestedNextStep && (
                           <div>
-                            <Typography variant="bodyXs" className="mb-1 flex items-center gap-1 font-medium text-slate-500">
+                            <Typography variant="bodyXs" className="mb-1 flex items-center gap-1 font-medium text-neutral-500">
                               <ArrowRight className="h-3 w-3" />
                               {t('nextStep')}
                             </Typography>
-                            <Typography variant="bodySm" className="text-slate-700">
+                            <Typography variant="bodySm" className="text-neutral-700">
                               {memo.insights.suggestedNextStep}
                             </Typography>
                           </div>
@@ -327,11 +327,11 @@ export default function VoiceMemoList({ dealId, workspaceId }: VoiceMemoListProp
                         {/* Deal Updates */}
                         {memo.insights.dealUpdates.notes && (
                           <div>
-                            <Typography variant="bodyXs" className="mb-1 flex items-center gap-1 font-medium text-slate-500">
+                            <Typography variant="bodyXs" className="mb-1 flex items-center gap-1 font-medium text-neutral-500">
                               <Lightbulb className="h-3 w-3" />
                               {t('dealNotes')}
                             </Typography>
-                            <Typography variant="bodySm" className="text-slate-600">
+                            <Typography variant="bodySm" className="text-neutral-600">
                               {memo.insights.dealUpdates.notes}
                             </Typography>
                           </div>
@@ -364,7 +364,7 @@ export default function VoiceMemoList({ dealId, workspaceId }: VoiceMemoListProp
                         <div className="flex items-center gap-3">
                           {/* Playback speed selector */}
                           <div className="flex items-center gap-1">
-                            <Typography variant="bodyXs" className="text-slate-500">
+                            <Typography variant="bodyXs" className="text-neutral-500">
                               {t('speed')}:
                             </Typography>
                             {SPEED_OPTIONS.map((speed) => (
@@ -373,8 +373,8 @@ export default function VoiceMemoList({ dealId, workspaceId }: VoiceMemoListProp
                                 onClick={() => handleSpeedChange(memo.memoId, speed)}
                                 className={`rounded-md px-2 py-0.5 text-xs font-medium transition-all duration-200 ${
                                   (playbackSpeeds[memo.memoId] ?? 1) === speed
-                                    ? 'bg-accent-100 text-accent-700 border-2 border-accent-300'
-                                    : 'bg-slate-100 text-slate-600 border-2 border-transparent hover:border-slate-200 hover:bg-slate-200'
+                                    ? 'bg-primary-100 text-primary-700 border-2 border-primary-300'
+                                    : 'bg-neutral-100 text-neutral-600 border-2 border-transparent hover:border-neutral-200 hover:bg-neutral-200'
                                 }`}
                               >
                                 {speed}x
@@ -385,7 +385,7 @@ export default function VoiceMemoList({ dealId, workspaceId }: VoiceMemoListProp
                           <a
                             href={memo.audioUrl}
                             download
-                            className="ml-auto flex items-center gap-1 rounded-lg border-2 border-transparent px-2 py-1 text-xs font-medium text-slate-500 transition-all duration-200 hover:border-slate-200 hover:bg-slate-100 hover:text-slate-700"
+                            className="ml-auto flex items-center gap-1 rounded-xl border-2 border-transparent px-2 py-1 text-xs font-medium text-neutral-500 transition-all duration-200 hover:border-neutral-200 hover:bg-neutral-100 hover:text-neutral-700"
                           >
                             <Download className="h-3.5 w-3.5" />
                             {t('download')}

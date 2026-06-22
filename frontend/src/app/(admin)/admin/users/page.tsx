@@ -115,7 +115,7 @@ export default function AdminUsersPage() {
         <select
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          className="h-12 min-h-[48px] rounded-lg border-2 border-slate-300 bg-white px-3 text-sm transition-all duration-200 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
+          className="h-12 min-h-[48px] rounded-lg border-2 border-neutral-300 bg-white px-3 text-sm transition-all duration-200 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:border-primary-500 focus-visible:outline-none"
           aria-label={t('filterAll')}
         >
           <option value="">{t('filterAll')}</option>
@@ -134,7 +134,7 @@ export default function AdminUsersPage() {
       {loading ? (
         <div className="space-y-3">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-12 animate-shimmer rounded-xl bg-slate-100" />
+            <div key={i} className="h-12 animate-shimmer rounded-xl bg-neutral-100" />
           ))}
         </div>
       ) : items.length === 0 ? (
@@ -148,7 +148,7 @@ export default function AdminUsersPage() {
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50">
+                <tr className="border-b border-neutral-100 bg-neutral-50">
                   <th className="px-4 py-3"><Typography variant="label">{t('columns.name')}</Typography></th>
                   <th className="px-4 py-3"><Typography variant="label">{t('columns.email')}</Typography></th>
                   <th className="px-4 py-3"><Typography variant="label">{t('columns.status')}</Typography></th>
@@ -163,7 +163,7 @@ export default function AdminUsersPage() {
                     key={user.userId}
                     role="link"
                     tabIndex={0}
-                    className="cursor-pointer border-b border-slate-50 transition-all duration-200 hover:bg-slate-50"
+                    className="cursor-pointer border-b border-neutral-50 transition-all duration-200 hover:bg-neutral-50"
                     onClick={() => router.push(`/admin/users/${user.userId}`)}
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); router.push(`/admin/users/${user.userId}`); } }}
                   >
@@ -171,7 +171,7 @@ export default function AdminUsersPage() {
                       <Typography variant="bodySm" className="font-medium">{user.name}</Typography>
                     </td>
                     <td className="px-4 py-3">
-                      <Typography variant="bodySm" className="text-slate-600">{user.email}</Typography>
+                      <Typography variant="bodySm" className="text-neutral-600">{user.email}</Typography>
                     </td>
                     <td className="px-4 py-3">{statusBadge(user)}</td>
                     <td className="px-4 py-3">
@@ -182,10 +182,10 @@ export default function AdminUsersPage() {
                       )}
                     </td>
                     <td className="hidden px-4 py-3 lg:table-cell">
-                      <Typography variant="bodySm" className="text-slate-500">{user.workspaceCount}</Typography>
+                      <Typography variant="bodySm" className="text-neutral-500">{user.workspaceCount}</Typography>
                     </td>
                     <td className="hidden px-4 py-3 lg:table-cell">
-                      <Typography variant="bodySm" className="text-slate-500">
+                      <Typography variant="bodySm" className="text-neutral-500">
                         {new Date(user.createdAt).toLocaleDateString()}
                       </Typography>
                     </td>
@@ -196,13 +196,13 @@ export default function AdminUsersPage() {
           </div>
 
           {/* Mobile list */}
-          <ul className="divide-y divide-slate-100 md:hidden">
+          <ul className="divide-y divide-neutral-100 md:hidden">
             {items.map((user) => (
               <li
                 key={user.userId}
                 role="link"
                 tabIndex={0}
-                className="cursor-pointer px-4 py-3 transition-all duration-200 hover:bg-slate-50"
+                className="cursor-pointer px-4 py-3 transition-all duration-200 hover:bg-neutral-50"
                 onClick={() => router.push(`/admin/users/${user.userId}`)}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); router.push(`/admin/users/${user.userId}`); } }}
               >
@@ -210,13 +210,13 @@ export default function AdminUsersPage() {
                   <Typography variant="bodySm" className="font-medium">{user.name}</Typography>
                   {statusBadge(user)}
                 </div>
-                <Typography variant="bodyXs" className="mt-1 text-slate-500">{user.email}</Typography>
+                <Typography variant="bodyXs" className="mt-1 text-neutral-500">{user.email}</Typography>
               </li>
             ))}
           </ul>
 
           {cursor && (
-            <div className="border-t border-slate-100 p-3 text-center">
+            <div className="border-t border-neutral-100 p-3 text-center">
               <Button variant="ghost" size="sm" loading={loadingMore} onClick={handleLoadMore}>
                 {t('loadMore')}
               </Button>

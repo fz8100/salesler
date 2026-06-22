@@ -58,7 +58,7 @@ export default function ResetPasswordForm() {
       <section className="text-center space-y-4">
         <AlertCircle className="mx-auto h-10 w-10 text-red-400" />
         <Typography variant="h3">{t('invalidLink')}</Typography>
-        <Link href="/forgot-password" className="text-sm font-medium text-accent-600 hover:text-accent-700 transition-colors">
+        <Link href="/forgot-password" className="text-sm font-medium text-primary-600 hover:text-primary-700 transition-colors">
           {t('requestNew')}
         </Link>
       </section>
@@ -68,8 +68,8 @@ export default function ResetPasswordForm() {
   if (success) {
     return (
       <section className="text-center space-y-4 animate-fade-in-up">
-        <CheckCircle className="mx-auto h-10 w-10 text-accent-500" />
-        <Typography variant="h3" className="text-accent-600">
+        <CheckCircle className="mx-auto h-10 w-10 text-primary-500" />
+        <Typography variant="h3" className="text-primary-600">
           {t('success')}
         </Typography>
       </section>
@@ -90,7 +90,7 @@ export default function ResetPasswordForm() {
     <section>
       <header className="mb-6 text-center">
         <Typography variant="h3">{t('title')}</Typography>
-        <Typography variant="bodySm" className="mt-1 text-slate-500">
+        <Typography variant="bodySm" className="mt-1 text-neutral-500">
           {t('subtitle')}
         </Typography>
       </header>

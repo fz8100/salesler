@@ -126,7 +126,7 @@ export default function NewContactModal({ defaultType, onClose, onSuccess }: New
 
   return (
     <ResponsiveDialog open onClose={onClose} ariaLabel={isPerson ? t('titlePerson') : t('titleCompany')}>
-        <div className="border-b border-slate-200 p-4">
+        <div className="border-b border-neutral-200 p-4">
           <div className="flex items-center justify-between">
             <Typography variant="h3">
               {isPerson ? t('titlePerson') : t('titleCompany')}
@@ -134,7 +134,7 @@ export default function NewContactModal({ defaultType, onClose, onSuccess }: New
             <button
               onClick={onClose}
               aria-label={t('close')}
-              className="min-h-11 min-w-11 rounded-lg p-1 text-slate-400 transition-all duration-200 hover:bg-slate-100 hover:text-slate-600"
+              className="min-h-11 min-w-11 rounded-lg p-1 text-neutral-400 transition-all duration-200 hover:bg-neutral-100 hover:text-neutral-600"
             >
               <X className="h-5 w-5" />
             </button>
@@ -199,13 +199,13 @@ export default function NewContactModal({ defaultType, onClose, onSuccess }: New
               />
               <div>
                 <Typography variant="label" as="label" htmlFor="personNotes" className="mb-1.5 flex items-center gap-1.5">
-                  <StickyNote className="h-3.5 w-3.5 text-slate-400" />
+                  <StickyNote className="h-3.5 w-3.5 text-neutral-400" />
                   {t('fields.notes')}
                 </Typography>
                 <textarea
                   id="personNotes"
                   rows={2}
-                  className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/20 focus:ring-offset-2"
+                  className="w-full rounded-lg border-2 border-neutral-300 px-3 py-2 text-sm placeholder-neutral-400 transition-all duration-200 hover:border-primary-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:ring-offset-2"
                   {...personForm.register('notes')}
                 />
               </div>
@@ -247,13 +247,13 @@ export default function NewContactModal({ defaultType, onClose, onSuccess }: New
               />
               <div>
                 <Typography variant="label" as="label" htmlFor="companyNotes" className="mb-1.5 flex items-center gap-1.5">
-                  <StickyNote className="h-3.5 w-3.5 text-slate-400" />
+                  <StickyNote className="h-3.5 w-3.5 text-neutral-400" />
                   {t('fields.notes')}
                 </Typography>
                 <textarea
                   id="companyNotes"
                   rows={2}
-                  className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/20 focus:ring-offset-2"
+                  className="w-full rounded-lg border-2 border-neutral-300 px-3 py-2 text-sm placeholder-neutral-400 transition-all duration-200 hover:border-primary-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:ring-offset-2"
                   {...companyForm.register('notes')}
                 />
               </div>

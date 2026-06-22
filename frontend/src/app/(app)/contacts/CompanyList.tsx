@@ -74,7 +74,7 @@ export default function CompanyList({
           onClick={() => handleClick(row.companyId)}
         >
           <CompanyAvatar name={row.name} />
-          <Typography variant="bodySm" className="font-medium text-slate-900">{row.name}</Typography>
+          <Typography variant="bodySm" className="font-medium text-neutral-900">{row.name}</Typography>
         </button>
       ),
     },
@@ -83,7 +83,7 @@ export default function CompanyList({
       accessor: 'domain',
       sortable: true,
       render: (row) => (
-        <Typography variant="bodySm" className="text-slate-600">{row.domain || '-'}</Typography>
+        <Typography variant="bodySm" className="text-neutral-600">{row.domain || '-'}</Typography>
       ),
     },
     {
@@ -94,7 +94,7 @@ export default function CompanyList({
         row.industry ? (
           <Badge size="sm" variant="info">{row.industry}</Badge>
         ) : (
-          <Typography variant="bodySm" className="text-slate-400">-</Typography>
+          <Typography variant="bodySm" className="text-neutral-400">-</Typography>
         ),
     },
     {
@@ -103,7 +103,7 @@ export default function CompanyList({
       sortable: true,
       className: 'hidden lg:table-cell',
       render: (row) => (
-        <Typography variant="bodySm" className="inline-flex items-center gap-1 text-slate-500">
+        <Typography variant="bodySm" className="inline-flex items-center gap-1 text-neutral-500">
           <Users className="h-3.5 w-3.5" />
           {row.peopleCount}
         </Typography>
@@ -134,7 +134,7 @@ export default function CompanyList({
       sortable: true,
       className: 'hidden xl:table-cell',
       render: (row) => (
-        <Typography variant="bodySm" className="text-slate-500">
+        <Typography variant="bodySm" className="text-neutral-500">
           {new Date(row.createdAt).toLocaleDateString()}
         </Typography>
       ),
@@ -162,26 +162,26 @@ export default function CompanyList({
       </div>
 
       {/* Mobile card list */}
-      <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white shadow-ambient md:hidden">
+      <ul className="divide-y divide-neutral-100 rounded-xl border border-neutral-200 bg-white shadow-ambient md:hidden">
         {companies.map((company) => (
           <li key={company.companyId}>
             <button
               type="button"
-              className="flex w-full items-start gap-3 px-4 py-3 text-left transition-all duration-200 hover:bg-slate-50"
+              className="flex w-full items-start gap-3 px-4 py-3 text-left transition-all duration-200 hover:bg-neutral-50"
               onClick={() => handleClick(company.companyId)}
             >
               <CompanyAvatar name={company.name} />
               <div className="min-w-0 flex-1">
-                <Typography variant="bodySm" className="truncate font-medium text-slate-900">
+                <Typography variant="bodySm" className="truncate font-medium text-neutral-900">
                   {company.name}
                 </Typography>
                 {company.domain && (
-                  <Typography variant="bodyXs" className="truncate text-slate-500">
+                  <Typography variant="bodyXs" className="truncate text-neutral-500">
                     {company.domain}
                   </Typography>
                 )}
                 {company.industry && (
-                  <Typography variant="bodyXs" className="truncate text-slate-400">
+                  <Typography variant="bodyXs" className="truncate text-neutral-400">
                     {company.industry}
                   </Typography>
                 )}

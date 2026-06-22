@@ -6,9 +6,7 @@ import Button from '@/components/Button';
 import Card, { CardHeader, CardTitle } from '@/components/Card';
 import Badge from '@/components/Badge';
 import { InlineEditText, InlineEditNumber, InlineEditSelect } from '@/components/InlineEdit';
-
-// eslint-disable-next-line no-restricted-syntax
-const FALLBACK_STAGE_COLOR = '#94a3b8';
+import { FALLBACK_STAGE_COLOR } from '@/lib/format';
 
 interface Stage {
   id: string;
@@ -74,7 +72,7 @@ export default function DealHeader({
 
   return (
     <>
-      <Card padding="none" className="rounded-xl">
+      <Card padding="none" className="rounded-[24px]">
         <CardHeader>
           <div className="flex items-start justify-between">
             <div>
@@ -89,7 +87,7 @@ export default function DealHeader({
                   <InlineEditText
                     value={deal.name}
                     onSave={(name) => handleInlineSave({ name })}
-                    className="text-lg font-semibold text-slate-900"
+                    className="text-lg font-semibold text-neutral-900"
                   />
                 ) : (
                   <CardTitle>{deal.name}</CardTitle>
@@ -123,10 +121,10 @@ export default function DealHeader({
                     value={deal.value}
                     onSave={(value) => handleInlineSave({ value })}
                     formatDisplay={formatValue}
-                    className="text-xl font-bold text-accent-600"
+                    className="text-xl font-bold text-primary-600"
                   />
                 ) : (
-                  <Typography variant="h3" className="text-accent-600">
+                  <Typography variant="h3" className="text-primary-600">
                     {formatValue(deal.value)}
                   </Typography>
                 )}
@@ -158,7 +156,7 @@ export default function DealHeader({
                       Snooze
                     </Button>
                     {showSnoozePicker && (
-                      <div className="absolute top-full right-0 z-10 mt-1 rounded-lg border bg-white p-3 shadow-lg">
+                      <div className="absolute top-full right-0 z-10 mt-1 rounded-xl border bg-white p-3 shadow-lg">
                         <input
                           type="date"
                           min={new Date().toISOString().split('T')[0]}

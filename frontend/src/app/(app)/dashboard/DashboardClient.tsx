@@ -12,14 +12,13 @@ import {
   dashboardApi,
   useGetBriefQuery,
   useGetAttentionQuery,
-  useGetRemindersQuery,
   useGetStatsQuery,
   useGetActivityQuery,
 } from '@/store/api/dashboardApi';
 import type { ActivityItem } from '@/store/api/dashboardApi';
+import { formatCompactCurrency } from '@/lib/format';
 import DailyBriefCard from './DailyBriefCard';
 import NeedsAttentionList from './NeedsAttentionList';
-import ReminderPanel from './ReminderPanel';
 import TodaySchedule from './TodaySchedule';
 import PipelineSnapshot from './PipelineSnapshot';
 import RecentActivityFeed from './RecentActivityFeed';
@@ -43,13 +42,6 @@ function getGreetingKey(hour: number): 'morning' | 'afternoon' | 'evening' {
   return 'evening';
 }
 
-function formatCompactCurrency(cents: number): string {
-  const dollars = cents / 100;
-  if (dollars >= 1_000_000) return `$${(dollars / 1_000_000).toFixed(1)}M`;
-  if (dollars >= 1_000) return `$${(dollars / 1_000).toFixed(1)}k`;
-  return `$${dollars.toFixed(0)}`;
-}
-
 export default function DashboardClient() {
   const t = useTranslations('dashboard');
   const tNav = useTranslations('common.nav');
@@ -64,9 +56,6 @@ export default function DashboardClient() {
     skip: tier !== 'solo' && tier !== 'team',
   });
   const { data: attention = [], isLoading: attentionLoading, isError: attentionError } = useGetAttentionQuery({ limit: 5 });
-  const { data: reminders = [], isLoading: remindersLoading, isError: remindersError } = useGetRemindersQuery(undefined, {
-    skip: tier === 'free',
-  });
   const {
     data: stats,
     isLoading: statsLoading,
@@ -80,10 +69,8 @@ export default function DashboardClient() {
     refetch: refetchActivity,
   } = useGetActivityQuery({ limit: ACTIVITY_LIMIT });
 
-  // Local state for live-prepended realtime activity items
   const [liveActivities, setLiveActivities] = useState<ActivityItem[]>([]);
 
-  // Merge live prepended items with RTK data, keeping unique ids and total within limit
   const activities: ActivityItem[] = (() => {
     const seen = new Set<string>();
     const merged: ActivityItem[] = [];
@@ -97,14 +84,13 @@ export default function DashboardClient() {
     return merged;
   })();
 
-  // Reset live activities when RTK data refreshes
   useEffect(() => {
     setLiveActivities([]);
   }, [activityData]);
 
-  useRealtime(['brief.ready', 'reminder.created', 'workspace:events'], (msg) => {
-    if (msg.type === 'brief.ready' || msg.type === 'reminder.created') {
-      dispatch(dashboardApi.util.invalidateTags(['Brief', 'Reminders', 'Attention', 'Activity']));
+  useRealtime(['brief.ready', 'workspace:events'], (msg) => {
+    if (msg.type === 'brief.ready') {
+      dispatch(dashboardApi.util.invalidateTags(['Brief', 'Attention', 'Activity']));
     }
     if (msg.type === 'workspace:events') {
       const event = msg as unknown as ActivityItem;
@@ -116,15 +102,12 @@ export default function DashboardClient() {
     }
   });
 
-  const { widgets } = useDashboardLayout();
+  const { widgets, toggleWidget, moveUp, moveDown, resetToDefault } = useDashboardLayout();
   const [settingsOpen, setSettingsOpen] = useState(false);
 
-  // M-6: Treat errors as "settled" so the dashboard still renders.
-  // Each section will show its own error UI rather than blocking the whole page.
   const loading =
     (briefLoading && !briefError) ||
-    (attentionLoading && !attentionError) ||
-    (remindersLoading && !remindersError);
+    (attentionLoading && !attentionError);
 
   const widgetOf = (id: string) =>
     widgets.find((w) => w.id === id) ?? { id, label: '', visible: true, order: 0 };
@@ -137,33 +120,40 @@ export default function DashboardClient() {
     day: 'numeric',
   });
 
+  // Loading skeleton
   if (loading) {
     return (
-      <section className="p-4 sm:p-6 lg:p-8">
+      <section className="p-4 sm:p-6 lg:p-8 space-y-6">
         <GreetingBanner
           greeting={t(`greeting.${greetingKey}`, { name: firstName })}
           dateStr={dateStr}
           timeOfDay={greetingKey}
         />
-        <div className="mt-6 space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-36 animate-shimmer rounded-xl" />
-            ))}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-36 animate-shimmer rounded-[24px]" />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-7 flex flex-col gap-6">
+            <div className="h-64 animate-shimmer rounded-[24px]" />
+            <div className="h-48 animate-shimmer rounded-[24px]" />
           </div>
-          <div className="h-48 animate-shimmer rounded-xl" />
-          <div className="h-64 animate-shimmer rounded-xl" />
+          <div className="lg:col-span-5 flex flex-col gap-6">
+            <div className="h-32 animate-shimmer rounded-[24px]" />
+            <div className="h-48 animate-shimmer rounded-[24px]" />
+          </div>
         </div>
       </section>
     );
   }
 
   return (
-    <section className="p-4 sm:p-6 lg:p-8">
-      {/* Achievement / Welcome Banner (new users only) */}
+    <section className="p-4 sm:p-6 lg:p-8 space-y-6">
+
+      {/* ============ ROW 1: Welcome + Greeting ============ */}
       <WelcomeBanner />
 
-      {/* Greeting Banner (full width) */}
       <div className="relative">
         <GreetingBanner
           greeting={t(`greeting.${greetingKey}`, { name: firstName })}
@@ -178,112 +168,81 @@ export default function DashboardClient() {
         <button
           type="button"
           onClick={() => setSettingsOpen(true)}
-          className="absolute right-4 top-4 z-20 rounded-full bg-white/15 p-2 text-white/80 backdrop-blur-sm transition-colors hover:bg-white/25 hover:text-white"
+          className="absolute right-4 top-4 z-20 rounded-full bg-white/10 p-2 text-white/60 transition-colors hover:bg-white/20 hover:text-white"
           aria-label={t('widgetSettings.title')}
         >
-          <Settings className="h-5 w-5" />
+          <Settings className="h-4 w-4" />
         </button>
       </div>
 
-      {/* ── Row 1: Stat Cards ── */}
+      {/* ============ ROW 2: KPI Cards (4 columns) ============ */}
       {widgetOf('pipeline').visible && (
-        <div className="mt-6" style={{ order: widgetOf('pipeline').order }}>
-          <PipelineSnapshot
-            stats={stats ?? null}
-            loading={statsLoading}
-            error={statsError}
-            onRetry={refetchStats}
-          />
-        </div>
+        <PipelineSnapshot
+          stats={stats ?? null}
+          loading={statsLoading}
+          error={statsError}
+          onRetry={refetchStats}
+        />
       )}
 
-      {/* ── Row 2: Daily Brief (full width) ── */}
+      {/* ============ ROW 3: AI Daily Brief (full width) ============ */}
       {widgetOf('brief').visible && (
-        <div className="mt-6" style={{ order: widgetOf('brief').order }}>
-          <DailyBriefCard
-            brief={brief ?? null}
-            tier={tier}
-            onRegenerate={() => dispatch(dashboardApi.util.invalidateTags(['Brief']))}
-          />
-        </div>
+        <DailyBriefCard
+          brief={brief ?? null}
+          tier={tier}
+          onRegenerate={() => dispatch(dashboardApi.util.invalidateTags(['Brief']))}
+        />
       )}
 
-      {/* ── Main content (2/3) + Sidebar (1/3) ── */}
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Left column */}
-        <div className="flex flex-col space-y-6 lg:col-span-2">
-          {widgetOf('revenue').visible && (
-            <div style={{ order: widgetOf('revenue').order }}>
-              {stats && <RevenueChart data={stats.revenueTrend} />}
-            </div>
-          )}
+      {/* ============ MAIN CONTENT: 2-Column Auto-Flow ============ */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* ── Left Column (60%) ── */}
+        <div className="lg:col-span-7 flex flex-col gap-6">
+          {widgetOf('revenue').visible && stats && <RevenueChart data={stats.revenueTrend} />}
           {widgetOf('attention').visible && (
-            <div style={{ order: widgetOf('attention').order }}>
-              <NeedsAttentionList
-                cards={attention}
-                onUpdate={() => dispatch(dashboardApi.util.invalidateTags(['Attention']))}
-              />
-            </div>
+            <NeedsAttentionList
+              cards={attention}
+              onUpdate={() => dispatch(dashboardApi.util.invalidateTags(['Attention']))}
+            />
           )}
-          {widgetOf('activity').visible && (
-            <div style={{ order: widgetOf('activity').order }}>
-              <RecentActivityFeed
-                activities={activities}
-                loading={activityLoading}
-                error={activityError}
-                onRetry={refetchActivity}
-                liveIds={new Set(liveActivities.map((a) => a.id))}
-              />
-            </div>
-          )}
-          {widgetOf('heatmap').visible && (
-            <div style={{ order: widgetOf('heatmap').order }}>
-              {stats && <ActivityHeatmap data={stats.activityHeatmap} />}
-            </div>
+          {widgetOf('heatmap').visible && stats && <ActivityHeatmap data={stats.activityHeatmap} />}
+          {widgetOf('funnel').visible && stats && (
+            <PipelineFunnel
+              data={stats.pipelineFunnel}
+              stageConversion={stats.stageConversion}
+              dealVelocity={stats.dealVelocity}
+            />
           )}
         </div>
 
-        {/* Right column */}
-        <div className="flex flex-col space-y-4 stagger-children">
+        {/* ── Right Column (40%) ── */}
+        <div className="lg:col-span-5 flex flex-col gap-6">
           <QuickActions showVoice={hasVoice} />
-          {widgetOf('wins').visible && (
-            <div style={{ order: widgetOf('wins').order }}>
-              {stats && <RecentWins wins={stats.recentWins} />}
-            </div>
-          )}
-          {widgetOf('winrate').visible && (
-            <div style={{ order: widgetOf('winrate').order }}>
-              {stats && <WinRateChart data={stats.winRateTrend} currentRate={stats.winRate30d} />}
-            </div>
-          )}
-          {widgetOf('proposals').visible && (
-            <div style={{ order: widgetOf('proposals').order }}>
-              {stats && <ProposalDonut data={stats.proposalBreakdown} />}
-            </div>
-          )}
-          {widgetOf('funnel').visible && (
-            <div style={{ order: widgetOf('funnel').order }}>
-              {stats && <PipelineFunnel data={stats.pipelineFunnel} stageConversion={stats.stageConversion} dealVelocity={stats.dealVelocity} />}
-            </div>
-          )}
-          {widgetOf('schedule').visible && (
-            <div style={{ order: widgetOf('schedule').order }}>
-              <TodaySchedule />
-            </div>
-          )}
-          {widgetOf('reminders').visible && (
-            <div style={{ order: widgetOf('reminders').order }}>
-              <ReminderPanel
-                reminders={reminders}
-                tier={tier}
-                onUpdate={() => dispatch(dashboardApi.util.invalidateTags(['Reminders']))}
-              />
-            </div>
+          {widgetOf('proposals').visible && stats && <ProposalDonut data={stats.proposalBreakdown} />}
+          {widgetOf('winrate').visible && stats && <WinRateChart data={stats.winRateTrend} currentRate={stats.winRate30d} />}
+          {widgetOf('wins').visible && stats && <RecentWins wins={stats.recentWins} />}
+          {widgetOf('schedule').visible && <TodaySchedule />}
+          {widgetOf('activity').visible && (
+            <RecentActivityFeed
+              activities={activities}
+              loading={activityLoading}
+              error={activityError}
+              onRetry={refetchActivity}
+              liveIds={new Set(liveActivities.map((a) => a.id))}
+            />
           )}
         </div>
       </div>
 
-      <DashboardSettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <DashboardSettingsModal
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        widgets={widgets}
+        toggleWidget={toggleWidget}
+        moveUp={moveUp}
+        moveDown={moveDown}
+        resetToDefault={resetToDefault}
+      />
 
     </section>
   );

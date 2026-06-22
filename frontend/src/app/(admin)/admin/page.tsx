@@ -77,27 +77,27 @@ export default function AdminOverviewPage() {
             title={t('totalWorkspaces')}
             value={overview.workspaces.total}
             icon={<Building2 className="h-6 w-6 text-emerald-600" />}
-            colorScheme="emerald"
+            variant="gradient"
           />
         </Link>
         <StatCard
           title={t('activeWorkspaces')}
           value={overview.workspaces.active}
           icon={<Building2 className="h-6 w-6 text-emerald-600" />}
-          colorScheme="emerald"
+          variant="default"
         />
         <StatCard
           title={t('suspendedWorkspaces')}
           value={overview.workspaces.suspended}
           icon={<AlertTriangle className="h-6 w-6 text-amber-600" />}
-          colorScheme="amber"
+          variant="default"
         />
         <Link href="/admin/users" className="transition-all duration-200 hover:opacity-80">
           <StatCard
             title={t('totalUsers')}
             value={overview.users.total}
             icon={<Users className="h-6 w-6 text-blue-600" />}
-            colorScheme="blue"
+            variant="default"
           />
         </Link>
       </div>
@@ -107,25 +107,25 @@ export default function AdminOverviewPage() {
           title={t('verifiedUsers')}
           value={overview.users.verified}
           icon={<Users className="h-6 w-6 text-blue-600" />}
-          colorScheme="blue"
+          variant="dark"
         />
         <StatCard
           title={t('unverifiedUsers')}
           value={overview.users.unverified}
           icon={<Users className="h-6 w-6 text-blue-600" />}
-          colorScheme="blue"
+          variant="dark"
         />
         <StatCard
           title={t('lockedUsers')}
           value={overview.users.lockedNow}
           icon={<AlertTriangle className="h-6 w-6 text-amber-600" />}
-          colorScheme="amber"
+          variant="default"
         />
         <StatCard
           title={t('mrrEstimate')}
           value={`$${(overview.mrrEstimate / 100).toFixed(0)}`}
           icon={<DollarSign className="h-6 w-6 text-purple-600" />}
-          colorScheme="purple"
+          variant="default"
         />
       </div>
 

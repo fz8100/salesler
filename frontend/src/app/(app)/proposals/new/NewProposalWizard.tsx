@@ -235,9 +235,9 @@ export default function NewProposalWizard() {
   };
 
   return (
-    <section className="flex min-h-full flex-col items-center bg-slate-50 p-6">
+    <section className="flex min-h-full flex-col items-center bg-neutral-50 p-6">
       <div className="w-full max-w-2xl">
-        <Typography variant="bodySm" className="mb-8 text-slate-500">
+        <Typography variant="bodySm" className="mb-8 text-neutral-500">
           {t('new.stepOf', { step })}
         </Typography>
 

@@ -53,8 +53,8 @@ export default function LoginForm() {
   return (
     <form onSubmit={handleSubmit(onSubmit)} method="post" noValidate className="space-y-4">
       {verified === 'true' && (
-        <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
-          <Typography variant="bodySm" className="text-emerald-700">
+        <div role="status" className="rounded-lg border border-primary-200 bg-primary-50 p-3">
+          <Typography variant="bodySm" className="text-primary-700">
             {t('emailVerified')}
           </Typography>
         </div>
@@ -91,7 +91,7 @@ export default function LoginForm() {
           </Typography>
           <a
             href="/forgot-password"
-            className="text-sm text-accent-600 hover:text-accent-700 transition-colors"
+            className="text-sm text-primary-600 hover:text-primary-700 transition-colors"
           >
             {t('forgotPassword')}
           </a>
@@ -109,10 +109,10 @@ export default function LoginForm() {
       <Typography variant="label" as="label" className="flex items-center gap-2">
         <input
           type="checkbox"
-          className="h-4 w-4 rounded border-slate-300 text-accent-600 focus:ring-accent-500"
+          className="h-4 w-4 rounded border-neutral-300 text-primary-600 focus:ring-primary-500"
           {...register('rememberMe')}
         />
-        <Typography variant="bodySm" className="text-slate-600">{t('rememberMe')}</Typography>
+        <Typography variant="bodySm" className="text-neutral-600">{t('rememberMe')}</Typography>
       </Typography>
 
       <Button type="submit" loading={isLoggingIn} className="w-full">

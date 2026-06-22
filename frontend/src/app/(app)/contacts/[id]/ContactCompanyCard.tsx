@@ -15,7 +15,7 @@ export default function ContactCompanyCard({ companyData, t }: ContactCompanyCar
     <>
       {companyData.domain && (
         <div className="flex items-start gap-2">
-          <Globe className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+          <Globe className="mt-0.5 h-4 w-4 shrink-0 text-neutral-400" />
           <div>
             <Typography variant="caption" as="dt">{t('fields.domain')}</Typography>
             <Typography variant="bodySm" as="dd" className="font-medium">{companyData.domain}</Typography>
@@ -24,7 +24,7 @@ export default function ContactCompanyCard({ companyData, t }: ContactCompanyCar
       )}
       {companyData.website && (
         <div className="flex items-start gap-2">
-          <Globe className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+          <Globe className="mt-0.5 h-4 w-4 shrink-0 text-neutral-400" />
           <div>
             <Typography variant="caption" as="dt">{t('fields.website')}</Typography>
             <dd>
@@ -34,7 +34,7 @@ export default function ContactCompanyCard({ companyData, t }: ContactCompanyCar
                 rel="noopener noreferrer"
                 className="transition-all duration-200 hover:underline"
               >
-                <Typography variant="bodySm" as="span" className="font-medium text-accent-600">
+                <Typography variant="bodySm" as="span" className="font-medium text-primary-600">
                   {companyData.website}
                 </Typography>
               </a>
@@ -44,7 +44,7 @@ export default function ContactCompanyCard({ companyData, t }: ContactCompanyCar
       )}
       {companyData.industry && (
         <div className="flex items-start gap-2">
-          <Briefcase className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+          <Briefcase className="mt-0.5 h-4 w-4 shrink-0 text-neutral-400" />
           <div>
             <Typography variant="caption" as="dt">{t('fields.industry')}</Typography>
             <Typography variant="bodySm" as="dd" className="font-medium">{companyData.industry}</Typography>
@@ -52,15 +52,15 @@ export default function ContactCompanyCard({ companyData, t }: ContactCompanyCar
         </div>
       )}
       <div className="flex items-start gap-2">
-        <Users className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+        <Users className="mt-0.5 h-4 w-4 shrink-0 text-neutral-400" />
         <div>
           <Typography variant="caption" as="dt">{t('fields.people')}</Typography>
           <Typography variant="bodySm" as="dd" className="font-medium">{companyData.peopleCount}</Typography>
         </div>
       </div>
-      <div className="border-t border-slate-100 pt-3">
+      <div className="border-t border-neutral-100 pt-3">
         <div className="flex items-start gap-2">
-          <Tag className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+          <Tag className="mt-0.5 h-4 w-4 shrink-0 text-neutral-400" />
           <div>
             <Typography variant="caption" as="dt">{t('source')}</Typography>
             <dd>
@@ -72,7 +72,7 @@ export default function ContactCompanyCard({ companyData, t }: ContactCompanyCar
         </div>
       </div>
       <div className="flex items-start gap-2">
-        <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+        <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-neutral-400" />
         <div>
           <Typography variant="caption" as="dt">{t('created')}</Typography>
           <Typography variant="bodySm" as="dd" className="font-medium">
@@ -81,7 +81,7 @@ export default function ContactCompanyCard({ companyData, t }: ContactCompanyCar
         </div>
       </div>
       <div className="flex items-start gap-2">
-        <RefreshCw className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+        <RefreshCw className="mt-0.5 h-4 w-4 shrink-0 text-neutral-400" />
         <div>
           <Typography variant="caption" as="dt">{t('updated')}</Typography>
           <Typography variant="bodySm" as="dd" className="font-medium">

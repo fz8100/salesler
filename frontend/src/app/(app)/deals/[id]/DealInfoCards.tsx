@@ -34,25 +34,25 @@ interface DealInfoCardsProps {
 export default function DealInfoCards({ dealId, deal, t, router, onDraftFollowup }: DealInfoCardsProps) {
   return (
     <div className="space-y-4">
-      <Card padding="none" className="rounded-xl">
+      <Card padding="none" className="rounded-[24px]">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <Info className="h-4 w-4 text-slate-400" />
+            <Info className="h-4 w-4 text-neutral-400" />
             {t('info.title')}
           </CardTitle>
         </CardHeader>
         <CardContent>
           <dl className="space-y-3">
             {deal.contactName && (
-              <div className="flex items-start gap-2 rounded-lg p-2 transition-all duration-200 hover:bg-slate-50">
-                <User className="mt-0.5 h-4 w-4 flex-shrink-0 text-slate-400" />
+              <div className="flex items-start gap-2 rounded-xl p-2 transition-all duration-200 hover:bg-neutral-50">
+                <User className="mt-0.5 h-4 w-4 flex-shrink-0 text-neutral-400" />
                 <div>
-                  <dt><Typography variant="bodyXs" as="span" className="text-slate-500">{t('info.contact')}</Typography></dt>
+                  <dt><Typography variant="bodyXs" as="span" className="text-neutral-500">{t('info.contact')}</Typography></dt>
                   <dd>
                     {deal.contactId ? (
                       <button
                         onClick={() => router.push(`/contacts/${deal.contactId}`)}
-                        className="text-accent-600 transition-all duration-200 hover:underline"
+                        className="text-primary-600 transition-all duration-200 hover:underline"
                       >
                         <Typography variant="bodySm" as="span" className="font-medium">{deal.contactName}</Typography>
                       </button>
@@ -64,34 +64,34 @@ export default function DealInfoCards({ dealId, deal, t, router, onDraftFollowup
               </div>
             )}
             {deal.companyName && (
-              <div className="flex items-start gap-2 rounded-lg p-2 transition-all duration-200 hover:bg-slate-50">
-                <Building2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-slate-400" />
+              <div className="flex items-start gap-2 rounded-xl p-2 transition-all duration-200 hover:bg-neutral-50">
+                <Building2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-neutral-400" />
                 <div>
-                  <dt><Typography variant="bodyXs" as="span" className="text-slate-500">{t('info.company')}</Typography></dt>
+                  <dt><Typography variant="bodyXs" as="span" className="text-neutral-500">{t('info.company')}</Typography></dt>
                   <dd><Typography variant="bodySm" as="span" className="font-medium">{deal.companyName}</Typography></dd>
                 </div>
               </div>
             )}
             {deal.closeDate && (
-              <div className="flex items-start gap-2 rounded-lg p-2 transition-all duration-200 hover:bg-slate-50">
-                <CalendarDays className="mt-0.5 h-4 w-4 flex-shrink-0 text-slate-400" />
+              <div className="flex items-start gap-2 rounded-xl p-2 transition-all duration-200 hover:bg-neutral-50">
+                <CalendarDays className="mt-0.5 h-4 w-4 flex-shrink-0 text-neutral-400" />
                 <div>
-                  <dt><Typography variant="bodyXs" as="span" className="text-slate-500">{t('info.closeDate')}</Typography></dt>
+                  <dt><Typography variant="bodyXs" as="span" className="text-neutral-500">{t('info.closeDate')}</Typography></dt>
                   <dd><Typography variant="bodySm" as="span" className="font-medium">{new Date(deal.closeDate).toLocaleDateString()}</Typography></dd>
                 </div>
               </div>
             )}
-            <div className="flex items-start gap-2 rounded-lg p-2 transition-all duration-200 hover:bg-slate-50">
-              <Activity className="mt-0.5 h-4 w-4 flex-shrink-0 text-slate-400" />
+            <div className="flex items-start gap-2 rounded-xl p-2 transition-all duration-200 hover:bg-neutral-50">
+              <Activity className="mt-0.5 h-4 w-4 flex-shrink-0 text-neutral-400" />
               <div>
-                <dt><Typography variant="bodyXs" as="span" className="text-slate-500">{t('info.status')}</Typography></dt>
+                <dt><Typography variant="bodyXs" as="span" className="text-neutral-500">{t('info.status')}</Typography></dt>
                 <dd><Typography variant="bodySm" as="span" className="font-medium capitalize">{deal.status}</Typography></dd>
               </div>
             </div>
-            <div className="flex items-start gap-2 rounded-lg p-2 transition-all duration-200 hover:bg-slate-50">
-              <Sparkles className="mt-0.5 h-4 w-4 flex-shrink-0 text-slate-400" />
+            <div className="flex items-start gap-2 rounded-xl p-2 transition-all duration-200 hover:bg-neutral-50">
+              <Sparkles className="mt-0.5 h-4 w-4 flex-shrink-0 text-neutral-400" />
               <div>
-                <dt><Typography variant="bodyXs" as="span" className="text-slate-500">{t('info.source')}</Typography></dt>
+                <dt><Typography variant="bodyXs" as="span" className="text-neutral-500">{t('info.source')}</Typography></dt>
                 <dd>
                   <Typography variant="bodySm" as="span" className="font-medium capitalize">
                     {deal.source === 'auto_email' ? t('ai.sourceLabel') : (deal.source ?? '').replace(/_/g, ' ')}
@@ -100,10 +100,10 @@ export default function DealInfoCards({ dealId, deal, t, router, onDraftFollowup
               </div>
             </div>
             {deal.source === 'auto_email' && deal.sourceClassifierConfidence !== undefined && (
-              <div className="flex items-start gap-2 rounded-lg p-2 transition-all duration-200 hover:bg-slate-50">
-                <Bot className="mt-0.5 h-4 w-4 flex-shrink-0 text-slate-400" />
+              <div className="flex items-start gap-2 rounded-xl p-2 transition-all duration-200 hover:bg-neutral-50">
+                <Bot className="mt-0.5 h-4 w-4 flex-shrink-0 text-neutral-400" />
                 <div>
-                  <dt><Typography variant="bodyXs" as="span" className="text-slate-500">{t('ai.confidenceLabel')}</Typography></dt>
+                  <dt><Typography variant="bodyXs" as="span" className="text-neutral-500">{t('ai.confidenceLabel')}</Typography></dt>
                   <dd>
                     <Typography variant="bodySm" as="span" className="font-medium">
                       {Math.round(deal.sourceClassifierConfidence * 100)}%
@@ -119,19 +119,19 @@ export default function DealInfoCards({ dealId, deal, t, router, onDraftFollowup
                 </Badge>
               </div>
             )}
-            <div className="border-t border-slate-100 pt-3">
-              <div className="flex items-start gap-2 rounded-lg p-2 transition-all duration-200 hover:bg-slate-50">
-                <Clock className="mt-0.5 h-4 w-4 flex-shrink-0 text-slate-400" />
+            <div className="border-t border-neutral-100 pt-3">
+              <div className="flex items-start gap-2 rounded-xl p-2 transition-all duration-200 hover:bg-neutral-50">
+                <Clock className="mt-0.5 h-4 w-4 flex-shrink-0 text-neutral-400" />
                 <div>
-                  <dt><Typography variant="bodyXs" as="span" className="text-slate-500">{t('info.created')}</Typography></dt>
+                  <dt><Typography variant="bodyXs" as="span" className="text-neutral-500">{t('info.created')}</Typography></dt>
                   <dd><Typography variant="bodySm" as="span" className="font-medium">{new Date(deal.createdAt).toLocaleDateString()}</Typography></dd>
                 </div>
               </div>
             </div>
-            <div className="flex items-start gap-2 rounded-lg p-2 transition-all duration-200 hover:bg-slate-50">
-              <Clock className="mt-0.5 h-4 w-4 flex-shrink-0 text-slate-400" />
+            <div className="flex items-start gap-2 rounded-xl p-2 transition-all duration-200 hover:bg-neutral-50">
+              <Clock className="mt-0.5 h-4 w-4 flex-shrink-0 text-neutral-400" />
               <div>
-                <dt><Typography variant="bodyXs" as="span" className="text-slate-500">{t('info.updated')}</Typography></dt>
+                <dt><Typography variant="bodyXs" as="span" className="text-neutral-500">{t('info.updated')}</Typography></dt>
                 <dd><Typography variant="bodySm" as="span" className="font-medium">{new Date(deal.updatedAt).toLocaleDateString()}</Typography></dd>
               </div>
             </div>
@@ -139,10 +139,10 @@ export default function DealInfoCards({ dealId, deal, t, router, onDraftFollowup
         </CardContent>
       </Card>
 
-      <Card padding="none" className="rounded-xl">
+      <Card padding="none" className="rounded-[24px]">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <Tag className="h-4 w-4 text-slate-400" />
+            <Tag className="h-4 w-4 text-neutral-400" />
             {t('tags')}
           </CardTitle>
         </CardHeader>
@@ -166,10 +166,10 @@ export default function DealInfoCards({ dealId, deal, t, router, onDraftFollowup
       </Card>
 
       {/* Proposals placeholder */}
-      <Card padding="none" className="rounded-xl">
+      <Card padding="none" className="rounded-[24px]">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <FileText className="h-4 w-4 text-slate-400" />
+            <FileText className="h-4 w-4 text-neutral-400" />
             {t('proposals.title')}
           </CardTitle>
         </CardHeader>
@@ -186,7 +186,7 @@ export default function DealInfoCards({ dealId, deal, t, router, onDraftFollowup
       <DealMeetings dealId={dealId} />
 
       {/* AI Assistant */}
-      <Card padding="none" className="rounded-xl">
+      <Card padding="none" className="rounded-[24px]">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Sparkles className="h-4 w-4 text-violet-500" />

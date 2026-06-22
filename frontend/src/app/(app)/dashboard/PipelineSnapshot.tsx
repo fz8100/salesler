@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import Typography from '@/components/Typography';
 import StatCard from '@/components/StatCard';
 import Button from '@/components/Button';
+import { formatCompactCurrency } from '@/lib/format';
 import { DollarSign, TrendingUp, FileText, Target } from 'lucide-react';
 
 interface DashboardStats {
@@ -39,32 +40,13 @@ interface PipelineSnapshotProps {
   onRetry: () => void;
 }
 
-function formatCurrency(cents: number): string {
-  const dollars = cents / 100;
-  if (dollars >= 1_000_000) return `$${(dollars / 1_000_000).toFixed(1)}M`;
-  if (dollars >= 1_000) return `$${(dollars / 1_000).toFixed(1)}k`;
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(dollars);
-}
-
-function formatCompactCurrency(cents: number): string {
-  const dollars = cents / 100;
-  if (Math.abs(dollars) >= 1_000_000) return `$${(dollars / 1_000_000).toFixed(1)}M`;
-  if (Math.abs(dollars) >= 10_000) return `$${(dollars / 1_000).toFixed(1)}K`;
-  return formatCurrency(cents);
-}
-
 export default function PipelineSnapshot({ stats, loading, error, onRetry }: PipelineSnapshotProps) {
   const t = useTranslations('dashboard.stats');
 
   if (error) {
     return (
-      <div className="rounded-2xl border-2 border-red-200 bg-red-50 p-4" role="alert">
-        <Typography variant="bodySm" className="text-red-700">
+      <div className="rounded-[24px] border-2 border-danger-bg bg-danger-bg p-4" role="alert">
+        <Typography variant="bodySm" className="text-danger">
           {t('error')}
         </Typography>
         <Button variant="danger" size="sm" onClick={onRetry} className="mt-2">
@@ -76,8 +58,8 @@ export default function PipelineSnapshot({ stats, loading, error, onRetry }: Pip
 
   if (loading || !stats) {
     return (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 stagger-children">
-        {Array.from({ length: 6 }).map((_, i) => (
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 stagger-children">
+        {Array.from({ length: 4 }).map((_, i) => (
           <StatCard key={i} title="" value="" loading />
         ))}
       </div>
@@ -88,14 +70,14 @@ export default function PipelineSnapshot({ stats, loading, error, onRetry }: Pip
   const hasClosedDeals = stats.winRateSampleSize >= 3;
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 stagger-children">
-      {/* Pipeline Value */}
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 stagger-children">
+      {/* Revenue — Gradient card */}
       <StatCard
         title={t('totalValue')}
-        value={formatCurrency(stats.totalPipelineValue)}
+        value={formatCompactCurrency(stats.totalPipelineValue)}
         primaryLabel="Total Pipeline"
         icon={<DollarSign className="h-4 w-4" />}
-        colorScheme="emerald"
+        variant="gradient"
         trend={{
           value: stats.totalPipelineChange,
           label: 'vs last week',
@@ -103,17 +85,17 @@ export default function PipelineSnapshot({ stats, loading, error, onRetry }: Pip
         sparklineData={stats.revenueSparkline}
         secondaryMetrics={[
           { value: stats.openDealsCount, label: 'Open' },
-          { value: formatCompactCurrency(stats.totalPipelineValue - (stats.wonCount30d > 0 ? stats.totalPipelineValue : 0)), label: 'Pending', highlight: true },
+          { value: stats.wonCount30d, label: 'Won' },
         ]}
       />
 
-      {/* Deals This Week */}
+      {/* Customers — Dark card */}
       <StatCard
         title={t('dealsThisWeek')}
         value={String(stats.dealsThisWeek)}
-        primaryLabel="Last 7 Days"
+        primaryLabel="New Deals This Week"
         icon={<TrendingUp className="h-4 w-4" />}
-        colorScheme="blue"
+        variant="dark"
         sparklineData={stats.dealsSparkline}
         secondaryMetrics={[
           { value: stats.openDealsCount, label: 'Active' },
@@ -122,13 +104,13 @@ export default function PipelineSnapshot({ stats, loading, error, onRetry }: Pip
         ]}
       />
 
-      {/* Proposals Sent */}
+      {/* Orders — Gradient card */}
       <StatCard
         title={t('proposalsSent')}
         value={String(stats.proposalsSent7d)}
         primaryLabel="Sent Last 7 Days"
         icon={<FileText className="h-4 w-4" />}
-        colorScheme="purple"
+        variant="gradient"
         sparklineData={stats.proposalsSparkline}
         secondaryMetrics={[
           { value: stats.proposalBreakdown.draft, label: 'Draft' },
@@ -137,13 +119,13 @@ export default function PipelineSnapshot({ stats, loading, error, onRetry }: Pip
         ]}
       />
 
-      {/* Win Rate — neutral empty state when < 3 closed deals */}
+      {/* Win Rate — White card */}
       <StatCard
         title={t('winRate')}
         value={hasClosedDeals ? `${stats.winRate30d}%` : '—'}
         primaryLabel={hasClosedDeals ? 'Last 30 Days' : 'Close deals to see your win rate'}
         icon={<Target className="h-4 w-4" />}
-        colorScheme={hasClosedDeals ? 'amber' : 'emerald'}
+        variant="default"
         sparklineData={hasClosedDeals ? winRateSparkline : undefined}
         secondaryMetrics={
           hasClosedDeals
@@ -157,32 +139,6 @@ export default function PipelineSnapshot({ stats, loading, error, onRetry }: Pip
                 { value: stats.lostCount30d, label: 'Lost' },
               ]
         }
-      />
-
-      {/* Forecasted Revenue */}
-      <StatCard
-        title={t('forecastedRevenue')}
-        value={formatCurrency(stats.forecastedRevenue)}
-        primaryLabel={t('forecastedRevenueSub')}
-        icon={<TrendingUp className="h-4 w-4" />}
-        colorScheme="purple"
-        trend={{
-          value: stats.totalPipelineValue > 0 ? Math.round((stats.forecastedRevenue / stats.totalPipelineValue) * 100) : 0,
-          label: 'of pipeline',
-        }}
-      />
-
-      {/* Avg Deal Size */}
-      <StatCard
-        title={t('avgDealSize')}
-        value={formatCurrency(stats.avgDealSize)}
-        primaryLabel={t('avgDealSizeSub', { days: stats.avgCloseDays })}
-        icon={<DollarSign className="h-4 w-4" />}
-        colorScheme="amber"
-        secondaryMetrics={[
-          { value: stats.openDealsCount, label: 'Open' },
-          { value: stats.wonCount30d, label: 'Won' },
-        ]}
       />
     </div>
   );

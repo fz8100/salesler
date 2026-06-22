@@ -1,5 +1,6 @@
 /* eslint-disable no-restricted-syntax */
 /** SVG path + color pairs for each notification type icon — hex colors required for inline styles */
+import { COLORS } from '@/lib/designTokens';
 
 interface NotificationIcon {
   path: string;
@@ -24,24 +25,24 @@ const PATHS = {
 
 export const NOTIFICATION_TYPE_ICONS: Record<string, NotificationIcon> = {
   // Sales
-  email_received:     { path: PATHS.envelope, bg: '#eff6ff', fg: '#3b82f6' },
-  proposal_viewed:    { path: PATHS.eye,      bg: '#faf5ff', fg: '#a855f7' },
-  proposal_signed:    { path: PATHS.check,    bg: '#ecfdf5', fg: '#10b981' },
-  deal_won:           { path: PATHS.trophy,   bg: '#ecfdf5', fg: '#10b981' },
-  deal_lost:          { path: PATHS.arrowDown, bg: '#fef2f2', fg: '#ef4444' },
-  deal_slipping:      { path: PATHS.arrowDown, bg: '#fff7ed', fg: '#f97316' },
-  deal_auto_created:  { path: PATHS.bolt,     bg: '#eff6ff', fg: '#3b82f6' },
-  smart_reminder:     { path: PATHS.clock,    bg: '#fff7ed', fg: '#f97316' },
+  email_received:     { path: PATHS.envelope, bg: '#eff6ff', fg: COLORS.chart.blue },
+  proposal_viewed:    { path: PATHS.eye,      bg: '#faf5ff', fg: COLORS.chart.purple },
+  proposal_signed:    { path: PATHS.check,    bg: '#ecfdf5', fg: COLORS.success.DEFAULT },
+  deal_won:           { path: PATHS.trophy,   bg: '#ecfdf5', fg: COLORS.success.DEFAULT },
+  deal_lost:          { path: PATHS.arrowDown, bg: '#fef2f2', fg: COLORS.danger.DEFAULT },
+  deal_slipping:      { path: PATHS.arrowDown, bg: '#fff7ed', fg: COLORS.chart.orange },
+  deal_auto_created:  { path: PATHS.bolt,     bg: '#eff6ff', fg: COLORS.chart.blue },
+  smart_reminder:     { path: PATHS.clock,    bg: '#fff7ed', fg: COLORS.chart.orange },
   // AI
-  daily_brief:        { path: PATHS.sparkles, bg: '#faf5ff', fg: '#a855f7' },
-  voice_transcribed:  { path: PATHS.sparkles, bg: '#faf5ff', fg: '#a855f7' },
+  daily_brief:        { path: PATHS.sparkles, bg: '#faf5ff', fg: COLORS.chart.purple },
+  voice_transcribed:  { path: PATHS.sparkles, bg: '#faf5ff', fg: COLORS.chart.purple },
   // Team
-  member_joined:      { path: PATHS.userPlus, bg: '#eff6ff', fg: '#3b82f6' },
-  member_removed:     { path: PATHS.userPlus, bg: '#fef2f2', fg: '#ef4444' },
+  member_joined:      { path: PATHS.userPlus, bg: '#eff6ff', fg: COLORS.chart.blue },
+  member_removed:     { path: PATHS.userPlus, bg: '#fef2f2', fg: COLORS.danger.DEFAULT },
   // System
-  integration_disconnected: { path: PATHS.exclamation, bg: '#fff7ed', fg: '#f97316' },
-  billing_failure:    { path: PATHS.exclamation, bg: '#fef2f2', fg: '#ef4444' },
-  security_alert:     { path: PATHS.shield,   bg: '#fef2f2', fg: '#ef4444' },
+  integration_disconnected: { path: PATHS.exclamation, bg: '#fff7ed', fg: COLORS.chart.orange },
+  billing_failure:    { path: PATHS.exclamation, bg: '#fef2f2', fg: COLORS.danger.DEFAULT },
+  security_alert:     { path: PATHS.shield,   bg: '#fef2f2', fg: COLORS.danger.DEFAULT },
   // Default fallback
-  default:            { path: PATHS.bolt,     bg: '#f1f5f9', fg: '#64748b' },
+  default:            { path: PATHS.bolt,     bg: '#f1f5f9', fg: COLORS.neutral[500] },
 };

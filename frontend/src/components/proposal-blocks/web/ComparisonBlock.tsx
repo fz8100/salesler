@@ -12,8 +12,8 @@ export default function ComparisonBlock({ columns }: ComparisonBlockProps) {
 
   if (isEmpty) {
     return (
-      <div className="flex items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 py-10">
-        <Typography variant="bodySm" className="text-slate-400">
+      <div className="flex items-center justify-center rounded-xl border border-dashed border-neutral-200 bg-neutral-50 py-10">
+        <Typography variant="bodySm" className="text-neutral-400">
           No data
         </Typography>
       </div>
@@ -26,17 +26,17 @@ export default function ComparisonBlock({ columns }: ComparisonBlockProps) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {/* Column 1 */}
-      <div className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-sm">
+      <div className="rounded-[24px] border border-neutral-200/70 bg-white p-5 shadow-sm">
         {colOne && (
           <>
-            <Typography variant="h5" className="mb-3 text-slate-800">
+            <Typography variant="h5" className="mb-3 text-neutral-800">
               {colOne.heading}
             </Typography>
             <ul className="space-y-2">
               {colOne.items.map((item, i) => (
                 <li key={i} className="flex items-start gap-2">
                   <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-green-500" />
-                  <Typography variant="bodySm" className="text-slate-700">
+                  <Typography variant="bodySm" className="text-neutral-700">
                     {item}
                   </Typography>
                 </li>
@@ -47,17 +47,17 @@ export default function ComparisonBlock({ columns }: ComparisonBlockProps) {
       </div>
 
       {/* Column 2 */}
-      <div className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-sm">
+      <div className="rounded-[24px] border border-neutral-200/70 bg-white p-5 shadow-sm">
         {colTwo && (
           <>
-            <Typography variant="h5" className="mb-3 text-slate-800">
+            <Typography variant="h5" className="mb-3 text-neutral-800">
               {colTwo.heading}
             </Typography>
             <ul className="space-y-2">
               {colTwo.items.map((item, i) => (
                 <li key={i} className="flex items-start gap-2">
                   <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-green-500" />
-                  <Typography variant="bodySm" className="text-slate-700">
+                  <Typography variant="bodySm" className="text-neutral-700">
                     {item}
                   </Typography>
                 </li>

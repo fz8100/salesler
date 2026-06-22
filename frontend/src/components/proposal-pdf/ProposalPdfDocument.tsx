@@ -1,28 +1,17 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Document, Page, View, Text, Svg, G } from '@react-pdf/renderer';
 import { styles, colors } from './pdfStyles';
 import PdfCoverSection from './PdfCoverSection';
 import PdfTextSection from './PdfTextSection';
 import PdfPricingSection from './PdfPricingSection';
 import PdfSignatureSection from './PdfSignatureSection';
-import PdfBlockRenderer from './blocks/PdfBlockRenderer';
+import PdfBlockRenderer, { type ContentBlock } from './blocks/PdfBlockRenderer';
 
 interface Section {
   id: string;
   type: string;
   title: string;
   content: string;
-  blocks?: Array<{
-    id: string;
-    type: string;
-    content?: string;
-    chartData?: any;
-    tableData?: any;
-    metrics?: any[];
-    timelineItems?: any[];
-    calloutVariant?: string;
-    comparisonColumns?: any[];
-  }>;
+  blocks?: ProposalBlock[];
   order: number;
 }
 
@@ -45,6 +34,18 @@ interface SignatureData {
   jobTitle?: string;
   signatureBase64: string;
   signedAt: string;
+}
+
+interface ProposalBlock {
+  id: string;
+  type: string;
+  content?: string;
+  chartData?: Record<string, unknown>;
+  tableData?: Record<string, unknown>;
+  metrics?: Record<string, unknown>[];
+  timelineItems?: Record<string, unknown>[];
+  calloutVariant?: string;
+  comparisonColumns?: Record<string, unknown>[];
 }
 
 interface ProposalPdfDocumentProps {
@@ -166,8 +167,8 @@ export default function ProposalPdfDocument({
                 <View wrap>
                   <Text style={styles.sectionTitle}>{section.title}</Text>
                   <View style={styles.sectionTitleUnderline} />
-                  {section.blocks.map((block: any) => (
-                    <PdfBlockRenderer key={block.id} block={block} />
+                  {section.blocks.map((block) => (
+                    <PdfBlockRenderer key={block.id} block={block as ContentBlock} />
                   ))}
                 </View>
               ) : (

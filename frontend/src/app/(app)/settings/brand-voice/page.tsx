@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { AlertCircle } from 'lucide-react';
 import { useAppSelector } from '@/store/hooks';
@@ -27,6 +27,7 @@ export default function BrandVoiceSettingsPage() {
   const canEdit = user?.tier !== 'free';
   const [showUpgrade, setShowUpgrade] = useState(false);
   const [voice, setVoice] = useState<BrandVoiceData | null>(null);
+  const initialized = useRef(false);
 
   const { data: rawVoice, isLoading: loading, isError: loadError, refetch } = useGetBrandVoiceQuery();
 
@@ -42,16 +43,17 @@ export default function BrandVoiceSettingsPage() {
     : null;
 
   useEffect(() => {
-    if (currentVoice) {
+    if (currentVoice && !initialized.current) {
       setVoice(currentVoice);
+      initialized.current = true;
     }
   }, [currentVoice]);
 
   if (loading) {
     return (
       <div className="max-w-2xl space-y-6">
-        <div className="h-8 w-48 animate-shimmer rounded-xl bg-slate-100" />
-        <div className="h-64 animate-shimmer rounded-xl bg-slate-100" />
+        <div className="h-8 w-48 animate-shimmer rounded-xl bg-neutral-100" />
+        <div className="h-64 animate-shimmer rounded-xl bg-neutral-100" />
       </div>
     );
   }
@@ -79,13 +81,13 @@ export default function BrandVoiceSettingsPage() {
         <Typography variant="h2">{t('upgradeTitle')}</Typography>
         <Card className="rounded-xl p-6">
           {/* S16.05: Show current tone preset in read-only mode */}
-          <div className="mb-4 rounded-lg bg-slate-50 p-3">
-            <Typography variant="bodyXs" className="text-slate-500">{t('currentTone')}</Typography>
-            <Typography variant="bodySm" className="font-medium text-slate-700 capitalize">
+          <div className="mb-4 rounded-lg bg-neutral-50 p-3">
+            <Typography variant="bodyXs" className="text-neutral-500">{t('currentTone')}</Typography>
+            <Typography variant="bodySm" className="font-medium text-neutral-700 capitalize">
               {voice?.tone ?? t('professional')}
             </Typography>
           </div>
-          <Typography variant="bodySm" className="text-slate-500">
+          <Typography variant="bodySm" className="text-neutral-500">
             {t('upgradeDescription')}
           </Typography>
           <Button
@@ -111,7 +113,7 @@ export default function BrandVoiceSettingsPage() {
     <div className="max-w-2xl space-y-6">
       <div>
         <Typography variant="h2">{t('title')}</Typography>
-        <Typography variant="bodySm" className="mt-1 text-slate-500">
+        <Typography variant="bodySm" className="mt-1 text-neutral-500">
           {t('description')}
         </Typography>
       </div>

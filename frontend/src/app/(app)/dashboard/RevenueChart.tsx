@@ -6,14 +6,15 @@ import { useTranslations } from 'next-intl';
 import Typography from '@/components/Typography';
 import {
   ResponsiveContainer,
-  AreaChart,
-  Area,
+  BarChart,
+  Bar,
   XAxis,
   YAxis,
   Tooltip,
   type TooltipProps,
 } from 'recharts';
 import Card from '@/components/Card';
+import { formatCompactCurrency, formatCurrency } from '@/lib/format';
 import { TrendingUp, TrendingDown } from 'lucide-react';
 
 interface RevenueTrendPoint {
@@ -29,21 +30,6 @@ interface RevenueChartProps {
 
 /* ── Formatting helpers ── */
 
-function formatCurrency(cents: number): string {
-  const dollars = cents / 100;
-  if (dollars >= 1_000_000) return `$${(dollars / 1_000_000).toFixed(1)}M`;
-  if (dollars >= 1_000) return `$${(dollars / 1_000).toFixed(1)}k`;
-  return `$${dollars.toFixed(0)}`;
-}
-
-function formatFullCurrency(cents: number): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 0,
-  }).format(cents / 100);
-}
-
 function formatDateShort(date: string): string {
   const d = new Date(date);
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -58,12 +44,12 @@ function formatDateFull(date: string): string {
   });
 }
 
-/* ── Series configuration ── */
+/* ── Series configuration — purple palette ── */
 
 const series = [
-  { key: 'won', label: 'Won Revenue', color: '#047857' },
-  { key: 'pipeline', label: 'New Pipeline', color: '#10b981' },
-  { key: 'proposals', label: 'Proposals', color: '#6ee7b7' },
+  { key: 'won', label: 'Won Revenue', color: '#a855f7' },
+  { key: 'pipeline', label: 'New Pipeline', color: '#7e22ce' },
+  { key: 'proposals', label: 'Proposals', color: '#c084fc' },
 ] as const;
 
 /* ── Custom tooltip ── */
@@ -72,12 +58,12 @@ function CustomTooltip({ active, payload, label }: TooltipProps<number, string>)
   if (!active || !payload || payload.length === 0) return null;
   const total = payload.reduce((sum, p) => sum + ((p.value as number) ?? 0), 0);
   return (
-    <div className="rounded-xl border border-slate-100 bg-white px-4 py-3 shadow-lg">
-      <Typography variant="caption" className="text-[11px] font-medium text-slate-400">
+    <div className="rounded-xl border border-neutral-200 bg-white px-4 py-3 shadow-modal">
+      <Typography variant="caption" className="text-[11px] font-medium text-neutral-400">
         {formatDateFull(label as string)}
       </Typography>
-      <Typography variant="bodyMd" className="mt-0.5 text-lg font-bold tabular-nums text-slate-900">
-        {formatFullCurrency(total)}
+      <Typography variant="bodyMd" className="mt-0.5 text-lg font-bold tabular-nums text-neutral-900">
+        {formatCurrency(total, '')}
       </Typography>
       <div className="mt-2 space-y-1">
         {payload
@@ -89,9 +75,9 @@ function CustomTooltip({ active, payload, label }: TooltipProps<number, string>)
                 className="inline-block h-2 w-2 rounded-full"
                 style={{ backgroundColor: entry.color }}
               />
-              <Typography variant="bodySm" className="text-slate-500">{entry.name}</Typography>
-              <Typography variant="bodySm" className="ml-auto tabular-nums font-medium text-slate-700">
-                {formatFullCurrency((entry.value as number) ?? 0)}
+              <Typography variant="bodySm" className="text-neutral-500">{entry.name}</Typography>
+              <Typography variant="bodySm" className="ml-auto tabular-nums font-medium text-neutral-700">
+                {formatCurrency((entry.value as number) ?? 0, '')}
               </Typography>
             </div>
           ))}
@@ -102,35 +88,14 @@ function CustomTooltip({ active, payload, label }: TooltipProps<number, string>)
 
 /* ── Period options ── */
 
+type PeriodKey = '7d' | '30d' | '90d' | '12mo';
+
 const periods = [
   { key: '7d' as PeriodKey, labelKey: '7d' },
   { key: '30d' as PeriodKey, labelKey: '30d' },
   { key: '90d' as PeriodKey, labelKey: '90d' },
   { key: '12mo' as PeriodKey, labelKey: '12mo' },
 ];
-
-/* ── Custom vertical cursor line ── */
-
-function CustomCursor({ points, height }: { points?: { x: number; y: number }[]; height?: number }) {
-  if (!points || points.length === 0) return null;
-  const x = points[0]!.x;
-  return (
-    <line
-      x1={x}
-      y1={0}
-      x2={x}
-      y2={height ?? 200}
-      stroke="#10b981"
-      strokeWidth={1}
-      strokeDasharray="4 4"
-      strokeOpacity={0.4}
-    />
-  );
-}
-
-/* ── Period config ── */
-
-type PeriodKey = '7d' | '30d' | '90d' | '12mo';
 
 /* ── Aggregation helpers ── */
 
@@ -151,6 +116,19 @@ function aggregateToWeeks(points: RevenueTrendPoint[], numWeeks: number): Revenu
   return weeks;
 }
 
+/* ── Striped pattern for secondary bars ── */
+
+function StripedPattern() {
+  return (
+    <defs>
+      <pattern id="striped" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="rotate(45)">
+        <rect width="4" height="4" fill="#7e22ce" />
+        <line x1="0" y1="0" x2="0" y2="4" stroke="#c084fc" strokeWidth="2" />
+      </pattern>
+    </defs>
+  );
+}
+
 /* ── Main component ── */
 
 const RevenueChart = memo(function RevenueChart({ data }: RevenueChartProps) {
@@ -161,18 +139,15 @@ const RevenueChart = memo(function RevenueChart({ data }: RevenueChartProps) {
 
   if (!data || data.length === 0) return null;
 
-  // Filter/aggregate data based on period
   let filtered: RevenueTrendPoint[];
   switch (period) {
     case '7d':
       filtered = data.slice(-7);
       break;
     case '90d':
-      // 30 data points aggregated into 13 weekly chunks (~1 week per chunk)
       filtered = aggregateToWeeks(data, 13);
       break;
     case '12mo':
-      // 30 data points aggregated into 12 monthly chunks
       filtered = aggregateToWeeks(data, 12);
       break;
     case '30d':
@@ -181,7 +156,6 @@ const RevenueChart = memo(function RevenueChart({ data }: RevenueChartProps) {
       break;
   }
 
-  // Summary stats — total across all series
   const totalRevenue = filtered.reduce((s, d) => s + d.won + d.pipeline + d.proposals, 0);
   const halfPoint = Math.floor(filtered.length / 2);
   const sumAll = (arr: RevenueTrendPoint[]) =>
@@ -194,19 +168,19 @@ const RevenueChart = memo(function RevenueChart({ data }: RevenueChartProps) {
 
   return (
     <Card padding="none" className="overflow-hidden">
-      {/* Header: summary + legend + period pills */}
+      {/* Header */}
       <div className="flex flex-col gap-4 px-6 pt-5 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <Typography variant="overline" className="text-slate-400">
-            Revenue
+          <Typography variant="overline" className="text-neutral-400">
+            Revenue Analytics
           </Typography>
-          <Typography variant="displayMd" className="mt-1 text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
-            {formatCurrency(totalRevenue)}
+          <Typography variant="displayMd" className="mt-1 text-3xl font-bold tracking-tight text-neutral-900 tabular-nums">
+            {formatCompactCurrency(totalRevenue)}
           </Typography>
           <div className="mt-1 flex items-center gap-1.5">
             <span
               className={`inline-flex items-center gap-0.5 text-xs font-semibold ${
-                isUp ? 'text-emerald-600' : 'text-red-500'
+                isUp ? 'text-success' : 'text-danger'
               }`}
             >
               {isUp ? (
@@ -217,7 +191,7 @@ const RevenueChart = memo(function RevenueChart({ data }: RevenueChartProps) {
               {isUp ? '+' : ''}
               {changePercent}%
             </span>
-            <Typography variant="bodyXs" className="text-slate-400">vs prior period</Typography>
+            <Typography variant="bodyXs" className="text-neutral-400">vs prior period</Typography>
           </div>
 
           {/* Legend */}
@@ -228,22 +202,22 @@ const RevenueChart = memo(function RevenueChart({ data }: RevenueChartProps) {
                   className="inline-block h-2 w-2 rounded-full"
                   style={{ backgroundColor: s.color }}
                 />
-                <Typography variant="caption" className="text-[11px] text-slate-400">{s.label}</Typography>
+                <Typography variant="caption" className="text-[11px] text-neutral-400">{s.label}</Typography>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="flex gap-1 rounded-lg bg-slate-100 p-0.5">
+        <div className="flex gap-1 rounded-full bg-neutral-100 p-0.5">
           {periods.map((p) => (
             <button
               key={p.key}
               type="button"
               onClick={() => handlePeriod(p.key)}
-              className={`rounded-md px-3 py-1 text-xs font-medium transition-all duration-200 ${
+              className={`rounded-full px-3 py-1 text-xs font-medium transition-all duration-200 ${
                 period === p.key
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-700'
+                  ? 'bg-dark-card text-white shadow-sm'
+                  : 'text-neutral-500 hover:text-neutral-700'
               }`}
             >
               {t(`periods.${p.labelKey}`)}
@@ -252,102 +226,60 @@ const RevenueChart = memo(function RevenueChart({ data }: RevenueChartProps) {
         </div>
       </div>
 
-      {/* Stacked spline area chart */}
+      {/* Rounded bar chart */}
       <div className="px-2 pb-2 pt-4 sm:px-4">
         <ResponsiveContainer width="100%" height={240}>
-          <AreaChart
+          <BarChart
             data={filtered}
             margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
+            barCategoryGap="20%"
           >
-            <defs>
-              {/* Won — deep emerald */}
-              <linearGradient id="gradWon" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#047857" stopOpacity={0.6} />
-                <stop offset="100%" stopColor="#047857" stopOpacity={0.15} />
-              </linearGradient>
-              {/* Pipeline — medium emerald */}
-              <linearGradient id="gradPipeline" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#10b981" stopOpacity={0.5} />
-                <stop offset="100%" stopColor="#10b981" stopOpacity={0.1} />
-              </linearGradient>
-              {/* Proposals — light mint */}
-              <linearGradient id="gradProposals" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#6ee7b7" stopOpacity={0.45} />
-                <stop offset="100%" stopColor="#6ee7b7" stopOpacity={0.08} />
-              </linearGradient>
-            </defs>
+            <StripedPattern />
 
-            {/* Minimal x-axis — date labels only, no axis line */}
             <XAxis
               dataKey="date"
               axisLine={false}
               tickLine={false}
-              tick={{ fill: '#94a3b8', fontSize: 10 }}
+              tick={{ fill: '#a1a1aa', fontSize: 10 }}
               tickFormatter={formatDateShort}
               interval={period === '7d' ? 0 : 'preserveStartEnd'}
               dy={8}
             />
 
-            {/* Hidden y-axis — proportioned but invisible */}
             <YAxis hide domain={[0, 'auto']} />
 
-            {/* Custom tooltip with breakdown */}
-            <Tooltip
-              content={<CustomTooltip />}
-              cursor={<CustomCursor />}
-            />
+            <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(168,85,247,0.05)' }} />
 
-            {/* Layer 1 (bottom): Won Revenue — deepest emerald */}
-            <Area
-              type="natural"
+            {/* Won Revenue bars */}
+            <Bar
               dataKey="won"
               name="Won Revenue"
+              fill="#a855f7"
+              radius={[8, 8, 0, 0]}
               stackId="revenue"
-              stroke="#047857"
-              strokeWidth={0}
-              fill="url(#gradWon)"
-              animationDuration={1000}
-              animationEasing="ease-out"
-              dot={false}
-              activeDot={false}
+              animationDuration={800}
             />
 
-            {/* Layer 2 (middle): New Pipeline — medium emerald */}
-            <Area
-              type="natural"
+            {/* Pipeline bars — striped pattern */}
+            <Bar
               dataKey="pipeline"
               name="New Pipeline"
+              fill="url(#striped)"
+              radius={[8, 8, 0, 0]}
               stackId="revenue"
-              stroke="#10b981"
-              strokeWidth={0}
-              fill="url(#gradPipeline)"
-              animationDuration={1100}
-              animationEasing="ease-out"
-              dot={false}
-              activeDot={false}
+              animationDuration={900}
             />
 
-            {/* Layer 3 (top): Proposals — light mint, with visible stroke */}
-            <Area
-              type="natural"
+            {/* Proposal bars */}
+            <Bar
               dataKey="proposals"
               name="Proposals"
+              fill="#c084fc"
+              radius={[8, 8, 0, 0]}
               stackId="revenue"
-              stroke="#34d399"
-              strokeWidth={2}
-              fill="url(#gradProposals)"
-              animationDuration={1200}
-              animationEasing="ease-out"
-              dot={false}
-              activeDot={{
-                r: 5,
-                stroke: '#10b981',
-                strokeWidth: 2.5,
-                fill: '#ffffff',
-                filter: 'drop-shadow(0 0 4px rgba(16, 185, 129, 0.4))',
-              }}
+              animationDuration={1000}
             />
-          </AreaChart>
+          </BarChart>
         </ResponsiveContainer>
       </div>
     </Card>
@@ -355,4 +287,3 @@ const RevenueChart = memo(function RevenueChart({ data }: RevenueChartProps) {
 });
 
 export default RevenueChart;
-

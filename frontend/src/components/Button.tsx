@@ -28,25 +28,25 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
       ref={ref}
       disabled={disabled || loading}
       className={cn(
-        'inline-flex items-center justify-center gap-2 font-medium rounded-lg transition-all duration-200',
+        'inline-flex items-center justify-center gap-2 font-medium rounded-full transition-all duration-200',
         'disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100',
-        'focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:outline-none',
-        'active:scale-95',
+        'focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:outline-none',
+        'active:scale-[0.98]',
         // Variants
         variant === 'primary' &&
-          'bg-gradient-to-r from-accent-500 to-accent-600 text-white shadow-sm hover:shadow-md hover:from-accent-600 hover:to-accent-700 relative overflow-hidden [&:hover::after]:animate-[shineSweep_0.6s_ease-in-out] after:absolute after:inset-0 after:translate-x-[-100%] after:bg-gradient-to-r after:from-transparent after:via-white/20 after:to-transparent after:pointer-events-none',
+          'bg-gradient-to-r from-primary-500 to-primary-600 text-white shadow-sm hover:shadow-md hover:from-primary-600 hover:to-primary-700',
         variant === 'secondary' &&
-          'bg-white text-accent-700 border-2 border-accent-300 hover:border-accent-400 hover:bg-accent-50 shadow-sm hover:shadow-md',
+          'bg-neutral-100 text-neutral-800 hover:bg-neutral-200 shadow-sm',
         variant === 'outline' &&
-          'bg-white text-slate-700 border-2 border-slate-300 hover:border-slate-400 hover:bg-slate-50',
+          'bg-white text-neutral-700 border border-neutral-300 hover:border-neutral-400 hover:bg-neutral-50',
         variant === 'ghost' &&
-          'text-slate-700 hover:bg-slate-100 active:bg-slate-200',
+          'text-neutral-700 hover:bg-neutral-100 active:bg-neutral-200',
         variant === 'danger' &&
           'bg-gradient-to-r from-red-500 to-red-600 text-white shadow-sm hover:shadow-md hover:from-red-600 hover:to-red-700',
         variant === 'success' &&
-          'bg-gradient-to-r from-emerald-500 to-emerald-600 text-white shadow-sm hover:shadow-md hover:from-emerald-600 hover:to-emerald-700',
+          'bg-success text-white shadow-sm hover:shadow-md hover:bg-green-700',
         variant === 'warning' &&
-          'bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-sm hover:shadow-md hover:from-amber-600 hover:to-amber-700',
+          'bg-warning text-white shadow-sm hover:shadow-md hover:bg-orange-700',
         // Sizes
         size === 'sm' && 'h-8 min-h-[44px] px-3 text-sm sm:min-h-0',
         size === 'md' && 'h-10 min-h-[44px] px-4 text-sm sm:min-h-0',

@@ -73,7 +73,7 @@ export default function IntegrationsPage() {
               </div>
               <div>
                 <Typography variant="h4">{t('gmail.title')}</Typography>
-                <Typography variant="bodySm" className="text-slate-500">
+                <Typography variant="bodySm" className="text-neutral-500">
                   {t('gmail.description')}
                 </Typography>
               </div>
@@ -83,8 +83,8 @@ export default function IntegrationsPage() {
           {/* Loading skeleton */}
           {loading && (
             <div className="mt-4 space-y-2">
-              <div className="h-4 w-48 animate-shimmer rounded-xl bg-slate-100" />
-              <div className="h-4 w-32 animate-shimmer rounded-xl bg-slate-100" />
+              <div className="h-4 w-48 animate-shimmer rounded-xl bg-neutral-100" />
+              <div className="h-4 w-32 animate-shimmer rounded-xl bg-neutral-100" />
             </div>
           )}
 
@@ -94,7 +94,7 @@ export default function IntegrationsPage() {
               {connectedIntegrations.map((integration) => (
                 <div
                   key={integration.email}
-                  className="flex items-center justify-between rounded-xl border-2 border-slate-200 p-3"
+                  className="flex items-center justify-between rounded-xl border-2 border-neutral-200 p-3"
                 >
                   <div>
                     <div className="flex items-center gap-2">
@@ -120,7 +120,7 @@ export default function IntegrationsPage() {
                       </Typography>
                     </div>
                     {integration.lastSuccessAt && (
-                      <Typography variant="bodySm" className="mt-0.5 text-slate-500">
+                      <Typography variant="bodySm" className="mt-0.5 text-neutral-500">
                         {t('gmail.lastSync', {
                           time: new Date(integration.lastSuccessAt).toLocaleString(),
                         })}
@@ -135,7 +135,7 @@ export default function IntegrationsPage() {
                   <div>
                     {showDisconnectConfirm === integration.email ? (
                       <div className="flex items-center gap-2">
-                        <Typography variant="bodySm" className="text-slate-600">
+                        <Typography variant="bodySm" className="text-neutral-600">
                           {t('gmail.confirmDisconnect')}
                         </Typography>
                         <Button
@@ -182,7 +182,7 @@ export default function IntegrationsPage() {
           )}
 
           {/* Security note */}
-          <Typography variant="bodySm" className="mt-3 text-slate-400">
+          <Typography variant="bodySm" className="mt-3 text-neutral-400">
             {t('gmail.security')}
           </Typography>
         </div>
@@ -291,12 +291,12 @@ function GmailConnectModal({
 
   return (
     <ResponsiveDialog open onClose={onClose} ariaLabel="Connect Gmail account" maxWidth="max-w-lg">
-        <div className="flex items-center justify-between border-b border-slate-200 p-4">
+        <div className="flex items-center justify-between border-b border-neutral-200 p-4">
           <Typography variant="h3">{t('modal.title')}</Typography>
           <button
             onClick={onClose}
             aria-label={tIntegrations('close')}
-            className="min-h-11 min-w-11 rounded-xl p-1 text-slate-400 transition-all duration-200 hover:bg-slate-100 hover:text-slate-600 active:scale-95"
+            className="min-h-11 min-w-11 rounded-xl p-1 text-neutral-400 transition-all duration-200 hover:bg-neutral-100 hover:text-neutral-600 active:scale-95"
           >
             <X className="h-5 w-5" />
           </button>
@@ -304,35 +304,35 @@ function GmailConnectModal({
 
         <div className="space-y-4 p-4">
           {/* Steps */}
-          <div className="rounded-xl bg-slate-50 p-3">
+          <div className="rounded-xl bg-neutral-50 p-3">
             <Typography variant="bodyMd" className="font-medium">
               {t('modal.step1Title')}
             </Typography>
-            <Typography variant="bodySm" className="mt-1 text-slate-500">
+            <Typography variant="bodySm" className="mt-1 text-neutral-500">
               {t('modal.step1Description')}
             </Typography>
             <a
               href="https://myaccount.google.com/security"
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-1 inline-block text-sm text-accent-600 hover:underline"
+              className="mt-1 inline-block text-sm text-primary-600 hover:underline"
             >
               {t('modal.step1Link')} &rarr;
             </a>
           </div>
 
-          <div className="rounded-xl bg-slate-50 p-3">
+          <div className="rounded-xl bg-neutral-50 p-3">
             <Typography variant="bodyMd" className="font-medium">
               {t('modal.step2Title')}
             </Typography>
-            <Typography variant="bodySm" className="mt-1 text-slate-500">
+            <Typography variant="bodySm" className="mt-1 text-neutral-500">
               {t('modal.step2Description')}
             </Typography>
             <a
               href="https://myaccount.google.com/apppasswords"
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-1 inline-block text-sm text-accent-600 hover:underline"
+              className="mt-1 inline-block text-sm text-primary-600 hover:underline"
             >
               {t('modal.step2Link')} &rarr;
             </a>
@@ -340,7 +340,7 @@ function GmailConnectModal({
 
           {/* Form */}
           <form onSubmit={handleSubmit(handleTest)} className="space-y-3">
-            <div className="rounded-xl border-2 border-slate-200 p-3">
+            <div className="rounded-xl border-2 border-neutral-200 p-3">
               <Typography variant="bodyMd" className="mb-3 font-medium">
                 {t('modal.step3Title')}
               </Typography>
@@ -354,8 +354,8 @@ function GmailConnectModal({
               )}
 
               {testResult?.success && (
-                <div className="mb-3 rounded-xl border-2 border-emerald-200 bg-emerald-50 p-3">
-                  <Typography variant="bodySm" className="text-emerald-700">
+                <div className="mb-3 rounded-xl border-2 border-primary-200 bg-primary-50 p-3">
+                  <Typography variant="bodySm" className="text-primary-700">
                     {t('testSuccess', { count: testResult.messagesFound?.toLocaleString() ?? '0' })}
                   </Typography>
                 </div>

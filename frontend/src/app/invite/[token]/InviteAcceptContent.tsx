@@ -84,7 +84,7 @@ export default function InviteAcceptContent() {
   if (isLoading) {
     return (
       <div className="flex justify-center py-8">
-        <div className="h-6 w-6 animate-spin rounded-full border-2 border-accent-500 border-t-transparent" />
+        <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary-500 border-t-transparent" />
       </div>
     );
   }
@@ -120,13 +120,13 @@ export default function InviteAcceptContent() {
   if (status === 'success') {
     return (
       <div className="animate-fade-in-up space-y-4 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent-100">
-          <CheckCircle className="h-6 w-6 text-accent-600" />
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary-100">
+          <CheckCircle className="h-6 w-6 text-primary-600" />
         </div>
         <Typography variant="h4">
           {t('success', { workspace: invite?.workspaceName ?? successWorkspaceName })}
         </Typography>
-        <Typography variant="bodySm" className="text-slate-500">
+        <Typography variant="bodySm" className="text-neutral-500">
           {t('redirecting')}
         </Typography>
       </div>
@@ -159,7 +159,7 @@ export default function InviteAcceptContent() {
         </div>
       ) : (
         <div className="space-y-3">
-          <Typography variant="bodySm" className="text-slate-500">
+          <Typography variant="bodySm" className="text-neutral-500">
             {t('loginFirst')}
           </Typography>
           <Button

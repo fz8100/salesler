@@ -29,10 +29,10 @@ export default function PreferenceGrid({
       {/* Header */}
       <div className="grid grid-cols-[1fr_60px_120px] items-center gap-2 text-center">
         <div />
-        <Typography variant="bodyXs" className="font-medium text-slate-500">
+        <Typography variant="bodyXs" className="font-medium text-neutral-500">
           {tp('inApp')}
         </Typography>
-        <Typography variant="bodyXs" className="font-medium text-slate-500">
+        <Typography variant="bodyXs" className="font-medium text-neutral-500">
           {tp('email')}
         </Typography>
       </div>
@@ -46,7 +46,7 @@ export default function PreferenceGrid({
                 {tp(`types.${type}`)}
               </Typography>
               {isCritical && (
-                <Typography variant="bodyXs" className="text-slate-400">
+                <Typography variant="bodyXs" className="text-neutral-400">
                   {tp('requiredByPolicy')}
                 </Typography>
               )}
@@ -64,7 +64,7 @@ export default function PreferenceGrid({
                 value={pref.email}
                 onChange={(e) => onSetEmail(type, e.target.value as 'realtime' | 'digest' | 'off')}
                 disabled={isCritical}
-                className="w-full rounded-lg border-2 border-slate-200 px-2 py-1 text-xs transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none disabled:opacity-50"
+                className="w-full rounded-lg border-2 border-neutral-200 px-2 py-1 text-xs transition-all duration-200 hover:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:border-primary-500 focus-visible:outline-none disabled:opacity-50"
               >
                 <option value="realtime">{tp('emailRealtime')}</option>
                 <option value="digest">{tp('emailDigest')}</option>

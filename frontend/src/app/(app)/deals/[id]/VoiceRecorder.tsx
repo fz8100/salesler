@@ -232,9 +232,9 @@ export default function VoiceRecorder({ dealId, onRecordingComplete }: VoiceReco
 
   if (state === 'uploading') {
     return (
-      <div className="flex items-center gap-3 rounded-xl border-2 border-slate-200 bg-slate-50 p-3">
-        <Loader2 className="h-5 w-5 animate-spin text-accent-500" />
-        <Typography variant="bodySm" className="text-slate-600">
+      <div className="flex items-center gap-3 rounded-[24px] border-2 border-neutral-200 bg-neutral-50 p-3">
+        <Loader2 className="h-5 w-5 animate-spin text-primary-500" />
+        <Typography variant="bodySm" className="text-neutral-600">
           {t('uploading')}
         </Typography>
       </div>

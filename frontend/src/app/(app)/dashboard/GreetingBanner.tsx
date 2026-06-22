@@ -10,30 +10,13 @@ interface GreetingBannerProps {
   greeting: string;
   dateStr: string;
   timeOfDay: TimeOfDay;
-  /** Optional summary line, e.g. "You have 12 active deals worth $45.2k" */
   summary?: string;
 }
 
-const timeConfig: Record<TimeOfDay, {
-  icon: React.ReactNode;
-  gradient: string;
-  accent: string;
-}> = {
-  morning: {
-    icon: <Sun className="h-8 w-8 text-amber-200" />,
-    gradient: 'from-slate-900 via-teal-900 to-emerald-800',
-    accent: 'bg-white/10',
-  },
-  afternoon: {
-    icon: <Sunset className="h-8 w-8 text-orange-300" />,
-    gradient: 'from-slate-900 via-emerald-900 to-teal-900',
-    accent: 'bg-white/10',
-  },
-  evening: {
-    icon: <Moon className="h-8 w-8 text-indigo-300" />,
-    gradient: 'from-slate-950 via-slate-900 to-teal-950',
-    accent: 'bg-white/10',
-  },
+const timeIcon: Record<TimeOfDay, React.ReactNode> = {
+  morning: <Sun className="h-6 w-6 text-amber-400" />,
+  afternoon: <Sunset className="h-6 w-6 text-orange-400" />,
+  evening: <Moon className="h-6 w-6 text-purple-400" />,
 };
 
 const GreetingBanner = memo(function GreetingBanner({
@@ -42,38 +25,29 @@ const GreetingBanner = memo(function GreetingBanner({
   timeOfDay,
   summary,
 }: GreetingBannerProps) {
-  const config = timeConfig[timeOfDay];
-
   return (
-    <div
-      className={`relative overflow-hidden rounded-2xl bg-gradient-to-r ${config.gradient} p-6 shadow-sm sm:p-8`}
-    >
-      {/* Decorative shapes */}
-      <div className="pointer-events-none absolute -right-6 -top-6 h-32 w-32 rounded-full bg-white/10" />
-      <div className="pointer-events-none absolute -bottom-4 right-16 h-20 w-20 rounded-full bg-white/[0.07]" />
-      <div className="pointer-events-none absolute right-28 top-2 h-12 w-12 rounded-full bg-white/[0.05]" />
+    <div className="relative overflow-hidden rounded-[24px] bg-dark-card p-6 shadow-card sm:p-8">
+      {/* Subtle decorative blobs */}
+      <div className="pointer-events-none absolute -right-6 -top-6 h-32 w-32 rounded-full bg-white/[0.06]" />
+      <div className="pointer-events-none absolute -bottom-4 right-16 h-20 w-20 rounded-full bg-white/[0.05]" />
 
-      <div className="relative z-10 flex items-center justify-between gap-4">
-        {/* Text content */}
+      <div className="flex items-center justify-between gap-4">
         <div className="min-w-0 flex-1">
-          <Typography variant="h1" className="text-xl font-bold tracking-tight text-white sm:text-2xl">
+          <Typography variant="h1" className="text-white">
             {greeting}
           </Typography>
-          <Typography variant="bodySm" className="mt-1.5 font-medium text-emerald-100/70">
+          <Typography variant="bodySm" className="mt-1 text-neutral-400">
             {dateStr}
           </Typography>
           {summary && (
-            <Typography variant="bodySm" className="mt-2 text-white/90">
+            <Typography variant="bodySm" className="mt-1.5 text-neutral-300">
               {summary}
             </Typography>
           )}
         </div>
 
-        {/* Time-of-day icon */}
-        <div className={`hidden shrink-0 items-center justify-center rounded-2xl ${config.accent} p-4 sm:flex`}>
-          <span className="text-white/90">
-            {config.icon}
-          </span>
+        <div className="hidden shrink-0 items-center justify-center rounded-2xl bg-white/15 p-3 sm:flex">
+          {timeIcon[timeOfDay]}
         </div>
       </div>
     </div>

@@ -1,14 +1,19 @@
 'use client';
 
-import { useEffect, useRef, useCallback, type ReactNode } from 'react';
+import { useEffect, useRef, useCallback, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { cn } from '@/lib/cn';
+import { X } from 'lucide-react';
 
 interface ResponsiveDialogProps {
   open: boolean;
   onClose: () => void;
   children: ReactNode;
+  /** Max width class e.g. max-w-lg, max-w-[80vw]. Defaults to max-w-md */
   maxWidth?: string;
   ariaLabel: string;
+  /** Title shown in the fixed header */
+  title?: string;
 }
 
 export default function ResponsiveDialog({
@@ -17,9 +22,13 @@ export default function ResponsiveDialog({
   children,
   maxWidth = 'max-w-md',
   ariaLabel,
+  title,
 }: ResponsiveDialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => { setMounted(true); }, []);
 
   useEffect(() => {
     if (open) {
@@ -85,11 +94,11 @@ export default function ResponsiveDialog({
     [onClose],
   );
 
-  if (!open) return null;
+  if (!open || !mounted) return null;
 
-  return (
+  const dialogContent = (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 animate-fade-in-down md:items-center md:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 animate-fade-in-down sm:items-center sm:p-4"
       onClick={handleBackdropClick}
       role="presentation"
     >
@@ -99,14 +108,48 @@ export default function ResponsiveDialog({
         aria-modal="true"
         aria-label={ariaLabel}
         className={cn(
-          'w-full animate-fade-in-up rounded-t-2xl bg-white shadow-overlay',
-          'max-h-[90vh] overflow-y-auto',
-          'md:rounded-xl',
+          'flex flex-col w-full max-h-[90vh]',
+          'rounded-t-[24px] bg-white shadow-modal animate-fade-in-up',
+          'sm:rounded-[24px] sm:max-h-[85vh]',
           maxWidth,
         )}
       >
-        {children}
+        {/* Fixed header */}
+        <div className="flex shrink-0 items-center justify-between border-b border-neutral-100 px-6 py-4">
+          <h2 className="text-[18px] font-semibold text-neutral-900">
+            {title ?? ariaLabel}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-8 w-8 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-600"
+            aria-label="Close"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Scrollable body */}
+        <div className="flex-1 overflow-y-auto px-6 py-5">
+          {children}
+        </div>
       </div>
+    </div>
+  );
+
+  return createPortal(dialogContent, document.body);
+}
+
+/**
+ * Footer bar for ResponsiveDialog — renders inside the dialog's fixed footer area.
+ * Wrap buttons/actions in this to pin them to the bottom.
+ */
+export function DialogFooter({ children }: { children: ReactNode }) {
+  // This is a marker component — the actual footer rendering
+  // is handled by ResponsiveDialog's structure.
+  return (
+    <div className="-mx-6 -mb-5 mt-4 border-t border-neutral-100 px-6 py-4">
+      {children}
     </div>
   );
 }

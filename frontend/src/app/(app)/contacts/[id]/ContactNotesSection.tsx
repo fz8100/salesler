@@ -21,15 +21,15 @@ export default function ContactNotesSection({ entity, isContact, id, addContactN
   return (
     <Card padding="md" className="rounded-xl">
       <div className="mb-3 flex items-center gap-2">
-        <StickyNote className="h-4 w-4 text-slate-400" />
+        <StickyNote className="h-4 w-4 text-neutral-400" />
         <Typography variant="h5">{t('sections.notes')}</Typography>
       </div>
       {entity.notes ? (
-        <Typography variant="bodySm" className="whitespace-pre-wrap text-slate-600">
+        <Typography variant="bodySm" className="whitespace-pre-wrap text-neutral-600">
           {entity.notes}
         </Typography>
       ) : (
-        <Typography variant="bodySm" className="text-slate-400">
+        <Typography variant="bodySm" className="text-neutral-400">
           {t('noNotes')}
         </Typography>
       )}
@@ -45,7 +45,7 @@ export default function ContactNotesSection({ entity, isContact, id, addContactN
           }}
         >
           <input
-            className="flex-1 rounded border border-slate-300 px-2 py-1.5 text-xs placeholder-slate-400 focus:border-accent-500 focus:outline-none"
+            className="flex-1 rounded border border-neutral-300 px-2 py-1.5 text-xs placeholder-neutral-400 focus:border-primary-500 focus:outline-none"
             placeholder="Add a note..."
             value={noteInput}
             onChange={(e) => setNoteInput(e.target.value)}

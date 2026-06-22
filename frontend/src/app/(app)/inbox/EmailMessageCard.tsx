@@ -51,12 +51,12 @@ function AttachmentPill({ emailId, attachment }: { emailId: string; attachment: 
   return (
     <button
       onClick={handleDownload}
-      className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 shadow-sm transition-colors hover:bg-slate-50 cursor-pointer"
+      className="flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-700 shadow-sm transition-colors hover:bg-neutral-50 cursor-pointer"
     >
-      <Paperclip className="h-4 w-4 text-slate-400" />
+      <Paperclip className="h-4 w-4 text-neutral-400" />
       <span className="max-w-[200px] truncate font-medium">{attachment.filename}</span>
-      <span className="text-xs text-slate-400">({kb} KB)</span>
-      <Download className="ml-1 h-3.5 w-3.5 text-slate-400" />
+      <span className="text-xs text-neutral-400">({kb} KB)</span>
+      <Download className="ml-1 h-3.5 w-3.5 text-neutral-400" />
     </button>
   );
 }
@@ -112,9 +112,9 @@ export default function EmailMessageCard({ msg, idx, t }: EmailMessageCardProps)
       {/* Thread separator */}
       {!isFirst && (
         <div className="mb-4 flex items-center gap-3">
-          <div className="h-px flex-1 bg-slate-100" />
-          <Typography variant="caption" className="text-[10px] font-medium text-slate-300 tracking-wide">reply</Typography>
-          <div className="h-px flex-1 bg-slate-100" />
+          <div className="h-px flex-1 bg-neutral-100" />
+          <Typography variant="caption" className="text-[10px] font-medium text-neutral-300 tracking-wide">reply</Typography>
+          <div className="h-px flex-1 bg-neutral-100" />
         </div>
       )}
       <div className="flex items-center gap-2">
@@ -122,17 +122,17 @@ export default function EmailMessageCard({ msg, idx, t }: EmailMessageCardProps)
           className={cn(
             'flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-xs font-medium transition-all duration-200',
             isOutbound
-              ? 'bg-gradient-to-br from-accent-400 to-accent-600 text-white shadow-sm'
-              : 'bg-slate-100 text-slate-600',
+              ? 'bg-gradient-to-br from-primary-400 to-primary-600 text-white shadow-sm'
+              : 'bg-neutral-100 text-neutral-600',
           )}
         >
           {initial}
         </div>
         <div className="min-w-0 flex-1">
-          <Typography variant="bodySm" as="span" className="font-medium text-slate-900">
+          <Typography variant="bodySm" as="span" className="font-medium text-neutral-900">
             {isOutbound ? t('you') : (msg.fromName || msg.from)}
           </Typography>
-          <Typography variant="bodyXs" as="span" className="ml-2 text-slate-400">
+          <Typography variant="bodyXs" as="span" className="ml-2 text-neutral-400">
             {formatDateTime(msg.receivedAt)}
           </Typography>
         </div>
@@ -140,11 +140,11 @@ export default function EmailMessageCard({ msg, idx, t }: EmailMessageCardProps)
       <div className="ml-10 mt-2">
         {msg.bodyHtml ? (
           <div
-            className="prose prose-sm max-w-none text-slate-700 [&_a]:text-accent-600 [&_img]:max-w-full"
+            className="prose prose-sm max-w-none text-neutral-700 [&_a]:text-primary-600 [&_img]:max-w-full"
             dangerouslySetInnerHTML={{ __html: sanitizeHtml(msg.bodyHtml) }}
           />
         ) : (
-          <Typography variant="bodySm" as="div" className="whitespace-pre-wrap text-slate-700">
+          <Typography variant="bodySm" as="div" className="whitespace-pre-wrap text-neutral-700">
             {msg.bodyText || msg.snippet}
           </Typography>
         )}

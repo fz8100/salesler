@@ -111,8 +111,8 @@ export default function BillingPage() {
       <section>
         <Typography variant="h2" className="mb-6">{t('title')}</Typography>
         <div className="space-y-4">
-          <div className="h-40 animate-shimmer rounded-xl bg-slate-100" />
-          <div className="h-64 animate-shimmer rounded-xl bg-slate-100" />
+          <div className="h-40 animate-shimmer rounded-xl bg-neutral-100" />
+          <div className="h-64 animate-shimmer rounded-xl bg-neutral-100" />
         </div>
       </section>
     );
@@ -167,8 +167,8 @@ export default function BillingPage() {
       <Typography variant="h2" className="mb-6">{t('title')}</Typography>
 
       {showSuccess && (
-        <div className="mb-4 rounded-xl border-2 border-emerald-200 bg-emerald-50 p-3">
-          <Typography variant="bodySm" className="text-emerald-700">
+        <div className="mb-4 rounded-xl border-2 border-primary-200 bg-primary-50 p-3">
+          <Typography variant="bodySm" className="text-primary-700">
             {t('success', { plan: planName })}
           </Typography>
         </div>
@@ -198,14 +198,14 @@ export default function BillingPage() {
             <div className="mt-3">
               <Typography variant="bodyLg" className="font-bold">
                 <Typography variant="bodySm" className="tabular-nums">{formatPrice(subAny.amount, subAny.currency)}</Typography>
-                <Typography variant="bodySm" className="font-normal text-slate-500">
+                <Typography variant="bodySm" className="font-normal text-neutral-500">
                   {subAny.billingCycle === 'annual'
                     ? t('currentPlan.perYear')
                     : t('currentPlan.perMonth')}
                 </Typography>
               </Typography>
               {subAny.billingCycle === 'annual' && (
-                <Typography variant="bodyXs" className="text-slate-500">
+                <Typography variant="bodyXs" className="text-neutral-500">
                   {t('currentPlan.billedAnnually')}
                 </Typography>
               )}
@@ -229,20 +229,20 @@ export default function BillingPage() {
               >
                 {t('currentPlan.switchToAnnual')}
               </Button>
-              <Typography variant="bodyXs" className="mt-1 text-emerald-600 font-medium">
+              <Typography variant="bodyXs" className="mt-1 text-primary-600 font-medium">
                 {t('annualSave')}
               </Typography>
             </div>
           )}
 
           {subAny.seats?.addOns > 0 && (
-            <Typography variant="bodySm" className="mt-2 text-slate-600">
+            <Typography variant="bodySm" className="mt-2 text-neutral-600">
               {t('currentPlan.seats', { used: subAny.seats.used, total: subAny.seats.included + subAny.seats.addOns })}
             </Typography>
           )}
 
           {!isFree && subAny.nextChargeAt && !isCanceled && (
-            <Typography variant="bodySm" className="mt-2 text-slate-500">
+            <Typography variant="bodySm" className="mt-2 text-neutral-500">
               {t('currentPlan.renewsOn', { date: formatDate(subAny.nextChargeAt) })}
             </Typography>
           )}
@@ -311,8 +311,8 @@ export default function BillingPage() {
 
           {/* GAP-64: Seat management for Team plans */}
           {isTeam && !isCanceled && isOwner && subAny.seats && (
-            <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <Typography variant="bodySm" className="font-medium text-slate-700">
+            <div className="mt-3 rounded-xl border border-neutral-200 bg-neutral-50 p-3">
+              <Typography variant="bodySm" className="font-medium text-neutral-700">
                 {t('seats.heading', { used: subAny.seats.used, total: subAny.seats.included + subAny.seats.addOns })}
               </Typography>
               <div className="mt-2 flex gap-2">
@@ -350,7 +350,7 @@ export default function BillingPage() {
 
           {isFree && (
             <div className="mt-4">
-              <Typography variant="bodySm" className="mb-2 text-slate-500">
+              <Typography variant="bodySm" className="mb-2 text-neutral-500">
                 {t('plans.free.description')}
               </Typography>
               <div className="flex gap-2">

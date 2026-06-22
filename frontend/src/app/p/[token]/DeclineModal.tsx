@@ -39,8 +39,8 @@ export default function DeclineModal({ token, onClose, onDeclined }: DeclineModa
         className="animate-scale-in w-full max-w-md rounded-2xl bg-white p-6"
         onClick={(e) => e.stopPropagation()}
       >
-        <Typography variant="h3" className="mb-1 text-slate-900">{t('declineModal.title')}</Typography>
-        <Typography variant="bodySm" className="mb-5 text-slate-500">{t('declineModal.subtitle')}</Typography>
+        <Typography variant="h3" className="mb-1 text-neutral-900">{t('declineModal.title')}</Typography>
+        <Typography variant="bodySm" className="mb-5 text-neutral-500">{t('declineModal.subtitle')}</Typography>
 
         <div className="mb-5">
           <Typography variant="label" as="label" className="mb-1.5 block">
@@ -48,7 +48,7 @@ export default function DeclineModal({ token, onClose, onDeclined }: DeclineModa
           </Typography>
           <textarea
             rows={3}
-            className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
+            className="w-full rounded-lg border-2 border-neutral-300 px-3 py-2 text-sm placeholder-neutral-400 transition-all duration-200 hover:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:border-primary-500 focus-visible:outline-none"
             placeholder="Budget constraints, different direction..."
             value={reason}
             onChange={(e) => setReason(e.target.value)}
@@ -61,7 +61,7 @@ export default function DeclineModal({ token, onClose, onDeclined }: DeclineModa
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border-2 border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition-all duration-200 hover:bg-slate-50 active:scale-95"
+            className="rounded-lg border-2 border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-700 transition-all duration-200 hover:bg-neutral-50 active:scale-95"
           >
             {t('declineModal.cancel')}
           </button>

@@ -52,7 +52,6 @@ function TableInner<T>({
     return (row as Record<string, unknown>)[accessor];
   };
 
-  // Client-side sorting when no external onSort is provided
   const sortedData = useMemo(() => {
     if (onSort || !sortCol) return data;
     return [...data].sort((a, b) => {
@@ -72,17 +71,17 @@ function TableInner<T>({
   }, [data, sortCol, sortDir, onSort]);
 
   return (
-    <div className={cn('rounded-xl border border-slate-200 overflow-hidden', className)}>
+    <div className={cn('rounded-[24px] bg-white shadow-card overflow-hidden', className)}>
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead className="sticky top-0 z-10">
-            <tr className="bg-slate-50 border-b border-slate-200">
+            <tr className="bg-neutral-50/50 border-b border-neutral-100">
               {columns.map((col) => (
                 <th
                   key={String(col.accessor)}
                   className={cn(
-                    'px-4 py-3 text-left text-xs uppercase tracking-wider font-medium text-slate-500',
-                    col.sortable && 'cursor-pointer select-none hover:text-slate-700',
+                    'px-5 py-3.5 text-left text-xs uppercase tracking-wider font-medium text-neutral-500',
+                    col.sortable && 'cursor-pointer select-none hover:text-neutral-700',
                     col.className,
                   )}
                   style={col.width ? { width: col.width } : undefined}
@@ -91,7 +90,7 @@ function TableInner<T>({
                   <span className="flex items-center gap-1">
                     {col.header}
                     {col.sortable && (
-                      <span className="inline-flex text-slate-400">
+                      <span className="inline-flex text-neutral-400">
                         {sortCol === String(col.accessor) ? (
                           sortDir === 'asc' ? (
                             <ChevronUp className="h-3.5 w-3.5" />
@@ -111,9 +110,9 @@ function TableInner<T>({
           <tbody>
             {loading &&
               Array.from({ length: loadingRows }).map((_, i) => (
-                <tr key={`skel-${i}`} className="border-b border-slate-100">
+                <tr key={`skel-${i}`} className="border-b border-neutral-50">
                   {columns.map((col) => (
-                    <td key={String(col.accessor)} className="px-4 py-3">
+                    <td key={String(col.accessor)} className="px-5 py-4">
                       <div className="h-4 w-3/4 animate-shimmer rounded" />
                     </td>
                   ))}
@@ -121,9 +120,9 @@ function TableInner<T>({
               ))}
             {!loading && sortedData.length === 0 && (
               <tr>
-                <td colSpan={columns.length} className="px-4 py-12 text-center">
+                <td colSpan={columns.length} className="px-5 py-12 text-center">
                   {emptyState || (
-                    <Typography variant="bodySm" className="text-slate-500">No data available</Typography>
+                    <Typography variant="bodySm" className="text-neutral-500">No data available</Typography>
                   )}
                 </td>
               </tr>
@@ -132,12 +131,12 @@ function TableInner<T>({
               sortedData.map((row) => (
                 <tr
                   key={keyExtractor(row)}
-                  className="border-b border-slate-100 odd:bg-white even:bg-slate-50/50 hover:bg-slate-100 transition-colors"
+                  className="border-b border-neutral-50 hover:bg-neutral-50/50 transition-colors"
                 >
                   {columns.map((col) => (
                     <td
                       key={String(col.accessor)}
-                      className={cn('px-4 py-3 text-sm text-slate-700', col.className)}
+                      className={cn('px-5 py-4 text-sm text-neutral-700', col.className)}
                     >
                       {col.render
                         ? col.render(row)

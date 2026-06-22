@@ -242,7 +242,7 @@ export default function EmailThread({
   return (
     <div className="flex h-full flex-col">
       {/* Thread header */}
-      <div className="border-b-2 border-slate-200 px-6 py-3">
+      <div className="border-b-2 border-neutral-200 px-6 py-3">
         <div className="flex items-center justify-between">
           <div className="min-w-0 flex-1">
             <Typography variant="h3" truncate>
@@ -255,7 +255,7 @@ export default function EmailThread({
           </div>
           <div className="ml-3 flex items-center gap-2">
             <button
-              className="rounded-lg p-1.5 text-slate-400 transition-all duration-200 hover:bg-slate-100 hover:text-slate-600 active:scale-95"
+              className="rounded-full p-1.5 text-neutral-400 transition-all duration-200 hover:bg-neutral-100 hover:text-neutral-600 active:scale-95"
               onClick={() => onMarkUnread(selectedEmail.emailId)}
               title={t('markUnread')}
             >
@@ -300,12 +300,12 @@ export default function EmailThread({
             {Array.from({ length: 3 }).map((_, i) => (
               <div key={i} className="space-y-2">
                 <div className="flex items-center gap-2">
-                  <div className="h-8 w-8 animate-shimmer rounded-full bg-slate-100" />
-                  <div className="h-4 w-32 animate-shimmer rounded-lg bg-slate-100" />
+                  <div className="h-8 w-8 animate-shimmer rounded-full bg-neutral-100" />
+                  <div className="h-4 w-32 animate-shimmer rounded-lg bg-neutral-100" />
                 </div>
                 <div className="ml-10 space-y-1.5">
-                  <div className="h-3 w-full animate-shimmer rounded-lg bg-slate-100" />
-                  <div className="h-3 w-3/4 animate-shimmer rounded-lg bg-slate-100" />
+                  <div className="h-3 w-full animate-shimmer rounded-lg bg-neutral-100" />
+                  <div className="h-3 w-3/4 animate-shimmer rounded-lg bg-neutral-100" />
                 </div>
               </div>
             ))}
@@ -314,7 +314,7 @@ export default function EmailThread({
 
         {!loading && messages.length === 0 && (
           <div className="flex h-full items-center justify-center">
-            <Typography variant="bodySm" className="text-slate-400">
+            <Typography variant="bodySm" className="text-neutral-400">
               {t('noMessages')}
             </Typography>
           </div>

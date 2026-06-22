@@ -57,14 +57,14 @@ export default function StepConnectCalendar({
   if (connectedEmail) {
     return (
       <div className="space-y-6 text-center">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50">
-          <CheckCircle className="h-8 w-8 text-emerald-500" />
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary-50">
+          <CheckCircle className="h-8 w-8 text-primary-500" />
         </div>
         <div>
           <Typography variant="h2" className="mb-2">
             {t('connected')}
           </Typography>
-          <Typography variant="bodySm" className="text-emerald-600">
+          <Typography variant="bodySm" className="text-primary-600">
             {t('connectedAs', { email: connectedEmail })}
           </Typography>
         </div>
@@ -77,14 +77,14 @@ export default function StepConnectCalendar({
 
   return (
     <div className="space-y-6 text-center">
-      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-accent-50">
+      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary-50">
         <Typography variant="displayMd" as="span">📅</Typography>
       </div>
       <div>
         <Typography variant="h2" className="mb-2">
           {t('title')}
         </Typography>
-        <Typography variant="bodySm" className="text-slate-500">
+        <Typography variant="bodySm" className="text-neutral-500">
           {t('subtitle')}
         </Typography>
       </div>
@@ -104,7 +104,7 @@ export default function StepConnectCalendar({
         <button
           type="button"
           onClick={onSkip}
-          className="block w-full text-sm text-slate-400 hover:text-slate-600 transition-all duration-200"
+          className="block w-full text-sm text-neutral-400 hover:text-neutral-600 transition-all duration-200"
         >
           {t('skip')}
         </button>

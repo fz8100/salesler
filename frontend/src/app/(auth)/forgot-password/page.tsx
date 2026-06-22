@@ -45,15 +45,15 @@ export default function ForgotPasswordPage() {
     <section>
       <header className="mb-6 text-center">
         <Typography variant="h3">{t('title')}</Typography>
-        <Typography variant="bodySm" className="mt-1 text-slate-500">
+        <Typography variant="bodySm" className="mt-1 text-neutral-500">
           {t('subtitle')}
         </Typography>
       </header>
 
       {success ? (
-        <div className="rounded-lg border border-accent-200 bg-accent-50 p-4 text-center">
-          <CheckCircle className="mx-auto mb-2 h-8 w-8 text-accent-600" />
-          <Typography variant="bodyMd" className="text-accent-700">
+        <div className="rounded-lg border border-primary-200 bg-primary-50 p-4 text-center">
+          <CheckCircle className="mx-auto mb-2 h-8 w-8 text-primary-600" />
+          <Typography variant="bodyMd" className="text-primary-700">
             {t('success')}
           </Typography>
         </div>
@@ -84,7 +84,7 @@ export default function ForgotPasswordPage() {
       )}
 
       <footer className="mt-6 text-center">
-        <Link href="/login" className="text-sm font-medium text-accent-600 hover:text-accent-700 transition-colors">
+        <Link href="/login" className="text-sm font-medium text-primary-600 hover:text-primary-700 transition-colors">
           {t('backToLogin')}
         </Link>
       </footer>

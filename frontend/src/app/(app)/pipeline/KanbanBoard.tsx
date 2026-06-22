@@ -21,6 +21,7 @@ import Badge from '@/components/Badge';
 import Card, { CardContent } from '@/components/Card';
 import EmptyState from '@/components/EmptyState';
 import type { Deal, PipelineStage } from './page';
+import { COLORS } from '@/lib/designTokens';
 
 interface KanbanBoardProps {
   deals: Deal[];
@@ -130,19 +131,19 @@ function KanbanColumn({
     <div
       ref={setNodeRef}
       className={`flex w-72 flex-shrink-0 flex-col rounded-xl border-2 transition-all duration-200 ${
-        isOver ? 'border-accent-400 bg-accent-50/50 shadow-md' : 'border-slate-200 bg-slate-50'
+        isOver ? 'border-primary-400 bg-primary-50/50 shadow-md' : 'border-neutral-200 bg-neutral-50'
       }`}
     >
       {/* Column header */}
       <div className="flex items-center justify-between p-3">
         <div className="flex items-center gap-2">
           <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: stage.color }} />
-          <Typography variant="h5" as="span" className="text-slate-700">{stage.name}</Typography>
+          <Typography variant="h5" as="span" className="text-neutral-700">{stage.name}</Typography>
           <Badge variant="default" size="sm">
             {deals.length}
           </Badge>
         </div>
-        <Typography variant="bodyXs" as="span" className="font-medium text-slate-500">{formatValue(totalValue)}</Typography>
+        <Typography variant="bodyXs" as="span" className="font-medium text-neutral-500">{formatValue(totalValue)}</Typography>
       </div>
 
       {/* Cards */}
@@ -202,9 +203,9 @@ function DraggableDealCard({
 }
 
 function getDealHealthColor(daysInStage: number): string {
-  if (daysInStage <= 7) return '#10b981';   // green — active
-  if (daysInStage <= 21) return '#f59e0b';  // amber — stalling
-  return '#ef4444';                          // red — at risk
+  if (daysInStage <= 7) return COLORS.primary[500];   // primary — active
+  if (daysInStage <= 21) return COLORS.chart.amber;  // amber — stalling
+  return COLORS.danger.DEFAULT;                        // red — at risk
 }
 
 function DealCard({
@@ -223,10 +224,10 @@ function DealCard({
 
   return (
     <Card
-      variant={isDragOverlay ? 'raised' : 'ambient'}
+      variant="default"
       hover={!isDragOverlay}
       padding="none"
-      className={`cursor-pointer rounded-xl border-2 border-slate-200 transition-all duration-200 overflow-hidden ${
+      className={`cursor-pointer rounded-[24px] border-2 border-neutral-200 transition-all duration-200 overflow-hidden ${
         isDragOverlay ? 'shadow-lg rotate-2' : ''
       }`}
     >
@@ -236,7 +237,7 @@ function DealCard({
         <CardContent className="flex-1 p-3">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-1.5 min-w-0">
-              <Typography variant="bodySm" className="font-medium text-slate-900 truncate">{deal.name}</Typography>
+              <Typography variant="bodySm" className="font-medium text-neutral-900 truncate">{deal.name}</Typography>
               {deal.source === 'auto_email' && (
                 <Badge
                   variant="info"
@@ -248,13 +249,13 @@ function DealCard({
                 </Badge>
               )}
             </div>
-            <GripVertical className="h-4 w-4 flex-shrink-0 text-slate-300" />
+            <GripVertical className="h-4 w-4 flex-shrink-0 text-neutral-300" />
           </div>
           {deal.companyName && (
-            <Typography variant="bodyXs" className="mt-0.5 text-slate-500">{deal.companyName}</Typography>
+            <Typography variant="bodyXs" className="mt-0.5 text-neutral-500">{deal.companyName}</Typography>
           )}
           <div className="mt-2 flex items-center justify-between">
-            <Typography variant="bodySm" as="span" className="font-semibold text-slate-700">
+            <Typography variant="bodySm" as="span" className="font-semibold text-neutral-700">
               {formatValue(deal.value)}
             </Typography>
             <Badge
@@ -266,15 +267,15 @@ function DealCard({
           </div>
           {deal.contactName && (
             <div className="mt-1.5 flex items-center gap-1.5">
-              <div className="flex h-5 w-5 items-center justify-center rounded-full bg-accent-100">
-                <User className="h-3 w-3 text-accent-700" />
+              <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary-100">
+                <User className="h-3 w-3 text-primary-700" />
               </div>
-              <Typography variant="bodyXs" as="span" className="text-slate-500">{deal.contactName}</Typography>
+              <Typography variant="bodyXs" as="span" className="text-neutral-500">{deal.contactName}</Typography>
             </div>
           )}
           {/* Value bar — % of column total */}
           {valuePercent > 0 && (
-            <div className="mt-2 h-1 w-full rounded-full bg-slate-100">
+            <div className="mt-2 h-1 w-full rounded-full bg-neutral-100">
               <div
                 className="h-1 rounded-full transition-all duration-500"
                 style={{ width: `${valuePercent}%`, backgroundColor: healthColor }}

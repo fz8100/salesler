@@ -150,12 +150,12 @@ export default function NotificationsPage() {
       {loading && (
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="rounded-xl border-2 border-slate-200 p-4">
+            <div key={i} className="rounded-xl border-2 border-neutral-200 p-4">
               <div className="flex items-start gap-3">
-                <div className="h-8 w-8 animate-shimmer rounded-full bg-slate-100" />
+                <div className="h-8 w-8 animate-shimmer rounded-full bg-neutral-100" />
                 <div className="flex-1 space-y-2">
-                  <div className="h-4 w-48 animate-shimmer rounded-lg bg-slate-100" />
-                  <div className="h-3 w-64 animate-shimmer rounded-lg bg-slate-100" />
+                  <div className="h-4 w-48 animate-shimmer rounded-lg bg-neutral-100" />
+                  <div className="h-3 w-64 animate-shimmer rounded-lg bg-neutral-100" />
                 </div>
               </div>
             </div>
@@ -218,10 +218,10 @@ function NotificationRow({
 
   const inner = (
     <div
-      className={`flex items-start gap-3 rounded-xl border-2 p-4 transition-all duration-200 hover:bg-slate-50 hover:shadow-sm ${
+      className={`flex items-start gap-3 rounded-xl border-2 p-4 transition-all duration-200 hover:bg-neutral-50 hover:shadow-sm ${
         !notification.read
-          ? 'border-accent-200 bg-accent-50/30'
-          : 'border-slate-200'
+          ? 'border-primary-200 bg-primary-50/30'
+          : 'border-neutral-200'
       }`}
     >
       <span className="icon-bg mt-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: icon.bg }}>
@@ -230,19 +230,19 @@ function NotificationRow({
         </svg>
       </span>
       <div className="min-w-0 flex-1">
-        <Typography variant="bodySm" className="font-medium text-slate-800">
+        <Typography variant="bodySm" className="font-medium text-neutral-800">
           {notification.title}
         </Typography>
-        <Typography variant="bodyXs" className="mt-0.5 text-slate-500">
+        <Typography variant="bodyXs" className="mt-0.5 text-neutral-500">
           {notification.body}
         </Typography>
       </div>
       <div className="flex flex-shrink-0 items-center gap-2">
-        <Typography variant="bodyXs" className="text-slate-400">
+        <Typography variant="bodyXs" className="text-neutral-400">
           {formatTime(notification.createdAt)}
         </Typography>
         {!notification.read && (
-          <span className="h-2.5 w-2.5 rounded-full bg-accent-500 shadow-sm" />
+          <span className="h-2.5 w-2.5 rounded-full bg-primary-500 shadow-sm" />
         )}
       </div>
     </div>

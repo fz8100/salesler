@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -13,6 +12,7 @@ import DeclineModal from './DeclineModal';
 import PricingTable from './PricingTable';
 import Typography from '@/components/Typography';
 import BlockRenderer from '@/components/proposal-blocks/web/BlockRenderer';
+import type { ContentBlock } from '@/components/proposal-blocks/types';
 
 function renderMarkdown(text: string): string {
   const html = text
@@ -30,6 +30,19 @@ interface ProposalViewerProps {
   initialData: PublicProposalData;
   fetchError?: 'expired' | 'revoked';
   brandColor?: string;
+}
+
+interface ProposalBlock {
+  id: string;
+  type: string;
+  content?: string;
+  chartData?: Record<string, unknown>;
+  tableData?: Record<string, unknown>;
+  metrics?: Record<string, unknown>[];
+  timelineItems?: Record<string, unknown>[];
+  calloutVariant?: string;
+  comparisonColumns?: Record<string, unknown>[];
+  layout?: string;
 }
 
 export default function ProposalViewer({ token, initialData, fetchError, brandColor }: ProposalViewerProps) {
@@ -125,22 +138,22 @@ export default function ProposalViewer({ token, initialData, fetchError, brandCo
 
   if (fetchError === 'expired' || data.status === 'expired') {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-8 text-center">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-neutral-50 p-8 text-center">
         <div className="mb-4 text-5xl">⏰</div>
-        <Typography variant="h1" className="mb-2 text-2xl font-semibold text-slate-900">{t('expired.heading')}</Typography>
-        <Typography variant="bodyMd" className="text-slate-500">{t('expired.description')}</Typography>
-        <Typography variant="bodyXs" className="mt-8 text-slate-400">{t('poweredBy')}</Typography>
+        <Typography variant="h1" className="mb-2 text-2xl font-semibold text-neutral-900">{t('expired.heading')}</Typography>
+        <Typography variant="bodyMd" className="text-neutral-500">{t('expired.description')}</Typography>
+        <Typography variant="bodyXs" className="mt-8 text-neutral-400">{t('poweredBy')}</Typography>
       </div>
     );
   }
 
   if (fetchError === 'revoked' || data.status === 'revoked') {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-8 text-center">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-neutral-50 p-8 text-center">
         <div className="mb-4 text-5xl">🔒</div>
-        <Typography variant="h1" className="mb-2 text-2xl font-semibold text-slate-900">{t('revoked.heading')}</Typography>
-        <Typography variant="bodyMd" className="text-slate-500">{t('revoked.description')}</Typography>
-        <Typography variant="bodyXs" className="mt-8 text-slate-400">{t('poweredBy')}</Typography>
+        <Typography variant="h1" className="mb-2 text-2xl font-semibold text-neutral-900">{t('revoked.heading')}</Typography>
+        <Typography variant="bodyMd" className="text-neutral-500">{t('revoked.description')}</Typography>
+        <Typography variant="bodyXs" className="mt-8 text-neutral-400">{t('poweredBy')}</Typography>
       </div>
     );
   }
@@ -151,29 +164,29 @@ export default function ProposalViewer({ token, initialData, fetchError, brandCo
         <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
           <CheckCircle className="h-8 w-8 text-green-600" />
         </div>
-        <Typography variant="h1" className="mb-2 text-2xl font-semibold text-slate-900">{t('accepted.heading')}</Typography>
-        <Typography variant="bodyMd" className="max-w-sm text-slate-600">
+        <Typography variant="h1" className="mb-2 text-2xl font-semibold text-neutral-900">{t('accepted.heading')}</Typography>
+        <Typography variant="bodyMd" className="max-w-sm text-neutral-600">
           {t('accepted.description')}
         </Typography>
         {data.status === 'accepted' && (
-          <button className="mt-6 text-sm text-accent-600 underline" onClick={() => setSignState('idle')}>
+          <button className="mt-6 text-sm text-primary-600 underline" onClick={() => setSignState('idle')}>
             {t('accepted.action')}
           </button>
         )}
-        <Typography variant="bodyXs" className="mt-10 text-slate-400">{t('poweredBy')}</Typography>
+        <Typography variant="bodyXs" className="mt-10 text-neutral-400">{t('poweredBy')}</Typography>
       </div>
     );
   }
 
   if (signState === 'declined') {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-8 text-center">
-        <Typography variant="h1" className="mb-2 text-2xl font-semibold text-slate-900">{t('declined.heading')}</Typography>
-        <Typography variant="bodyMd" className="text-slate-500">{t('declined.description')}</Typography>
-        <button className="mt-6 text-sm text-accent-600 underline" onClick={() => setSignState('idle')}>
+      <div className="flex min-h-screen flex-col items-center justify-center bg-neutral-50 p-8 text-center">
+        <Typography variant="h1" className="mb-2 text-2xl font-semibold text-neutral-900">{t('declined.heading')}</Typography>
+        <Typography variant="bodyMd" className="text-neutral-500">{t('declined.description')}</Typography>
+        <button className="mt-6 text-sm text-primary-600 underline" onClick={() => setSignState('idle')}>
           {t('declined.action')}
         </button>
-        <Typography variant="bodyXs" className="mt-10 text-slate-400">{t('poweredBy')}</Typography>
+        <Typography variant="bodyXs" className="mt-10 text-neutral-400">{t('poweredBy')}</Typography>
       </div>
     );
   }
@@ -212,28 +225,28 @@ export default function ProposalViewer({ token, initialData, fetchError, brandCo
 
   return (
     <>
-      <div className="min-h-screen bg-slate-50 print:bg-white">
-        <header className="border-b border-slate-200 bg-white px-6 py-4 print:border-none">
+      <div className="min-h-screen bg-neutral-50 print:bg-white">
+        <header className="border-b border-neutral-200 bg-white px-6 py-4 print:border-none">
           <div className="mx-auto flex max-w-3xl items-center justify-between">
             <div className="flex items-center gap-3">
               {data.workspaceLogo && (
                 <img src={data.workspaceLogo} alt={data.workspaceName ?? 'Logo'} className="h-8 w-auto object-contain" />
               )}
               {data.workspaceName && (
-                <Typography variant="h4" className="text-slate-900">{data.workspaceName}</Typography>
+                <Typography variant="h4" className="text-neutral-900">{data.workspaceName}</Typography>
               )}
             </div>
             <div className="flex items-center gap-2 print:hidden">
               <button
                 onClick={handleDownloadPdf}
-                className="flex items-center gap-1.5 rounded-lg border-2 border-slate-200 px-3 py-1.5 text-sm text-slate-600 transition-all duration-200 hover:bg-slate-50 active:scale-95"
+                className="flex items-center gap-1.5 rounded-lg border-2 border-neutral-200 px-3 py-1.5 text-sm text-neutral-600 transition-all duration-200 hover:bg-neutral-50 active:scale-95"
               >
                 <Download className="h-4 w-4" />
                 {t('downloadPdf')}
               </button>
               <button
                 onClick={() => window.print()}
-                className="flex items-center gap-1.5 rounded-lg border-2 border-slate-200 px-3 py-1.5 text-sm text-slate-600 transition-all duration-200 hover:bg-slate-50 active:scale-95"
+                className="flex items-center gap-1.5 rounded-lg border-2 border-neutral-200 px-3 py-1.5 text-sm text-neutral-600 transition-all duration-200 hover:bg-neutral-50 active:scale-95"
               >
                 <Printer className="h-4 w-4" />
                 {t('print')}
@@ -243,44 +256,44 @@ export default function ProposalViewer({ token, initialData, fetchError, brandCo
         </header>
 
         <main className="mx-auto max-w-3xl px-6 py-10">
-          <div className="mb-10 rounded-2xl bg-gradient-to-br from-accent-50/60 via-white to-white p-8 shadow-sm">
-            <Typography variant="displayMd" className="mb-6 tracking-tighter text-slate-900">{data.title}</Typography>
+          <div className="mb-10 rounded-2xl bg-gradient-to-br from-primary-50/60 via-white to-white p-8 shadow-sm">
+            <Typography variant="displayMd" className="mb-6 tracking-tighter text-neutral-900">{data.title}</Typography>
             <div className="flex flex-wrap gap-4">
               {data.contactName && (
-                <div className="rounded-xl border border-slate-200 bg-white/90 px-5 py-3 shadow-sm">
-                  <Typography variant="bodySm" className="font-medium text-slate-700">{t('preparedFor')}</Typography>
-                  <Typography variant="bodyMd" className="text-slate-900">{data.contactName}</Typography>
-                  {data.contactEmail && <Typography variant="bodySm" className="text-slate-500">{data.contactEmail}</Typography>}
+                <div className="rounded-xl border border-neutral-200 bg-white/90 px-5 py-3 shadow-sm">
+                  <Typography variant="bodySm" className="font-medium text-neutral-700">{t('preparedFor')}</Typography>
+                  <Typography variant="bodyMd" className="text-neutral-900">{data.contactName}</Typography>
+                  {data.contactEmail && <Typography variant="bodySm" className="text-neutral-500">{data.contactEmail}</Typography>}
                 </div>
               )}
               {data.preparedBy && (
-                <div className="rounded-xl border border-slate-200 bg-white/90 px-5 py-3 shadow-sm">
-                  <Typography variant="bodySm" className="font-medium text-slate-700">{t('preparedBy')}</Typography>
-                  <Typography variant="bodyMd" className="text-slate-900">{data.preparedBy}</Typography>
+                <div className="rounded-xl border border-neutral-200 bg-white/90 px-5 py-3 shadow-sm">
+                  <Typography variant="bodySm" className="font-medium text-neutral-700">{t('preparedBy')}</Typography>
+                  <Typography variant="bodyMd" className="text-neutral-900">{data.preparedBy}</Typography>
                 </div>
               )}
             </div>
           </div>
 
-          <div className="mb-10 h-px w-full bg-gradient-to-r from-accent-200/60 via-accent-200/30 to-transparent" />
+          <div className="mb-10 h-px w-full bg-gradient-to-r from-primary-200/60 via-primary-200/30 to-transparent" />
 
           <div className="space-y-16">
             {sortedSections.map((section) => {
               const isPricing = section.type === 'pricing' || section.type === 'investment';
               return (
                 <div key={section.id} ref={sectionRef} data-section-id={section.id}>
-                  <Typography variant="h2" className="text-slate-900">{section.title}</Typography>
-                  <div className="mt-1.5 mb-4 h-px w-6 bg-accent-500/60" />
+                  <Typography variant="h2" className="text-neutral-900">{section.title}</Typography>
+                  <div className="mt-1.5 mb-4 h-px w-6 bg-primary-500/60" />
                   {isPricing ? (
                     <PricingTable pricing={data.pricing} />
                   ) : section.blocks && section.blocks.length > 0 ? (
                     <div className="space-y-4">
-                      {section.blocks.map((block: any) => (
-                        <BlockRenderer key={block.id} block={block} accentColor={brandColor} />
+                      {section.blocks.map((block: ProposalBlock) => (
+                        <BlockRenderer key={block.id} block={block as ContentBlock} accentColor={brandColor} />
                       ))}
                     </div>
                   ) : section.content ? (
-                    <div className="prose prose-slate max-w-none leading-relaxed text-slate-700" dangerouslySetInnerHTML={{ __html: renderMarkdown(section.content) }} />
+                    <div className="prose prose-slate max-w-none leading-relaxed text-neutral-700" dangerouslySetInnerHTML={{ __html: renderMarkdown(section.content) }} />
                   ) : null}
                 </div>
               );
@@ -288,9 +301,9 @@ export default function ProposalViewer({ token, initialData, fetchError, brandCo
           </div>
 
           {canSign && signState === 'idle' && (
-            <div className="mt-12 rounded-2xl border-2 border-slate-200 bg-white p-8 text-center print:hidden">
-              <Typography variant="h2" className="mb-2 text-slate-900">{t('acceptHeading')}</Typography>
-              <Typography variant="bodySm" className="mb-6 text-slate-500">{t('acceptDescription')}</Typography>
+            <div className="mt-12 rounded-2xl border-2 border-neutral-200 bg-white p-8 text-center print:hidden">
+              <Typography variant="h2" className="mb-2 text-neutral-900">{t('acceptHeading')}</Typography>
+              <Typography variant="bodySm" className="mb-6 text-neutral-500">{t('acceptDescription')}</Typography>
               <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
                 <button
                   onClick={() => setSignState('sign-modal')}
@@ -300,7 +313,7 @@ export default function ProposalViewer({ token, initialData, fetchError, brandCo
                 </button>
                 <button
                   onClick={() => setSignState('decline-modal')}
-                  className="w-full rounded-xl border-2 border-slate-300 px-6 py-3 text-base font-medium text-slate-700 transition-all duration-200 hover:bg-slate-50 active:scale-95 sm:w-auto"
+                  className="w-full rounded-xl border-2 border-neutral-300 px-6 py-3 text-base font-medium text-neutral-700 transition-all duration-200 hover:bg-neutral-50 active:scale-95 sm:w-auto"
                 >
                   {t('decline')}
                 </button>
@@ -315,8 +328,8 @@ export default function ProposalViewer({ token, initialData, fetchError, brandCo
           )}
         </main>
 
-        <footer className="border-t border-slate-200 bg-white py-6 text-center print:mt-8">
-          <Typography variant="bodyXs" className="text-slate-400">
+        <footer className="border-t border-neutral-200 bg-white py-6 text-center print:mt-8">
+          <Typography variant="bodyXs" className="text-neutral-400">
             {t('questions')} &nbsp;·&nbsp; {t('poweredBy')}
           </Typography>
         </footer>

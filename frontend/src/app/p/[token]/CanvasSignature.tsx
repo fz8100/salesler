@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-syntax */
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';

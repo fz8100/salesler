@@ -57,7 +57,7 @@ type BlockType =
   | 'table' | 'metric-grid' | 'timeline' | 'callout' | 'comparison'
   | 'pricing' | 'terms';
 
-interface ContentBlock {
+export interface ContentBlock {
   id: string;
   type: BlockType;
   content?: string;

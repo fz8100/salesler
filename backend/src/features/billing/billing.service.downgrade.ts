@@ -9,7 +9,7 @@ import { billingRepository } from './billing.repository';
 import { membershipRepository } from '@/features/workspaces/membership.repository';
 import { workspaceRepository } from '@/features/workspaces/workspace.repository';
 import { PLANS, getPlanAmount } from './plans';
-import { TIER_ORDER } from './billing.types';
+import { TIER_ORDER, type SubscriptionStatus } from './billing.types';
 
 /**
  * G9: In-app tier downgrade.
@@ -62,7 +62,7 @@ async function downgradeToFree(
   try {
     await dodoClient.subscriptions.update(sub.dodoSubscriptionId, { status: 'cancelled' });
   } catch (err) {
-    await billingRepository.updateSubscription(workspaceId, { tier: previousTier, status: sub.status });
+    await billingRepository.updateSubscription(workspaceId, { tier: previousTier, status: sub.status as SubscriptionStatus });
     throw new ExternalServiceError('dodo', err);
   }
 

@@ -24,18 +24,18 @@ export default function DealMeetings({ dealId }: { dealId: string }) {
   const linkedEvents = (data?.events ?? []).filter((e) => e.dealId === dealId);
 
   return (
-    <Card padding="none" className="rounded-xl">
+    <Card padding="none" className="rounded-[24px]">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
-          <Calendar className="h-4 w-4 text-slate-400" />
+          <Calendar className="h-4 w-4 text-neutral-400" />
           Meetings
         </CardTitle>
       </CardHeader>
       <CardContent>
         {isLoading && (
           <div className="space-y-2">
-            <div className="h-8 animate-shimmer rounded-lg bg-slate-100" />
-            <div className="h-8 animate-shimmer rounded-lg bg-slate-100" />
+            <div className="h-8 animate-shimmer rounded-xl bg-neutral-100" />
+            <div className="h-8 animate-shimmer rounded-xl bg-neutral-100" />
           </div>
         )}
 
@@ -52,18 +52,18 @@ export default function DealMeetings({ dealId }: { dealId: string }) {
             {linkedEvents.map((event) => (
               <div
                 key={event.eventId}
-                className="flex items-start gap-2 rounded-lg p-2 transition-colors hover:bg-slate-50"
+                className="flex items-start gap-2 rounded-xl p-2 transition-colors hover:bg-neutral-50"
               >
-                <Clock className="mt-0.5 h-4 w-4 flex-shrink-0 text-slate-400" />
+                <Clock className="mt-0.5 h-4 w-4 flex-shrink-0 text-neutral-400" />
                 <div className="min-w-0 flex-1">
                   <Typography variant="bodySm" className="truncate font-medium">
                     {event.title}
                   </Typography>
-                  <Typography variant="bodyXs" className="text-slate-500">
+                  <Typography variant="bodyXs" className="text-neutral-500">
                     {formatDate(event.start)} {formatTime(event.start)} &ndash; {formatTime(event.end)}
                   </Typography>
                   {event.attendees && event.attendees.length > 0 && (
-                    <Typography variant="bodyXs" className="mt-0.5 truncate text-slate-400">
+                    <Typography variant="bodyXs" className="mt-0.5 truncate text-neutral-400">
                       {event.attendees.map((a) => a.name ?? a.email).join(', ')}
                     </Typography>
                   )}

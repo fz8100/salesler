@@ -64,7 +64,7 @@ export default function PipelineToolbar({
       </div>
 
       {/* Toolbar */}
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="mb-4 p-2 flex flex-col gap-3 bg-white sm:flex-row sm:items-center rounded-xl">
         <Tabs
           tabs={viewTabs}
           value={view}
@@ -89,7 +89,7 @@ export default function PipelineToolbar({
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-all duration-200 ${
               showAutoEmailOnly
                 ? 'border-violet-300 bg-violet-100 text-violet-800'
-                : 'border-slate-200 bg-white text-slate-600 hover:border-violet-300 hover:bg-violet-50'
+                : 'border-neutral-200 bg-white text-neutral-600 hover:border-violet-300 hover:bg-violet-50'
             }`}
           >
             <Sparkles className="h-3 w-3" />
@@ -111,7 +111,7 @@ export default function PipelineToolbar({
               className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-all duration-200 ${
                 active
                   ? 'border-transparent text-white'
-                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                  : 'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-300'
               }`}
               style={active ? { backgroundColor: s.color } : undefined}
             >
@@ -124,7 +124,7 @@ export default function PipelineToolbar({
         {stageFilter && (
           <button
             onClick={onClearStageFilter}
-            className="text-xs text-slate-400 hover:text-slate-600"
+            className="text-xs text-neutral-400 hover:text-neutral-600"
           >
             {t('clearFilters')}
           </button>

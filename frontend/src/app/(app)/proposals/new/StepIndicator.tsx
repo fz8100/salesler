@@ -26,10 +26,10 @@ export default function StepIndicator({ step, t }: StepIndicatorProps) {
               className={cn(
                 'flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold transition-all duration-200',
                 step === num
-                  ? 'bg-accent-500 text-white'
+                  ? 'bg-primary-500 text-white'
                   : step > num
-                  ? 'bg-accent-100 text-accent-600'
-                  : 'bg-slate-100 text-slate-400',
+                  ? 'bg-primary-100 text-primary-600'
+                  : 'bg-neutral-100 text-neutral-400',
               )}
             >
               {step > num ? <Check className="h-4 w-4" /> : num}
@@ -38,7 +38,7 @@ export default function StepIndicator({ step, t }: StepIndicatorProps) {
               variant="bodyXs"
               className={cn(
                 'mt-1',
-                step === num ? 'font-medium text-accent-600' : 'text-slate-400',
+                step === num ? 'font-medium text-primary-600' : 'text-neutral-400',
               )}
             >
               {t(labelKey)}
@@ -48,7 +48,7 @@ export default function StepIndicator({ step, t }: StepIndicatorProps) {
             <div
               className={cn(
                 'mx-2 mb-5 h-px w-16 transition-colors',
-                step > num ? 'bg-accent-300' : 'bg-slate-200',
+                step > num ? 'bg-primary-300' : 'bg-neutral-200',
               )}
             />
           )}

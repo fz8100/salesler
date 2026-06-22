@@ -1,14 +1,15 @@
 /* eslint-disable no-restricted-syntax */
 import { StyleSheet } from '@react-pdf/renderer';
+import { COLORS } from '@/lib/designTokens';
 
 export const colors = {
   primary: '#1e293b',
   secondary: '#64748b',
-  accent: '#6366f1',
+  accent: COLORS.chart.purple,
   border: '#e2e8f0',
   bgLight: '#f8fafc',
-  white: '#ffffff',
-  green: '#16a34a',
+  white: COLORS.card,
+  green: COLORS.success.DEFAULT,
   muted: '#94a3b8',
 };
 

@@ -278,7 +278,7 @@ export default function ContactsPage() {
       </div>
 
       {/* View toggle + Search */}
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="mb-4 p-2 flex flex-col gap-3 bg-white sm:flex-row sm:items-center rounded-xl">
         <Tabs
           tabs={viewTabs}
           value={view}
@@ -307,24 +307,24 @@ export default function ContactsPage() {
           {tagFilter && (
             <button
               type="button"
-              className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-slate-600 text-white transition-colors hover:bg-slate-800"
+              className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-neutral-600 text-white transition-colors hover:bg-neutral-800"
               onClick={(e) => { e.stopPropagation(); setTagFilter(null); }}
             >
               <X className="h-2.5 w-2.5" />
             </button>
           )}
           {showTagDropdown && (
-            <div className="absolute right-0 top-full z-20 mt-1 max-h-48 w-48 overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+            <div className="absolute right-0 top-full z-20 mt-1 max-h-48 w-48 overflow-y-auto rounded-lg border border-neutral-200 bg-white py-1 shadow-lg">
               {allTags.length === 0 ? (
-                <p className="px-3 py-2 text-xs text-slate-400">{t('noTagsAvailable')}</p>
+                <p className="px-3 py-2 text-xs text-neutral-400">{t('noTagsAvailable')}</p>
               ) : (
                 allTags.map((tag) => (
                   <button
                     key={tag}
                     type="button"
                     className={cn(
-                      'flex w-full items-center px-3 py-1.5 text-left text-sm transition-colors hover:bg-slate-50',
-                      tagFilter === tag && 'bg-accent-50 text-accent-700 font-medium',
+                      'flex w-full items-center px-3 py-1.5 text-left text-sm transition-colors hover:bg-neutral-50',
+                      tagFilter === tag && 'bg-primary-50 text-primary-700 font-medium',
                     )}
                     onClick={() => { setTagFilter(tag === tagFilter ? null : tag); setShowTagDropdown(false); }}
                   >
@@ -342,7 +342,7 @@ export default function ContactsPage() {
         <Card padding="none" className="overflow-hidden rounded-xl">
           <div className="space-y-0">
             {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="flex gap-4 border-b border-slate-50 px-4 py-3">
+              <div key={i} className="flex gap-4 border-b border-neutral-50 px-4 py-3">
                 <div className="h-8 w-8 animate-shimmer rounded-full" />
                 <div className="h-5 w-32 animate-shimmer rounded" />
                 <div className="h-5 w-24 animate-shimmer rounded" />
@@ -356,8 +356,8 @@ export default function ContactsPage() {
 
       {/* Bulk action bar */}
       {selectedIds.size > 0 && (
-        <div className="mb-4 flex items-center gap-3 rounded-xl border border-accent-200 bg-accent-50 p-3">
-          <Typography variant="bodySm" className="font-medium text-accent-700">
+        <div className="mb-4 flex items-center gap-3 rounded-xl border border-primary-200 bg-primary-50 p-3">
+          <Typography variant="bodySm" className="font-medium text-primary-700">
             {tCommon('selected', { count: selectedIds.size })}
           </Typography>
           <div className="ml-auto flex gap-2">

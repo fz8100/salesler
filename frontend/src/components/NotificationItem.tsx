@@ -80,26 +80,26 @@ export default function NotificationItem({
   const content = (
     <div
       className={cn(
-        'flex gap-3 px-4 py-3 transition-colors duration-200 hover:bg-slate-50',
-        !notification.read && 'bg-accent-50/40',
+        'flex gap-3 px-4 py-3 transition-colors duration-200 hover:bg-neutral-50',
+        !notification.read && 'bg-primary-50/40',
       )}
     >
       <span className={cn('mt-0.5 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full', bgClass)}>
         {iconNode}
       </span>
       <div className="min-w-0 flex-1">
-        <Typography variant="bodySm" className="font-medium text-slate-800">
+        <Typography variant="bodySm" className="font-medium text-neutral-800">
           {notification.title}
         </Typography>
-        <Typography variant="bodyXs" className="mt-0.5 text-slate-500" truncate>
+        <Typography variant="bodyXs" className="mt-0.5 text-neutral-500" truncate>
           {notification.body}
         </Typography>
-        <Typography variant="bodyXs" className="mt-1 text-slate-400">
+        <Typography variant="bodyXs" className="mt-1 text-neutral-400">
           {formatTime(notification.createdAt)}
         </Typography>
       </div>
       {!notification.read && (
-        <span className="mt-2 h-2 w-2 flex-shrink-0 rounded-full bg-accent-500" />
+        <span className="mt-2 h-2 w-2 flex-shrink-0 rounded-full bg-primary-500" />
       )}
     </div>
   );

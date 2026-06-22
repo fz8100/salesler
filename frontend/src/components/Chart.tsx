@@ -3,6 +3,7 @@
 
 import { memo, type ReactNode } from 'react';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts';
+import { COLORS } from '@/lib/designTokens';
 
 interface ChartContainerProps {
   height?: number;
@@ -20,17 +21,18 @@ function ChartContainer({ height = 220, children, className }: ChartContainerPro
   );
 }
 
-// Shared tooltip style
+// Shared tooltip style — dark rounded rectangle
 const tooltipStyle = {
-  backgroundColor: '#fff',
-  border: '1px solid #e2e8f0',
-  borderRadius: '0.5rem',
-  boxShadow: '0 4px 8px -2px rgb(0 0 0 / 0.08)',
-  padding: '8px 12px',
+  backgroundColor: COLORS.neutral[900],
+  border: 'none',
+  borderRadius: '12px',
+  boxShadow: '0 10px 40px -10px rgba(0,0,0,0.2)',
+  padding: '8px 14px',
   fontSize: '0.75rem',
+  color: COLORS.darkCardText,
 };
 
-// ─── Donut/Pie Chart ───
+// ─── Thick Donut Chart ───
 
 interface DonutChartWidgetProps {
   data: { name: string; value: number; color: string }[];
@@ -42,7 +44,7 @@ interface DonutChartWidgetProps {
 export const DonutChartWidget = memo(function DonutChartWidget({
   data,
   height = 220,
-  innerRadius = 55,
+  innerRadius = 60,
   outerRadius = 80,
 }: DonutChartWidgetProps) {
   return (
@@ -57,7 +59,7 @@ export const DonutChartWidget = memo(function DonutChartWidget({
           dataKey="value"
           animationDuration={800}
           stroke="none"
-          paddingAngle={2}
+          paddingAngle={3}
         >
           {data.map((entry, i) => (
             <Cell key={i} fill={entry.color} />
@@ -68,3 +70,30 @@ export const DonutChartWidget = memo(function DonutChartWidget({
     </ChartContainer>
   );
 });
+
+// ─── Chart color presets (purple-first palette) ───
+
+export const CHART_COLORS = {
+  purple: COLORS.chart.purple,
+  blue: COLORS.chart.blue,
+  orange: COLORS.chart.orange,
+  teal: COLORS.chart.teal,
+  amber: COLORS.chart.amber,
+  neutral: {
+    200: COLORS.neutral[200],
+    300: COLORS.neutral[300],
+    700: COLORS.neutral[700],
+    900: COLORS.neutral[900],
+  },
+};
+
+// Preset arrays for common chart usage
+export const CHART_PALETTE = [
+  CHART_COLORS.purple,
+  CHART_COLORS.blue,
+  CHART_COLORS.orange,
+  CHART_COLORS.teal,
+  CHART_COLORS.amber,
+];
+
+export { ChartContainer };

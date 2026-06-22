@@ -2,14 +2,14 @@ import { cn } from '@/lib/cn';
 import { type HTMLAttributes, type ElementType } from 'react';
 
 interface CardProps extends HTMLAttributes<HTMLElement> {
-  variant?: 'ambient' | 'raised' | 'flat' | 'glass' | 'interactive';
+  variant?: 'default' | 'dark' | 'gradient' | 'glass' | 'interactive';
   hover?: boolean;
   padding?: 'none' | 'sm' | 'md' | 'lg';
   as?: ElementType;
 }
 
 export default function Card({
-  variant = 'ambient',
+  variant = 'default',
   hover,
   padding = 'md',
   as: Element = 'section',
@@ -19,16 +19,16 @@ export default function Card({
   return (
     <Element
       className={cn(
-        'rounded-2xl border border-slate-100 bg-white',
-        variant === 'ambient' && 'shadow-[0_1px_3px_0_rgb(0_0_0/0.04)]',
-        variant === 'raised' && 'shadow-raised',
-        variant === 'flat' && 'shadow-none',
-        variant === 'glass' && 'glass border-white/20 shadow-ambient',
-        variant === 'interactive' && 'shadow-[0_1px_3px_0_rgb(0_0_0/0.04)] transition-all duration-200 hover:shadow-raised hover:-translate-y-0.5 hover:border-accent-200 cursor-pointer',
-        hover && variant !== 'interactive' && 'hover:shadow-raised hover:-translate-y-0.5 transition-all duration-200 cursor-pointer',
+        'rounded-[24px]',
+        variant === 'default' && 'bg-white shadow-card',
+        variant === 'dark' && 'bg-dark-card text-dark-card-text',
+        variant === 'gradient' && 'bg-gradient-to-br from-gradient-purple to-gradient-peach text-white',
+        variant === 'glass' && 'glass shadow-card',
+        variant === 'interactive' && 'bg-white shadow-card transition-all duration-200 hover:shadow-card-hover hover:scale-[1.01] cursor-pointer',
+        hover && variant !== 'interactive' && 'hover:shadow-card-hover transition-all duration-200 cursor-pointer',
         padding === 'sm' && 'p-3',
-        padding === 'md' && 'p-4 sm:p-5',
-        padding === 'lg' && 'p-6 sm:p-8',
+        padding === 'md' && 'p-6',
+        padding === 'lg' && 'p-8',
         padding === 'none' && '',
         className,
       )}
@@ -55,7 +55,7 @@ export function CardTitle({
 }: HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h3
-      className={cn('text-base font-semibold text-slate-900', className)}
+      className={cn('text-[18px] leading-[1.4] font-semibold text-neutral-900', className)}
       {...rest}
     />
   );
@@ -67,7 +67,7 @@ export function CardDescription({
 }: HTMLAttributes<HTMLParagraphElement>) {
   return (
     <p
-      className={cn('text-sm text-slate-500', className)}
+      className={cn('text-[14px] leading-[1.5] text-neutral-500', className)}
       {...rest}
     />
   );

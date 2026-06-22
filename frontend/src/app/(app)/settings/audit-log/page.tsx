@@ -195,7 +195,7 @@ export default function AuditLogPage() {
       <section>
         <Typography variant="h2" className="mb-2">{t('title')}</Typography>
         <Card className="rounded-xl p-8 text-center">
-          <Typography variant="bodyMd" className="text-slate-500">{t('ownerOnly')}</Typography>
+          <Typography variant="bodyMd" className="text-neutral-500">{t('ownerOnly')}</Typography>
         </Card>
       </section>
     );
@@ -213,7 +213,7 @@ export default function AuditLogPage() {
         </Button>
       </div>
 
-      <Typography variant="bodySm" className="mb-4 text-slate-500">{t('description')}</Typography>
+      <Typography variant="bodySm" className="mb-4 text-neutral-500">{t('description')}</Typography>
 
       {/* Filters */}
       <div className="mb-4 flex flex-wrap gap-3">
@@ -225,7 +225,7 @@ export default function AuditLogPage() {
             id="filter-user"
             value={filterUserId}
             onChange={(e) => handleFilterChange('userId', e.target.value)}
-            className="h-12 min-h-[48px] rounded-lg border-2 border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
+            className="h-12 min-h-[48px] rounded-lg border-2 border-neutral-300 bg-white px-3 py-1.5 text-sm text-neutral-700 transition-all duration-200 hover:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:border-primary-500 focus-visible:outline-none"
           >
             <option value="">{t('filters.userAll')}</option>
             {members.map((m) => (
@@ -241,7 +241,7 @@ export default function AuditLogPage() {
             id="filter-event-type"
             value={filterEventType}
             onChange={(e) => handleFilterChange('eventType', e.target.value)}
-            className="h-12 min-h-[48px] rounded-lg border-2 border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
+            className="h-12 min-h-[48px] rounded-lg border-2 border-neutral-300 bg-white px-3 py-1.5 text-sm text-neutral-700 transition-all duration-200 hover:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:border-primary-500 focus-visible:outline-none"
           >
             <option value="">{t('filters.eventTypeAll')}</option>
             {EVENT_TYPE_OPTIONS.map((et) => (
@@ -257,7 +257,7 @@ export default function AuditLogPage() {
             id="filter-entity-type"
             value={filterEntityType}
             onChange={(e) => handleFilterChange('entityType', e.target.value)}
-            className="h-12 min-h-[48px] rounded-lg border-2 border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
+            className="h-12 min-h-[48px] rounded-lg border-2 border-neutral-300 bg-white px-3 py-1.5 text-sm text-neutral-700 transition-all duration-200 hover:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:border-primary-500 focus-visible:outline-none"
           >
             <option value="">{t('filters.entityTypeAll')}</option>
             {ENTITY_TYPE_OPTIONS.map((et) => (
@@ -270,9 +270,9 @@ export default function AuditLogPage() {
       {/* Content */}
       {loading ? (
         <div className="space-y-3">
-          <div className="h-10 animate-shimmer rounded-xl bg-slate-100" />
-          <div className="h-10 animate-shimmer rounded-xl bg-slate-100" />
-          <div className="h-10 animate-shimmer rounded-xl bg-slate-100" />
+          <div className="h-10 animate-shimmer rounded-xl bg-neutral-100" />
+          <div className="h-10 animate-shimmer rounded-xl bg-neutral-100" />
+          <div className="h-10 animate-shimmer rounded-xl bg-neutral-100" />
         </div>
       ) : error ? (
         <Card className="rounded-xl p-8 text-center">

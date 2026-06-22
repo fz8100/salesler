@@ -94,7 +94,7 @@ export default function SignModal({ token, proposalData, onClose, onAccepted }: 
     }
   };
 
-  const inputClass = 'h-12 min-h-[48px] w-full rounded-lg border-2 border-slate-300 px-3 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none';
+  const inputClass = 'h-12 min-h-[48px] w-full rounded-lg border-2 border-neutral-300 px-3 text-sm transition-all duration-200 hover:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:border-primary-500 focus-visible:outline-none';
 
   return (
     <div
@@ -105,7 +105,7 @@ export default function SignModal({ token, proposalData, onClose, onAccepted }: 
         className="animate-scale-in w-full max-w-lg rounded-t-2xl bg-white p-6 sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <Typography variant="h3" className="mb-5 text-slate-900">{t('signModal.title')}</Typography>
+        <Typography variant="h3" className="mb-5 text-neutral-900">{t('signModal.title')}</Typography>
 
         <div className="space-y-4">
           <div>
@@ -143,11 +143,11 @@ export default function SignModal({ token, proposalData, onClose, onAccepted }: 
           <Typography variant="bodySm" as="label" className="flex cursor-pointer items-start gap-3">
             <input
               type="checkbox"
-              className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-accent-600"
+              className="mt-0.5 h-4 w-4 rounded border-neutral-300 accent-primary-600"
               checked={agreed}
               onChange={(e) => setAgreed(e.target.checked)}
             />
-            <span className="text-sm text-slate-600">{t('signModal.legalText')}</span>
+            <span className="text-sm text-neutral-600">{t('signModal.legalText')}</span>
           </Typography>
 
           {error && <Typography variant="bodySm" className="text-red-600">{error}</Typography>}
@@ -156,7 +156,7 @@ export default function SignModal({ token, proposalData, onClose, onAccepted }: 
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border-2 border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition-all duration-200 hover:bg-slate-50 active:scale-95"
+              className="rounded-lg border-2 border-neutral-300 px-4 py-2 text-sm font-medium text-neutral-700 transition-all duration-200 hover:bg-neutral-50 active:scale-95"
             >
               {t('signModal.cancel')}
             </button>

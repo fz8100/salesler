@@ -24,7 +24,7 @@ export default function InboxToolbar({
   searchPlaceholder,
 }: InboxToolbarProps) {
   return (
-    <div className="space-y-3 border-b border-slate-200 p-3">
+    <div className="space-y-3 bg-white rounded-xl p-3">
       <Tabs
         tabs={filterTabs}
         value={filter}

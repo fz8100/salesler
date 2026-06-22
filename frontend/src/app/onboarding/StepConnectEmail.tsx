@@ -93,14 +93,14 @@ export default function StepConnectEmail({
   if (connectedEmail) {
     return (
       <div className="space-y-6 text-center">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50">
-          <CheckCircle className="h-8 w-8 text-emerald-500" />
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary-50">
+          <CheckCircle className="h-8 w-8 text-primary-500" />
         </div>
         <div>
           <Typography variant="h2" className="mb-2">
             {t('title')}
           </Typography>
-          <Typography variant="bodySm" className="text-emerald-600">
+          <Typography variant="bodySm" className="text-primary-600">
             {t('connectedAs', { email: connectedEmail })}
           </Typography>
         </div>
@@ -114,47 +114,47 @@ export default function StepConnectEmail({
   return (
     <div className="space-y-5">
       <div className="text-center">
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-accent-50">
+        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary-50">
           <Typography variant="displayMd" as="span">📧</Typography>
         </div>
         <Typography variant="h2" className="mb-2">
           {t('title')}
         </Typography>
-        <Typography variant="bodySm" className="text-slate-500">
+        <Typography variant="bodySm" className="text-neutral-500">
           {t('subtitle')}
         </Typography>
       </div>
 
       {/* Setup instructions */}
-      <div className="rounded-xl bg-slate-50 p-3">
+      <div className="rounded-xl bg-neutral-50 p-3">
         <Typography variant="bodyMd" className="font-medium">
           {t('step1Title')}
         </Typography>
-        <Typography variant="bodySm" className="mt-1 text-slate-500">
+        <Typography variant="bodySm" className="mt-1 text-neutral-500">
           {t('step1Description')}
         </Typography>
         <a
           href="https://myaccount.google.com/security"
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-1 inline-block text-sm text-accent-600 hover:underline transition-all duration-200"
+          className="mt-1 inline-block text-sm text-primary-600 hover:underline transition-all duration-200"
         >
           {t('step1Link')} &rarr;
         </a>
       </div>
 
-      <div className="rounded-xl bg-slate-50 p-3">
+      <div className="rounded-xl bg-neutral-50 p-3">
         <Typography variant="bodyMd" className="font-medium">
           {t('step2Title')}
         </Typography>
-        <Typography variant="bodySm" className="mt-1 text-slate-500">
+        <Typography variant="bodySm" className="mt-1 text-neutral-500">
           {t('step2Description')}
         </Typography>
         <a
           href="https://myaccount.google.com/apppasswords"
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-1 inline-block text-sm text-accent-600 hover:underline transition-all duration-200"
+          className="mt-1 inline-block text-sm text-primary-600 hover:underline transition-all duration-200"
         >
           {t('step2Link')} &rarr;
         </a>
@@ -171,8 +171,8 @@ export default function StepConnectEmail({
         )}
 
         {testResult?.success && (
-          <div className="rounded-xl border-2 border-emerald-200 bg-emerald-50 p-3">
-            <Typography variant="bodySm" className="text-emerald-700">
+          <div className="rounded-xl border-2 border-primary-200 bg-primary-50 p-3">
+            <Typography variant="bodySm" className="text-primary-700">
               {t('testSuccess', { count: testResult.messagesFound?.toLocaleString() ?? '0' })}
             </Typography>
           </div>
@@ -212,14 +212,14 @@ export default function StepConnectEmail({
           <button
             type="button"
             onClick={onSkip}
-            className="block w-full text-sm text-slate-400 hover:text-slate-600 transition-all duration-200"
+            className="block w-full text-sm text-neutral-400 hover:text-neutral-600 transition-all duration-200"
           >
             {t('skip')}
           </button>
         </div>
       </form>
 
-      <Typography variant="bodySm" className="text-center text-slate-400">
+      <Typography variant="bodySm" className="text-center text-neutral-400">
         {t('security')}
       </Typography>
     </div>

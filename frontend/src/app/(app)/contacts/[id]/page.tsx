@@ -206,8 +206,8 @@ export default function ContactDetailPage() {
     return (
       <section className="p-6">
         <Card padding="lg" className="rounded-xl text-center">
-          <AlertCircle className="mx-auto mb-3 h-10 w-10 text-slate-300" />
-          <Typography variant="h3" className="text-slate-400">{t('errors.notFound')}</Typography>
+          <AlertCircle className="mx-auto mb-3 h-10 w-10 text-neutral-300" />
+          <Typography variant="h3" className="text-neutral-400">{t('errors.notFound')}</Typography>
         </Card>
       </section>
     );
@@ -246,7 +246,7 @@ export default function ContactDetailPage() {
                 <div
                   className={`flex h-14 w-14 items-center justify-center rounded-full text-lg font-semibold shadow-sm transition-all duration-200 ${
                     isContact
-                      ? 'bg-gradient-to-br from-accent-400 to-accent-600 text-white'
+                      ? 'bg-gradient-to-br from-primary-400 to-primary-600 text-white'
                       : 'bg-gradient-to-br from-blue-400 to-blue-600 text-white'
                   }`}
                 >
@@ -259,12 +259,12 @@ export default function ContactDetailPage() {
                     {isContact ? contactData!.displayName : companyData!.name}
                   </Typography>
                   {isContact && contactData!.title && (
-                    <Typography variant="bodySm" className="text-slate-500">
+                    <Typography variant="bodySm" className="text-neutral-500">
                       {contactData!.title}
                     </Typography>
                   )}
                   {isContact && contactData!.companyName && (
-                    <Typography variant="bodySm" className="text-slate-500">
+                    <Typography variant="bodySm" className="text-neutral-500">
                       {contactData!.companyName}
                     </Typography>
                   )}
@@ -366,7 +366,7 @@ export default function ContactDetailPage() {
                     </Typography>
                     <textarea
                       rows={3}
-                      className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/20 focus:ring-offset-2"
+                      className="w-full rounded-lg border-2 border-neutral-300 px-3 py-2 text-sm placeholder-neutral-400 transition-all duration-200 hover:border-primary-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:ring-offset-2"
                       value={editNotes}
                       onChange={(e) => setEditNotes(e.target.value)}
                     />
@@ -408,7 +408,7 @@ export default function ContactDetailPage() {
                     </Typography>
                     <textarea
                       rows={3}
-                      className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/20 focus:ring-offset-2"
+                      className="w-full rounded-lg border-2 border-neutral-300 px-3 py-2 text-sm placeholder-neutral-400 transition-all duration-200 hover:border-primary-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:ring-offset-2"
                       value={editCompanyNotes}
                       onChange={(e) => setEditCompanyNotes(e.target.value)}
                     />
@@ -453,14 +453,14 @@ export default function ContactDetailPage() {
                     <button
                       key={proposal.proposalId}
                       onClick={() => router.push(`/proposals/${proposal.proposalId}`)}
-                      className="flex w-full items-center justify-between rounded-lg border border-slate-100 p-3 text-left transition-all duration-200 hover:border-accent-200 hover:bg-accent-50/50"
+                      className="flex w-full items-center justify-between rounded-lg border border-neutral-100 p-3 text-left transition-all duration-200 hover:border-primary-200 hover:bg-primary-50/50"
                     >
                       <div className="flex items-center gap-3">
-                        <FileText className="h-4 w-4 shrink-0 text-slate-400" />
+                        <FileText className="h-4 w-4 shrink-0 text-neutral-400" />
                         <div>
                           <Typography variant="bodySm" className="font-medium">{proposal.title}</Typography>
                           {proposal.dealName && (
-                            <Typography variant="caption" className="text-slate-400">{proposal.dealName}</Typography>
+                            <Typography variant="caption" className="text-neutral-400">{proposal.dealName}</Typography>
                           )}
                         </div>
                       </div>
@@ -479,7 +479,7 @@ export default function ContactDetailPage() {
                   ))}
                 </div>
               ) : (
-                <Typography variant="bodySm" className="text-slate-400">
+                <Typography variant="bodySm" className="text-neutral-400">
                   {t('noProposals')}
                 </Typography>
               )}
@@ -514,7 +514,7 @@ export default function ContactDetailPage() {
                     {isContact && (
                       <button
                         type="button"
-                        className="ml-0.5 hidden rounded-full p-0.5 text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-600 group-hover/tag:inline-flex"
+                        className="ml-0.5 hidden rounded-full p-0.5 text-neutral-400 transition-colors hover:bg-neutral-200 hover:text-neutral-600 group-hover/tag:inline-flex"
                         onClick={async () => {
                           const updated = entity.tags.filter((t2) => t2 !== tag);
                           await updateContactTags({ id, tags: updated });
@@ -528,7 +528,7 @@ export default function ContactDetailPage() {
               ))}
             </div>
             {entity.tags.length === 0 && (
-              <Typography variant="bodySm" className="text-slate-400">
+              <Typography variant="bodySm" className="text-neutral-400">
                 {t('noTags')}
               </Typography>
             )}
@@ -548,7 +548,7 @@ export default function ContactDetailPage() {
                   >
                     <input
                       autoFocus
-                      className="w-24 rounded border border-slate-300 px-2 py-1 text-xs focus:border-accent-500 focus:outline-none"
+                      className="w-24 rounded border border-neutral-300 px-2 py-1 text-xs focus:border-primary-500 focus:outline-none"
                       value={newTag}
                       onChange={(e) => setNewTag(e.target.value)}
                       onBlur={() => { if (!newTag.trim()) setAddingTag(false); }}
@@ -559,7 +559,7 @@ export default function ContactDetailPage() {
                 ) : (
                   <button
                     type="button"
-                    className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                    className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-700"
                     onClick={() => setAddingTag(true)}
                   >
                     <Plus className="h-3 w-3" />

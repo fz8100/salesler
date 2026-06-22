@@ -31,7 +31,7 @@ export default function DesignSystemPage() {
         <Typography variant="displayMd" as="h1">
           Design System Reference
         </Typography>
-        <Typography variant="bodySm" className="mt-2 text-slate-500">
+        <Typography variant="bodySm" className="mt-2 text-neutral-500">
           Visual contract for Salesler. Every component and token locked here.
         </Typography>
       </header>
@@ -41,19 +41,19 @@ export default function DesignSystemPage() {
         <Typography variant="h2">Color Palette</Typography>
 
         <div className="space-y-3">
-          <Typography variant="h4">Accent (Emerald)</Typography>
+          <Typography variant="h4">Primary (Purple)</Typography>
           <div className="flex flex-wrap gap-2">
-            {Object.entries(COLORS.accent).map(([shade, hex]) => (
-              <ColorSwatch key={shade} label={`accent-${shade}`} hex={hex} />
+            {Object.entries(COLORS.primary).map(([shade, hex]) => (
+              <ColorSwatch key={shade} label={`primary-${shade}`} hex={hex} />
             ))}
           </div>
         </div>
 
         <div className="space-y-3">
-          <Typography variant="h4">Slate (Neutrals)</Typography>
+          <Typography variant="h4">Neutral</Typography>
           <div className="flex flex-wrap gap-2">
-            {Object.entries(COLORS.slate).map(([shade, hex]) => (
-              <ColorSwatch key={shade} label={`slate-${shade}`} hex={hex} />
+            {Object.entries(COLORS.neutral).map(([shade, hex]) => (
+              <ColorSwatch key={shade} label={`neutral-${shade}`} hex={hex} />
             ))}
           </div>
         </div>
@@ -61,10 +61,10 @@ export default function DesignSystemPage() {
         <div className="space-y-3">
           <Typography variant="h4">Status Colors</Typography>
           <div className="flex flex-wrap gap-2">
-            <ColorSwatch label="error" hex={COLORS.red[500]} />
-            <ColorSwatch label="warning" hex={COLORS.amber[500]} />
-            <ColorSwatch label="info" hex={COLORS.sky[500]} />
-            <ColorSwatch label="success" hex={COLORS.accent[500]} />
+            <ColorSwatch label="error" hex={COLORS.danger.DEFAULT} />
+            <ColorSwatch label="warning" hex={COLORS.warning} />
+            <ColorSwatch label="info" hex={COLORS.info} />
+            <ColorSwatch label="success" hex={COLORS.success.DEFAULT} />
           </div>
         </div>
       </section>
@@ -72,7 +72,7 @@ export default function DesignSystemPage() {
       {/* ── Typography ─────────────────────────────────────── */}
       <section className="space-y-4">
         <Typography variant="h2">Typography</Typography>
-        <Card variant="flat" className="space-y-3 p-6">
+        <Card className="space-y-3 p-6">
           {(
             [
               'displayXl', 'displayLg', 'displayMd',
@@ -215,31 +215,31 @@ export default function DesignSystemPage() {
             value="$48,200"
             icon={<DollarSign className="h-5 w-5" />}
             trend={{ value: 12, label: 'vs last month' }}
-            colorScheme="emerald"
+            variant="gradient"
           />
           <StatCard
             title="Active Deals"
             value="24"
             icon={<TrendingUp className="h-5 w-5" />}
             trend={{ value: -3, label: 'this week' }}
-            colorScheme="blue"
+            variant="dark"
           />
           <StatCard
             title="Proposals Sent"
             value="7"
             icon={<FileText className="h-5 w-5" />}
-            colorScheme="purple"
+            variant="default"
           />
           <StatCard
             title="Win Rate"
             value="68%"
             icon={<Target className="h-5 w-5" />}
             trend={{ value: 5, label: 'improvement' }}
-            colorScheme="amber"
+            variant="default"
           />
         </div>
         <div className="max-w-xs">
-          <StatCard title="Loading State" value="" loading colorScheme="emerald" />
+          <StatCard title="Loading State" value="" loading variant="gradient" />
         </div>
       </section>
 
@@ -257,11 +257,11 @@ export default function DesignSystemPage() {
           </div>
           <div className="space-y-2">
             <Typography variant="h4">Downtrend</Typography>
-            <Sparkline data={[60, 52, 48, 43, 35, 28, 20, 15]} color={COLORS.red[500]} />
+            <Sparkline data={[60, 52, 48, 43, 35, 28, 20, 15]} color={COLORS.danger.DEFAULT} />
           </div>
           <div className="space-y-2">
             <Typography variant="h4">Neutral</Typography>
-            <Sparkline data={[30, 35, 28, 40, 32, 38, 30, 36]} color={COLORS.slate[500]} showArea />
+            <Sparkline data={[30, 35, 28, 40, 32, 38, 30, 36]} color={COLORS.neutral[500]} showArea />
           </div>
         </div>
       </section>
@@ -273,27 +273,27 @@ export default function DesignSystemPage() {
         <div className="space-y-2">
           <Typography variant="h4">Variants</Typography>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-            <Card variant="ambient" className="p-6">
+            <Card variant="default" className="p-6">
               <Typography variant="h4">Ambient</Typography>
-              <Typography variant="bodySm" className="mt-1 text-slate-500">
+              <Typography variant="bodySm" className="mt-1 text-neutral-500">
                 Default card with subtle shadow.
               </Typography>
             </Card>
-            <Card variant="raised" className="p-6">
+            <Card variant="default" className="p-6">
               <Typography variant="h4">Raised</Typography>
-              <Typography variant="bodySm" className="mt-1 text-slate-500">
+              <Typography variant="bodySm" className="mt-1 text-neutral-500">
                 Elevated for dropdowns and modals.
               </Typography>
             </Card>
-            <Card variant="flat" className="p-6">
+            <Card className="p-6">
               <Typography variant="h4">Flat</Typography>
-              <Typography variant="bodySm" className="mt-1 text-slate-500">
+              <Typography variant="bodySm" className="mt-1 text-neutral-500">
                 No shadow, border only.
               </Typography>
             </Card>
             <Card variant="glass" className="p-6">
               <Typography variant="h4">Glass</Typography>
-              <Typography variant="bodySm" className="mt-1 text-slate-500">
+              <Typography variant="bodySm" className="mt-1 text-neutral-500">
                 Frosted glass effect.
               </Typography>
             </Card>
@@ -309,7 +309,7 @@ export default function DesignSystemPage() {
                 <CardDescription>A brief description of the card content.</CardDescription>
               </CardHeader>
               <CardContent>
-                <Typography variant="bodySm" className="text-slate-600">
+                <Typography variant="bodySm" className="text-neutral-600">
                   This demonstrates the CardHeader, CardTitle, CardDescription, CardContent, and CardFooter subcomponents.
                 </Typography>
               </CardContent>
@@ -326,7 +326,7 @@ export default function DesignSystemPage() {
           <div className="max-w-sm">
             <Card hover className="cursor-pointer p-6">
               <Typography variant="h4">Hover me</Typography>
-              <Typography variant="bodySm" className="mt-1 text-slate-500">
+              <Typography variant="bodySm" className="mt-1 text-neutral-500">
                 This card lifts on hover with shadow transition.
               </Typography>
             </Card>
@@ -402,14 +402,14 @@ export default function DesignSystemPage() {
         <Typography variant="h2">FormField</Typography>
         <div className="max-w-sm space-y-4">
           <FormField label="Role" required>
-            <select className="w-full h-12 min-h-[48px] rounded-lg border-2 border-slate-300 px-3 text-sm transition-all duration-200 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none">
+            <select className="w-full h-12 min-h-[48px] rounded-lg border-2 border-neutral-300 px-3 text-sm transition-all duration-200 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:border-primary-500 focus-visible:outline-none">
               <option>Member</option>
               <option>Admin</option>
               <option>Owner</option>
             </select>
           </FormField>
           <FormField label="Notes" helperText="Max 500 characters">
-            <textarea className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none" rows={3} />
+            <textarea className="w-full rounded-lg border-2 border-neutral-300 px-3 py-2 text-sm transition-all duration-200 hover:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:border-primary-500 focus-visible:outline-none" rows={3} />
           </FormField>
           <FormField label="Invalid field" error="This field is required">
             <input className="w-full h-12 rounded-lg border-2 border-red-500 px-3 text-sm" />
@@ -462,7 +462,7 @@ export default function DesignSystemPage() {
           <Card className="p-4 text-center animate-slide-up">
             <Typography variant="bodySm">slideUp</Typography>
           </Card>
-          <div className="rounded-xl border-2 border-slate-200 p-4 text-center animate-shimmer bg-slate-100">
+          <div className="rounded-xl border-2 border-neutral-200 p-4 text-center animate-shimmer bg-neutral-100">
             <Typography variant="bodySm">shimmer</Typography>
           </div>
         </div>
@@ -499,13 +499,13 @@ export default function DesignSystemPage() {
           {Object.entries(RADIUS).map(([name, value]) => (
             <div key={name} className="space-y-2 text-center">
               <div
-                className="h-20 w-20 border-2 border-accent-300 bg-accent-100"
+                className="h-20 w-20 border-2 border-primary-300 bg-primary-100"
                 style={{ borderRadius: value }}
               />
               <Typography variant="caption" as="p">
                 {name}
               </Typography>
-              <Typography variant="bodyXs" as="p" className="text-slate-400">
+              <Typography variant="bodyXs" as="p" className="text-neutral-400">
                 {value}
               </Typography>
             </div>
@@ -520,7 +520,7 @@ export default function DesignSystemPage() {
           {Object.entries(SHADOWS).map(([name, value]) => (
             <div key={name} className="space-y-2 text-center">
               <div
-                className="h-24 w-24 rounded-xl border border-slate-100 bg-white"
+                className="h-24 w-24 rounded-xl border border-neutral-100 bg-white"
                 style={{ boxShadow: value }}
               />
               <Typography variant="caption" as="p">
@@ -538,13 +538,13 @@ export default function DesignSystemPage() {
           {[1, 2, 3, 4, 5, 6, 8, 10, 12, 16].map((n) => (
             <div key={n} className="space-y-1 text-center">
               <div
-                className="rounded-lg bg-accent-200"
+                className="rounded-lg bg-primary-200"
                 style={{ width: `${n * 4}px`, height: `${n * 4}px` }}
               />
               <Typography variant="caption" as="p">
                 {n}
               </Typography>
-              <Typography variant="bodyXs" as="p" className="text-slate-400">
+              <Typography variant="bodyXs" as="p" className="text-neutral-400">
                 {n * 4}px
               </Typography>
             </div>
@@ -559,13 +559,13 @@ function ColorSwatch({ label, hex }: { label: string; hex: string }) {
   return (
     <div className="space-y-1 text-center">
       <div
-        className="h-16 w-16 rounded-xl border-2 border-slate-200"
+        className="h-16 w-16 rounded-xl border-2 border-neutral-200"
         style={{ backgroundColor: hex }}
       />
       <Typography variant="caption" as="p">
         {label}
       </Typography>
-      <Typography variant="bodyXs" as="p" className="tabular-nums text-slate-400">
+      <Typography variant="bodyXs" as="p" className="tabular-nums text-neutral-400">
         {hex}
       </Typography>
     </div>

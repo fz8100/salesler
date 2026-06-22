@@ -61,7 +61,7 @@ export default function Step3Generating({ state, streamedSections, onCancel, onT
         <Typography variant="h3" className="mb-2">
           {t('new.generating.error')}
         </Typography>
-        <Typography variant="bodySm" className="mb-8 text-slate-500">
+        <Typography variant="bodySm" className="mb-8 text-neutral-500">
           {state.generationError || t('new.generating.errorDesc')}
         </Typography>
         <div className="flex gap-3">
@@ -77,9 +77,9 @@ export default function Step3Generating({ state, streamedSections, onCancel, onT
   return (
     <div className="flex flex-col items-center py-12 text-center">
       <div className="relative mb-6">
-        <div className="h-20 w-20 animate-spin rounded-full border-4 border-slate-100 border-t-accent-500" />
+        <div className="h-20 w-20 animate-spin rounded-full border-4 border-neutral-100 border-t-primary-500" />
         <div className="absolute inset-0 flex items-center justify-center">
-          <Sparkles className="h-8 w-8 text-accent-500" />
+          <Sparkles className="h-8 w-8 text-primary-500" />
         </div>
       </div>
 
@@ -87,15 +87,15 @@ export default function Step3Generating({ state, streamedSections, onCancel, onT
         {t('new.generating.title')}
       </Typography>
 
-      <Typography variant="bodyMd" className="mb-2 min-h-[1.5rem] text-slate-600 transition-all">
+      <Typography variant="bodyMd" className="mb-2 min-h-[1.5rem] text-neutral-600 transition-all">
         {state.generationStep || t(GENERATION_STEPS[displayStep])}
       </Typography>
 
       {state.generationPercent > 0 && (
         <div className="mb-4 w-64">
-          <div className="h-1.5 w-full rounded-full bg-slate-100">
+          <div className="h-1.5 w-full rounded-full bg-neutral-100">
             <div
-              className="h-1.5 rounded-full bg-accent-500 transition-all duration-500"
+              className="h-1.5 rounded-full bg-primary-500 transition-all duration-500"
               style={{ width: `${state.generationPercent}%` }}
             />
           </div>
@@ -104,7 +104,7 @@ export default function Step3Generating({ state, streamedSections, onCancel, onT
 
       {streamedSections.length > 0 && (
         <div className="mb-6 w-full max-w-sm text-left">
-          <Typography variant="bodyXs" className="mb-2 text-slate-400">
+          <Typography variant="bodyXs" className="mb-2 text-neutral-400">
             {t('new.generating.sectionsProgress')
               .replace('{current}', String(streamedSections.length))
             }
@@ -114,13 +114,13 @@ export default function Step3Generating({ state, streamedSections, onCancel, onT
               <div
                 key={section.id}
                 className={cn(
-                  'flex items-center gap-2 rounded-lg border border-slate-100 bg-white px-3 py-2 text-sm transition-all duration-500',
+                  'flex items-center gap-2 rounded-lg border border-neutral-100 bg-white px-3 py-2 text-sm transition-all duration-500',
                   visibleIds.has(section.id) ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2',
                 )}
               >
                 <Check className="h-3.5 w-3.5 flex-shrink-0 text-green-500" />
-                <span className="truncate text-slate-700">{section.title}</span>
-                <span className="ml-auto flex-shrink-0 text-xs text-slate-400 capitalize">
+                <span className="truncate text-neutral-700">{section.title}</span>
+                <span className="ml-auto flex-shrink-0 text-xs text-neutral-400 capitalize">
                   {section.type.replace(/_/g, ' ')}
                 </span>
               </div>
@@ -129,7 +129,7 @@ export default function Step3Generating({ state, streamedSections, onCancel, onT
         </div>
       )}
 
-      <Typography variant="bodyXs" className="mb-6 text-slate-400">
+      <Typography variant="bodyXs" className="mb-6 text-neutral-400">
         {t('new.generating.estimatedTime')}
       </Typography>
 

@@ -15,7 +15,7 @@ function TrendIndicator({ trend, trendValue }: { trend?: 'up' | 'down' | 'neutra
   const colorMap = {
     up: { text: 'text-green-600', bg: 'bg-green-50', arrow: 'M5 10l7-7m0 0l7 7m-7-7v18' },
     down: { text: 'text-red-600', bg: 'bg-red-50', arrow: 'M19 14l-7 7m0 0l-7-7m7 7V3' },
-    neutral: { text: 'text-slate-500', bg: 'bg-slate-50', arrow: '' },
+    neutral: { text: 'text-neutral-500', bg: 'bg-neutral-50', arrow: '' },
   };
 
   const colors = colorMap[trend];
@@ -48,8 +48,8 @@ export default function MetricGridBlock({ metrics, accentColor }: MetricGridBloc
 
   if (isEmpty) {
     return (
-      <div className="flex items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 py-10">
-        <Typography variant="bodySm" className="text-slate-400">
+      <div className="flex items-center justify-center rounded-xl border border-dashed border-neutral-200 bg-neutral-50 py-10">
+        <Typography variant="bodySm" className="text-neutral-400">
           No data
         </Typography>
       </div>
@@ -66,14 +66,14 @@ export default function MetricGridBlock({ metrics, accentColor }: MetricGridBloc
         return (
           <div
             key={i}
-            className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-sm transition-all duration-300 hover:shadow-md hover:border-slate-300"
+            className="rounded-[24px] border border-neutral-200/70 bg-white p-5 shadow-sm transition-all duration-300 hover:shadow-md hover:border-neutral-300"
           >
-            <Typography variant="bodyXs" className="text-slate-500 mb-1">
+            <Typography variant="bodyXs" className="text-neutral-500 mb-1">
               {metric.label}
             </Typography>
 
             <div className="flex items-end justify-between gap-2">
-              <Typography variant="bodyLg" className="text-2xl font-bold tabular-nums text-slate-900 truncate">
+              <Typography variant="bodyLg" className="text-2xl font-bold tabular-nums text-neutral-900 truncate">
                 {metric.value}
               </Typography>
               {hasTrend && <TrendIndicator trend={metric.trend} trendValue={metric.trendValue} />}

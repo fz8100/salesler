@@ -250,7 +250,7 @@ export default function ProposalEditor({ proposalId }: { proposalId: string }) {
   if (loading) {
     return (
       <div className="flex h-full items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-accent-500" />
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-neutral-200 border-t-primary-500" />
       </div>
     );
   }
@@ -258,7 +258,7 @@ export default function ProposalEditor({ proposalId }: { proposalId: string }) {
   if (!activeProposal) {
     return (
       <div className="flex h-full items-center justify-center">
-        <Typography variant="h3" className="text-slate-400">
+        <Typography variant="h3" className="text-neutral-400">
           {t('noResults')}
         </Typography>
       </div>
@@ -268,26 +268,26 @@ export default function ProposalEditor({ proposalId }: { proposalId: string }) {
   if (activeProposal.status === 'generating' || currentStatus === 'generating') {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4 p-8">
-        <div className="h-12 w-12 animate-spin rounded-full border-4 border-slate-100 border-t-accent-500" />
+        <div className="h-12 w-12 animate-spin rounded-full border-4 border-neutral-100 border-t-primary-500" />
         <Typography variant="h3">{t('editor.generatingState')}</Typography>
         {sections.length > 0 ? (
           <div className="mt-4 w-full max-w-lg space-y-2">
             {sections.map((section) => (
               <div
                 key={section.id}
-                className="flex items-center gap-2 rounded-lg border border-slate-100 bg-white px-3 py-2 text-sm animate-fadeIn"
+                className="flex items-center gap-2 rounded-lg border border-neutral-100 bg-white px-3 py-2 text-sm animate-fadeIn"
               >
                 <Check className="h-3.5 w-3.5 flex-shrink-0 text-green-500" />
-                <span className="truncate text-slate-700">{section.title}</span>
-                <span className="ml-auto text-xs text-slate-400 capitalize">{section.type.replace(/_/g, ' ')}</span>
+                <span className="truncate text-neutral-700">{section.title}</span>
+                <span className="ml-auto text-xs text-neutral-400 capitalize">{section.type.replace(/_/g, ' ')}</span>
               </div>
             ))}
           </div>
         ) : (
           <div className="mt-4 flex flex-col gap-3 w-full max-w-lg">
-            <div className="h-4 w-3/4 animate-shimmer rounded-xl bg-slate-200" />
-            <div className="h-4 w-1/2 animate-shimmer rounded-xl bg-slate-200" />
-            <div className="h-4 w-2/3 animate-shimmer rounded-xl bg-slate-200" />
+            <div className="h-4 w-3/4 animate-shimmer rounded-xl bg-neutral-200" />
+            <div className="h-4 w-1/2 animate-shimmer rounded-xl bg-neutral-200" />
+            <div className="h-4 w-2/3 animate-shimmer rounded-xl bg-neutral-200" />
           </div>
         )}
       </div>
@@ -319,23 +319,23 @@ export default function ProposalEditor({ proposalId }: { proposalId: string }) {
         </div>
       )}
 
-      <header className="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3">
+      <header className="flex items-center gap-3 border-b border-neutral-200 bg-white px-4 py-3">
         <button
-          className="flex items-center gap-1.5 text-sm text-slate-500 transition-all duration-200 hover:text-slate-800 active:scale-95"
+          className="flex items-center gap-1.5 text-sm text-neutral-500 transition-all duration-200 hover:text-neutral-800 active:scale-95"
           onClick={() => router.push('/proposals')}
         >
           <ArrowLeft className="h-4 w-4" />
           {t('editor.back')}
         </button>
 
-        <div className="mx-2 h-5 w-px bg-slate-200" />
+        <div className="mx-2 h-5 w-px bg-neutral-200" />
 
         <div className="flex-1">
           {editingTitle ? (
             <div className="flex items-center gap-2">
               <input
                 ref={titleInputRef}
-                className="flex-1 rounded-lg border-2 border-accent-300 bg-white px-2 py-1 text-lg font-semibold text-slate-900 transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2"
+                className="flex-1 rounded-lg border-2 border-primary-300 bg-white px-2 py-1 text-lg font-semibold text-neutral-900 transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
                 value={titleDraft}
                 onChange={(e) => setTitleDraft(e.target.value)}
                 onBlur={handleTitleBlur}
@@ -346,7 +346,7 @@ export default function ProposalEditor({ proposalId }: { proposalId: string }) {
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={handleSuggestTitle}
                 disabled={suggestingTitle}
-                className="flex-shrink-0 flex items-center gap-1 rounded-lg border-2 border-slate-200 px-2 py-1 text-xs text-slate-500 transition-all duration-200 hover:border-accent-300 hover:bg-accent-50 hover:text-accent-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex-shrink-0 flex items-center gap-1 rounded-lg border-2 border-neutral-200 px-2 py-1 text-xs text-neutral-500 transition-all duration-200 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 {suggestingTitle ? '...' : 'Suggest'}
@@ -354,7 +354,7 @@ export default function ProposalEditor({ proposalId }: { proposalId: string }) {
             </div>
           ) : (
             <button
-              className="rounded-lg px-2 py-1 text-lg font-semibold text-slate-900 transition-all duration-200 hover:bg-slate-50"
+              className="rounded-lg px-2 py-1 text-lg font-semibold text-neutral-900 transition-all duration-200 hover:bg-neutral-50"
               onClick={() => !isReadOnly && setEditingTitle(true)}
               disabled={isReadOnly}
             >
@@ -403,10 +403,10 @@ export default function ProposalEditor({ proposalId }: { proposalId: string }) {
           onSelectSection={setActiveSectionId}
         />
 
-        <main className="flex-1 overflow-y-auto bg-slate-50 p-6">
+        <main className="flex-1 overflow-y-auto bg-neutral-50 p-6">
           {sections.length === 0 ? (
             <div className="flex h-full items-center justify-center">
-              <Typography variant="bodySm" className="text-slate-400">
+              <Typography variant="bodySm" className="text-neutral-400">
                 No sections yet.
               </Typography>
             </div>
@@ -427,7 +427,7 @@ export default function ProposalEditor({ proposalId }: { proposalId: string }) {
           )}
         </main>
 
-        <aside className="hidden w-72 flex-shrink-0 overflow-y-auto border-l border-slate-200 bg-white p-4 xl:flex xl:flex-col">
+        <aside className="hidden w-72 flex-shrink-0 overflow-y-auto border-l border-neutral-200 bg-white p-4 xl:flex xl:flex-col">
           <AiAssistPanel
             activeSection={isReadOnly ? null : activeSection}
             onApply={handleAiEdit}
@@ -437,13 +437,13 @@ export default function ProposalEditor({ proposalId }: { proposalId: string }) {
         </aside>
       </div>
 
-      <footer className="flex items-center justify-between border-t border-slate-200 bg-white px-6 py-2">
+      <footer className="flex items-center justify-between border-t border-neutral-200 bg-white px-6 py-2">
         <div className="flex items-center gap-4">
           <Typography variant="bodyXs" className={cn(
             'flex items-center gap-1',
             saveStatus === 'saving' && 'text-amber-500',
             saveStatus === 'saved' && 'text-green-600',
-            saveStatus === 'unsaved' && 'text-slate-400',
+            saveStatus === 'unsaved' && 'text-neutral-400',
           )}>
             {saveStatus === 'saving' && t('editor.saving')}
             {saveStatus === 'saved' && (
@@ -454,7 +454,7 @@ export default function ProposalEditor({ proposalId }: { proposalId: string }) {
             )}
             {saveStatus === 'unsaved' && t('editor.unsaved')}
           </Typography>
-          <Typography variant="bodyXs" className="text-slate-400">
+          <Typography variant="bodyXs" className="text-neutral-400">
             {totalWords} {t('editor.words')}
           </Typography>
         </div>

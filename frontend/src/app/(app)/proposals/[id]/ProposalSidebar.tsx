@@ -15,7 +15,7 @@ export default function ProposalSidebar({ sections, activeSectionId, onSelectSec
   const t = useTranslations('proposals');
 
   return (
-    <aside className="hidden w-48 flex-shrink-0 overflow-y-auto border-r border-slate-200 bg-white p-3 md:block">
+    <aside className="hidden w-48 flex-shrink-0 overflow-y-auto border-r border-neutral-200 bg-white p-3 md:block">
       <Typography variant="overline" className="mb-3 px-2">
         {t('editor.sections')}
       </Typography>
@@ -27,12 +27,12 @@ export default function ProposalSidebar({ sections, activeSectionId, onSelectSec
             className={cn(
               'w-full rounded-xl px-2 py-2 text-left text-sm font-medium transition-all duration-200',
               activeSectionId === section.id
-                ? 'bg-accent-50 text-accent-700'
-                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
+                ? 'bg-primary-50 text-primary-700'
+                : 'text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900',
             )}
           >
             <span className="block truncate">{section.title}</span>
-            <span className="text-xs font-normal text-slate-400 capitalize">{section.type.replace(/_/g, ' ')}</span>
+            <span className="text-xs font-normal text-neutral-400 capitalize">{section.type.replace(/_/g, ' ')}</span>
           </button>
         ))}
       </nav>

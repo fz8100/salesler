@@ -10,7 +10,6 @@ interface EmptyStateProps {
   action?: { label: string; onClick: () => void };
   secondaryAction?: { label: string; onClick: () => void };
   className?: string;
-  /** Compact mode uses less vertical padding — ideal for inline card sections */
   compact?: boolean;
 }
 
@@ -26,25 +25,25 @@ const EmptyState = memo(function EmptyState({
   return (
     <div
       className={cn(
-        'rounded-xl border border-dashed border-slate-200 bg-slate-50/50 text-center',
-        compact ? 'py-5 px-4' : 'py-8 px-6',
+        'rounded-[24px] bg-neutral-50/50 text-center',
+        compact ? 'py-5 px-4' : 'py-10 px-6',
         className,
       )}
     >
       {icon && (
         <div className={cn(
-          'mx-auto mb-3 flex items-center justify-center rounded-full bg-white shadow-sm text-slate-400',
-          compact ? 'h-10 w-10' : 'h-12 w-12',
+          'mx-auto mb-4 flex items-center justify-center rounded-full bg-white shadow-card text-neutral-400',
+          compact ? 'h-10 w-10' : 'h-14 w-14',
         )}>
           {icon}
         </div>
       )}
-      <Typography variant="h3" className={cn('text-slate-700', compact ? 'text-sm' : 'text-sm')}>{title}</Typography>
+      <Typography variant="h3" className={cn('text-neutral-700', compact ? 'text-sm' : 'text-sm')}>{title}</Typography>
       {description && (
-        <Typography variant="bodyXs" className="mt-1 text-slate-400">{description}</Typography>
+        <Typography variant="bodyXs" className="mt-1 text-neutral-400">{description}</Typography>
       )}
       {action && (
-        <div className="mt-3">
+        <div className="mt-4">
           <Button variant="primary" size="sm" onClick={action.onClick}>
             {action.label}
           </Button>
@@ -55,7 +54,7 @@ const EmptyState = memo(function EmptyState({
           <button
             type="button"
             onClick={secondaryAction.onClick}
-            className="text-xs font-medium text-accent-600 transition-colors hover:text-accent-700 hover:underline"
+            className="text-xs font-medium text-primary-600 transition-colors hover:text-primary-700 hover:underline"
           >
             {secondaryAction.label}
           </button>

@@ -32,22 +32,22 @@ export default function EmailReplyComposer({
   const t = useTranslations('inbox.thread');
 
   return (
-    <div className="border-t-2 border-slate-200 p-4">
-      <div className="rounded-xl border-2 border-slate-200 bg-white">
-        <div className="border-b-2 border-slate-100 px-3 py-2">
+    <div className="border-t-2 border-neutral-200 p-4">
+      <div className="rounded-xl border-2 border-neutral-200 bg-white">
+        <div className="border-b-2 border-neutral-100 px-3 py-2">
           <Typography variant="caption" className="mb-1">
             {t('replyingTo')} {replyingTo}
           </Typography>
           <input
             type="text"
-            className="w-full border-0 bg-transparent text-sm text-slate-900 placeholder-slate-400 focus:outline-none"
+            className="w-full border-0 bg-transparent text-sm text-neutral-900 placeholder-neutral-400 focus:outline-none"
             value={replySubject}
             onChange={(e) => onReplySubjectChange(e.target.value)}
             placeholder={t('subjectPlaceholder')}
           />
         </div>
         <textarea
-          className="w-full resize-none border-0 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 transition-all duration-200 focus:outline-none"
+          className="w-full resize-none border-0 px-3 py-2 text-sm text-neutral-900 placeholder-neutral-400 transition-all duration-200 focus:outline-none"
           rows={4}
           placeholder={t('composerPlaceholder')}
           value={replyBody}
@@ -60,7 +60,7 @@ export default function EmailReplyComposer({
             {sendError}
           </Typography>
         )}
-        <div className="flex items-center justify-between border-t border-slate-100 px-3 py-2">
+        <div className="flex items-center justify-between border-t border-neutral-100 px-3 py-2">
           <Typography variant="caption">{t('sendHint')}</Typography>
           <div className="flex gap-2">
             <Button

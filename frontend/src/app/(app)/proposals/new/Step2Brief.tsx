@@ -78,13 +78,13 @@ export default function Step2Brief({ state, onChange, onBack, onGenerate, t }: S
           <Typography variant="label" as="label">
             {t('new.briefLabel')}
           </Typography>
-          <Typography variant="bodyXs" className="text-slate-400">
+          <Typography variant="bodyXs" className="text-neutral-400">
             {state.brief.length} {t('new.briefHint')}
           </Typography>
         </div>
         <textarea
           rows={10}
-          className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
+          className="w-full rounded-lg border-2 border-neutral-300 px-3 py-2 text-sm text-neutral-900 placeholder-neutral-400 transition-all duration-200 hover:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:border-primary-500 focus-visible:outline-none"
           placeholder={t('new.briefPlaceholder')}
           value={state.brief}
           onChange={(e) => onChange({ brief: e.target.value })}
@@ -103,8 +103,8 @@ export default function Step2Brief({ state, onChange, onBack, onGenerate, t }: S
               className={cn(
                 'rounded-xl border-2 px-4 py-2 text-sm font-medium transition-all duration-200 active:scale-95',
                 state.tone === key
-                  ? 'border-accent-500 bg-accent-50 text-accent-700'
-                  : 'border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50',
+                  ? 'border-primary-500 bg-primary-50 text-primary-700'
+                  : 'border-neutral-200 text-neutral-600 hover:border-neutral-300 hover:bg-neutral-50',
               )}
             >
               {t(labelKey)}
@@ -118,7 +118,7 @@ export default function Step2Brief({ state, onChange, onBack, onGenerate, t }: S
           {t('new.pricing')}
         </Typography>
 
-        <div className="mb-4 flex rounded-xl border border-slate-200 bg-slate-50 p-0.5">
+        <div className="mb-4 flex rounded-xl border border-neutral-200 bg-neutral-50 p-0.5">
           {pricingModes.map(({ key, labelKey }) => (
             <button
               key={key}
@@ -126,8 +126,8 @@ export default function Step2Brief({ state, onChange, onBack, onGenerate, t }: S
               className={cn(
                 'flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
                 state.pricingMode === key
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-700',
+                  ? 'bg-white text-neutral-900 shadow-sm'
+                  : 'text-neutral-500 hover:text-neutral-700',
               )}
             >
               {t(labelKey)}
@@ -138,23 +138,23 @@ export default function Step2Brief({ state, onChange, onBack, onGenerate, t }: S
         {state.pricingMode === 'itemized' && (
           <div>
             {state.lineItems.length > 0 && (
-              <div className="mb-3 overflow-x-auto rounded-xl border-2 border-slate-200">
+              <div className="mb-3 overflow-x-auto rounded-xl border-2 border-neutral-200">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-slate-100 bg-slate-50 text-left">
-                      <th className="px-3 py-2 font-medium text-slate-600">{t('new.lineItem.description')}</th>
-                      <th className="w-16 px-3 py-2 font-medium text-slate-600">{t('new.lineItem.quantity')}</th>
-                      <th className="w-28 px-3 py-2 font-medium text-slate-600">{t('new.lineItem.unitPrice')}</th>
-                      <th className="w-24 px-3 py-2 font-medium text-slate-600">{t('new.lineItem.total')}</th>
+                    <tr className="border-b border-neutral-100 bg-neutral-50 text-left">
+                      <th className="px-3 py-2 font-medium text-neutral-600">{t('new.lineItem.description')}</th>
+                      <th className="w-16 px-3 py-2 font-medium text-neutral-600">{t('new.lineItem.quantity')}</th>
+                      <th className="w-28 px-3 py-2 font-medium text-neutral-600">{t('new.lineItem.unitPrice')}</th>
+                      <th className="w-24 px-3 py-2 font-medium text-neutral-600">{t('new.lineItem.total')}</th>
                       <th className="w-10 px-3 py-2" />
                     </tr>
                   </thead>
                   <tbody>
                     {state.lineItems.map((item) => (
-                      <tr key={item.id} className="border-b border-slate-50">
+                      <tr key={item.id} className="border-b border-neutral-50">
                         <td className="px-3 py-2">
                           <input
-                            className="w-full border-none bg-transparent text-sm text-slate-900 placeholder-slate-400 focus:outline-none"
+                            className="w-full border-none bg-transparent text-sm text-neutral-900 placeholder-neutral-400 focus:outline-none"
                             placeholder={t('new.lineItem.description')}
                             value={item.description}
                             onChange={(e) => updateLineItem(item.id, { description: e.target.value })}
@@ -164,7 +164,7 @@ export default function Step2Brief({ state, onChange, onBack, onGenerate, t }: S
                           <input
                             type="number"
                             min={1}
-                            className="w-full border-none bg-transparent text-sm text-slate-900 focus:outline-none"
+                            className="w-full border-none bg-transparent text-sm text-neutral-900 focus:outline-none"
                             value={item.quantity}
                             onChange={(e) => updateLineItem(item.id, { quantity: Math.max(1, parseInt(e.target.value) || 1) })}
                           />
@@ -174,7 +174,7 @@ export default function Step2Brief({ state, onChange, onBack, onGenerate, t }: S
                             type="number"
                             min={0}
                             step={0.01}
-                            className="w-full border-none bg-transparent text-sm text-slate-900 focus:outline-none"
+                            className="w-full border-none bg-transparent text-sm text-neutral-900 focus:outline-none"
                             value={item.unitPriceCents / 100}
                             onChange={(e) =>
                               updateLineItem(item.id, {
@@ -183,7 +183,7 @@ export default function Step2Brief({ state, onChange, onBack, onGenerate, t }: S
                             }
                           />
                         </td>
-                        <td className="px-3 py-2 text-slate-600">
+                        <td className="px-3 py-2 text-neutral-600">
                           {formatUSD(item.totalCents)}
                         </td>
                         <td className="px-3 py-2">

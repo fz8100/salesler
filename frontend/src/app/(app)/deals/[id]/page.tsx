@@ -23,6 +23,8 @@ import { useSetPageHeader } from '@/contexts/PageHeaderContext';
 import Typography from '@/components/Typography';
 import Card, { CardHeader, CardTitle, CardContent } from '@/components/Card';
 import Tabs, { type Tab } from '@/components/Tabs';
+import { formatCurrency } from '@/lib/format';
+import { COLORS } from '@/lib/designTokens';
 import DraftFollowupModal from './DraftFollowupModal';
 import DealHeader from './DealHeader';
 import DealInfoCards from './DealInfoCards';
@@ -184,14 +186,6 @@ export default function DealDetailPage() {
     }
   };
 
-  const formatValue = (cents: number) => {
-    if (cents === 0) return '$0';
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 0,
-    }).format(cents / 100);
-  };
 
   // Quick inline save handler
   const handleInlineSave = async (patch: Record<string, unknown>) => {
@@ -205,18 +199,18 @@ export default function DealDetailPage() {
 
   // Health indicator: green <7d, amber 7-21d, red >21d
   const getDealHealthColor = (daysInStage?: number) => {
-    if (!daysInStage) return '#10b981';
-    if (daysInStage <= 7) return '#10b981';
-    if (daysInStage <= 21) return '#f59e0b';
-    return '#ef4444';
+    if (!daysInStage) return COLORS.primary[500];
+    if (daysInStage <= 7) return COLORS.primary[500];
+    if (daysInStage <= 21) return COLORS.chart.amber;
+    return COLORS.danger.DEFAULT;
   };
 
   if (isLoading) {
     return (
       <section className="p-6">
-        <div className="h-6 w-32 animate-shimmer rounded bg-slate-100" />
-        <div className="mt-6 h-32 animate-shimmer rounded-xl bg-slate-100" />
-        <div className="mt-4 h-48 animate-shimmer rounded-xl bg-slate-100" />
+        <div className="h-6 w-32 animate-shimmer rounded bg-neutral-100" />
+        <div className="mt-6 h-32 animate-shimmer rounded-[24px] bg-neutral-100" />
+        <div className="mt-4 h-48 animate-shimmer rounded-[24px] bg-neutral-100" />
       </section>
     );
   }
@@ -225,7 +219,7 @@ export default function DealDetailPage() {
     return (
       <section className="p-6">
         <Card padding="lg" className="text-center">
-          <Typography variant="h3" className="text-slate-400">{t('errors.notFound')}</Typography>
+          <Typography variant="h3" className="text-neutral-400">{t('errors.notFound')}</Typography>
         </Card>
       </section>
     );
@@ -259,7 +253,7 @@ export default function DealDetailPage() {
             deal={deal}
             stages={stages}
             t={t}
-            formatValue={formatValue}
+            formatValue={(cents: number) => formatCurrency(cents, '$0')}
             getDealHealthColor={getDealHealthColor}
             handleInlineSave={handleInlineSave}
             editing={editing}

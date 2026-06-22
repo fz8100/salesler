@@ -47,7 +47,7 @@ export default function BriefSettingsModal({ onClose }: Props) {
       <div className="p-6">
         <div className="flex items-center justify-between">
           <Typography variant="h3">{t('title')}</Typography>
-          <button onClick={onClose} aria-label="Close" className="min-h-11 min-w-11 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors">
+          <button onClick={onClose} aria-label="Close" className="min-h-11 min-w-11 rounded-full p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 transition-colors">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -64,7 +64,7 @@ export default function BriefSettingsModal({ onClose }: Props) {
             <select
               value={prefs.briefHour}
               onChange={(e) => setPrefs({ ...prefs, briefHour: parseInt(e.target.value) })}
-              className="w-full h-12 min-h-[48px] rounded-lg border-2 border-slate-300 px-3 text-sm focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none transition-all duration-200"
+              className="w-full h-12 min-h-[48px] rounded-lg border-2 border-neutral-300 px-3 text-sm focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:border-primary-500 focus-visible:outline-none transition-all duration-200"
             >
               {Array.from({ length: 24 }, (_, i) => (
                 <option key={i} value={i}>

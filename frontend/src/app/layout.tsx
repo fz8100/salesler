@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: COLORS.slate[900],
+  themeColor: COLORS.neutral[900],
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
@@ -49,7 +49,7 @@ export default async function RootLayout({
 
   return (
     <html lang={locale} className={`${poppins.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col font-sans text-slate-900 bg-white">
+      <body className="min-h-full flex flex-col font-sans text-neutral-900 bg-white">
         <ReduxProvider>
           <NextIntlClientProvider messages={messages}>
             <ErrorBoundary>

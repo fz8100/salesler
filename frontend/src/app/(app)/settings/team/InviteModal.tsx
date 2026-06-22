@@ -113,7 +113,7 @@ export default function InviteModal({ onClose, onSuccess }: InviteModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="w-full max-w-md animate-scale-in rounded-xl border-2 border-slate-200 bg-white p-6 shadow-overlay">
+      <div className="w-full max-w-md animate-scale-in rounded-xl border-2 border-neutral-200 bg-white p-6 shadow-overlay">
         <div className="mb-4 flex items-center justify-between">
           <Typography variant="h3">
             {t('title')}
@@ -121,7 +121,7 @@ export default function InviteModal({ onClose, onSuccess }: InviteModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 transition-all duration-200 hover:bg-slate-100 hover:text-slate-600 active:scale-95"
+            className="rounded-full p-1.5 text-neutral-400 transition-all duration-200 hover:bg-neutral-100 hover:text-neutral-600 active:scale-95"
             aria-label={t('close')}
           >
             <X className="h-5 w-5" />
@@ -171,7 +171,7 @@ export default function InviteModal({ onClose, onSuccess }: InviteModalProps) {
             </Typography>
             <select
               id="invite-role"
-              className="w-full h-12 rounded-lg border-2 border-slate-300 px-3 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-accent-500 focus-visible:border-accent-500"
+              className="w-full h-12 rounded-lg border-2 border-neutral-300 px-3 text-sm transition-all duration-200 hover:border-primary-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary-500 focus-visible:border-primary-500"
               {...register('role')}
             >
               <option value="member">{t('member')}</option>
@@ -188,7 +188,7 @@ export default function InviteModal({ onClose, onSuccess }: InviteModalProps) {
               rows={2}
               maxLength={280}
               placeholder={t('messagePlaceholder')}
-              className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-accent-500 focus-visible:border-accent-500"
+              className="w-full rounded-lg border-2 border-neutral-300 px-3 py-2 text-sm transition-all duration-200 hover:border-primary-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary-500 focus-visible:border-primary-500"
               {...register('personalMessage')}
             />
           </fieldset>

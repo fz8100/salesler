@@ -11,8 +11,8 @@ export default function TableBlock({ tableData }: TableBlockProps) {
 
   if (isEmpty) {
     return (
-      <div className="flex items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 py-10">
-        <Typography variant="bodySm" className="text-slate-400">
+      <div className="flex items-center justify-center rounded-xl border border-dashed border-neutral-200 bg-neutral-50 py-10">
+        <Typography variant="bodySm" className="text-neutral-400">
           No data
         </Typography>
       </div>
@@ -28,14 +28,14 @@ export default function TableBlock({ tableData }: TableBlockProps) {
           {caption}
         </Typography>
       )}
-      <div className="overflow-x-auto rounded-xl border border-slate-200">
+      <div className="overflow-x-auto rounded-xl border border-neutral-200">
         <table className="w-full text-sm">
           <thead>
-            <tr className="bg-slate-50 border-b border-slate-200">
+            <tr className="bg-neutral-50 border-b border-neutral-200">
               {headers.map((header, i) => (
                 <th
                   key={i}
-                  className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500"
+                  className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-neutral-500"
                 >
                   {header}
                 </th>
@@ -46,12 +46,12 @@ export default function TableBlock({ tableData }: TableBlockProps) {
             {rows.map((row, rowIdx) => (
               <tr
                 key={rowIdx}
-                className={`border-b border-slate-100 ${
-                  rowIdx % 2 === 1 ? 'bg-slate-50/50' : 'bg-white'
+                className={`border-b border-neutral-100 ${
+                  rowIdx % 2 === 1 ? 'bg-neutral-50/50' : 'bg-white'
                 }`}
               >
                 {row.map((cell, cellIdx) => (
-                  <td key={cellIdx} className="px-4 py-3 text-slate-700">
+                  <td key={cellIdx} className="px-4 py-3 text-neutral-700">
                     {cell}
                   </td>
                 ))}

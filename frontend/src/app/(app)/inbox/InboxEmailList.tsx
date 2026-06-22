@@ -101,12 +101,12 @@ export default function InboxEmailList({
       {loading && (
         <div className="space-y-0">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="flex gap-3 border-b border-slate-50 px-4 py-3">
-              <div className="h-9 w-9 flex-shrink-0 animate-shimmer rounded-full bg-slate-100" />
+            <div key={i} className="flex gap-3 border-b border-neutral-50 px-4 py-3">
+              <div className="h-9 w-9 flex-shrink-0 animate-shimmer rounded-full bg-neutral-100" />
               <div className="min-w-0 flex-1">
-                <div className="mb-1.5 h-4 w-28 animate-shimmer rounded-lg bg-slate-100" />
-                <div className="mb-1 h-3.5 w-48 animate-shimmer rounded-lg bg-slate-100" />
-                <div className="h-3 w-full animate-shimmer rounded-lg bg-slate-100" />
+                <div className="mb-1.5 h-4 w-28 animate-shimmer rounded-lg bg-neutral-100" />
+                <div className="mb-1 h-3.5 w-48 animate-shimmer rounded-lg bg-neutral-100" />
+                <div className="h-3 w-full animate-shimmer rounded-lg bg-neutral-100" />
               </div>
             </div>
           ))}
@@ -138,8 +138,8 @@ export default function InboxEmailList({
           <button
             key={email.emailId}
             className={cn(
-              'w-full border-b border-slate-100 px-4 py-3 text-left transition-all duration-200 hover:bg-slate-50',
-              selectedThreadId === email.threadId && 'border-l-2 border-l-accent-500 bg-accent-50',
+              'w-full border-b border-neutral-100 px-4 py-3 text-left transition-all duration-200 hover:bg-neutral-50',
+              selectedThreadId === email.threadId && 'border-l-2 border-l-primary-500 bg-primary-50',
               !email.isRead && selectedThreadId !== email.threadId && 'bg-blue-50/50',
             )}
             onClick={() => onSelectEmail(email)}
@@ -151,8 +151,8 @@ export default function InboxEmailList({
                   className={cn(
                     'flex h-9 w-9 items-center justify-center rounded-full text-xs font-medium shadow-sm transition-all duration-200',
                     email.direction === 'outbound'
-                      ? 'bg-gradient-to-br from-accent-400 to-accent-600 text-white'
-                      : 'bg-slate-100 text-slate-600',
+                      ? 'bg-gradient-to-br from-primary-400 to-primary-600 text-white'
+                      : 'bg-neutral-100 text-neutral-600',
                   )}
                 >
                   {senderInitial(email)}
@@ -167,20 +167,20 @@ export default function InboxEmailList({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-1.5">
                     {!email.isRead && (
-                      <span className="inline-block h-2 w-2 flex-shrink-0 rounded-full bg-accent-500 shadow-sm" />
+                      <span className="inline-block h-2 w-2 flex-shrink-0 rounded-full bg-primary-500 shadow-sm" />
                     )}
                     <Typography
                       variant="bodySm"
                       as="span"
                       truncate
                       className={cn(
-                        !email.isRead ? 'font-semibold text-slate-900' : 'text-slate-700',
+                        !email.isRead ? 'font-semibold text-neutral-900' : 'text-neutral-700',
                       )}
                     >
                       {senderDisplay(email)}
                     </Typography>
                   </div>
-                  <Typography variant="bodyXs" as="span" className="flex-shrink-0 text-slate-400">
+                  <Typography variant="bodyXs" as="span" className="flex-shrink-0 text-neutral-400">
                     {formatRelativeTime(email.receivedAt)}
                   </Typography>
                 </div>
@@ -190,13 +190,13 @@ export default function InboxEmailList({
                   truncate
                   className={cn(
                     'mt-0.5',
-                    !email.isRead ? 'font-medium text-slate-800' : 'text-slate-600',
+                    !email.isRead ? 'font-medium text-neutral-800' : 'text-neutral-600',
                   )}
                 >
                   {email.subject}
                 </Typography>
                 <div className="mt-0.5 flex items-center gap-2">
-                  <Typography variant="bodyXs" as="p" truncate className="min-w-0 flex-1 text-slate-400">
+                  <Typography variant="bodyXs" as="p" truncate className="min-w-0 flex-1 text-neutral-400">
                     {email.snippet}
                   </Typography>
                   {email.dealId && (
@@ -231,8 +231,8 @@ export default function InboxEmailList({
                           className={cn(
                             'inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium transition-all duration-200 cursor-pointer',
                             email.isSalesEmail
-                              ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                              : 'border-slate-200 bg-white text-slate-500 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700',
+                              ? 'border-primary-200 bg-primary-50 text-primary-700 hover:bg-primary-100'
+                              : 'border-neutral-200 bg-white text-neutral-500 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700',
                             feedbackState[email.emailId] === 'pending' && 'opacity-50',
                           )}
                           title={t('feedback.markSales')}
@@ -258,7 +258,7 @@ export default function InboxEmailList({
                             'inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium transition-all duration-200 cursor-pointer',
                             email.isSalesEmail === false
                               ? 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
-                              : 'border-slate-200 bg-white text-slate-500 hover:border-red-300 hover:bg-red-50 hover:text-red-700',
+                              : 'border-neutral-200 bg-white text-neutral-500 hover:border-red-300 hover:bg-red-50 hover:text-red-700',
                             feedbackState[email.emailId] === 'pending' && 'opacity-50',
                           )}
                           title={t('feedback.markNotSales')}

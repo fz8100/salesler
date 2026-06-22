@@ -77,7 +77,7 @@ export default function DealNotesEditor({
     <>
       {/* Edit form */}
       {editing && (
-        <Card padding="none" className="mt-4 rounded-xl">
+        <Card padding="none" className="mt-4 rounded-[24px]">
           <CardContent>
             <div className="space-y-3">
               <Input
@@ -98,7 +98,7 @@ export default function DealNotesEditor({
                   <select
                     value={editStage}
                     onChange={(e) => setEditStage(e.target.value)}
-                    className="h-12 min-h-[48px] w-full rounded-lg border-2 border-slate-300 bg-white px-3 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:border-accent-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2"
+                    className="h-12 min-h-[48px] w-full rounded-xl border-2 border-neutral-300 bg-white px-3 text-sm transition-all duration-200 hover:border-primary-400 focus-visible:border-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
                   >
                     {stages.filter((s) => !s.isTerminal).map((s) => (
                       <option key={s.id} value={s.id}>{s.name}</option>
@@ -131,7 +131,7 @@ export default function DealNotesEditor({
                 <Typography variant="label" as="label" className="mb-1.5 block">{t('form.notes')}</Typography>
                 <textarea
                   rows={3}
-                  className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus-visible:border-accent-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2"
+                  className="w-full rounded-xl border-2 border-neutral-300 px-3 py-2 text-sm placeholder-neutral-400 transition-all duration-200 hover:border-primary-400 focus-visible:border-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
                   value={editNotes}
                   onChange={(e) => setEditNotes(e.target.value)}
                 />
@@ -149,16 +149,16 @@ export default function DealNotesEditor({
       {activeTab === 'details' && (
         <>
           {/* Notes */}
-          <Card padding="none" className="mt-4 rounded-xl">
+          <Card padding="none" className="mt-4 rounded-[24px]">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
-                <FileText className="h-4 w-4 text-slate-400" />
+                <FileText className="h-4 w-4 text-neutral-400" />
                 {t('notes.title')}
               </CardTitle>
             </CardHeader>
             <CardContent>
               {deal.notes ? (
-                <Typography variant="bodySm" className="whitespace-pre-wrap text-slate-600">
+                <Typography variant="bodySm" className="whitespace-pre-wrap text-neutral-600">
                   {deal.notes}
                 </Typography>
               ) : (

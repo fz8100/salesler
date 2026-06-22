@@ -59,12 +59,12 @@ export default function UpdatePrompt() {
       role="status"
       aria-live="polite"
     >
-      <Card variant="glass" padding="none" className="flex items-center gap-3 border-accent-200 bg-accent-50/80 px-4 py-3 shadow-raised">
+      <Card variant="glass" padding="none" className="flex items-center gap-3 border-primary-200 bg-primary-50/80 px-4 py-3 shadow-card">
         <div className="flex-1">
-          <Typography variant="h5" className="text-accent-800">
+          <Typography variant="h5" className="text-primary-800">
             {t('title')}
           </Typography>
-          <Typography variant="bodyXs" className="text-accent-700">
+          <Typography variant="bodyXs" className="text-primary-700">
             {t('description')}
           </Typography>
         </div>

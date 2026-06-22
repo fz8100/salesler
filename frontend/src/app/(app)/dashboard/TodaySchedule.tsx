@@ -37,7 +37,7 @@ interface CalendarEvent {
 export default function TodaySchedule() {
   const t = useTranslations('dashboard.schedule');
 
-  const today = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD
+  const today = new Date().toLocaleDateString('en-CA');
 
   const {
     data: statusData,
@@ -59,7 +59,6 @@ export default function TodaySchedule() {
   const loading = statusLoading || (connected && eventsLoading);
   const error = statusError;
 
-  // S17.07: Map API event shape to local interface (start/end aligned with backend)
   const events: CalendarEvent[] = (eventsData?.events ?? []).map((e) => ({
     eventId: e.eventId,
     title: e.title,
@@ -97,8 +96,8 @@ export default function TodaySchedule() {
         </CardHeader>
         <CardContent>
           <div className="space-y-2">
-            <div className="h-10 animate-shimmer rounded-lg" />
-            <div className="h-10 animate-shimmer rounded-lg" />
+            <div className="h-10 animate-shimmer rounded-xl" />
+            <div className="h-10 animate-shimmer rounded-xl" />
           </div>
         </CardContent>
       </Card>
@@ -112,7 +111,7 @@ export default function TodaySchedule() {
           <CardTitle>{t('title')}</CardTitle>
         </CardHeader>
         <CardContent>
-          <Typography variant="bodySm" className="text-amber-600">
+          <Typography variant="bodySm" className="text-warning">
             {t('error')}
           </Typography>
           <Button size="sm" variant="outline" className="mt-2" onClick={handleRetry}>
@@ -130,7 +129,7 @@ export default function TodaySchedule() {
           <CardTitle>{t('title')}</CardTitle>
         </CardHeader>
         <CardContent>
-          <Typography variant="bodySm" className="text-slate-500">
+          <Typography variant="bodySm" className="text-neutral-500">
             {t('connectCta')}
           </Typography>
           <Button size="sm" className="mt-3" onClick={handleConnect}>
@@ -185,14 +184,14 @@ function EventRow({ event, onUpdate }: { event: CalendarEvent; onUpdate: () => v
   const extraCount = event.attendees.length - 3;
 
   return (
-    <div className="rounded-xl border border-slate-200 p-3 hover:bg-slate-50 transition-colors duration-200">
+    <div className="rounded-xl border border-neutral-100 p-3 hover:bg-neutral-50 transition-colors duration-200">
       <div className="flex items-start gap-3">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg icon-bg-blue">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl icon-bg-blue">
           <Clock className="h-4 w-4" />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <Typography variant="bodySm" className="shrink-0 text-slate-500">
+            <Typography variant="bodySm" className="shrink-0 text-neutral-500">
               {timeStr}
             </Typography>
             <Typography variant="bodyMd" className="truncate font-medium">
@@ -205,14 +204,14 @@ function EventRow({ event, onUpdate }: { event: CalendarEvent; onUpdate: () => v
               {event.attendees.slice(0, 3).map((a, i) => (
                 <span
                   key={i}
-                  className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-200 text-[9px] font-medium text-slate-600"
+                  className="flex h-5 w-5 items-center justify-center rounded-full bg-neutral-200 text-[9px] font-medium text-neutral-600"
                   title={a.displayName ?? a.email}
                 >
                   {(a.displayName ?? a.email).charAt(0).toUpperCase()}
                 </span>
               ))}
               {extraCount > 0 && (
-                <Typography variant="bodyXs" className="text-slate-400">+{extraCount}</Typography>
+                <Typography variant="bodyXs" className="text-neutral-400">+{extraCount}</Typography>
               )}
             </div>
           )}
@@ -221,14 +220,14 @@ function EventRow({ event, onUpdate }: { event: CalendarEvent; onUpdate: () => v
             <div className="mt-1 flex items-center gap-2">
               <Link
                 href={`/deals/${event.linkedDealId}`}
-                className="text-xs text-accent-600 hover:underline"
+                className="text-xs text-primary-600 hover:underline"
               >
                 {t('linkedTo')} &rarr;
               </Link>
               <button
                 onClick={handleUnlink}
                 disabled={unlinking}
-                className="text-xs text-slate-400 hover:text-slate-600 transition-colors"
+                className="text-xs text-neutral-400 hover:text-neutral-600 transition-colors"
               >
                 {t('unlinkDeal')}
               </button>

@@ -27,7 +27,6 @@ export default function WelcomeBanner() {
 
   if (dismissed || !user) return null;
 
-  // Show for users still in onboarding (step < 3)
   if (user.onboardingStep >= 3) return null;
 
   const handleDismiss = () => {
@@ -43,13 +42,13 @@ export default function WelcomeBanner() {
   return (
     <div
       className={cn(
-        'relative mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-emerald-900 to-teal-900 p-6 shadow-lg transition-all duration-300 sm:p-8',
+        'relative mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between overflow-hidden rounded-[24px] bg-gradient-to-br from-neutral-900 via-primary-900 to-purple-950 p-6 shadow-card transition-all duration-300 sm:p-8',
         exiting && 'translate-y-[-8px] opacity-0',
       )}
     >
       <button
         onClick={handleDismiss}
-        className="absolute right-3 top-3 z-10 rounded-lg p-1 text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+        className="absolute right-3 top-3 z-10 rounded-full p-1 text-white/60 transition-colors hover:bg-white/10 hover:text-white"
         aria-label={t('common.dismiss')}
       >
         <X className="h-4 w-4" />
@@ -64,14 +63,13 @@ export default function WelcomeBanner() {
         </Typography>
         <Link
           href="/pipeline"
-          className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-emerald-400 hover:shadow-md"
+          className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-primary-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-primary-400 hover:shadow-md"
         >
           {t('dashboard.welcomeBanner.getStarted')}
           <ArrowRight className="h-4 w-4" />
         </Link>
       </div>
 
-      {/* Decorative blobs — subtle depth */}
       <div className="pointer-events-none absolute -right-8 -top-8 h-40 w-40 rounded-full bg-white/10" />
       <div className="pointer-events-none absolute -bottom-6 right-20 h-24 w-24 rounded-full bg-white/5" />
       <div className="pointer-events-none absolute -bottom-10 -right-4 h-32 w-32 rounded-full bg-white/[0.07]" />

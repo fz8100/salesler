@@ -884,6 +884,7 @@
         "errors": {
           "generic": "Something went wrong. Please try again."
         },
+        "selectCalendars": "Select calendars to sync",
         "security": "We only request read-only access to your calendar. Your data stays private."
       }
     },

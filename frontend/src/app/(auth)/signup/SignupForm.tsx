@@ -49,9 +49,9 @@ export default function SignupForm() {
 
   if (success) {
     return (
-      <div className="rounded-lg border border-accent-200 bg-accent-50 p-4 text-center">
-        <CheckCircle className="mx-auto mb-2 h-8 w-8 text-accent-600" />
-        <Typography variant="bodyMd" className="text-accent-700">
+      <div className="rounded-lg border border-primary-200 bg-primary-50 p-4 text-center">
+        <CheckCircle className="mx-auto mb-2 h-8 w-8 text-primary-600" />
+        <Typography variant="bodyMd" className="text-primary-700">
           {t('success')}
         </Typography>
       </div>

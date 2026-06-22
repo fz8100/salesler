@@ -1,6 +1,7 @@
 /* eslint-disable no-restricted-syntax */
 import { View, Text } from '@react-pdf/renderer';
 import { styles, colors } from '../pdfStyles';
+import { COLORS } from '@/lib/designTokens';
 
 interface ChartDataset {
   name: string;
@@ -15,7 +16,7 @@ interface ChartData {
   note?: string;
 }
 
-const CHART_COLORS = ['#6366f1', '#8b5cf6', '#a78bfa', '#c4b5fd', '#818cf8', '#6366f1'];
+const CHART_COLORS = [COLORS.primary[500], COLORS.primary[400], COLORS.primary[300], COLORS.primary[200], COLORS.primary[500], COLORS.primary[400]];
 
 type ChartBlockSubType = 'chart/bar' | 'chart/donut' | 'chart/funnel';
 
@@ -221,7 +222,7 @@ function FunnelChart({ data }: { data: ChartData }) {
               style={{
                 fontSize: 7,
                 fontFamily: 'Helvetica-Bold',
-                color: '#ffffff',
+                color: colors.white,
               }}
             >
               {label}: {val}

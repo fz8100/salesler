@@ -41,9 +41,9 @@ const ToggleSwitch = memo(function ToggleSwitch({
         disabled={disabled}
         onClick={() => !disabled && onChange(!checked)}
         className={cn(
-          'relative inline-flex shrink-0 rounded-full transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:outline-none',
+          'relative inline-flex shrink-0 rounded-full transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:outline-none',
           trackSize,
-          checked ? 'bg-accent-500' : 'bg-slate-200',
+          checked ? 'bg-primary-500' : 'bg-neutral-200',
         )}
       >
         <span
@@ -56,7 +56,7 @@ const ToggleSwitch = memo(function ToggleSwitch({
         />
       </button>
       {label && (
-        <Typography variant="bodySm" className="text-slate-700">{label}</Typography>
+        <Typography variant="bodySm" className="text-neutral-700">{label}</Typography>
       )}
     </label>
   );

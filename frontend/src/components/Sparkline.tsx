@@ -22,7 +22,7 @@ interface SparklineProps {
 
 const Sparkline = memo(function Sparkline({
   data,
-  color = COLORS.accent[500],
+  color = COLORS.primary[500],
   height = 40,
   width = '100%',
   strokeWidth = 2,

@@ -33,17 +33,17 @@ export default function VerifyEmailContent() {
     <section className="text-center space-y-4">
       {status === 'verifying' && (
         <div className="animate-fade-in-up">
-          <Loader2 className="mx-auto h-10 w-10 text-accent-500 animate-spin" />
+          <Loader2 className="mx-auto h-10 w-10 text-primary-500 animate-spin" />
           <Typography variant="bodyMd" className="mt-4">{t('verifying')}</Typography>
         </div>
       )}
 
       {status === 'success' && (
         <div className="animate-fade-in-up">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-accent-100">
-            <CheckCircle className="h-7 w-7 text-accent-600" />
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary-100">
+            <CheckCircle className="h-7 w-7 text-primary-600" />
           </div>
-          <Typography variant="h3" className="mt-3 text-accent-600">
+          <Typography variant="h3" className="mt-3 text-primary-600">
             {t('success')}
           </Typography>
         </div>
@@ -57,7 +57,7 @@ export default function VerifyEmailContent() {
           <Typography variant="bodyMd" className="mt-3 text-red-600">
             {t('error')}
           </Typography>
-          <Link href="/login" className="mt-2 inline-block text-sm font-medium text-accent-600 hover:text-accent-700 transition-colors">
+          <Link href="/login" className="mt-2 inline-block text-sm font-medium text-primary-600 hover:text-primary-700 transition-colors">
             {t('resend')}
           </Link>
         </div>

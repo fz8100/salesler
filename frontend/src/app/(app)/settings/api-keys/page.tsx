@@ -68,8 +68,8 @@ export default function ApiKeysPage() {
   if (loading) {
     return (
       <section className="max-w-2xl space-y-6">
-        <div className="h-8 w-48 animate-shimmer rounded-xl bg-slate-100" />
-        <div className="h-32 animate-shimmer rounded-xl bg-slate-100" />
+        <div className="h-8 w-48 animate-shimmer rounded-xl bg-neutral-100" />
+        <div className="h-32 animate-shimmer rounded-xl bg-neutral-100" />
       </section>
     );
   }
@@ -78,7 +78,7 @@ export default function ApiKeysPage() {
     <section className="max-w-2xl space-y-8">
       <div>
         <Typography variant="h2">{t('title')}</Typography>
-        <Typography variant="bodySm" className="mt-1 text-slate-500">
+        <Typography variant="bodySm" className="mt-1 text-neutral-500">
           {t('description')}
         </Typography>
       </div>
@@ -96,18 +96,18 @@ export default function ApiKeysPage() {
 
       {/* Raw token display after creation */}
       {rawToken && (
-        <Card className="border-emerald-200 bg-emerald-50 p-6">
-          <Typography variant="h4" className="text-emerald-800">
+        <Card className="border-primary-200 bg-primary-50 p-6">
+          <Typography variant="h4" className="text-primary-800">
             {t('created.title')}
           </Typography>
-          <Typography variant="bodySm" className="mt-1 text-emerald-700">
+          <Typography variant="bodySm" className="mt-1 text-primary-700">
             {t('created.warning')}
           </Typography>
           <div className="mt-3 flex items-center gap-2">
             <Typography
               variant="code"
               as="code"
-              className="flex-1 overflow-x-auto rounded-xl border-2 border-emerald-200 bg-white px-3 py-2 font-mono"
+              className="flex-1 overflow-x-auto rounded-xl border-2 border-primary-200 bg-white px-3 py-2 font-mono"
             >
               {rawToken}
             </Typography>
@@ -174,7 +174,7 @@ export default function ApiKeysPage() {
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50">
+                <tr className="border-b border-neutral-100 bg-neutral-50">
                   <th className="px-4 py-3"><Typography variant="label">{t('list.name')}</Typography></th>
                   <th className="px-4 py-3"><Typography variant="label">{t('list.key')}</Typography></th>
                   <th className="px-4 py-3"><Typography variant="label">{t('list.created')}</Typography></th>
@@ -184,18 +184,18 @@ export default function ApiKeysPage() {
               </thead>
               <tbody>
                 {keys.map((key) => (
-                  <tr key={key.keyId} className="border-b border-slate-50">
+                  <tr key={key.keyId} className="border-b border-neutral-50">
                     <td className="px-4 py-3">
                       <Typography variant="bodySm" className="font-medium">{key.name}</Typography>
                     </td>
                     <td className="px-4 py-3">
-                      <Typography variant="code" className="rounded-xl bg-slate-50 px-2 py-1 font-mono">{key.prefix}...</Typography>
+                      <Typography variant="code" className="rounded-xl bg-neutral-50 px-2 py-1 font-mono">{key.prefix}...</Typography>
                     </td>
                     <td className="px-4 py-3">
-                      <Typography variant="bodySm" className="text-slate-500">{new Date(key.createdAt).toLocaleDateString()}</Typography>
+                      <Typography variant="bodySm" className="text-neutral-500">{new Date(key.createdAt).toLocaleDateString()}</Typography>
                     </td>
                     <td className="px-4 py-3">
-                      <Typography variant="bodySm" className="text-slate-500">
+                      <Typography variant="bodySm" className="text-neutral-500">
                         {key.lastUsedAt ? new Date(key.lastUsedAt).toLocaleDateString() : t('list.never')}
                       </Typography>
                     </td>
@@ -211,20 +211,20 @@ export default function ApiKeysPage() {
             </table>
           </div>
           {/* Mobile card list */}
-          <ul className="divide-y divide-slate-100 md:hidden">
+          <ul className="divide-y divide-neutral-100 md:hidden">
             {keys.map((key) => (
               <li key={key.keyId} className="px-4 py-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <Typography variant="bodySm" className="font-medium">{key.name}</Typography>
-                    <Typography variant="code" className="mt-0.5 rounded-xl bg-slate-50 px-2 py-0.5 font-mono text-xs">{key.prefix}...</Typography>
+                    <Typography variant="code" className="mt-0.5 rounded-xl bg-neutral-50 px-2 py-0.5 font-mono text-xs">{key.prefix}...</Typography>
                   </div>
                   <Button variant="danger" size="sm" className="active:scale-95" onClick={() => handleRevoke(key.keyId)} loading={revoking === key.keyId}>
                     <Trash2 className="mr-1.5 h-3.5 w-3.5" />
                     {t('list.revoke')}
                   </Button>
                 </div>
-                <Typography variant="bodyXs" className="mt-1 text-slate-400">
+                <Typography variant="bodyXs" className="mt-1 text-neutral-400">
                   {new Date(key.createdAt).toLocaleDateString()}
                   {key.lastUsedAt ? ` · ${new Date(key.lastUsedAt).toLocaleDateString()}` : ''}
                 </Typography>
@@ -242,29 +242,29 @@ export default function ApiKeysPage() {
       {/* Chrome Extension info */}
       <Card className="p-6">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-50">
-            <Globe className="h-6 w-6 text-accent-500" />
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-50">
+            <Globe className="h-6 w-6 text-primary-500" />
           </div>
           <div>
             <Typography variant="h4">{t('extension.title')}</Typography>
-            <Typography variant="bodySm" className="text-slate-500">
+            <Typography variant="bodySm" className="text-neutral-500">
               {t('extension.description')}
             </Typography>
           </div>
         </div>
         <ol className="mt-4 list-inside list-decimal space-y-1">
           <li>
-            <Typography variant="bodySm" as="span" className="text-slate-600">
+            <Typography variant="bodySm" as="span" className="text-neutral-600">
               {t('extension.step1')}
             </Typography>
           </li>
           <li>
-            <Typography variant="bodySm" as="span" className="text-slate-600">
+            <Typography variant="bodySm" as="span" className="text-neutral-600">
               {t('extension.step2')}
             </Typography>
           </li>
           <li>
-            <Typography variant="bodySm" as="span" className="text-slate-600">
+            <Typography variant="bodySm" as="span" className="text-neutral-600">
               {t('extension.step3')}
             </Typography>
           </li>

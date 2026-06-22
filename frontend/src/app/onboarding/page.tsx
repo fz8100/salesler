@@ -83,14 +83,14 @@ export default function OnboardingPage() {
 
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 to-accent-50/30">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent-500 border-t-transparent" />
+      <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-neutral-50 to-primary-50/30">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary-500 border-t-transparent" />
       </main>
     );
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-slate-50 to-accent-50/30 p-4">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-neutral-50 to-primary-50/30 p-4">
       {/* Logo + progress */}
       <div className="mb-8 text-center">
         <Typography variant="h2" className="mb-4">
@@ -103,8 +103,8 @@ export default function OnboardingPage() {
               key={i}
               className={`h-2 rounded-full transition-all duration-300 ${
                 i <= currentStep
-                  ? 'w-8 bg-accent-500'
-                  : 'w-2 bg-slate-200'
+                  ? 'w-8 bg-primary-500'
+                  : 'w-2 bg-neutral-200'
               }`}
             />
           ))}
@@ -115,7 +115,7 @@ export default function OnboardingPage() {
       </div>
 
       {/* Step content */}
-      <Card variant="raised" className="w-full max-w-lg p-8">
+      <Card variant="default" className="w-full max-w-lg p-8">
         {currentStep === 0 && (
           <StepWelcome
             name={user?.name?.split(' ')[0] ?? ''}
@@ -178,14 +178,14 @@ function StepWelcome({
 
   return (
     <div className="space-y-6 text-center">
-      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-accent-50">
+      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary-50">
         <Typography variant="displayMd" as="span">👋</Typography>
       </div>
       <div>
         <Typography variant="h2" className="mb-2">
           {t('title', { name })}
         </Typography>
-        <Typography variant="bodySm" className="text-slate-500">
+        <Typography variant="bodySm" className="text-neutral-500">
           {t('subtitle')}
         </Typography>
       </div>
@@ -196,7 +196,7 @@ function StepWelcome({
         <button
           type="button"
           onClick={onSkip}
-          className="text-sm text-slate-400 hover:text-slate-600 transition-all duration-200"
+          className="text-sm text-neutral-400 hover:text-neutral-600 transition-all duration-200"
         >
           {t('skip')}
         </button>
@@ -216,14 +216,14 @@ function StepComplete({
 
   return (
     <div className="space-y-6 text-center">
-      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-accent-50">
+      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary-50">
         <Typography variant="displayMd" as="span">🎉</Typography>
       </div>
       <div>
         <Typography variant="h2" className="mb-2">
           {t('title')}
         </Typography>
-        <Typography variant="bodySm" className="text-slate-500">
+        <Typography variant="bodySm" className="text-neutral-500">
           {t('subtitle')}
         </Typography>
       </div>

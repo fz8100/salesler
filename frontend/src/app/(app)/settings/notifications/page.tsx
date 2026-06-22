@@ -148,8 +148,8 @@ export default function NotificationPreferencesPage() {
       <section>
         <Typography variant="h2" className="mb-6">{t('title')}</Typography>
         <div className="space-y-4">
-          <div className="h-32 animate-shimmer rounded-xl bg-slate-100" />
-          <div className="h-32 animate-shimmer rounded-xl bg-slate-100" />
+          <div className="h-32 animate-shimmer rounded-xl bg-neutral-100" />
+          <div className="h-32 animate-shimmer rounded-xl bg-neutral-100" />
         </div>
       </section>
     );
@@ -161,11 +161,11 @@ export default function NotificationPreferencesPage() {
     <section>
       <header className="mb-6">
         <Typography variant="h2">{tp('title')}</Typography>
-        <Typography variant="bodySm" className="mt-1 text-slate-500">
+        <Typography variant="bodySm" className="mt-1 text-neutral-500">
           {tp('description')}
         </Typography>
         {saved && (
-          <Typography variant="bodySm" className="mt-1 text-emerald-600">
+          <Typography variant="bodySm" className="mt-1 text-success">
             {tp('saved')}
           </Typography>
         )}
@@ -194,7 +194,7 @@ export default function NotificationPreferencesPage() {
           <div className="flex items-center justify-between">
             <div>
               <Typography variant="h5">{tp('quietHours.title')}</Typography>
-              <Typography variant="bodyXs" className="mt-0.5 text-slate-500">
+              <Typography variant="bodyXs" className="mt-0.5 text-neutral-500">
                 {tp('quietHours.description')}
               </Typography>
             </div>
@@ -207,11 +207,11 @@ export default function NotificationPreferencesPage() {
           {prefs.quietHours.enabled && (
             <div className="mt-3 grid grid-cols-3 gap-3">
               <div>
-                <Typography variant="bodyXs" className="mb-1 text-slate-500">{tp('quietHours.from')}</Typography>
+                <Typography variant="bodyXs" className="mb-1 text-neutral-500">{tp('quietHours.from')}</Typography>
                 <select
                   value={prefs.quietHours.startHour}
                   onChange={(e) => setQuietHoursField('startHour', Number(e.target.value))}
-                  className="h-12 min-h-[48px] w-full rounded-lg border-2 border-slate-300 px-2 py-1.5 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
+                  className="h-12 min-h-[48px] w-full rounded-lg border-2 border-neutral-300 px-2 py-1.5 text-sm transition-all duration-200 hover:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:border-primary-500 focus-visible:outline-none"
                 >
                   {Array.from({ length: 24 }, (_, h) => (
                     <option key={h} value={h}>{`${h.toString().padStart(2, '0')}:00`}</option>
@@ -219,11 +219,11 @@ export default function NotificationPreferencesPage() {
                 </select>
               </div>
               <div>
-                <Typography variant="bodyXs" className="mb-1 text-slate-500">{tp('quietHours.to')}</Typography>
+                <Typography variant="bodyXs" className="mb-1 text-neutral-500">{tp('quietHours.to')}</Typography>
                 <select
                   value={prefs.quietHours.endHour}
                   onChange={(e) => setQuietHoursField('endHour', Number(e.target.value))}
-                  className="h-12 min-h-[48px] w-full rounded-lg border-2 border-slate-300 px-2 py-1.5 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
+                  className="h-12 min-h-[48px] w-full rounded-lg border-2 border-neutral-300 px-2 py-1.5 text-sm transition-all duration-200 hover:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:border-primary-500 focus-visible:outline-none"
                 >
                   {Array.from({ length: 24 }, (_, h) => (
                     <option key={h} value={h}>{`${h.toString().padStart(2, '0')}:00`}</option>
@@ -231,11 +231,11 @@ export default function NotificationPreferencesPage() {
                 </select>
               </div>
               <div>
-                <Typography variant="bodyXs" className="mb-1 text-slate-500">{tp('quietHours.timezone')}</Typography>
+                <Typography variant="bodyXs" className="mb-1 text-neutral-500">{tp('quietHours.timezone')}</Typography>
                 <select
                   value={prefs.quietHours.timezone}
                   onChange={(e) => setTimezone(e.target.value)}
-                  className="h-12 min-h-[48px] w-full rounded-lg border-2 border-slate-300 px-2 py-1.5 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
+                  className="h-12 min-h-[48px] w-full rounded-lg border-2 border-neutral-300 px-2 py-1.5 text-sm transition-all duration-200 hover:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:border-primary-500 focus-visible:outline-none"
                 >
                   <option value={Intl.DateTimeFormat().resolvedOptions().timeZone}>
                     {Intl.DateTimeFormat().resolvedOptions().timeZone}
@@ -253,7 +253,7 @@ export default function NotificationPreferencesPage() {
           <div className="flex items-center justify-between">
             <div>
               <Typography variant="h5">{tp('sound.title')}</Typography>
-              <Typography variant="bodyXs" className="mt-0.5 text-slate-500">
+              <Typography variant="bodyXs" className="mt-0.5 text-neutral-500">
                 {tp('sound.description')}
               </Typography>
             </div>
@@ -270,12 +270,12 @@ export default function NotificationPreferencesPage() {
       <Card className="mb-4">
         <div className="p-4">
           <Typography variant="h5">{tp('push.title')}</Typography>
-          <Typography variant="bodyXs" className="mt-0.5 text-slate-500">
+          <Typography variant="bodyXs" className="mt-0.5 text-neutral-500">
             {tp('push.description')}
           </Typography>
           <div className="mt-3">
             {pushState === 'unsupported' && (
-              <Typography variant="bodySm" className="text-slate-400">
+              <Typography variant="bodySm" className="text-neutral-400">
                 {tp('push.unsupported')}
               </Typography>
             )}
@@ -285,7 +285,7 @@ export default function NotificationPreferencesPage() {
               </Typography>
             )}
             {pushState === 'granted' && (
-              <Typography variant="bodySm" className="text-emerald-600">
+              <Typography variant="bodySm" className="text-success">
                 {tp('push.enabled')}
               </Typography>
             )}

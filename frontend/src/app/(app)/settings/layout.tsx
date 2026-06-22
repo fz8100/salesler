@@ -39,7 +39,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
     <div className="flex h-full min-h-0 flex-1">
       {/* Settings sub-nav — desktop sidebar, fixed full height */}
       <nav
-        className="hidden w-56 shrink-0 flex-col overflow-y-auto border-r border-slate-100 bg-white p-4 md:flex"
+        className="hidden w-56 shrink-0 flex-col overflow-y-auto border-r border-neutral-100 bg-white p-4 md:flex"
         aria-label={t('settingsNav')}
       >
         <ul className="space-y-1">
@@ -50,16 +50,16 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
                 <Link
                   href={href}
                   className={cn(
-                    'group relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors duration-200',
+                    'group relative flex items-center gap-2.5 rounded-full px-3 py-2 text-sm transition-colors duration-200',
                     active
-                      ? 'bg-accent-50 font-medium text-accent-700'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
+                      ? 'bg-primary-50 font-medium text-primary-700'
+                      : 'text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900',
                   )}
                 >
                   {active && (
-                    <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-accent-500" />
+                    <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-primary-500" />
                   )}
-                  <Typography variant="bodySm" className={cn(active ? 'text-accent-600' : 'text-slate-400 group-hover:text-slate-600')}>
+                  <Typography variant="bodySm" className={cn(active ? 'text-primary-600' : 'text-neutral-400 group-hover:text-neutral-600')}>
                     {icon}
                   </Typography>
                   {t(`${key}.title`)}
@@ -72,7 +72,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
 
       {/* Settings sub-nav — mobile horizontal pills */}
       <div className="flex min-h-0 flex-1 flex-col">
-        <nav className="flex gap-1 overflow-x-auto scrollbar-hide border-b border-slate-200 bg-white px-4 py-2 md:hidden">
+        <nav className="flex gap-1 overflow-x-auto scrollbar-hide border-b border-neutral-200 bg-white px-4 py-2 md:hidden">
           {NAV_ITEMS.map(({ key, href, icon }) => {
             const active = pathname === href;
             return (
@@ -80,10 +80,10 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
                 key={key}
                 href={href}
                 className={cn(
-                  'flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm transition-colors duration-200',
+                  'flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm transition-colors duration-200',
                   active
-                    ? 'bg-white text-accent-600 shadow-sm font-medium'
-                    : 'text-slate-600 hover:bg-slate-50',
+                    ? 'bg-white text-primary-600 shadow-sm font-medium'
+                    : 'text-neutral-600 hover:bg-neutral-50',
                 )}
               >
                 {icon}

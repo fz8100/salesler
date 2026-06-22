@@ -90,8 +90,8 @@ export default function WorkspaceSettingsPage() {
   if (loading) {
     return (
       <div className="max-w-xl space-y-6">
-        <div className="h-8 w-48 animate-shimmer rounded-xl bg-slate-100" />
-        <div className="h-32 animate-shimmer rounded-xl bg-slate-100" />
+        <div className="h-8 w-48 animate-shimmer rounded-xl bg-neutral-100" />
+        <div className="h-32 animate-shimmer rounded-xl bg-neutral-100" />
       </div>
     );
   }
@@ -99,7 +99,7 @@ export default function WorkspaceSettingsPage() {
   return (
     <div className="max-w-xl space-y-8">
       <div className="flex items-center gap-3">
-        <Building2 className="h-6 w-6 text-slate-400" />
+        <Building2 className="h-6 w-6 text-neutral-400" />
         <Typography variant="h2">{t('title')}</Typography>
       </div>
 
@@ -113,9 +113,9 @@ export default function WorkspaceSettingsPage() {
       )}
 
       {saved && (
-        <div className="flex items-center gap-2 rounded-xl border-2 border-emerald-200 bg-emerald-50 p-3">
-          <CheckCircle className="h-4 w-4 shrink-0 text-emerald-500" />
-          <Typography variant="bodySm" className="text-emerald-600">
+        <div className="flex items-center gap-2 rounded-xl border-2 border-primary-200 bg-primary-50 p-3">
+          <CheckCircle className="h-4 w-4 shrink-0 text-primary-500" />
+          <Typography variant="bodySm" className="text-primary-600">
             {t('saveSuccess')}
           </Typography>
         </div>
@@ -148,7 +148,7 @@ export default function WorkspaceSettingsPage() {
             {t('idLabel')}
           </Typography>
           <div className="flex items-center gap-2">
-            <Typography variant="code" as="code" className="flex-1 px-3 py-2 text-slate-600">
+            <Typography variant="code" as="code" className="flex-1 px-3 py-2 text-neutral-600">
               {workspace?.workspaceId}
             </Typography>
             <Button variant="ghost" size="sm" onClick={handleCopyId} className="active:scale-95 transition-all duration-200">
@@ -167,7 +167,7 @@ export default function WorkspaceSettingsPage() {
           <Typography variant="h5" className="mb-2 text-red-600">
             {t('deleteTitle')}
           </Typography>
-          <Typography variant="bodySm" className="mb-4 text-slate-500">
+          <Typography variant="bodySm" className="mb-4 text-neutral-500">
             {t('deleteDescription')}
           </Typography>
           {!showDeleteConfirm ? (
@@ -256,7 +256,7 @@ function ChangePasswordSection() {
   return (
     <Card className="space-y-4 rounded-xl p-6">
       <div className="flex items-center gap-2">
-        <Lock className="h-5 w-5 text-slate-400" />
+        <Lock className="h-5 w-5 text-neutral-400" />
         <Typography variant="h5">{t('changePassword.title')}</Typography>
       </div>
 
@@ -267,9 +267,9 @@ function ChangePasswordSection() {
         </div>
       )}
       {pwSuccess && (
-        <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-2">
-          <CheckCircle className="h-4 w-4 shrink-0 text-emerald-500" />
-          <Typography variant="bodyXs" className="text-emerald-600">{t('changePassword.success')}</Typography>
+        <div className="flex items-center gap-2 rounded-lg border border-primary-200 bg-primary-50 p-2">
+          <CheckCircle className="h-4 w-4 shrink-0 text-primary-500" />
+          <Typography variant="bodyXs" className="text-primary-600">{t('changePassword.success')}</Typography>
         </div>
       )}
 

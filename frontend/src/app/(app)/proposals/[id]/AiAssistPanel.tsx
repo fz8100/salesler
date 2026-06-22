@@ -33,11 +33,11 @@ export default function AiAssistPanel({ activeSection, onApply, aiLoading, t }: 
 
   return (
     <div className="flex h-full flex-col">
-      <Typography variant="h5" className="mb-4 text-slate-700">
+      <Typography variant="h5" className="mb-4 text-neutral-700">
         {t('editor.aiAssist')}
       </Typography>
       {!activeSection ? (
-        <Typography variant="bodySm" className="text-slate-400">
+        <Typography variant="bodySm" className="text-neutral-400">
           Select a section to use AI assist.
         </Typography>
       ) : (
@@ -49,9 +49,9 @@ export default function AiAssistPanel({ activeSection, onApply, aiLoading, t }: 
                 disabled={aiLoading}
                 onClick={() => onApply(prompt)}
                 className={cn(
-                  'w-full rounded-xl border-2 border-slate-200 px-3 py-2 text-left text-sm text-slate-700',
+                  'w-full rounded-xl border-2 border-neutral-200 px-3 py-2 text-left text-sm text-neutral-700',
                   'transition-all duration-200 active:scale-95',
-                  'hover:border-accent-300 hover:bg-accent-50 hover:text-accent-700',
+                  'hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700',
                   'disabled:cursor-not-allowed disabled:opacity-50',
                 )}
               >
@@ -62,7 +62,7 @@ export default function AiAssistPanel({ activeSection, onApply, aiLoading, t }: 
           <div className="mt-auto space-y-2">
             <textarea
               rows={3}
-              className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
+              className="w-full rounded-lg border-2 border-neutral-300 px-3 py-2 text-sm placeholder-neutral-400 transition-all duration-200 hover:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:border-primary-500 focus-visible:outline-none"
               placeholder={t('editor.aiCustomPrompt')}
               value={customPrompt}
               onChange={(e) => setCustomPrompt(e.target.value)}

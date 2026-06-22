@@ -12,7 +12,7 @@ interface PdfTimelineBlockProps {
   timelineItems: TimelineItem[];
 }
 
-const timelineLineColor = '#e2e8f0';
+const timelineLineColor = colors.border;
 
 export default function PdfTimelineBlock({ timelineItems }: PdfTimelineBlockProps) {
   if (!timelineItems || timelineItems.length === 0) return null;

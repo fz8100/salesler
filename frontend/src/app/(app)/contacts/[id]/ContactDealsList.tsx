@@ -35,7 +35,7 @@ export default function ContactDealsList({ dealsData, dealsLoading, t }: Contact
             <button
               key={deal.dealId}
               onClick={() => router.push(`/deals/${deal.dealId}`)}
-              className="flex w-full items-center justify-between rounded-lg border border-slate-100 p-3 text-left transition-all duration-200 hover:border-accent-200 hover:bg-accent-50/50"
+              className="flex w-full items-center justify-between rounded-lg border border-neutral-100 p-3 text-left transition-all duration-200 hover:border-primary-200 hover:bg-primary-50/50"
             >
               <div className="min-w-0 flex-1">
                 <Typography variant="bodySm" className="font-medium">{deal.name}</Typography>
@@ -48,7 +48,7 @@ export default function ContactDealsList({ dealsData, dealsLoading, t }: Contact
                   </Badge>
                 </div>
               </div>
-              <div className="flex items-center gap-1 text-slate-600">
+              <div className="flex items-center gap-1 text-neutral-600">
                 <DollarSign className="h-3.5 w-3.5" />
                 <Typography variant="bodySm" className="font-semibold">
                   {deal.value?.toLocaleString() ?? '0'}
@@ -58,7 +58,7 @@ export default function ContactDealsList({ dealsData, dealsLoading, t }: Contact
           ))}
         </div>
       ) : (
-        <Typography variant="bodySm" className="text-slate-400">
+        <Typography variant="bodySm" className="text-neutral-400">
           {t('noDeals')}
         </Typography>
       )}

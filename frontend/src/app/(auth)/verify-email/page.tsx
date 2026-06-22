@@ -7,8 +7,8 @@ export default function VerifyEmailPage() {
     <Suspense
       fallback={
         <div className="text-center">
-          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-accent-500 border-t-transparent" />
-          <Typography variant="bodySm" className="mt-4 text-slate-400">
+          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-primary-500 border-t-transparent" />
+          <Typography variant="bodySm" className="mt-4 text-neutral-400">
             Loading...
           </Typography>
         </div>

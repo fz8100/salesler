@@ -84,12 +84,12 @@ export default function NewDealModal({ stages, onClose, onSuccess }: NewDealModa
 
   return (
     <ResponsiveDialog open onClose={onClose} ariaLabel={t('title')}>
-        <div className="flex items-center justify-between border-b border-slate-200 p-4">
+        <div className="flex items-center justify-between border-b border-neutral-200 p-4">
           <Typography variant="h3">{t('title')}</Typography>
           <button
             onClick={onClose}
             aria-label={tc('close')}
-            className="min-h-11 min-w-11 rounded-xl border-2 border-transparent p-1 text-slate-400 transition-all duration-200 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-600 active:scale-95"
+            className="min-h-11 min-w-11 rounded-xl border-2 border-transparent p-1 text-neutral-400 transition-all duration-200 hover:border-neutral-200 hover:bg-neutral-50 hover:text-neutral-600 active:scale-95"
           >
             <X className="h-5 w-5" />
           </button>
@@ -126,7 +126,7 @@ export default function NewDealModal({ stages, onClose, onSuccess }: NewDealModa
               <select
                 id="stage"
                 {...register('stage')}
-                className="h-12 min-h-[48px] w-full rounded-lg border-2 border-slate-300 bg-white px-3 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:border-accent-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2"
+                className="h-12 min-h-[48px] w-full rounded-xl border-2 border-neutral-300 bg-white px-3 text-sm transition-all duration-200 hover:border-primary-400 focus-visible:border-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
               >
                 {nonTerminalStages.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -163,7 +163,7 @@ export default function NewDealModal({ stages, onClose, onSuccess }: NewDealModa
             <textarea
               id="dealNotes"
               rows={2}
-              className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus-visible:border-accent-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2"
+              className="w-full rounded-xl border-2 border-neutral-300 px-3 py-2 text-sm placeholder-neutral-400 transition-all duration-200 hover:border-primary-400 focus-visible:border-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
               {...register('notes')}
             />
           </div>

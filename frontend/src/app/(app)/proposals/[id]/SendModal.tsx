@@ -103,7 +103,7 @@ export default function SendModal({ proposal, onClose, onSent, t }: SendModalPro
               </Typography>
               <textarea
                 rows={3}
-                className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
+                className="w-full rounded-lg border-2 border-neutral-300 px-3 py-2 text-sm placeholder-neutral-400 transition-all duration-200 hover:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:border-primary-500 focus-visible:outline-none"
                 placeholder={t('editor.sendModal.messagePlaceholder')}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
@@ -121,7 +121,7 @@ export default function SendModal({ proposal, onClose, onSent, t }: SendModalPro
                 value={expiryDays}
                 onChange={(e) => setExpiryDays(parseInt(e.target.value) || 30)}
               />
-              <Typography variant="bodySm" className="text-slate-500">
+              <Typography variant="bodySm" className="text-neutral-500">
                 {t('editor.sendModal.days')}
               </Typography>
             </div>

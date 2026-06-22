@@ -75,27 +75,27 @@ export default function AuditLogTable({
       <Card className="hidden overflow-hidden rounded-xl md:block">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm" aria-label={tableLabel}>
-            <thead className="border-b border-slate-200 bg-slate-50">
+            <thead className="border-b border-neutral-200 bg-neutral-50">
               <tr>
                 <th className="px-4 py-3">
-                  <Typography variant="label" className="text-slate-600">{columns.timestamp}</Typography>
+                  <Typography variant="label" className="text-neutral-600">{columns.timestamp}</Typography>
                 </th>
                 <th className="px-4 py-3">
-                  <Typography variant="label" className="text-slate-600">{columns.user}</Typography>
+                  <Typography variant="label" className="text-neutral-600">{columns.user}</Typography>
                 </th>
                 <th className="px-4 py-3">
-                  <Typography variant="label" className="text-slate-600">{columns.action}</Typography>
+                  <Typography variant="label" className="text-neutral-600">{columns.action}</Typography>
                 </th>
                 <th className="px-4 py-3">
-                  <Typography variant="label" className="text-slate-600">{columns.ip}</Typography>
+                  <Typography variant="label" className="text-neutral-600">{columns.ip}</Typography>
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-neutral-100">
               {logs.map((log) => (
-                <tr key={log.auditLogId} className="transition-all duration-200 hover:bg-slate-50">
+                <tr key={log.auditLogId} className="transition-all duration-200 hover:bg-neutral-50">
                   <td className="whitespace-nowrap px-4 py-3">
-                    <Typography variant="bodySm" className="text-slate-500">{formatTimestamp(log.timestamp)}</Typography>
+                    <Typography variant="bodySm" className="text-neutral-500">{formatTimestamp(log.timestamp)}</Typography>
                   </td>
                   <td className="px-4 py-3">
                     <Typography variant="bodySm" className="font-medium">
@@ -108,7 +108,7 @@ export default function AuditLogTable({
                         {log.eventType}
                       </Badge>
                       {log.humanDescription && log.humanDescription !== log.eventType && (
-                        <Typography variant="bodySm" className="text-slate-500">{log.humanDescription}</Typography>
+                        <Typography variant="bodySm" className="text-neutral-500">{log.humanDescription}</Typography>
                       )}
                     </div>
                   </td>
@@ -126,14 +126,14 @@ export default function AuditLogTable({
 
       {/* Mobile card list (visible on mobile only) */}
       <Card className="rounded-xl md:hidden">
-        <ul className="divide-y divide-slate-100" aria-label={tableLabel}>
+        <ul className="divide-y divide-neutral-100" aria-label={tableLabel}>
           {logs.map((log) => (
             <li key={log.auditLogId} className="px-4 py-3">
               <div className="flex items-start justify-between gap-2">
                 <Typography variant="bodySm" className="font-medium">
                   {log.userName ?? log.userEmail ?? log.userId}
                 </Typography>
-                <Typography variant="caption" className="shrink-0 text-slate-400">
+                <Typography variant="caption" className="shrink-0 text-neutral-400">
                   {formatTimestamp(log.timestamp)}
                 </Typography>
               </div>
@@ -143,7 +143,7 @@ export default function AuditLogTable({
                 </Badge>
               </div>
               {log.humanDescription && log.humanDescription !== log.eventType && (
-                <Typography variant="bodySm" className="mt-0.5 text-slate-600">
+                <Typography variant="bodySm" className="mt-0.5 text-neutral-600">
                   {log.humanDescription}
                 </Typography>
               )}

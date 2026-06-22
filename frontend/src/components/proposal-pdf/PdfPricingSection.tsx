@@ -1,6 +1,7 @@
 /* eslint-disable no-restricted-syntax */
 import { View, Text } from '@react-pdf/renderer';
-import { styles } from './pdfStyles';
+import { styles, colors } from './pdfStyles';
+import { COLORS } from '@/lib/designTokens';
 
 interface LineItem {
   description: string;
@@ -62,7 +63,7 @@ export default function PdfPricingSection({
       {discountCents && discountCents > 0 ? (
         <View style={styles.totalRow}>
           <Text style={[styles.totalLabel, { fontFamily: 'Helvetica' }]}>Discount</Text>
-          <Text style={[styles.totalValue, { color: '#16a34a' }]}>
+          <Text style={[styles.totalValue, { color: COLORS.success.DEFAULT }]}>
             -{formatCurrency(discountCents)}
           </Text>
         </View>

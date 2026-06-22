@@ -123,26 +123,26 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
       aria-label={t('triggerLabel')}
     >
       <div
-        className="w-full max-w-xl rounded-xl border-2 border-slate-200 bg-white shadow-xl animate-scale-in"
+        className="w-full max-w-xl rounded-2xl border border-neutral-200 bg-white shadow-modal animate-scale-in"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
       >
         {/* Search input */}
-        <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-3">
-          <Search className="h-5 w-5 shrink-0 text-slate-400" />
+        <div className="flex items-center gap-3 border-b border-neutral-200 px-4 py-3">
+          <Search className="h-5 w-5 shrink-0 text-neutral-400" />
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('placeholder')}
-            className="flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
+            className="flex-1 bg-transparent text-sm text-neutral-900 outline-none placeholder:text-neutral-400"
             aria-label={t('placeholder')}
           />
           {isFetching && (
-            <div className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-accent-500" aria-hidden="true" />
+            <div className="h-4 w-4 animate-spin rounded-full border-2 border-neutral-300 border-t-primary-500" aria-hidden="true" />
           )}
-          <kbd className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-400">
+          <kbd className="rounded border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 text-[10px] font-medium text-neutral-400">
             ESC
           </kbd>
         </div>
@@ -151,16 +151,16 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
         <div ref={listRef} className="max-h-[400px] overflow-y-auto" role="listbox" aria-label={t('triggerLabel')}>
           {debouncedQuery && isFetching && flatItems.length === 0 && (
             <div className="px-4 py-8 text-center">
-              <Typography variant="bodySm" className="text-slate-400">{t('loading')}</Typography>
+              <Typography variant="bodySm" className="text-neutral-400">{t('loading')}</Typography>
             </div>
           )}
           {debouncedQuery && !isFetching && flatItems.length === 0 && (
             <div className="px-4 py-8 text-center">
-              <Typography variant="bodySm" className="text-slate-500">{t('noResults')}</Typography>
+              <Typography variant="bodySm" className="text-neutral-500">{t('noResults')}</Typography>
             </div>
           )}
           {results.map((group) => (
-            <div key={group.type} className="border-b border-slate-100 last:border-b-0">
+            <div key={group.type} className="border-b border-neutral-100 last:border-b-0">
               <div className="px-4 pb-1 pt-3">
                 <Typography variant="overline">{t(`groups.${group.type}`)}</Typography>
               </div>
@@ -176,20 +176,20 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
                     data-active={isActive}
                     className={cn(
                       'flex w-full items-center gap-3 px-4 py-2 text-left transition-colors duration-200',
-                      isActive ? 'bg-accent-50' : 'hover:bg-slate-50',
+                      isActive ? 'bg-primary-50' : 'hover:bg-neutral-50',
                     )}
                     onClick={() => navigate(item.url)}
                     onMouseEnter={() => setActiveIndex(idx)}
                   >
-                    <span className={cn('shrink-0', isActive ? 'text-accent-600' : 'text-slate-400')}>
+                    <span className={cn('shrink-0', isActive ? 'text-primary-600' : 'text-neutral-400')}>
                       {TYPE_ICON_MAP[item.type] ?? TYPE_ICON_MAP.deal}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <Typography variant="bodySm" truncate className={cn('font-medium', isActive ? 'text-accent-700' : 'text-slate-900')}>
+                      <Typography variant="bodySm" truncate className={cn('font-medium', isActive ? 'text-primary-700' : 'text-neutral-900')}>
                         {item.title}
                       </Typography>
                       {item.subtitle && (
-                        <Typography variant="bodyXs" truncate className="text-slate-500">{item.subtitle}</Typography>
+                        <Typography variant="bodyXs" truncate className="text-neutral-500">{item.subtitle}</Typography>
                       )}
                     </div>
                   </button>
@@ -204,7 +204,7 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
                     navigate(`${base}${sep}q=${encodeURIComponent(query)}`);
                   }}
                 >
-                  <Typography variant="bodyXs" className="font-medium text-accent-600 hover:underline">
+                  <Typography variant="bodyXs" className="font-medium text-primary-600 hover:underline">
                     {t('seeAll')}
                   </Typography>
                 </button>
@@ -213,20 +213,20 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
           ))}
         </div>
 
-        {/* Footer keyboard hints */}
+        {/* Footer */}
         {flatItems.length > 0 && (
-          <div className="flex items-center gap-4 border-t border-slate-200 px-4 py-2">
-            <Typography variant="bodyXs" as="span" className="flex items-center gap-1 text-slate-400">
-              <kbd className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 text-[10px]">&uarr;</kbd>
-              <kbd className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 text-[10px]">&darr;</kbd>
+          <div className="flex items-center gap-4 border-t border-neutral-200 px-4 py-2">
+            <Typography variant="bodyXs" as="span" className="flex items-center gap-1 text-neutral-400">
+              <kbd className="rounded border border-neutral-200 bg-neutral-50 px-1 py-0.5 text-[10px]">&uarr;</kbd>
+              <kbd className="rounded border border-neutral-200 bg-neutral-50 px-1 py-0.5 text-[10px]">&darr;</kbd>
               {t('nav.navigate')}
             </Typography>
-            <Typography variant="bodyXs" as="span" className="flex items-center gap-1 text-slate-400">
-              <kbd className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px]">&crarr;</kbd>
+            <Typography variant="bodyXs" as="span" className="flex items-center gap-1 text-neutral-400">
+              <kbd className="rounded border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 text-[10px]">&crarr;</kbd>
               {t('nav.open')}
             </Typography>
-            <Typography variant="bodyXs" as="span" className="flex items-center gap-1 text-slate-400">
-              <kbd className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 text-[10px]">ESC</kbd>
+            <Typography variant="bodyXs" as="span" className="flex items-center gap-1 text-neutral-400">
+              <kbd className="rounded border border-neutral-200 bg-neutral-50 px-1 py-0.5 text-[10px]">ESC</kbd>
               {t('nav.close')}
             </Typography>
           </div>

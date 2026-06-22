@@ -23,6 +23,7 @@ import Typography from '@/components/Typography';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
 import EmptyState from '@/components/EmptyState';
+import { formatCurrency, formatCompactCurrency, FALLBACK_STAGE_COLOR } from '@/lib/format';
 import { InlineEditText, InlineEditNumber, InlineEditSelect } from '@/components/InlineEdit';
 import KanbanBoard from './KanbanBoard';
 import NewDealModal from './NewDealModal';
@@ -60,9 +61,6 @@ export interface PipelineStage {
 export type View = 'kanban' | 'list' | 'table';
 export type SortField = 'name' | 'value' | 'stageName' | 'daysInStage' | 'createdAt';
 export type SortDir = 'asc' | 'desc';
-
-// eslint-disable-next-line no-restricted-syntax
-const FALLBACK_STAGE_COLOR = '#94a3b8';
 
 export default function PipelinePage() {
   const t = useTranslations('pipeline');
@@ -279,15 +277,6 @@ export default function PipelinePage() {
 
   const isKanban = view === 'kanban';
 
-  const formatValue = (cents: number) => {
-    if (cents === 0) return '-';
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 0,
-    }).format(cents / 100);
-  };
-
   return (
     <section className="flex h-full flex-col p-6">
       <PipelineToolbar
@@ -321,9 +310,9 @@ export default function PipelinePage() {
         <div className="flex flex-1 gap-4 overflow-x-auto">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="w-72 flex-shrink-0 space-y-3">
-              <div className="h-8 w-full animate-shimmer rounded-xl bg-slate-100" />
-              <div className="h-24 w-full animate-shimmer rounded-xl bg-slate-100" />
-              <div className="h-24 w-full animate-shimmer rounded-xl bg-slate-100" />
+              <div className="h-8 w-full animate-shimmer rounded-xl bg-neutral-100" />
+              <div className="h-24 w-full animate-shimmer rounded-xl bg-neutral-100" />
+              <div className="h-24 w-full animate-shimmer rounded-xl bg-neutral-100" />
             </div>
           ))}
         </div>
@@ -351,7 +340,7 @@ export default function PipelinePage() {
           stages={stages}
           onStageChange={handleStageChange}
           onDealClick={(dealId) => router.push(`/deals/${dealId}`)}
-          formatValue={formatValue}
+          formatValue={formatCompactCurrency}
           emptyColumnLabel={t('kanban.emptyColumn')}
         />
       )}
@@ -362,7 +351,7 @@ export default function PipelinePage() {
           sortedDeals={sortedDeals}
           stages={stages}
           selectedIds={selectedIds}
-          formatValue={formatValue}
+          formatValue={formatCurrency}
           t={t}
           onToggleSelectAll={toggleSelectAll}
           onToggleSelect={toggleSelect}
@@ -376,29 +365,29 @@ export default function PipelinePage() {
 
       {/* Table view (S7.10) — full spreadsheet with sortable columns + checkboxes */}
       {!isLoading && deals.length > 0 && view === 'table' && (
-        <Card padding="none" className="overflow-hidden rounded-xl">
+        <Card padding="none" className="overflow-hidden rounded-[24px]">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50">
+                <tr className="border-b border-neutral-100 bg-neutral-50">
                   <th className="w-8 px-2 py-3">
                     <input
                       type="checkbox"
                       checked={selectedIds.size === sortedDeals.length && sortedDeals.length > 0}
                       onChange={toggleSelectAll}
-                      className="rounded border-slate-300"
+                      className="rounded border-neutral-300"
                     />
                   </th>
-                  <th className="cursor-pointer px-4 py-3" onClick={() => handleSort('name')}><Typography variant="label" className="text-slate-500">{t('columns.name')}<SortIcon field="name" /></Typography></th>
-                  <th className="px-4 py-3"><Typography variant="label" className="text-slate-500">{t('columns.contact')}</Typography></th>
-                  <th className="px-4 py-3"><Typography variant="label" className="text-slate-500">{t('columns.company')}</Typography></th>
-                  <th className="cursor-pointer px-4 py-3" onClick={() => handleSort('value')}><Typography variant="label" className="text-slate-500">{t('columns.value')}<SortIcon field="value" /></Typography></th>
-                  <th className="cursor-pointer px-4 py-3" onClick={() => handleSort('stageName')}><Typography variant="label" className="text-slate-500">{t('columns.stage')}<SortIcon field="stageName" /></Typography></th>
-                  <th className="px-4 py-3"><Typography variant="label" className="text-slate-500">{t('columns.owner')}</Typography></th>
-                  <th className="cursor-pointer px-4 py-3" onClick={() => handleSort('daysInStage')}><Typography variant="label" className="text-slate-500">{t('columns.daysInStage')}<SortIcon field="daysInStage" /></Typography></th>
-                  <th className="px-4 py-3"><Typography variant="label" className="text-slate-500">{t('columns.closeDate')}</Typography></th>
-                  <th className="cursor-pointer px-4 py-3" onClick={() => handleSort('createdAt')}><Typography variant="label" className="text-slate-500">{t('columns.created')}<SortIcon field="createdAt" /></Typography></th>
-                  <th className="px-4 py-3"><Typography variant="label" className="text-slate-500">{t('columns.actions')}</Typography></th>
+                  <th className="cursor-pointer px-4 py-3" onClick={() => handleSort('name')}><Typography variant="label" className="text-neutral-500">{t('columns.name')}<SortIcon field="name" /></Typography></th>
+                  <th className="px-4 py-3"><Typography variant="label" className="text-neutral-500">{t('columns.contact')}</Typography></th>
+                  <th className="px-4 py-3"><Typography variant="label" className="text-neutral-500">{t('columns.company')}</Typography></th>
+                  <th className="cursor-pointer px-4 py-3" onClick={() => handleSort('value')}><Typography variant="label" className="text-neutral-500">{t('columns.value')}<SortIcon field="value" /></Typography></th>
+                  <th className="cursor-pointer px-4 py-3" onClick={() => handleSort('stageName')}><Typography variant="label" className="text-neutral-500">{t('columns.stage')}<SortIcon field="stageName" /></Typography></th>
+                  <th className="px-4 py-3"><Typography variant="label" className="text-neutral-500">{t('columns.owner')}</Typography></th>
+                  <th className="cursor-pointer px-4 py-3" onClick={() => handleSort('daysInStage')}><Typography variant="label" className="text-neutral-500">{t('columns.daysInStage')}<SortIcon field="daysInStage" /></Typography></th>
+                  <th className="px-4 py-3"><Typography variant="label" className="text-neutral-500">{t('columns.closeDate')}</Typography></th>
+                  <th className="cursor-pointer px-4 py-3" onClick={() => handleSort('createdAt')}><Typography variant="label" className="text-neutral-500">{t('columns.created')}<SortIcon field="createdAt" /></Typography></th>
+                  <th className="px-4 py-3"><Typography variant="label" className="text-neutral-500">{t('columns.actions')}</Typography></th>
                 </tr>
               </thead>
               <tbody>
@@ -407,7 +396,7 @@ export default function PipelinePage() {
                   return (
                     <tr
                       key={deal.dealId}
-                      className="cursor-pointer border-b border-slate-50 transition-all duration-200 hover:bg-slate-50"
+                      className="cursor-pointer border-b border-neutral-50 transition-all duration-200 hover:bg-neutral-50"
                       onClick={() => router.push(`/deals/${deal.dealId}`)}
                     >
                       <td className="w-8 px-2 py-3" onClick={(e) => e.stopPropagation()}>
@@ -415,7 +404,7 @@ export default function PipelinePage() {
                           type="checkbox"
                           checked={selectedIds.has(deal.dealId)}
                           onChange={() => toggleSelect(deal.dealId)}
-                          className="rounded border-slate-300"
+                          className="rounded border-neutral-300"
                         />
                       </td>
                       <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
@@ -425,13 +414,13 @@ export default function PipelinePage() {
                           className="text-sm font-medium"
                         />
                       </td>
-                      <td className="px-4 py-3"><Typography variant="bodySm" className="text-slate-600">{deal.contactName || '-'}</Typography></td>
-                      <td className="px-4 py-3"><Typography variant="bodySm" className="text-slate-600">{deal.companyName || '-'}</Typography></td>
+                      <td className="px-4 py-3"><Typography variant="bodySm" className="text-neutral-600">{deal.contactName || '-'}</Typography></td>
+                      <td className="px-4 py-3"><Typography variant="bodySm" className="text-neutral-600">{deal.companyName || '-'}</Typography></td>
                       <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                         <InlineEditNumber
                           value={deal.value}
                           onSave={(v) => handleInlineEdit(deal.dealId, { value: v })}
-                          formatDisplay={formatValue}
+                          formatDisplay={formatCurrency}
                           className="text-sm font-medium"
                         />
                       </td>
@@ -444,10 +433,10 @@ export default function PipelinePage() {
                           className="text-xs font-medium"
                         />
                       </td>
-                      <td className="px-4 py-3"><Typography variant="bodySm" className="text-slate-600">{deal.ownerName || '-'}</Typography></td>
-                      <td className="px-4 py-3"><Typography variant="bodySm" className="text-slate-500">{deal.daysInStage}d</Typography></td>
-                      <td className="px-4 py-3"><Typography variant="bodySm" className="text-slate-500">{deal.closeDate ? new Date(deal.closeDate).toLocaleDateString() : '-'}</Typography></td>
-                      <td className="px-4 py-3"><Typography variant="bodySm" className="text-slate-500">{new Date(deal.createdAt).toLocaleDateString()}</Typography></td>
+                      <td className="px-4 py-3"><Typography variant="bodySm" className="text-neutral-600">{deal.ownerName || '-'}</Typography></td>
+                      <td className="px-4 py-3"><Typography variant="bodySm" className="text-neutral-500">{deal.daysInStage}d</Typography></td>
+                      <td className="px-4 py-3"><Typography variant="bodySm" className="text-neutral-500">{deal.closeDate ? new Date(deal.closeDate).toLocaleDateString() : '-'}</Typography></td>
+                      <td className="px-4 py-3"><Typography variant="bodySm" className="text-neutral-500">{new Date(deal.createdAt).toLocaleDateString()}</Typography></td>
                       <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                         <Button
                           variant="ghost"
@@ -457,7 +446,7 @@ export default function PipelinePage() {
                           <Clock className="h-3.5 w-3.5" />
                         </Button>
                         {showSnoozeId === deal.dealId && (
-                          <div className="absolute z-10 mt-1 rounded-lg border bg-white p-3 shadow-lg">
+                          <div className="absolute z-10 mt-1 rounded-xl border bg-white p-3 shadow-lg">
                             <input
                               type="date"
                               min={new Date().toISOString().split('T')[0]}

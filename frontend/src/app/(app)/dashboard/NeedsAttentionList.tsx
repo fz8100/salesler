@@ -10,7 +10,7 @@ import Badge from '@/components/Badge';
 import EmptyState from '@/components/EmptyState';
 import { useSnoozeAttentionMutation, useDismissAttentionMutation } from '@/store/api/dashboardApi';
 import { useLazyGetDealEmailContextQuery } from '@/store/api/dealsApi';
-import { AlertTriangle, Sparkles } from 'lucide-react';
+import { AlertTriangle, Sparkles, MoreHorizontal } from 'lucide-react';
 import DraftFollowupModal from '@/app/(app)/deals/[id]/DraftFollowupModal';
 
 interface AttentionCard {
@@ -32,7 +32,7 @@ interface Props {
 export default function NeedsAttentionList({ cards, onUpdate }: Props) {
   const t = useTranslations('dashboard.attention');
   const router = useRouter();
-  const [snoozeOpen, setSnoozeOpen] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [snoozeAttention] = useSnoozeAttentionMutation();
   const [dismissAttention] = useDismissAttentionMutation();
@@ -69,10 +69,9 @@ export default function NeedsAttentionList({ cards, onUpdate }: Props) {
     setError('');
     try {
       await snoozeAttention({ dealId }).unwrap();
-      setSnoozeOpen(null);
+      setMenuOpen(null);
       onUpdate();
     } catch {
-      // M-7: Show error message instead of silently swallowing
       setError(t('snoozeError'));
     }
   };
@@ -81,9 +80,9 @@ export default function NeedsAttentionList({ cards, onUpdate }: Props) {
     setError('');
     try {
       await dismissAttention({ dealId }).unwrap();
+      setMenuOpen(null);
       onUpdate();
     } catch {
-      // M-7: Show error message instead of silently swallowing
       setError(t('dismissError'));
     }
   };
@@ -95,8 +94,8 @@ export default function NeedsAttentionList({ cards, onUpdate }: Props) {
       </CardHeader>
       <CardContent>
         {error && (
-          <div className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2">
-            <Typography variant="bodyXs" className="text-red-600">{error}</Typography>
+          <div className="mb-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2">
+            <Typography variant="bodyXs" className="text-danger">{error}</Typography>
           </div>
         )}
         {cards.length === 0 ? (
@@ -106,70 +105,91 @@ export default function NeedsAttentionList({ cards, onUpdate }: Props) {
             compact
           />
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2">
             {cards.map((card) => (
               <div
                 key={card.dealId}
-                className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4 rounded-xl border border-slate-100 p-3 sm:p-4 hover:bg-slate-50 transition-all hover:shadow-sm duration-200"
+                className="group relative rounded-xl border border-neutral-100 bg-white p-3 transition-all duration-200 hover:shadow-card"
               >
-                <div className="min-w-0 flex-1">
-                  <button
-                    className="block text-left text-sm font-medium text-accent-600 hover:text-accent-700 transition-colors truncate w-full"
-                    onClick={() => router.push(`/deals/${card.dealId}`)}
-                  >
-                    {card.dealName}
-                  </button>
-                  <div className="mt-1 flex items-center gap-2">
-                    <Badge variant="default" size="sm">{card.stageName}</Badge>
-                    <Typography variant="bodyXs" className="text-slate-500 tabular-nums">
-                      ${(card.value / 100).toLocaleString()}
-                    </Typography>
+                <div className="flex items-start gap-3">
+                  {/* Score circle */}
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-warning/10 text-xs font-bold text-warning">
+                    {card.score}
                   </div>
-                  {(card.aiReason ?? card.factors[0]) && (
-                    <Typography variant="bodyXs" className="mt-1 inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 font-medium text-amber-700">
-                      {card.aiReason ?? card.factors[0]}
-                    </Typography>
-                  )}
-                </div>
 
-                <div className="flex shrink-0 flex-wrap items-center gap-2 sm:ml-3">
-                  <Badge variant="warning" size="sm" className="hidden sm:inline-flex">{card.score}</Badge>
-
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleDraftReply(card.dealId, card.dealName)}
-                  >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    <Typography variant="bodySm" className="hidden sm:inline">{t('draftReply')}</Typography>
-                  </Button>
-
-                  <div className="relative">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setSnoozeOpen(snoozeOpen === card.dealId ? null : card.dealId)}
+                  {/* Main content */}
+                  <div className="min-w-0 flex-1">
+                    <button
+                      onClick={() => router.push(`/deals/${card.dealId}`)}
+                      className="text-left text-sm font-semibold text-neutral-900 hover:text-primary-600 transition-colors truncate w-full"
                     >
-                      {t('snooze')}
-                    </Button>
-                    {snoozeOpen === card.dealId && (
-                      <div className="absolute right-0 top-full z-10 mt-1 min-w-[180px] rounded-xl border-2 border-slate-200 bg-white p-2 shadow-lg animate-scale-in">
-                        {(['1d', '3d', '1w'] as const).map((d) => (
-                          <button
-                            key={d}
-                            className="block w-full rounded-lg px-3 py-1.5 text-left text-sm hover:bg-slate-50 transition-colors"
-                            onClick={() => handleSnooze(card.dealId, d)}
-                          >
-                            {t(`snooze${d}`)}
-                          </button>
-                        ))}
-                      </div>
+                      {card.dealName}
+                    </button>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                      <Badge variant="default" size="sm">{card.stageName}</Badge>
+                      <Typography variant="bodyXs" className="text-neutral-500 tabular-nums">
+                        ${(card.value / 100).toLocaleString()}
+                      </Typography>
+                    </div>
+                    {(card.aiReason ?? card.factors[0]) && (
+                      <Typography variant="bodyXs" className="mt-1 text-neutral-500 line-clamp-1">
+                        {card.aiReason ?? card.factors[0]}
+                      </Typography>
                     )}
                   </div>
 
-                  <Button variant="ghost" size="sm" onClick={() => handleDismiss(card.dealId)}>
-                    {t('dismiss')}
-                  </Button>
+                  {/* Actions */}
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleDraftReply(card.dealId, card.dealName)}
+                      title={t('draftReply')}
+                      className="h-8 w-8 p-0"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                    </Button>
+
+                    <div className="relative">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setMenuOpen(menuOpen === card.dealId ? null : card.dealId)}
+                        className="h-8 w-8 p-0"
+                      >
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                      {menuOpen === card.dealId && (
+                        <div className="absolute right-0 top-full z-10 mt-1 w-40 rounded-xl border border-neutral-100 bg-white p-1 shadow-modal animate-scale-in">
+                          <button
+                            className="block w-full rounded-lg px-3 py-2 text-left text-sm text-neutral-600 hover:bg-neutral-50 transition-colors"
+                            onClick={() => handleSnooze(card.dealId, '1d')}
+                          >
+                            {t('snooze1d')}
+                          </button>
+                          <button
+                            className="block w-full rounded-lg px-3 py-2 text-left text-sm text-neutral-600 hover:bg-neutral-50 transition-colors"
+                            onClick={() => handleSnooze(card.dealId, '3d')}
+                          >
+                            {t('snooze3d')}
+                          </button>
+                          <button
+                            className="block w-full rounded-lg px-3 py-2 text-left text-sm text-neutral-600 hover:bg-neutral-50 transition-colors"
+                            onClick={() => handleSnooze(card.dealId, '1w')}
+                          >
+                            {t('snooze1w')}
+                          </button>
+                          <div className="my-0.5 border-t border-neutral-100" />
+                          <button
+                            className="block w-full rounded-lg px-3 py-2 text-left text-sm text-danger hover:bg-red-50 transition-colors"
+                            onClick={() => handleDismiss(card.dealId)}
+                          >
+                            {t('dismiss')}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </div>
             ))}

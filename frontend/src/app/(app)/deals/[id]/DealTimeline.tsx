@@ -34,10 +34,10 @@ interface Activity {
 }
 
 const typeIconBg: Record<string, string> = {
-  created: 'bg-emerald-100 text-emerald-600',
+  created: 'bg-primary-100 text-primary-600',
   stage_changed: 'bg-blue-100 text-blue-600',
   value_updated: 'bg-amber-100 text-amber-600',
-  note_added: 'bg-slate-100 text-slate-600',
+  note_added: 'bg-neutral-100 text-neutral-600',
   status_changed: 'bg-purple-100 text-purple-600',
   email_received: 'bg-cyan-100 text-cyan-600',
   email_sent: 'bg-cyan-100 text-cyan-600',
@@ -141,10 +141,10 @@ export default function DealTimeline({ dealId }: { dealId: string }) {
   const loadingMore = isFetching && activities.length > 0;
 
   return (
-    <Card padding="none" className="mt-4 rounded-xl">
+    <Card padding="none" className="mt-4 rounded-[24px]">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
-          <Clock className="h-4 w-4 text-slate-400" />
+          <Clock className="h-4 w-4 text-neutral-400" />
           {t('title')}
         </CardTitle>
       </CardHeader>
@@ -157,8 +157,8 @@ export default function DealTimeline({ dealId }: { dealId: string }) {
               onClick={() => setTypeFilter(f.type)}
               className={`rounded-full px-3 py-1 text-xs font-medium transition-all duration-200 ${
                 typeFilter === f.type
-                  ? 'bg-emerald-100 text-emerald-700'
-                  : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                  ? 'bg-primary-100 text-primary-700'
+                  : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200'
               }`}
             >
               {f.label}
@@ -190,10 +190,10 @@ export default function DealTimeline({ dealId }: { dealId: string }) {
           <div className="space-y-3">
             {Array.from({ length: 3 }).map((_, i) => (
               <div key={i} className="flex gap-3">
-                <div className="h-8 w-8 animate-shimmer rounded-full bg-slate-100" />
+                <div className="h-8 w-8 animate-shimmer rounded-full bg-neutral-100" />
                 <div className="flex-1 space-y-1">
-                  <div className="h-4 w-48 animate-shimmer rounded bg-slate-100" />
-                  <div className="h-3 w-32 animate-shimmer rounded bg-slate-100" />
+                  <div className="h-4 w-48 animate-shimmer rounded bg-neutral-100" />
+                  <div className="h-3 w-32 animate-shimmer rounded bg-neutral-100" />
                 </div>
               </div>
             ))}
@@ -220,25 +220,25 @@ export default function DealTimeline({ dealId }: { dealId: string }) {
               .map((activity) => (
               <div
                 key={activity.activityId}
-                className="flex gap-3 rounded-xl p-3 transition-all duration-200 hover:bg-slate-50"
+                className="flex gap-3 rounded-xl p-3 transition-all duration-200 hover:bg-neutral-50"
               >
                 <div
                   className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full ${
-                    typeIconBg[activity.type] ?? 'bg-slate-100 text-slate-500'
+                    typeIconBg[activity.type] ?? 'bg-neutral-100 text-neutral-500'
                   }`}
                 >
                   <ActivityIcon type={activity.type} />
                 </div>
                 <div className="flex-1">
-                  <Typography variant="bodySm" className="font-medium text-slate-700">
+                  <Typography variant="bodySm" className="font-medium text-neutral-700">
                     {activity.title}
                   </Typography>
                   {activity.description && (
-                    <Typography variant="bodySm" className="mt-0.5 whitespace-pre-wrap text-slate-500">
+                    <Typography variant="bodySm" className="mt-0.5 whitespace-pre-wrap text-neutral-500">
                       {activity.description}
                     </Typography>
                   )}
-                  <Typography variant="bodyXs" className="mt-0.5 text-slate-400">
+                  <Typography variant="bodyXs" className="mt-0.5 text-neutral-400">
                     {new Date(activity.createdAt).toLocaleString()}
                     {activity.userName && ` ${t('byUser', { name: activity.userName })}`}
                   </Typography>

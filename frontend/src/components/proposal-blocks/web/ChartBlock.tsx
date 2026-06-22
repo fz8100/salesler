@@ -36,7 +36,7 @@ const tooltipStyle = {
 const defaultColors = BLOCK_COLORS.chart;
 
 export default function ChartBlock({ type, chartData, accentColor }: ChartBlockProps) {
-  const primaryColor = accentColor ?? '#6366f1';
+  const primaryColor = accentColor ?? '#a855f7';
 
   const isEmpty = !chartData || !chartData.labels || chartData.labels.length === 0;
 
@@ -70,8 +70,8 @@ export default function ChartBlock({ type, chartData, accentColor }: ChartBlockP
 
   if (isEmpty) {
     return (
-      <div className="flex items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 py-12">
-        <Typography variant="bodySm" className="text-slate-400">
+      <div className="flex items-center justify-center rounded-xl border border-dashed border-neutral-200 bg-neutral-50 py-12">
+        <Typography variant="bodySm" className="text-neutral-400">
           No data
         </Typography>
       </div>
@@ -81,7 +81,7 @@ export default function ChartBlock({ type, chartData, accentColor }: ChartBlockP
   return (
     <div className="w-full">
       {chartData.title && (
-        <Typography variant="h5" className="mb-4 text-slate-800">
+        <Typography variant="h5" className="mb-4 text-neutral-800">
           {chartData.title}
         </Typography>
       )}

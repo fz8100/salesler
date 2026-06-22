@@ -95,13 +95,13 @@ export default function InvoiceList() {
 
         {loading && (
           <div className="space-y-2">
-            <div className="h-10 animate-shimmer rounded-xl bg-slate-100" />
-            <div className="h-10 animate-shimmer rounded-xl bg-slate-100" />
+            <div className="h-10 animate-shimmer rounded-xl bg-neutral-100" />
+            <div className="h-10 animate-shimmer rounded-xl bg-neutral-100" />
           </div>
         )}
 
         {!loading && invoices.length === 0 && (
-          <Typography variant="bodySm" className="text-slate-500">
+          <Typography variant="bodySm" className="text-neutral-500">
             {t('empty')}
           </Typography>
         )}
@@ -111,7 +111,7 @@ export default function InvoiceList() {
             <div className="overflow-x-auto rounded-xl">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 text-slate-500">
+                  <tr className="border-b border-neutral-200 text-neutral-500">
                     <th className="pb-2 font-normal">{t('date')}</th>
                     <th className="pb-2 font-normal">{t('amount')}</th>
                     <th className="pb-2 font-normal">{t('status')}</th>
@@ -120,7 +120,7 @@ export default function InvoiceList() {
                 </thead>
                 <tbody>
                   {invoices.map((inv) => (
-                    <tr key={inv.invoiceId} className="border-b border-slate-100">
+                    <tr key={inv.invoiceId} className="border-b border-neutral-100">
                       <td className="py-2.5">{formatDate(inv.date)}</td>
                       <td className="py-2.5 font-medium tabular-nums">
                         {formatAmount(inv.amount, inv.currency)}
@@ -136,7 +136,7 @@ export default function InvoiceList() {
                             href={inv.pdfUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-sm text-accent-600 transition-all duration-200 hover:underline active:scale-95"
+                            className="inline-flex items-center gap-1 text-sm text-primary-600 transition-all duration-200 hover:underline active:scale-95"
                           >
                             <Download className="h-3.5 w-3.5" />
                             {t('download')}

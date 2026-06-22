@@ -66,8 +66,8 @@ export default function StepSyncProgress({ onNext, onSkip, advancing }: StepSync
 
   return (
     <div className="space-y-6 text-center">
-      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-accent-50">
-        {status === 'syncing' && <Loader2 className="h-8 w-8 animate-spin text-accent-500" />}
+      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary-50">
+        {status === 'syncing' && <Loader2 className="h-8 w-8 animate-spin text-primary-500" />}
         {status === 'complete' && <CheckCircle className="h-8 w-8 text-emerald-500" />}
         {status === 'error' && <AlertCircle className="h-8 w-8 text-red-500" />}
         {status === 'idle' && <Typography variant="displayMd" as="span">📧</Typography>}
@@ -77,7 +77,7 @@ export default function StepSyncProgress({ onNext, onSkip, advancing }: StepSync
         <Typography variant="h2" className="mb-2">
           {t('title')}
         </Typography>
-        <Typography variant="bodySm" className="text-slate-500">
+        <Typography variant="bodySm" className="text-neutral-500">
           {status === 'idle' ? t('subtitle') : message}
         </Typography>
       </div>
@@ -85,13 +85,13 @@ export default function StepSyncProgress({ onNext, onSkip, advancing }: StepSync
       {/* Progress bar */}
       {(status === 'syncing' || status === 'complete') && (
         <div className="mx-auto w-full max-w-xs">
-          <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+          <div className="h-2 overflow-hidden rounded-full bg-neutral-100">
             <div
-              className="h-full rounded-full bg-accent-500 transition-all duration-500"
+              className="h-full rounded-full bg-primary-500 transition-all duration-500"
               style={{ width: `${progress}%` }}
             />
           </div>
-          <Typography variant="caption" className="mt-1 text-slate-400">
+          <Typography variant="caption" className="mt-1 text-neutral-400">
             {progress}%
           </Typography>
         </div>
@@ -117,7 +117,7 @@ export default function StepSyncProgress({ onNext, onSkip, advancing }: StepSync
           <button
             type="button"
             onClick={onSkip}
-            className="text-sm text-slate-400 transition-all duration-200 hover:text-slate-600"
+            className="text-sm text-neutral-400 transition-all duration-200 hover:text-neutral-600"
           >
             {t('skip')}
           </button>

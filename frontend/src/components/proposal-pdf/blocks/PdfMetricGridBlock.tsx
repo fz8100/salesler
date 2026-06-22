@@ -1,6 +1,7 @@
 /* eslint-disable no-restricted-syntax */
 import { View, Text } from '@react-pdf/renderer';
 import { styles, colors } from '../pdfStyles';
+import { COLORS } from '@/lib/designTokens';
 
 interface MetricItem {
   label: string;
@@ -14,8 +15,8 @@ interface PdfMetricGridBlockProps {
 }
 
 const trendColors: Record<string, string> = {
-  up: '#16a34a',
-  down: '#dc2626',
+  up: COLORS.success.DEFAULT,
+  down: COLORS.danger.DEFAULT,
   neutral: colors.secondary,
 };
 

@@ -33,30 +33,30 @@ const WinRateChart = memo(function WinRateChart({ data, currentRate }: WinRateCh
       <CardContent>
         <div className="flex items-start justify-between">
           <div>
-            <Typography variant="overline" className="text-slate-400">
+            <Typography variant="overline" className="text-neutral-400">
               Win Rate
             </Typography>
             {hasData ? (
               <>
-                <Typography variant="bodyLg" className="mt-1 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+                <Typography variant="bodyLg" className="mt-1 text-2xl font-bold tracking-tight text-neutral-900 tabular-nums">
                   {currentRate}%
                 </Typography>
                 <div className="mt-1 flex items-center gap-1">
                   <span
-                    className={`inline-flex items-center gap-0.5 text-xs font-semibold ${isUp ? 'text-emerald-600' : 'text-red-500'}`}
+                    className={`inline-flex items-center gap-0.5 text-xs font-semibold ${isUp ? 'text-success' : 'text-danger'}`}
                   >
                     {isUp ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
                     {isUp ? '+' : ''}{change}%
                   </span>
-                  <Typography variant="caption" className="text-[10px] text-slate-400">12 weeks</Typography>
+                  <Typography variant="caption" className="text-[10px] text-neutral-400">12 weeks</Typography>
                 </div>
               </>
             ) : (
               <>
-                <Typography variant="bodyLg" className="mt-1 text-2xl font-bold tracking-tight text-slate-400 tabular-nums">
+                <Typography variant="bodyLg" className="mt-1 text-2xl font-bold tracking-tight text-neutral-400 tabular-nums">
                   —
                 </Typography>
-                <Typography variant="caption" className="mt-1 text-[10px] text-slate-400">
+                <Typography variant="caption" className="mt-1 text-[10px] text-neutral-400">
                   Close your first deal to see trends
                 </Typography>
               </>
@@ -66,7 +66,7 @@ const WinRateChart = memo(function WinRateChart({ data, currentRate }: WinRateCh
             <div className="w-20">
               <Sparkline
                 data={rates}
-                color={COLORS.accent[500]}
+                color={COLORS.primary[500]}
                 height={40}
                 showArea
                 strokeWidth={1.5}

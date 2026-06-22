@@ -26,8 +26,8 @@ export default function PipelineBulkActions({
   if (selectedIds.size === 0) return null;
 
   return (
-    <div className="mb-3 flex items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2">
-      <Typography variant="bodySm" className="font-medium text-emerald-700">
+    <div className="mb-3 flex items-center gap-3 rounded-xl border border-primary-200 bg-primary-50 px-4 py-2">
+      <Typography variant="bodySm" className="font-medium text-primary-700">
         {selectedIds.size} {t('selected')}
       </Typography>
       <div className="flex items-center gap-2">
@@ -40,7 +40,7 @@ export default function PipelineBulkActions({
           <Trash2 className="mr-1 h-3 w-3" />{t('bulkDelete')}
         </Button>
       </div>
-      <button onClick={onClearSelection} className="ml-auto text-xs text-slate-400 hover:text-slate-600">
+      <button onClick={onClearSelection} className="ml-auto text-xs text-neutral-400 hover:text-neutral-600">
         {t('clearSelection')}
       </button>
     </div>

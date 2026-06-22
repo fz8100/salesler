@@ -23,6 +23,34 @@ import TopHeader from './TopHeader';
 import AppBanners from './AppBanners';
 import { navItems, isNavActive } from '@/lib/navigationConfig';
 
+/* ── Theme toggle hook ── */
+
+function useThemeToggle() {
+  const [isDark, setIsDark] = useState(false);
+
+  useEffect(() => {
+    const stored = localStorage.getItem('theme');
+    if (stored === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      setIsDark(true);
+    }
+  }, []);
+
+  const toggle = useCallback(() => {
+    const next = !isDark;
+    setIsDark(next);
+    if (next) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      localStorage.setItem('theme', 'dark');
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+      localStorage.setItem('theme', 'light');
+    }
+  }, [isDark]);
+
+  return { isDark, toggle };
+}
+
 /* ── Realtime toast listener ── */
 
 function RealtimeToastListener() {
@@ -46,7 +74,6 @@ function RealtimeToastListener() {
     } else if (msg.type === 'email.received') {
       addToast(t('newEmailReceived'), 'info');
     } else if (msg.type === 'billing.tier_changed') {
-      // G6/G7: Refresh token so new tier is reflected in JWT immediately
       const tierName = typeof msg.tier === 'string'
         ? msg.tier.charAt(0).toUpperCase() + msg.tier.slice(1)
         : '';
@@ -68,13 +95,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const user = useAppSelector((s) => s.auth.user);
   const { logout } = useAuth();
+  const { isDark, toggle: toggleTheme } = useThemeToggle();
 
   const userName = user?.name ?? '';
   const userEmail = user?.email ?? '';
 
   const { collapsed, toggle: toggleCollapsed } = useSidebarPreference('sidebar-collapsed');
 
-  // Register service worker for push notifications
   useEffect(() => {
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch((err: unknown) => { console.warn('SW registration failed', err); });
@@ -115,19 +142,21 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       />
 
       <div className="flex flex-1 flex-col overflow-hidden">
-        {/* Top header bar (desktop + mobile) */}
+        {/* Top header bar */}
         <TopHeader
           togglePalette={togglePalette}
           userName={userName}
           userEmail={userEmail}
           initials={initials}
           onLogout={() => void logout()}
+          onToggleTheme={toggleTheme}
+          isDark={isDark}
         />
 
         {/* Email verification banner */}
         <AppBanners showVerification={user?.emailVerified === false} />
 
-        {/* Main content — entrance animation keyed by pathname */}
+        {/* Main content */}
         <main className="flex min-h-0 flex-1 flex-col pb-16 md:pb-0">
           <div key={pathname} className="flex min-h-0 flex-1 flex-col overflow-y-auto animate-fade-in-up">
             {children}
@@ -142,7 +171,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile bottom tab bar */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-100 bg-white md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 flex border-t border-neutral-100 bg-white md:hidden"
         aria-label="Mobile navigation"
       >
         {navItems.map((item) => {
@@ -155,14 +184,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               className={cn(
                 'relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors motion-reduce:transition-none',
                 active
-                  ? 'text-accent-600'
-                  : 'text-slate-500 hover:text-slate-700',
+                  ? 'text-primary-600'
+                  : 'text-neutral-500 hover:text-neutral-700',
               )}
             >
               <item.Icon className="h-5 w-5" />
               {t(item.labelKey)}
               {active && (
-                <span className="absolute bottom-1 h-1 w-1 rounded-full bg-accent-500" />
+                <span className="absolute bottom-1 h-1 w-1 rounded-full bg-primary-500" />
               )}
             </Link>
           );

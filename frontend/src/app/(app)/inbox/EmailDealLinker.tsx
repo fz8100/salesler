@@ -47,7 +47,7 @@ export default function EmailDealLinker({
             {t('linkedToDeal')}
           </Badge>
           <button
-            className="text-xs text-slate-400 hover:text-slate-600"
+            className="text-xs text-neutral-400 hover:text-neutral-600"
             onClick={onUnlinkDeal}
           >
             {t('unlinkDeal')}
@@ -65,24 +65,24 @@ export default function EmailDealLinker({
                 autoFocus
               />
               <button
-                className="text-xs text-slate-400 hover:text-slate-600"
+                className="text-xs text-neutral-400 hover:text-neutral-600"
                 onClick={onCancelPicker}
               >
                 {t('cancelLink')}
               </button>
               {(dealResults.length > 0 || dealLoading) && (
-                <div className="absolute left-0 top-8 z-10 w-64 rounded-xl border-2 border-slate-200 bg-white shadow-lg animate-scale-in">
+                <div className="absolute left-0 top-8 z-10 w-64 rounded-xl border-2 border-neutral-200 bg-white shadow-lg animate-scale-in">
                   {dealLoading && (
-                    <Typography variant="bodyXs" as="div" className="px-3 py-2 text-slate-400">{t('searching')}</Typography>
+                    <Typography variant="bodyXs" as="div" className="px-3 py-2 text-neutral-400">{t('searching')}</Typography>
                   )}
                   {dealResults.map((deal) => (
                     <button
                       key={deal.dealId}
-                      className="w-full px-3 py-2 text-left text-sm transition-all duration-200 hover:bg-slate-50"
+                      className="w-full px-3 py-2 text-left text-sm transition-all duration-200 hover:bg-neutral-50"
                       onClick={() => onLinkDeal(deal.dealId)}
                     >
                       <Typography variant="bodySm" as="span" className="font-medium">{deal.name}</Typography>
-                      <Typography variant="bodyXs" as="span" className="ml-2 text-slate-400">{deal.stageName}</Typography>
+                      <Typography variant="bodyXs" as="span" className="ml-2 text-neutral-400">{deal.stageName}</Typography>
                     </button>
                   ))}
                 </div>
@@ -90,7 +90,7 @@ export default function EmailDealLinker({
             </div>
           ) : (
             <button
-              className="text-xs text-accent-600 hover:text-accent-700"
+              className="text-xs text-primary-600 hover:text-primary-700"
               onClick={onTogglePicker}
             >
               {t('linkToDeal')}

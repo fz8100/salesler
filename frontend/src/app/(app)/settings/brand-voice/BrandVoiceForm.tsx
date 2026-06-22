@@ -145,14 +145,14 @@ export default function BrandVoiceForm({ voice, onUpdate }: Props) {
               onClick={() => handleToneChange(toneOption)}
               className={`rounded-xl border-2 px-3 py-2 text-left text-sm transition-all duration-200 active:scale-95 ${
                 tone === toneOption
-                  ? 'border-accent-500 bg-accent-50 text-accent-700'
-                  : 'border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
+                  ? 'border-primary-500 bg-primary-50 text-primary-700'
+                  : 'border-neutral-200 text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50'
               }`}
             >
               <Typography variant="label" as="span">
                 {t(`tones.${toneOption}`)}
               </Typography>
-              <Typography variant="caption" className="mt-0.5 block text-slate-500">
+              <Typography variant="caption" className="mt-0.5 block text-neutral-500">
                 {t(`toneDescriptions.${toneOption}`)}
               </Typography>
             </button>
@@ -170,9 +170,9 @@ export default function BrandVoiceForm({ voice, onUpdate }: Props) {
           placeholder={t('descriptionPlaceholder')}
           rows={3}
           aria-label={t('descriptionLabel')}
-          className="w-full rounded-lg border-2 border-slate-200 px-3 py-2 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
+          className="w-full rounded-lg border-2 border-neutral-200 px-3 py-2 text-sm transition-all duration-200 hover:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:border-primary-500 focus-visible:outline-none"
         />
-        <Typography variant="caption" className="text-slate-400">
+        <Typography variant="caption" className="text-neutral-400">
           {t('descriptionHint', { count: description.length })}
         </Typography>
       </Card>
@@ -181,7 +181,7 @@ export default function BrandVoiceForm({ voice, onUpdate }: Props) {
       <Card className="space-y-4 rounded-xl p-6">
         <div>
           <Typography variant="label">{t('samplesLabel')}</Typography>
-          <Typography variant="caption" className="mt-1 block text-slate-500">
+          <Typography variant="caption" className="mt-1 block text-neutral-500">
             {t('samplesDescription')}
           </Typography>
         </div>
@@ -200,9 +200,9 @@ export default function BrandVoiceForm({ voice, onUpdate }: Props) {
               placeholder={t('samplePlaceholder')}
               rows={4}
               aria-label={`${t('samplesLabel')} ${i + 1}`}
-              className="w-full rounded-lg border-2 border-slate-200 px-3 py-2 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
+              className="w-full rounded-lg border-2 border-neutral-200 px-3 py-2 text-sm transition-all duration-200 hover:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:border-primary-500 focus-visible:outline-none"
             />
-            <Typography variant="caption" className="text-slate-400">
+            <Typography variant="caption" className="text-neutral-400">
               {t('sampleHint', { count: sample.length })}
             </Typography>
           </div>
@@ -217,7 +217,7 @@ export default function BrandVoiceForm({ voice, onUpdate }: Props) {
             value={industry}
             onChange={(e) => handleIndustryChange(e.target.value)}
             aria-label={t('industryLabel')}
-            className="mt-1 w-full rounded-lg border-2 border-slate-200 px-3 py-2 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
+            className="mt-1 w-full rounded-lg border-2 border-neutral-200 px-3 py-2 text-sm transition-all duration-200 hover:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:border-primary-500 focus-visible:outline-none"
           >
             <option value="">{t('industryPlaceholder')}</option>
             {INDUSTRIES.map((ind) => (
@@ -245,7 +245,7 @@ export default function BrandVoiceForm({ voice, onUpdate }: Props) {
               value={previewContext}
               onChange={(e) => setPreviewContext(e.target.value)}
               aria-label={t('previewLabel')}
-              className="rounded-lg border-2 border-slate-200 px-2 py-1 text-xs transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
+              className="rounded-lg border-2 border-neutral-200 px-2 py-1 text-xs transition-all duration-200 hover:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:border-primary-500 focus-visible:outline-none"
             >
               {PREVIEW_CONTEXTS.map((ctx) => (
                 <option key={ctx} value={ctx}>{t(`previewContext.${ctx}`)}</option>
@@ -257,8 +257,8 @@ export default function BrandVoiceForm({ voice, onUpdate }: Props) {
           </div>
         </div>
         {preview && (
-          <div className="rounded-xl bg-slate-50 p-4">
-            <Typography variant="bodySm" className="whitespace-pre-wrap text-slate-700">
+          <div className="rounded-xl bg-neutral-50 p-4">
+            <Typography variant="bodySm" className="whitespace-pre-wrap text-neutral-700">
               {preview}
             </Typography>
           </div>
@@ -290,14 +290,14 @@ export default function BrandVoiceForm({ voice, onUpdate }: Props) {
         <div className="flex items-center gap-3">
           {saved && (
             <div className="flex items-center gap-1">
-              <CheckCircle className="h-3.5 w-3.5 text-emerald-500" />
-              <Typography variant="caption" className="text-emerald-600">
+              <CheckCircle className="h-3.5 w-3.5 text-primary-500" />
+              <Typography variant="caption" className="text-primary-600">
                 {t('saved')}
               </Typography>
             </div>
           )}
           {saving && (
-            <Typography variant="caption" className="text-slate-400">
+            <Typography variant="caption" className="text-neutral-400">
               {tCommon('saving')}
             </Typography>
           )}

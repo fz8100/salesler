@@ -86,10 +86,10 @@ export default function PlanComparison({ currentTier, isOwner }: PlanComparisonP
 
   const renderFeatureValue = (value: string) => {
     if (value === 'included') {
-      return <CheckCircle className="mx-auto h-5 w-5 text-emerald-500" />;
+      return <CheckCircle className="mx-auto h-5 w-5 text-primary-500" />;
     }
     if (value === 'notIncluded') {
-      return <X className="mx-auto h-5 w-5 text-slate-300" />;
+      return <X className="mx-auto h-5 w-5 text-neutral-300" />;
     }
     if (value === 'unlimited') {
       return t('values.unlimited');
@@ -105,12 +105,12 @@ export default function PlanComparison({ currentTier, isOwner }: PlanComparisonP
       <div className="p-6">
         <div className="flex items-center justify-between">
           <Typography variant="h4">{t('title')}</Typography>
-          <div className="flex items-center gap-1 rounded-xl bg-slate-100 p-1">
+          <div className="flex items-center gap-1 rounded-xl bg-neutral-100 p-1">
             <button
               onClick={() => setCycle('monthly')}
               className={cn(
-                'rounded-lg px-3 py-1 text-sm transition-all duration-200 active:scale-95',
-                cycle === 'monthly' ? 'bg-white font-medium shadow-sm' : 'text-slate-600',
+                'rounded-full px-3 py-1 text-sm transition-all duration-200 active:scale-95',
+                cycle === 'monthly' ? 'bg-white font-medium shadow-sm' : 'text-neutral-600',
               )}
             >
               {t('monthly')}
@@ -118,12 +118,12 @@ export default function PlanComparison({ currentTier, isOwner }: PlanComparisonP
             <button
               onClick={() => setCycle('annual')}
               className={cn(
-                'rounded-lg px-3 py-1 text-sm transition-all duration-200 active:scale-95',
-                cycle === 'annual' ? 'bg-white font-medium shadow-sm' : 'text-slate-600',
+                'rounded-full px-3 py-1 text-sm transition-all duration-200 active:scale-95',
+                cycle === 'annual' ? 'bg-white font-medium shadow-sm' : 'text-neutral-600',
               )}
             >
               {t('annual')}
-              <Typography variant="bodyXs" className="ml-1 text-emerald-600">{t('save')}</Typography>
+              <Typography variant="bodyXs" className="ml-1 text-primary-600">{t('save')}</Typography>
             </button>
           </div>
         </div>
@@ -131,18 +131,18 @@ export default function PlanComparison({ currentTier, isOwner }: PlanComparisonP
         <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[500px] text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-200">
-                <th className="pb-3 pr-4 text-slate-500 font-normal" />
+              <tr className="border-b border-neutral-200">
+                <th className="pb-3 pr-4 text-neutral-500 font-normal" />
                 {TIERS.map((tier) => (
-                  <th key={tier} className={cn('pb-3 px-3 text-center', tier === currentTier && 'bg-accent-50 rounded-t-xl border-2 border-b-0 border-accent-500')}>
+                  <th key={tier} className={cn('pb-3 px-3 text-center', tier === currentTier && 'bg-primary-50 rounded-t-xl border-2 border-b-0 border-primary-500')}>
                     <Typography variant="h5">{t(`${tier}.name`)}</Typography>
                     <div className="mt-1">
                       <Typography variant="bodyMd" className="text-lg font-bold tabular-nums">{getPrice(tier)}</Typography>
                       {tier !== 'free' && (
-                        <Typography variant="bodyXs" className="text-slate-500">{t('perMonth')}</Typography>
+                        <Typography variant="bodyXs" className="text-neutral-500">{t('perMonth')}</Typography>
                       )}
                     </div>
-                    <Typography variant="bodyXs" className="text-slate-500">
+                    <Typography variant="bodyXs" className="text-neutral-500">
                       {t(`${tier}.description`)}
                     </Typography>
                   </th>
@@ -151,12 +151,12 @@ export default function PlanComparison({ currentTier, isOwner }: PlanComparisonP
             </thead>
             <tbody>
               {FEATURES.map((feature) => (
-                <tr key={feature.key} className="border-b border-slate-100">
-                  <td className="py-2.5 pr-4 text-slate-600">
+                <tr key={feature.key} className="border-b border-neutral-100">
+                  <td className="py-2.5 pr-4 text-neutral-600">
                     {t(`features.${feature.key}`)}
                   </td>
                   {TIERS.map((tier) => (
-                    <td key={tier} className={cn('py-2.5 px-3 text-center', tier === currentTier && 'bg-accent-50/50')}>
+                    <td key={tier} className={cn('py-2.5 px-3 text-center', tier === currentTier && 'bg-primary-50/50')}>
                       {renderFeatureValue(feature[tier])}
                     </td>
                   ))}
@@ -172,9 +172,9 @@ export default function PlanComparison({ currentTier, isOwner }: PlanComparisonP
                   const isUpgrade = tierIdx > currentOrder;
                   const isDowngrade = tierIdx < currentOrder;
                   return (
-                    <td key={tier} className={cn('px-3 pt-4 pb-2 text-center', isCurrent && 'bg-accent-50 rounded-b-xl border-2 border-t-0 border-accent-500')}>
+                    <td key={tier} className={cn('px-3 pt-4 pb-2 text-center', isCurrent && 'bg-primary-50 rounded-b-xl border-2 border-t-0 border-primary-500')}>
                       {isCurrent ? (
-                        <Typography variant="bodySm" className="font-medium text-accent-600">
+                        <Typography variant="bodySm" className="font-medium text-primary-600">
                           {t('current')}
                         </Typography>
                       ) : isUpgrade && isOwner ? (

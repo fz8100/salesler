@@ -73,7 +73,7 @@ export default function CalendarIntegration() {
             </div>
             <div>
               <Typography variant="h4">{t('title')}</Typography>
-              <Typography variant="bodySm" className="text-slate-500">
+              <Typography variant="bodySm" className="text-neutral-500">
                 {t('description')}
               </Typography>
             </div>
@@ -82,14 +82,14 @@ export default function CalendarIntegration() {
 
         {loading && (
           <div className="mt-4 space-y-2">
-            <div className="h-4 w-48 animate-shimmer rounded-xl bg-slate-100" />
-            <div className="h-4 w-32 animate-shimmer rounded-xl bg-slate-100" />
+            <div className="h-4 w-48 animate-shimmer rounded-xl bg-neutral-100" />
+            <div className="h-4 w-32 animate-shimmer rounded-xl bg-neutral-100" />
           </div>
         )}
 
         {!loading && isConnected && status && (
           <div className="mt-4">
-            <div className="flex items-center justify-between rounded-xl border-2 border-slate-200 p-3">
+            <div className="flex items-center justify-between rounded-xl border-2 border-neutral-200 p-3">
               <div>
                 <div className="flex items-center gap-2">
                   <Badge
@@ -106,7 +106,7 @@ export default function CalendarIntegration() {
                   </Typography>
                 </div>
                 {status.lastSuccessAt && (
-                  <Typography variant="bodySm" className="mt-0.5 text-slate-500">
+                  <Typography variant="bodySm" className="mt-0.5 text-neutral-500">
                     {t('lastSync', {
                       time: new Date(status.lastSuccessAt).toLocaleString(),
                     })}
@@ -156,10 +156,10 @@ export default function CalendarIntegration() {
         {/* S17.05: Calendar selection checkboxes */}
         {!loading && isConnected && calendarList?.calendars && calendarList.calendars.length > 0 && (
           <div className="mt-4">
-            <Typography variant="bodySm" className="mb-2 font-medium text-slate-700">
+            <Typography variant="bodySm" className="mb-2 font-medium text-neutral-700">
               {t('selectCalendars')}
             </Typography>
-            <div className="space-y-2 rounded-xl border-2 border-slate-200 p-3">
+            <div className="space-y-2 rounded-xl border-2 border-neutral-200 p-3">
               {calendarList.calendars.map((cal) => (
                 <Typography variant="label" as="label" key={cal.calendarId} className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -167,12 +167,12 @@ export default function CalendarIntegration() {
                     checked={cal.selected}
                     disabled={savingConfig}
                     onChange={(e) => handleToggleCalendar(cal.calendarId, e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-accent-600 focus:ring-accent-500"
+                    className="h-4 w-4 rounded border-neutral-300 text-primary-600 focus:ring-primary-500"
                   />
-                  <Typography variant="bodySm" className="text-slate-700">
+                  <Typography variant="bodySm" className="text-neutral-700">
                     {cal.name}
                     {cal.primary && (
-                      <Typography variant="bodyXs" className="ml-1 text-slate-400">(Primary)</Typography>
+                      <Typography variant="bodyXs" className="ml-1 text-neutral-400">(Primary)</Typography>
                     )}
                   </Typography>
                 </Typography>
@@ -197,7 +197,7 @@ export default function CalendarIntegration() {
           </div>
         )}
 
-        <Typography variant="bodySm" className="mt-3 text-slate-400">
+        <Typography variant="bodySm" className="mt-3 text-neutral-400">
           {t('security')}
         </Typography>
       </div>

@@ -22,14 +22,14 @@ const HOUR_LABELS = Array.from({ length: 24 }, (_, i) =>
 );
 
 function getOpacity(maxCount: number): (count: number) => string {
-  if (maxCount === 0) return () => 'bg-slate-100';
+  if (maxCount === 0) return () => 'bg-neutral-100';
   return (count: number) => {
-    if (count === 0) return 'bg-slate-100';
+    if (count === 0) return 'bg-neutral-100';
     const ratio = count / maxCount;
-    if (ratio <= 0.25) return 'bg-accent-100';
-    if (ratio <= 0.5) return 'bg-accent-300';
-    if (ratio <= 0.75) return 'bg-accent-500';
-    return 'bg-accent-700';
+    if (ratio <= 0.25) return 'bg-primary-100';
+    if (ratio <= 0.5) return 'bg-primary-300';
+    if (ratio <= 0.75) return 'bg-primary-500';
+    return 'bg-primary-700';
   };
 }
 
@@ -59,10 +59,10 @@ const ActivityHeatmap = memo(function ActivityHeatmap({ data }: ActivityHeatmapP
       <Card padding="none">
         <CardContent>
           <div className="flex items-center gap-2">
-            <Calendar className="h-4 w-4 text-slate-400" />
+            <Calendar className="h-4 w-4 text-neutral-400" />
             <Typography variant="overline">{t('title')}</Typography>
           </div>
-          <Typography variant="bodySm" className="mt-3 text-slate-400">
+          <Typography variant="bodySm" className="mt-3 text-neutral-400">
             {t('empty')}
           </Typography>
         </CardContent>
@@ -74,30 +74,28 @@ const ActivityHeatmap = memo(function ActivityHeatmap({ data }: ActivityHeatmapP
     <Card padding="none">
       <CardContent>
         <div className="flex items-center gap-2">
-          <Calendar className="h-4 w-4 text-slate-400" />
+          <Calendar className="h-4 w-4 text-neutral-400" />
           <Typography variant="overline">{t('title')}</Typography>
         </div>
         <div className="relative mt-3 overflow-x-auto">
           {tooltip && (
             <div
-              className="pointer-events-none fixed z-50 rounded-md bg-slate-800 px-2 py-1 text-xs text-white shadow-lg"
+              className="pointer-events-none fixed z-50 rounded-lg bg-neutral-800 px-2 py-1 text-xs text-white shadow-lg"
               style={{ left: tooltipPos.x, top: tooltipPos.y }}
             >
               {tooltip}
             </div>
           )}
           <div className="grid grid-cols-[auto_repeat(24,minmax(0,1fr))] gap-0.5">
-            {/* Header row */}
             <div />
             {HOUR_LABELS.map((h, i) => (
-              <div key={i} className="text-center text-[8px] text-slate-400">
+              <div key={i} className="text-center text-[8px] text-neutral-400">
                 {i % 3 === 0 ? h : ''}
               </div>
             ))}
-            {/* Day rows */}
             {DAY_LABELS.map((dayLabel, day) => (
               <Fragment key={dayLabel}>
-                <div className="pr-1 text-[10px] text-slate-400">
+                <div className="pr-1 text-[10px] text-neutral-400">
                   {dayLabel}
                 </div>
                 {Array.from({ length: 24 }, (_, hour) => {

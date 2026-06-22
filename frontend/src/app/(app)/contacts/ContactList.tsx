@@ -42,7 +42,7 @@ interface ContactListProps {
 function AvatarInitials({ firstName, lastName }: { firstName?: string; lastName?: string }) {
   const initials = `${(firstName?.[0] ?? '').toUpperCase()}${(lastName?.[0] ?? '').toUpperCase()}`;
   return (
-    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-accent-400 to-accent-600 text-xs font-semibold text-white shadow-sm transition-all duration-200">
+    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-primary-400 to-primary-600 text-xs font-semibold text-white shadow-sm transition-all duration-200">
       {initials}
     </div>
   );
@@ -77,7 +77,7 @@ export default function ContactList({
           render: (row) => (
             <input
               type="checkbox"
-              className="h-4 w-4 rounded border-slate-300 text-accent-600 focus:ring-accent-500"
+              className="h-4 w-4 rounded border-neutral-300 text-primary-600 focus:ring-primary-500"
               checked={selectedIds?.has(row.contactId) ?? false}
               onChange={(e) => { e.stopPropagation(); onToggleSelect(row.contactId); }}
               onClick={(e) => e.stopPropagation()}
@@ -101,7 +101,7 @@ export default function ContactList({
             onClick={() => handleClick(row.contactId)}
           >
             <AvatarInitials firstName={row.firstName} lastName={row.lastName} />
-            <Typography variant="bodySm" className="font-medium text-slate-900">{row.displayName}</Typography>
+            <Typography variant="bodySm" className="font-medium text-neutral-900">{row.displayName}</Typography>
           </button>
           {/* Hover actions */}
           <div className="ml-auto hidden items-center gap-1 opacity-0 transition-opacity group-hover:flex group-hover:opacity-100">
@@ -109,7 +109,7 @@ export default function ContactList({
               <a
                 href={`mailto:${row.email}`}
                 onClick={(e) => e.stopPropagation()}
-                className="flex h-6 w-6 items-center justify-center rounded text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+                className="flex h-6 w-6 items-center justify-center rounded text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-600"
                 title={t('email')}
               >
                 <Mail className="h-3.5 w-3.5" />
@@ -119,7 +119,7 @@ export default function ContactList({
               <a
                 href={`tel:${row.phone}`}
                 onClick={(e) => e.stopPropagation()}
-                className="flex h-6 w-6 items-center justify-center rounded text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+                className="flex h-6 w-6 items-center justify-center rounded text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-600"
                 title={t('call')}
               >
                 <Phone className="h-3.5 w-3.5" />
@@ -134,7 +134,7 @@ export default function ContactList({
       accessor: 'email',
       sortable: true,
       render: (row) => (
-        <Typography variant="bodySm" className="text-slate-600">{row.email}</Typography>
+        <Typography variant="bodySm" className="text-neutral-600">{row.email}</Typography>
       ),
     },
     {
@@ -142,7 +142,7 @@ export default function ContactList({
       accessor: 'companyName',
       sortable: true,
       render: (row) => (
-        <Typography variant="bodySm" className="text-slate-600">{row.companyName || '-'}</Typography>
+        <Typography variant="bodySm" className="text-neutral-600">{row.companyName || '-'}</Typography>
       ),
     },
     {
@@ -150,7 +150,7 @@ export default function ContactList({
       accessor: 'phone',
       className: 'hidden lg:table-cell',
       render: (row) => (
-        <Typography variant="bodySm" className="text-slate-500">{row.phone || '-'}</Typography>
+        <Typography variant="bodySm" className="text-neutral-500">{row.phone || '-'}</Typography>
       ),
     },
     {
@@ -178,7 +178,7 @@ export default function ContactList({
       sortable: true,
       className: 'hidden xl:table-cell',
       render: (row) => (
-        <Typography variant="bodySm" className="text-slate-500">
+        <Typography variant="bodySm" className="text-neutral-500">
           {new Date(row.createdAt).toLocaleDateString()}
         </Typography>
       ),
@@ -192,11 +192,11 @@ export default function ContactList({
         <div className="mb-2 flex items-center gap-2 px-1">
           <input
             type="checkbox"
-            className="h-4 w-4 rounded border-slate-300 text-accent-600 focus:ring-accent-500"
+            className="h-4 w-4 rounded border-neutral-300 text-primary-600 focus:ring-primary-500"
             checked={allSelected}
             onChange={onToggleAll}
           />
-          <Typography variant="bodyXs" className="text-slate-500">
+          <Typography variant="bodyXs" className="text-neutral-500">
             {allSelected ? t('deselectAll') : t('selectAll')}
             {selectedIds && selectedIds.size > 0 && ` (${selectedIds.size})`}
           </Typography>
@@ -212,24 +212,24 @@ export default function ContactList({
       </div>
 
       {/* Mobile card list */}
-      <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white shadow-ambient md:hidden">
+      <ul className="divide-y divide-neutral-100 rounded-xl border border-neutral-200 bg-white shadow-ambient md:hidden">
         {contacts.map((contact) => (
           <li key={contact.contactId}>
             <button
               type="button"
-              className="flex w-full items-start gap-3 px-4 py-3 text-left transition-all duration-200 hover:bg-slate-50"
+              className="flex w-full items-start gap-3 px-4 py-3 text-left transition-all duration-200 hover:bg-neutral-50"
               onClick={() => handleClick(contact.contactId)}
             >
               <AvatarInitials firstName={contact.firstName} lastName={contact.lastName} />
               <div className="min-w-0 flex-1">
-                <Typography variant="bodySm" className="truncate font-medium text-slate-900">
+                <Typography variant="bodySm" className="truncate font-medium text-neutral-900">
                   {contact.displayName}
                 </Typography>
-                <Typography variant="bodyXs" className="truncate text-slate-500">
+                <Typography variant="bodyXs" className="truncate text-neutral-500">
                   {contact.email}
                 </Typography>
                 {contact.companyName && (
-                  <Typography variant="bodyXs" className="truncate text-slate-400">
+                  <Typography variant="bodyXs" className="truncate text-neutral-400">
                     {contact.companyName}
                   </Typography>
                 )}

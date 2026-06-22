@@ -42,7 +42,7 @@ export default function DealDangerZone({
         <ResponsiveDialog open onClose={onCloseNotDeal} ariaLabel="Mark as not a deal" maxWidth="max-w-sm">
           <div className="p-6">
             <Typography variant="h3" className="mb-2">{t('ai.notADealModal.title')}</Typography>
-            <Typography variant="bodySm" className="mb-4 text-slate-500">
+            <Typography variant="bodySm" className="mb-4 text-neutral-500">
               {t('ai.notADealModal.description')}
             </Typography>
             <div>
@@ -51,7 +51,7 @@ export default function DealDangerZone({
               </Typography>
               <textarea
                 rows={3}
-                className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus-visible:border-accent-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2"
+                className="w-full rounded-xl border-2 border-neutral-300 px-3 py-2 text-sm placeholder-neutral-400 transition-all duration-200 hover:border-primary-400 focus-visible:border-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
                 placeholder={t('ai.notADealModal.reasonPlaceholder')}
                 value={notDealReason}
                 onChange={(e) => onNotDealReasonChange(e.target.value)}
@@ -82,7 +82,7 @@ export default function DealDangerZone({
               </Typography>
               <textarea
                 rows={3}
-                className="w-full rounded-lg border-2 border-slate-300 px-3 py-2 text-sm placeholder-slate-400 transition-all duration-200 hover:border-accent-400 focus-visible:border-accent-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2"
+                className="w-full rounded-xl border-2 border-neutral-300 px-3 py-2 text-sm placeholder-neutral-400 transition-all duration-200 hover:border-primary-400 focus-visible:border-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
                 placeholder={t('wonLostModal.reasonPlaceholder')}
                 value={wonLostReason}
                 onChange={(e) => onWonLostReasonChange(e.target.value)}

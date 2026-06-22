@@ -281,7 +281,7 @@ export default function InboxPage() {
         {/* Left: email list */}
         <div
           className={cn(
-            'flex w-full flex-col border-r border-slate-200 md:w-80 lg:w-96',
+            'flex w-full flex-col border-r border-neutral-200 md:w-80 lg:w-96',
             selectedThreadId ? 'hidden md:flex' : 'flex',
           )}
         >
@@ -327,10 +327,10 @@ export default function InboxPage() {
           ) : (
             <div className="flex flex-1 items-center justify-center">
               <div className="text-center">
-                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-slate-50 shadow-sm">
-                  <Mail className="h-8 w-8 text-slate-300" />
+                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-neutral-50 shadow-sm">
+                  <Mail className="h-8 w-8 text-neutral-300" />
                 </div>
-                <Typography variant="bodySm" className="text-slate-400">
+                <Typography variant="bodySm" className="text-neutral-400">
                   {t('selectThread')}
                 </Typography>
               </div>

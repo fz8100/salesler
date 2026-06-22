@@ -15,8 +15,8 @@ export default function TimelineBlock({ items, accentColor }: TimelineBlockProps
 
   if (isEmpty) {
     return (
-      <div className="flex items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 py-10">
-        <Typography variant="bodySm" className="text-slate-400">
+      <div className="flex items-center justify-center rounded-xl border border-dashed border-neutral-200 bg-neutral-50 py-10">
+        <Typography variant="bodySm" className="text-neutral-400">
           No data
         </Typography>
       </div>
@@ -37,7 +37,7 @@ export default function TimelineBlock({ items, accentColor }: TimelineBlockProps
             {/* Date badge */}
             <div className="flex-shrink-0 flex flex-col items-center">
               <div
-                className="relative z-10 flex h-10 w-10 items-center justify-center rounded-full border-2 bg-white text-xs font-medium text-slate-600"
+                className="relative z-10 flex h-10 w-10 items-center justify-center rounded-full border-2 bg-white text-xs font-medium text-neutral-600"
                 style={{ borderColor: dotColor }}
               >
                 {item.date}
@@ -46,11 +46,11 @@ export default function TimelineBlock({ items, accentColor }: TimelineBlockProps
 
             {/* Content */}
             <div className="min-w-0 flex-1 pt-1">
-              <Typography variant="h5" className="text-slate-800">
+              <Typography variant="h5" className="text-neutral-800">
                 {item.title}
               </Typography>
               {item.description && (
-                <Typography variant="bodySm" className="mt-1 text-slate-500">
+                <Typography variant="bodySm" className="mt-1 text-neutral-500">
                   {item.description}
                 </Typography>
               )}

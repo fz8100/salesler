@@ -65,7 +65,6 @@ export default function NotificationBell({ dark = false }: { dark?: boolean } = 
   const [markRead] = useMarkReadMutation();
   const [markAllRead] = useMarkAllReadMutation();
 
-  // S19.09: Use notificationId from backend (not id)
   const notifications: NotificationData[] = (notifData?.notifications ?? []).map((n) => ({
     notificationId: n.notificationId,
     type: n.type,
@@ -78,7 +77,6 @@ export default function NotificationBell({ dark = false }: { dark?: boolean } = 
 
   const unreadCount = unreadData?.count ?? 0;
 
-  // Keep sound ref up to date
   useEffect(() => {
     if (prefsData) {
       soundEnabledRef.current = prefsData.sound;
@@ -127,10 +125,10 @@ export default function NotificationBell({ dark = false }: { dark?: boolean } = 
       <button
         onClick={handleOpen}
         className={cn(
-          'relative min-h-11 min-w-11 rounded-lg p-1.5 transition-colors duration-200',
+          'relative min-h-11 min-w-11 rounded-full p-1.5 transition-colors duration-200',
           dark
             ? 'text-white/80 hover:bg-white/15 hover:text-white'
-            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-700',
+            : 'text-neutral-500 hover:bg-neutral-100 hover:text-neutral-700',
         )}
         aria-label={t('title')}
       >
@@ -145,28 +143,28 @@ export default function NotificationBell({ dark = false }: { dark?: boolean } = 
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-1 w-80 rounded-xl border-2 border-slate-200 bg-white shadow-overlay animate-scale-in">
-          <header className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+        <div className="absolute right-0 top-full z-50 mt-2 w-80 rounded-[24px] border border-neutral-100 bg-white shadow-modal animate-scale-in">
+          <header className="flex items-center justify-between border-b border-neutral-100 px-4 py-3">
             <Typography variant="h5">{t('title')}</Typography>
             {unreadCount > 0 && (
               <button
                 onClick={handleMarkAllRead}
-                className="text-xs font-medium text-accent-600 hover:underline transition-colors"
+                className="text-xs font-medium text-primary-600 hover:underline transition-colors"
               >
                 {t('markAllRead')}
               </button>
             )}
           </header>
 
-          <nav className="flex border-b border-slate-200 px-4" aria-label="Filter">
+          <nav className="flex border-b border-neutral-100 px-4" aria-label="Filter">
             {(['all', 'unread'] as const).map((key) => (
               <button
                 key={key}
                 onClick={() => setTab(key)}
                 className={`border-b-2 px-3 py-2 text-xs font-medium transition-colors duration-200 ${
                   tab === key
-                    ? 'border-accent-500 text-accent-600'
-                    : 'border-transparent text-slate-500 hover:text-slate-700'
+                    ? 'border-primary-500 text-primary-600'
+                    : 'border-transparent text-neutral-500 hover:text-neutral-700'
                 }`}
               >
                 {t(key === 'all' ? 'tabAll' : 'tabUnread')}
@@ -184,10 +182,10 @@ export default function NotificationBell({ dark = false }: { dark?: boolean } = 
 
             {!loading && displayed.length === 0 && (
               <div className="px-4 py-8 text-center">
-                <Typography variant="bodySm" className="text-slate-500">
+                <Typography variant="bodySm" className="text-neutral-500">
                   {t('empty')}
                 </Typography>
-                <Typography variant="bodyXs" className="mt-1 text-slate-500">
+                <Typography variant="bodyXs" className="mt-1 text-neutral-500">
                   {t('emptyDescription')}
                 </Typography>
               </div>
@@ -204,11 +202,11 @@ export default function NotificationBell({ dark = false }: { dark?: boolean } = 
             ))}
           </div>
 
-          <footer className="border-t border-slate-200 px-4 py-2 text-center">
+          <footer className="border-t border-neutral-100 px-4 py-2 text-center">
             <Link
               href="/notifications"
               onClick={() => setOpen(false)}
-              className="text-sm font-medium text-accent-600 hover:underline"
+              className="text-sm font-medium text-primary-600 hover:underline"
             >
               {t('viewAll')}
             </Link>

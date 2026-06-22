@@ -1,6 +1,7 @@
 /* eslint-disable no-restricted-syntax */
 import { Page, View, Text, Svg, Defs, Stop, LinearGradient, Rect, Circle } from '@react-pdf/renderer';
 import { styles, colors } from './pdfStyles';
+import { COLORS } from '@/lib/designTokens';
 
 interface PdfCoverSectionProps {
   title: string;
@@ -49,7 +50,7 @@ export default function PdfCoverSection({
   brandColor,
 }: PdfCoverSectionProps) {
   const accentColor = brandColor || colors.accent;
-  const accentLight = lightenColor(accentColor.replace('rgb', '').startsWith('#') ? accentColor : '#6366f1', 0.4);
+  const accentLight = lightenColor(accentColor.replace('rgb', '').startsWith('#') ? accentColor : COLORS.primary[500], 0.4);
   const coverDate = formatCoverDate(date);
 
   return (

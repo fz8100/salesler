@@ -124,18 +124,18 @@ export default function Step1Context({ state, onChange, onContinue, t }: Step1Pr
             onClear={contactSearch ? () => handleContactSearch('') : undefined}
           />
           {contactDropOpen && contactResults.length > 0 && (
-            <div className="absolute left-0 right-0 top-full z-20 mt-1 rounded-xl border-2 border-slate-200 bg-white shadow-lg animate-scale-in">
+            <div className="absolute left-0 right-0 top-full z-20 mt-1 rounded-xl border-2 border-neutral-200 bg-white shadow-lg animate-scale-in">
               {contactResults.map((c) => (
                 <button
                   key={c.contactId}
-                  className="flex w-full flex-col px-3 py-2 text-left hover:bg-slate-50"
+                  className="flex w-full flex-col px-3 py-2 text-left hover:bg-neutral-50"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => selectContact(c)}
                 >
                   <Typography variant="bodySm" className="font-medium">
                     {c.name}
                   </Typography>
-                  <Typography variant="bodyXs" className="text-slate-500">
+                  <Typography variant="bodyXs" className="text-neutral-500">
                     {c.email}
                   </Typography>
                 </button>
@@ -157,7 +157,7 @@ export default function Step1Context({ state, onChange, onContinue, t }: Step1Pr
               type="button"
               onClick={handleSuggestTitle}
               disabled={suggestingTitle}
-              className="inline-flex items-center gap-1 text-xs font-medium text-accent-600 hover:text-accent-700"
+              className="inline-flex items-center gap-1 text-xs font-medium text-primary-600 hover:text-primary-700"
             >
               <Sparkles className="h-3.5 w-3.5" />
               Suggest
@@ -178,14 +178,14 @@ export default function Step1Context({ state, onChange, onContinue, t }: Step1Pr
               className={cn(
                 'rounded-xl border-2 p-4 text-left transition-all duration-200 active:scale-95',
                 state.template === key
-                  ? 'border-accent-500 bg-accent-50'
-                  : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50',
+                  ? 'border-primary-500 bg-primary-50'
+                  : 'border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50',
               )}
             >
-              <Typography variant="h5" className={cn('mb-1', state.template === key ? 'text-accent-700' : '')}>
+              <Typography variant="h5" className={cn('mb-1', state.template === key ? 'text-primary-700' : '')}>
                 {t(labelKey)}
               </Typography>
-              <Typography variant="bodyXs" className="text-slate-500">
+              <Typography variant="bodyXs" className="text-neutral-500">
                 {t(descKey)}
               </Typography>
             </button>

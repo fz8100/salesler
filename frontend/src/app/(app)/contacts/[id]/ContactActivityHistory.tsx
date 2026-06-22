@@ -32,22 +32,22 @@ export default function ContactActivityHistory({ activityData, activityLoading, 
           {activityData.activities.map((activity) => (
             <div
               key={activity.activityId}
-              className="flex items-start gap-3 rounded-lg border border-slate-100 p-3"
+              className="flex items-start gap-3 rounded-lg border border-neutral-100 p-3"
             >
-              <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100">
-                <Clock className="h-3.5 w-3.5 text-slate-500" />
+              <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-neutral-100">
+                <Clock className="h-3.5 w-3.5 text-neutral-500" />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <Badge variant="default" size="sm">{activity.type.replace(/_/g, ' ')}</Badge>
                   {activity.userName && (
-                    <Typography variant="caption" className="text-slate-400">{activity.userName}</Typography>
+                    <Typography variant="caption" className="text-neutral-400">{activity.userName}</Typography>
                   )}
                 </div>
                 {activity.body && (
-                  <Typography variant="bodySm" className="mt-1 text-slate-600">{activity.body}</Typography>
+                  <Typography variant="bodySm" className="mt-1 text-neutral-600">{activity.body}</Typography>
                 )}
-                <Typography variant="caption" className="mt-1 text-slate-400">
+                <Typography variant="caption" className="mt-1 text-neutral-400">
                   {new Date(activity.createdAt).toLocaleString()}
                 </Typography>
               </div>
@@ -55,7 +55,7 @@ export default function ContactActivityHistory({ activityData, activityLoading, 
           ))}
         </div>
       ) : (
-        <Typography variant="bodySm" className="text-slate-400">
+        <Typography variant="bodySm" className="text-neutral-400">
           {t('noActivity')}
         </Typography>
       )}

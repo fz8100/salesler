@@ -39,8 +39,8 @@ export default function CancelSection({ planName, periodEnd, show, onToggle, onC
   return (
     <Card className="border-2 border-red-200 rounded-xl">
       <div className="p-6">
-        <Typography variant="h5" className="text-slate-600">{t('title')}</Typography>
-        <Typography variant="bodyXs" className="mt-1 text-slate-400">
+        <Typography variant="h5" className="text-neutral-600">{t('title')}</Typography>
+        <Typography variant="bodyXs" className="mt-1 text-neutral-400">
           {t('description')}
         </Typography>
         {!show && (
@@ -52,11 +52,11 @@ export default function CancelSection({ planName, periodEnd, show, onToggle, onC
           </button>
         )}
         {show && (
-          <div className="mt-4 rounded-xl border-2 border-slate-200 p-4">
+          <div className="mt-4 rounded-xl border-2 border-neutral-200 p-4">
             <Typography variant="h5" className="mb-3">
               {t('modalTitle', { plan: planName })}
             </Typography>
-            <Typography variant="bodySm" className="mb-2 text-slate-600">
+            <Typography variant="bodySm" className="mb-2 text-neutral-600">
               {t('whyLeaving')}
             </Typography>
             <div className="mb-3 space-y-1.5">
@@ -68,7 +68,7 @@ export default function CancelSection({ planName, periodEnd, show, onToggle, onC
                     value={r}
                     checked={reason === r}
                     onChange={() => setReason(r)}
-                    className="text-accent-500"
+                    className="text-primary-500"
                   />
                   {t(`reasons.${r}`)}
                 </Typography>
@@ -78,11 +78,11 @@ export default function CancelSection({ planName, periodEnd, show, onToggle, onC
               value={feedback}
               onChange={(e) => setFeedback(e.target.value)}
               placeholder={t('feedbackPlaceholder')}
-              className="mb-3 w-full rounded-xl border-2 border-slate-200 p-2 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
+              className="mb-3 w-full rounded-lg border-2 border-neutral-200 p-2 text-sm transition-all duration-200 hover:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:border-primary-500 focus-visible:outline-none"
               rows={2}
             />
             {periodEnd && (
-              <Typography variant="bodyXs" className="mb-3 text-slate-500">
+              <Typography variant="bodyXs" className="mb-3 text-neutral-500">
                 {t('keepAccess', { plan: planName, date: new Date(periodEnd).toLocaleDateString() })}
               </Typography>
             )}

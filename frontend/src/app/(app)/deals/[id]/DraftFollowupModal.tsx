@@ -323,12 +323,12 @@ export default function DraftFollowupModal({
     <ResponsiveDialog open onClose={handleClose} ariaLabel="Draft follow-up email" maxWidth="max-w-2xl">
       <div className="flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+        <div className="flex items-center justify-between border-b border-neutral-200 px-6 py-4">
           <Typography variant="h3">{t('modal.title')}</Typography>
           <button
             onClick={handleClose}
             aria-label="Close"
-            className="min-h-11 min-w-11 rounded-lg border-2 border-transparent p-1.5 text-slate-400 transition-all duration-200 hover:border-slate-200 hover:bg-slate-100 hover:text-slate-600"
+            className="min-h-11 min-w-11 rounded-xl border-2 border-transparent p-1.5 text-neutral-400 transition-all duration-200 hover:border-neutral-200 hover:bg-neutral-100 hover:text-neutral-600"
           >
             <X className="h-5 w-5" />
           </button>
@@ -339,7 +339,7 @@ export default function DraftFollowupModal({
           {/* Tone & Length toggles */}
           <div className="mb-4 flex flex-wrap gap-4">
             <div>
-              <Typography variant="label" className="mb-1.5 block text-slate-500">
+              <Typography variant="label" className="mb-1.5 block text-neutral-500">
                 {t('tone.label')}
               </Typography>
               <div className="flex gap-1">
@@ -351,7 +351,7 @@ export default function DraftFollowupModal({
                       'rounded-full border-2 px-3 py-1 text-sm font-medium transition-all duration-200',
                       tone === item.value
                         ? 'border-violet-300 bg-violet-100 text-violet-700'
-                        : 'border-transparent bg-slate-100 text-slate-600 hover:bg-slate-200',
+                        : 'border-transparent bg-neutral-100 text-neutral-600 hover:bg-neutral-200',
                     )}
                   >
                     {item.label}
@@ -360,7 +360,7 @@ export default function DraftFollowupModal({
               </div>
             </div>
             <div>
-              <Typography variant="label" className="mb-1.5 block text-slate-500">
+              <Typography variant="label" className="mb-1.5 block text-neutral-500">
                 {t('length.label')}
               </Typography>
               <div className="flex gap-1">
@@ -372,7 +372,7 @@ export default function DraftFollowupModal({
                       'rounded-full border-2 px-3 py-1 text-sm font-medium transition-all duration-200',
                       length === item.value
                         ? 'border-violet-300 bg-violet-100 text-violet-700'
-                        : 'border-transparent bg-slate-100 text-slate-600 hover:bg-slate-200',
+                        : 'border-transparent bg-neutral-100 text-neutral-600 hover:bg-neutral-200',
                     )}
                   >
                     {item.label}
@@ -387,7 +387,7 @@ export default function DraftFollowupModal({
             <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <Loader2 className="h-4 w-4 animate-spin text-violet-500" />
-                <Typography variant="bodySm" className="text-slate-500">
+                <Typography variant="bodySm" className="text-neutral-500">
                   {t('modal.generating')}
                 </Typography>
               </div>
@@ -396,7 +396,7 @@ export default function DraftFollowupModal({
                   <div
                     key={i}
                     className={cn(
-                      'h-3 animate-pulse rounded bg-slate-100',
+                      'h-3 animate-pulse rounded bg-neutral-100',
                       i === 4 && 'w-2/3',
                     )}
                   />
@@ -410,7 +410,7 @@ export default function DraftFollowupModal({
             <>
               <textarea
                 rows={8}
-                className="w-full resize-none rounded-xl border-2 border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 transition-all duration-200 hover:border-violet-400 focus-visible:border-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/20 focus-visible:ring-offset-2"
+                className="w-full resize-none rounded-[24px] border-2 border-neutral-300 px-3 py-2 text-sm text-neutral-900 placeholder-neutral-400 transition-all duration-200 hover:border-violet-400 focus-visible:border-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/20 focus-visible:ring-offset-2"
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
               />
@@ -524,7 +524,7 @@ export default function DraftFollowupModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-6 py-4">
+        <div className="flex items-center justify-end gap-2 border-t border-neutral-200 px-6 py-4">
           <Button variant="ghost" size="sm" onClick={handleClose} className="transition-all duration-200">
             {t('close')}
           </Button>

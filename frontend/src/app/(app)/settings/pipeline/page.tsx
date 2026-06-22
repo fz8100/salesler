@@ -17,11 +17,13 @@ import Button from '@/components/Button';
 import Card from '@/components/Card';
 import Badge from '@/components/Badge';
 import { InlineEditText } from '@/components/InlineEdit';
+import { COLORS } from '@/lib/designTokens';
 
+// eslint-disable-next-line no-restricted-syntax
 const STAGE_COLORS = [
-  '#3b82f6', '#6366f1', '#8b5cf6', '#a855f7',
-  '#ec4899', '#ef4444', '#f97316', '#f59e0b',
-  '#10b981', '#14b8a6', '#06b6d4', '#64748b',
+  COLORS.chart.blue, '#6366f1', '#8b5cf6', COLORS.primary[500],
+  '#ec4899', COLORS.danger.DEFAULT, COLORS.chart.orange, COLORS.chart.amber,
+  COLORS.primary[500], '#14b8a6', '#06b6d4', COLORS.neutral[500],
 ];
 
 export default function PipelineSettingsPage() {
@@ -90,7 +92,7 @@ export default function PipelineSettingsPage() {
     <div className="max-w-2xl">
       <div className="mb-6">
         <Typography variant="h2">{t('title')}</Typography>
-        <Typography variant="bodySm" className="mt-1 text-slate-500">
+        <Typography variant="bodySm" className="mt-1 text-neutral-500">
           {t('description')}
         </Typography>
       </div>
@@ -98,7 +100,7 @@ export default function PipelineSettingsPage() {
       {isLoading && (
         <div className="space-y-3">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-14 animate-shimmer rounded-xl bg-slate-100" />
+            <div key={i} className="h-14 animate-shimmer rounded-xl bg-neutral-100" />
           ))}
         </div>
       )}
@@ -106,7 +108,7 @@ export default function PipelineSettingsPage() {
       {!isLoading && (
         <>
           {/* Non-terminal stages (draggable) */}
-          <Card padding="none" className="mb-4 divide-y divide-slate-100">
+          <Card padding="none" className="mb-4 divide-y divide-neutral-100">
             {nonTerminal.map((stage, idx) => (
               <div
                 key={stage.id}
@@ -115,9 +117,9 @@ export default function PipelineSettingsPage() {
                 onDragOver={(e) => handleDragOver(e, idx)}
                 onDrop={handleDrop}
                 onDragEnd={() => setDragIdx(null)}
-                className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-slate-50"
+                className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-neutral-50"
               >
-                <GripVertical className="h-4 w-4 cursor-grab text-slate-300 active:cursor-grabbing" />
+                <GripVertical className="h-4 w-4 cursor-grab text-neutral-300 active:cursor-grabbing" />
                 <input
                   type="color"
                   value={stage.color}
@@ -133,12 +135,12 @@ export default function PipelineSettingsPage() {
                     className="text-sm font-medium"
                   />
                 </div>
-                <Typography variant="bodyXs" className="text-slate-400">
+                <Typography variant="bodyXs" className="text-neutral-400">
                   #{idx + 1}
                 </Typography>
                 <button
                   onClick={() => handleDelete(stage.id)}
-                  className="rounded p-1 text-slate-300 transition-colors hover:bg-red-50 hover:text-red-500"
+                  className="rounded p-1 text-neutral-300 transition-colors hover:bg-red-50 hover:text-red-500"
                   title={t('deleteStage')}
                 >
                   <Trash2 className="h-4 w-4" />
@@ -149,7 +151,7 @@ export default function PipelineSettingsPage() {
 
           {/* Terminal stages (not draggable) */}
           {terminal.length > 0 && (
-            <Card padding="none" className="mb-4 divide-y divide-slate-100">
+            <Card padding="none" className="mb-4 divide-y divide-neutral-100">
               {terminal.map((stage) => (
                 <div key={stage.id} className="flex items-center gap-3 px-4 py-3">
                   <div className="h-4 w-4" />
@@ -208,4 +210,3 @@ export default function PipelineSettingsPage() {
     </div>
   );
 }
-

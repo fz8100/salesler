@@ -7,6 +7,7 @@ import Card, { CardContent } from '@/components/Card';
 import Button from '@/components/Button';
 import EmptyState from '@/components/EmptyState';
 import { cn } from '@/lib/cn';
+import { formatRelativeDate } from '@/lib/format';
 import { DollarSign, User, FileText, ArrowRight, Bell, Activity } from 'lucide-react';
 
 interface ActivityItem {
@@ -33,26 +34,12 @@ const ENTITY_ROUTES: Record<string, string> = {
   proposal: '/proposals',
 };
 
-/* Round colored circles like the Dribbble transaction lists */
 function getEventIconConfig(eventType: string): { icon: React.ReactNode; bg: string } {
-  if (eventType.startsWith('deal')) return { icon: <DollarSign className="h-4 w-4" />, bg: 'bg-emerald-50 text-emerald-600' };
-  if (eventType.startsWith('contact')) return { icon: <User className="h-4 w-4" />, bg: 'bg-blue-50 text-blue-600' };
-  if (eventType.startsWith('proposal')) return { icon: <FileText className="h-4 w-4" />, bg: 'bg-purple-50 text-purple-600' };
-  if (eventType.startsWith('stage')) return { icon: <ArrowRight className="h-4 w-4" />, bg: 'bg-amber-50 text-amber-600' };
-  return { icon: <Bell className="h-4 w-4" />, bg: 'bg-slate-100 text-slate-500' };
-}
-
-function formatTimeAgo(dateStr: string): string {
-  const diffMs = Date.now() - new Date(dateStr).getTime();
-  const diffMin = Math.floor(diffMs / 60000);
-  const diffHr = Math.floor(diffMs / 3600000);
-  const diffDay = Math.floor(diffMs / 86400000);
-
-  if (diffMin < 1) return 'now';
-  if (diffMin < 60) return `${diffMin}m ago`;
-  if (diffHr < 24) return `${diffHr}h ago`;
-  if (diffDay < 7) return `${diffDay}d ago`;
-  return new Date(dateStr).toLocaleDateString();
+  if (eventType.startsWith('deal')) return { icon: <DollarSign className="h-4 w-4" />, bg: 'icon-bg-emerald' };
+  if (eventType.startsWith('contact')) return { icon: <User className="h-4 w-4" />, bg: 'icon-bg-blue' };
+  if (eventType.startsWith('proposal')) return { icon: <FileText className="h-4 w-4" />, bg: 'icon-bg-purple' };
+  if (eventType.startsWith('stage')) return { icon: <ArrowRight className="h-4 w-4" />, bg: 'icon-bg-amber' };
+  return { icon: <Bell className="h-4 w-4" />, bg: 'bg-neutral-100 text-neutral-500 rounded-full' };
 }
 
 export default function RecentActivityFeed({
@@ -78,11 +65,11 @@ export default function RecentActivityFeed({
     return (
       <Card padding="none">
         <div className="px-6 pt-5">
-          <Typography variant="overline" className="text-slate-400">{t('title')}</Typography>
+          <Typography variant="overline" className="text-neutral-400">{t('title')}</Typography>
         </div>
         <CardContent>
-          <div className="rounded-xl border-2 border-red-200 bg-red-50 p-4" role="alert">
-            <Typography variant="bodySm" className="text-red-700">{t('error')}</Typography>
+          <div className="rounded-xl border-2 border-danger-bg bg-danger-bg p-4" role="alert">
+            <Typography variant="bodySm" className="text-danger">{t('error')}</Typography>
             <Button variant="danger" size="sm" onClick={onRetry} className="mt-2">{t('retry')}</Button>
           </div>
         </CardContent>
@@ -94,7 +81,7 @@ export default function RecentActivityFeed({
     return (
       <Card padding="none">
         <div className="px-6 pt-5">
-          <Typography variant="overline" className="text-slate-400">{t('title')}</Typography>
+          <Typography variant="overline" className="text-neutral-400">{t('title')}</Typography>
         </div>
         <CardContent>
           <div className="space-y-4">
@@ -116,9 +103,9 @@ export default function RecentActivityFeed({
   return (
     <Card padding="none">
       <div className="flex items-center justify-between px-6 pt-5">
-        <Typography variant="overline" className="text-slate-400">{t('title')}</Typography>
+        <Typography variant="overline" className="text-neutral-400">{t('title')}</Typography>
         {newCount > 0 && (
-          <span className="inline-flex items-center rounded-full bg-accent-100 px-2 py-0.5 text-[10px] font-semibold text-accent-700 animate-fade-in-up">
+          <span className="inline-flex items-center rounded-full bg-primary-100 px-2 py-0.5 text-[10px] font-semibold text-primary-700 animate-fade-in-up">
             {newCount} new
           </span>
         )}
@@ -141,32 +128,30 @@ export default function RecentActivityFeed({
                       disabled={!isClickable}
                       className={cn(
                         'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-all duration-200',
-                        isClickable ? 'cursor-pointer hover:bg-slate-50 hover:shadow-sm' : 'cursor-default',
+                        isClickable ? 'cursor-pointer hover:bg-neutral-50 hover:shadow-sm' : 'cursor-default',
                         isLive && 'animate-glow-pulse',
                       )}
                     >
-                      {/* Round colored circle icon */}
                       <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-full', bg)}>
                         {icon}
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 min-w-0">
-                          <Typography variant="bodySm" className="font-medium text-slate-700 truncate" truncate>
+                          <Typography variant="bodySm" className="font-medium text-neutral-700 truncate" truncate>
                             {item.description}
                           </Typography>
                           {isLive && (
-                            <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-accent-500 animate-pulse-slow" />
+                            <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-primary-500 animate-pulse-slow" />
                           )}
                         </div>
                         {item.userName && (
-                          <Typography variant="bodyXs" className="text-slate-500 truncate mt-0.5">
+                          <Typography variant="bodyXs" className="text-neutral-500 truncate mt-0.5">
                             {item.userName}
                           </Typography>
                         )}
                       </div>
-                      {/* Right-aligned timestamp */}
-                      <span className="shrink-0 text-[11px] text-slate-400">
-                        {formatTimeAgo(item.timestamp)}
+                      <span className="shrink-0 text-[11px] text-neutral-400">
+                        {formatRelativeDate(item.timestamp)}
                       </span>
                     </button>
                   </li>
@@ -177,7 +162,7 @@ export default function RecentActivityFeed({
               <button
                 type="button"
                 onClick={() => router.push('/settings/audit-log')}
-                className="text-xs font-semibold text-accent-600 hover:text-accent-700 transition-colors"
+                className="text-xs font-semibold text-primary-600 hover:text-primary-700 transition-colors"
               >
                 View all activity →
               </button>

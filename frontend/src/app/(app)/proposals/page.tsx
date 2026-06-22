@@ -24,8 +24,10 @@ import Card from '@/components/Card';
 import Badge from '@/components/Badge';
 import EmptyState from '@/components/EmptyState';
 import Tabs from '@/components/Tabs';
+import ResponsiveDialog, { DialogFooter } from '@/components/ResponsiveDialog';
 
 import { cn } from '@/lib/cn';
+import { formatCurrency } from '@/lib/format';
 import { Plus, Search, FileText, MoreVertical, Eye, Copy, Trash2, LayoutTemplate } from 'lucide-react';
 import TemplatePicker from './TemplatePicker';
 
@@ -59,15 +61,6 @@ interface ProposalStats {
 
 type StatusFilter = 'all' | 'draft' | 'sent' | 'viewed' | 'accepted' | 'rejected';
 
-function formatCurrency(cents: number): string {
-  if (cents === 0) return '-';
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 0,
-  }).format(cents / 100);
-}
-
 const STATUS_BADGE_MAP: Record<Proposal['status'], 'default' | 'success' | 'warning' | 'danger' | 'info' | 'primary'> = {
   generating: 'default',
   draft: 'default',
@@ -79,19 +72,6 @@ const STATUS_BADGE_MAP: Record<Proposal['status'], 'default' | 'success' | 'warn
   signed: 'success',
   declined: 'danger',
   expired: 'warning',
-};
-
-const STATUS_COLOR_BAR: Record<Proposal['status'], string> = {
-  generating: '#94a3b8',
-  draft: '#94a3b8',
-  sent: '#3b82f6',
-  viewed: '#f59e0b',
-  accepted: '#10b981',
-  rejected: '#ef4444',
-  ready: '#3b82f6',
-  signed: '#10b981',
-  declined: '#ef4444',
-  expired: '#f59e0b',
 };
 
 const PROGRESS_STEPS = ['draft', 'sent', 'viewed', 'accepted'] as const;
@@ -107,7 +87,7 @@ function ProposalProgressDots({ status }: { status: Proposal['status'] }) {
           <div
             className={cn(
               'h-1.5 w-1.5 rounded-full transition-colors',
-              i <= activeIndex ? 'bg-accent-500' : 'bg-slate-200',
+              i <= activeIndex ? 'bg-primary-500' : 'bg-neutral-200',
               status === 'rejected' && i === activeIndex && 'bg-red-500',
             )}
           />
@@ -115,7 +95,7 @@ function ProposalProgressDots({ status }: { status: Proposal['status'] }) {
             <div
               className={cn(
                 'h-0.5 w-3 transition-colors',
-                i < activeIndex ? 'bg-accent-300' : 'bg-slate-200',
+                i < activeIndex ? 'bg-primary-300' : 'bg-neutral-200',
               )}
             />
           )}
@@ -130,11 +110,11 @@ function ProposalCardSkeleton() {
     <Card className="rounded-xl">
       <div className="flex items-start justify-between gap-4 p-4">
         <div className="flex-1 space-y-2">
-          <div className="h-5 w-2/3 animate-shimmer rounded-lg bg-slate-100" />
-          <div className="h-4 w-1/3 animate-shimmer rounded-lg bg-slate-100" />
-          <div className="h-4 w-1/2 animate-shimmer rounded-lg bg-slate-100" />
+          <div className="h-5 w-2/3 animate-shimmer rounded-lg bg-neutral-100" />
+          <div className="h-4 w-1/3 animate-shimmer rounded-lg bg-neutral-100" />
+          <div className="h-4 w-1/2 animate-shimmer rounded-lg bg-neutral-100" />
         </div>
-        <div className="h-6 w-16 animate-shimmer rounded-full bg-slate-100" />
+        <div className="h-6 w-16 animate-shimmer rounded-full bg-neutral-100" />
       </div>
     </Card>
   );
@@ -165,26 +145,26 @@ function ActionsMenu({ onOpen, onDuplicate, onDelete, t }: ActionsMenuProps) {
   return (
     <div className="relative" ref={menuRef} onClick={(e) => e.stopPropagation()}>
       <button
-        className="flex h-8 w-8 items-center justify-center rounded-lg transition-all duration-200 hover:bg-slate-100 active:scale-95"
+        className="flex h-8 w-8 items-center justify-center rounded-lg transition-all duration-200 hover:bg-neutral-100 active:scale-95"
         onClick={() => setOpen((v) => !v)}
         aria-label="Actions"
       >
-        <MoreVertical className="h-4 w-4 text-slate-500" />
+        <MoreVertical className="h-4 w-4 text-neutral-500" />
       </button>
       {open && (
-        <div className="absolute right-0 top-9 z-20 min-w-[160px] animate-scale-in rounded-xl border-2 border-slate-200 bg-white py-1 shadow-lg">
+        <div className="absolute right-0 top-9 z-20 min-w-[160px] animate-scale-in rounded-xl border-2 border-neutral-200 bg-white py-1 shadow-lg">
           <button
-            className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-slate-700 transition-colors hover:bg-slate-50"
+            className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-neutral-700 transition-colors hover:bg-neutral-50"
             onClick={() => { setOpen(false); onOpen(); }}
           >
-            <Eye className="h-4 w-4 text-slate-400" />
+            <Eye className="h-4 w-4 text-neutral-400" />
             {t('actions.open')}
           </button>
           <button
-            className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-slate-700 transition-colors hover:bg-slate-50"
+            className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-neutral-700 transition-colors hover:bg-neutral-50"
             onClick={() => { setOpen(false); onDuplicate(); }}
           >
-            <Copy className="h-4 w-4 text-slate-400" />
+            <Copy className="h-4 w-4 text-neutral-400" />
             {t('actions.duplicate')}
           </button>
           <button
@@ -316,17 +296,8 @@ export default function ProposalsPage() {
       {/* Template Picker Dialog */}
       <TemplatePicker open={templatePickerOpen} onClose={() => setTemplatePickerOpen(false)} />
 
-      {/* Usage count banner */}
-      {stats != null && (
-        <div className="mb-4 rounded-xl border-2 border-slate-200 bg-white px-4 py-2.5">
-          <Typography variant="bodyXs" className="text-slate-500">
-            {stats.total} {stats.total === 1 ? 'proposal' : 'proposals'} total
-          </Typography>
-        </div>
-      )}
-
       {/* Filters + Search */}
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-4 p-2 flex flex-col gap-3 bg-white sm:flex-row sm:items-center sm:justify-between rounded-xl">
         <Tabs
           tabs={filterTabs}
           value={statusParam}
@@ -363,13 +334,13 @@ export default function ProposalsPage() {
             />
           ) : (
             <Card className="flex-1 rounded-xl p-12 text-center">
-              <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-accent-50 shadow-sm">
-                <FileText className="h-8 w-8 text-accent-500" />
+              <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-primary-50 shadow-sm">
+                <FileText className="h-8 w-8 text-primary-500" />
               </div>
               <Typography variant="h2" className="mb-2">
                 {t('emptyState.title')}
               </Typography>
-              <Typography variant="bodySm" className="mb-8 text-slate-500">
+              <Typography variant="bodySm" className="mb-8 text-neutral-500">
                 {tier === 'free' ? 'Create your first proposal \u2014 choose from one of our professional templates' : t('emptyState.description')}
               </Typography>
               <div className="mx-auto grid max-w-2xl grid-cols-1 gap-3 sm:grid-cols-3">
@@ -383,12 +354,12 @@ export default function ProposalsPage() {
                         router.push(`/proposals/new?template=${tpl}`);
                       }
                     }}
-                    className="rounded-xl border-2 border-slate-200 p-4 text-left transition-all duration-200 hover:border-accent-300 hover:bg-accent-50 hover:shadow-sm active:scale-95"
+                    className="rounded-xl border-2 border-neutral-200 p-4 text-left transition-all duration-200 hover:border-primary-300 hover:bg-primary-50 hover:shadow-sm active:scale-95"
                   >
                     <Typography variant="h5" className="mb-1">
                       {t(`emptyState.templates.${tpl}`)}
                     </Typography>
-                    <Typography variant="bodyXs" className="text-slate-500">
+                    <Typography variant="bodyXs" className="text-neutral-500">
                       {t(`emptyState.templates.${tpl}Desc`)}
                     </Typography>
                   </button>
@@ -415,53 +386,48 @@ export default function ProposalsPage() {
             <Card
               key={proposal.proposalId}
               hover
-              className="cursor-pointer rounded-xl transition-all duration-200 overflow-hidden"
+              className="cursor-pointer rounded-xl transition-all duration-200"
               onClick={() => router.push(`/proposals/${proposal.proposalId}`)}
             >
-              {/* Status color bar */}
-              <div
-                className="h-1 w-full"
-                style={{ backgroundColor: STATUS_COLOR_BAR[proposal.status] }}
-              />
               <div className="flex items-start justify-between gap-4 p-4">
                 <div className="min-w-0 flex-1">
                   <div className="mb-1 flex flex-wrap items-center gap-2">
-                    <Typography variant="h5" truncate className="text-slate-900">
+                    <Typography variant="h5" truncate className="text-neutral-900">
                       {proposal.title}
                     </Typography>
                     <Badge variant={STATUS_BADGE_MAP[proposal.status]} size="sm">
                       {t(`status.${proposal.status}`)}
                     </Badge>
                     {proposal.pricing.totalCents > 0 && (
-                      <Typography variant="bodySm" className="font-bold text-slate-800 tabular-nums">
+                      <Typography variant="bodySm" className="font-bold text-neutral-800 tabular-nums">
                         {formatCurrency(proposal.pricing.totalCents)}
                       </Typography>
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                     {(proposal.contactName || proposal.contactEmail) && (
-                      <Typography variant="bodyXs" className="text-slate-500">
+                      <Typography variant="bodyXs" className="text-neutral-500">
                         {proposal.contactName || proposal.contactEmail}
                       </Typography>
                     )}
                     {proposal.dealName && (
-                      <Typography variant="bodyXs" className="text-slate-500">
+                      <Typography variant="bodyXs" className="text-neutral-500">
                         {proposal.dealName}
                       </Typography>
                     )}
                     {proposal.viewCount > 0 && (
-                      <Typography variant="bodyXs" className="text-slate-500">
+                      <Typography variant="bodyXs" className="text-neutral-500">
                         <Eye className="mr-1 inline h-3 w-3" />
                         {proposal.viewCount} {t('card.views')}
                       </Typography>
                     )}
                     {proposal.lastViewedAt && (
-                      <Typography variant="bodyXs" className="text-slate-500">
+                      <Typography variant="bodyXs" className="text-neutral-500">
                         {t('card.lastViewed')}: {format(new Date(proposal.lastViewedAt), 'MMM d')}
                       </Typography>
                     )}
                     {proposal.sentAt && !proposal.lastViewedAt && (
-                      <Typography variant="bodyXs" className="text-slate-500">
+                      <Typography variant="bodyXs" className="text-neutral-500">
                         {t('card.sentOn')}: {format(new Date(proposal.sentAt), 'MMM d')}
                       </Typography>
                     )}
@@ -472,7 +438,7 @@ export default function ProposalsPage() {
                     )}
                   </div>
                   <div className="mt-2 flex items-center justify-between">
-                    <Typography variant="bodyXs" className="text-slate-400">
+                    <Typography variant="bodyXs" className="text-neutral-400">
                       {format(new Date(proposal.createdAt), 'MMM d, yyyy')}
                     </Typography>
                     <ProposalProgressDots status={proposal.status} />
@@ -486,45 +452,29 @@ export default function ProposalsPage() {
                 />
               </div>
               {duplicating === proposal.proposalId && (
-                <div className="px-4 pb-3 text-xs text-slate-400">{t('actions.duplicate')}...</div>
+                <div className="px-4 pb-3 text-xs text-neutral-400">{t('actions.duplicate')}...</div>
               )}
             </Card>
           ))}
         </div>
       )}
 
-      {/* Delete confirm modal */}
-      {deleteConfirm && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-          onClick={() => setDeleteConfirm(null)}
-        >
-          <Card
-            className="w-full max-w-sm animate-scale-in rounded-xl p-6"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <Typography variant="h3" className="mb-2">
-              {t('deleteConfirm')}
-            </Typography>
-            <Typography variant="bodySm" className="mb-6 text-slate-500">
-              {t('deleteConfirmDesc')}
-            </Typography>
-            <div className="flex justify-end gap-3">
-              <Button variant="ghost" size="sm" onClick={() => setDeleteConfirm(null)}>
-                {t('editor.sendModal.cancel')}
-              </Button>
-              <Button
-                variant="danger"
-                size="sm"
-                onClick={() => handleDelete(deleteConfirm)}
-              >
-                {t('actions.delete')}
-              </Button>
-            </div>
-          </Card>
-        </div>
-      )}
+      {/* Delete confirm dialog */}
+      <ResponsiveDialog open={!!deleteConfirm} onClose={() => setDeleteConfirm(null)} title={t('deleteConfirm')} ariaLabel={t('deleteConfirm')} maxWidth="max-w-sm">
+        <Typography variant="bodySm" className="text-neutral-500">
+          {t('deleteConfirmDesc')}
+        </Typography>
+        <DialogFooter>
+          <div className="flex justify-end gap-3">
+            <Button variant="ghost" size="sm" onClick={() => setDeleteConfirm(null)}>
+              {t('editor.sendModal.cancel')}
+            </Button>
+            <Button variant="danger" size="sm" onClick={() => handleDelete(deleteConfirm!)}>
+              {t('actions.delete')}
+            </Button>
+          </div>
+        </DialogFooter>
+      </ResponsiveDialog>
     </section>
   );
 }
-

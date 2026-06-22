@@ -52,25 +52,25 @@ export default function PipelineListView({
   fallbackStageColor,
 }: PipelineListViewProps) {
   return (
-    <Card padding="none" className="overflow-hidden rounded-xl">
+    <Card padding="none" className="overflow-hidden rounded-[24px]">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-slate-100 bg-slate-50">
+            <tr className="border-b border-neutral-100 bg-neutral-50">
               <th className="w-8 px-2 py-3">
                 <input
                   type="checkbox"
                   checked={selectedIds.size === sortedDeals.length && sortedDeals.length > 0}
                   onChange={onToggleSelectAll}
-                  className="rounded border-slate-300"
+                  className="rounded border-neutral-300"
                 />
               </th>
-              <th className="cursor-pointer px-4 py-3" onClick={() => onSort('name')}><Typography variant="label" className="text-slate-500">{t('columns.name')}<SortIcon field="name" sortField={sortField} sortDir={sortDir} /></Typography></th>
-              <th className="px-4 py-3"><Typography variant="label" className="text-slate-500">{t('columns.company')}</Typography></th>
-              <th className="cursor-pointer px-4 py-3" onClick={() => onSort('value')}><Typography variant="label" className="text-slate-500">{t('columns.value')}<SortIcon field="value" sortField={sortField} sortDir={sortDir} /></Typography></th>
-              <th className="cursor-pointer px-4 py-3" onClick={() => onSort('stageName')}><Typography variant="label" className="text-slate-500">{t('columns.stage')}<SortIcon field="stageName" sortField={sortField} sortDir={sortDir} /></Typography></th>
-              <th className="hidden cursor-pointer px-4 py-3 lg:table-cell" onClick={() => onSort('daysInStage')}><Typography variant="label" className="text-slate-500">{t('columns.daysInStage')}<SortIcon field="daysInStage" sortField={sortField} sortDir={sortDir} /></Typography></th>
-              <th className="hidden cursor-pointer px-4 py-3 xl:table-cell" onClick={() => onSort('createdAt')}><Typography variant="label" className="text-slate-500">{t('columns.created')}<SortIcon field="createdAt" sortField={sortField} sortDir={sortDir} /></Typography></th>
+              <th className="cursor-pointer px-4 py-3" onClick={() => onSort('name')}><Typography variant="label" className="text-neutral-500">{t('columns.name')}<SortIcon field="name" sortField={sortField} sortDir={sortDir} /></Typography></th>
+              <th className="px-4 py-3"><Typography variant="label" className="text-neutral-500">{t('columns.company')}</Typography></th>
+              <th className="cursor-pointer px-4 py-3" onClick={() => onSort('value')}><Typography variant="label" className="text-neutral-500">{t('columns.value')}<SortIcon field="value" sortField={sortField} sortDir={sortDir} /></Typography></th>
+              <th className="cursor-pointer px-4 py-3" onClick={() => onSort('stageName')}><Typography variant="label" className="text-neutral-500">{t('columns.stage')}<SortIcon field="stageName" sortField={sortField} sortDir={sortDir} /></Typography></th>
+              <th className="hidden cursor-pointer px-4 py-3 lg:table-cell" onClick={() => onSort('daysInStage')}><Typography variant="label" className="text-neutral-500">{t('columns.daysInStage')}<SortIcon field="daysInStage" sortField={sortField} sortDir={sortDir} /></Typography></th>
+              <th className="hidden cursor-pointer px-4 py-3 xl:table-cell" onClick={() => onSort('createdAt')}><Typography variant="label" className="text-neutral-500">{t('columns.created')}<SortIcon field="createdAt" sortField={sortField} sortDir={sortDir} /></Typography></th>
             </tr>
           </thead>
           <tbody>
@@ -79,7 +79,7 @@ export default function PipelineListView({
               return (
                 <tr
                   key={deal.dealId}
-                  className="cursor-pointer border-b border-slate-50 transition-all duration-200 hover:bg-slate-50"
+                  className="cursor-pointer border-b border-neutral-50 transition-all duration-200 hover:bg-neutral-50"
                   onClick={() => onDealClick(deal.dealId)}
                 >
                   <td className="w-8 px-2 py-3" onClick={(e) => e.stopPropagation()}>
@@ -87,7 +87,7 @@ export default function PipelineListView({
                       type="checkbox"
                       checked={selectedIds.has(deal.dealId)}
                       onChange={() => onToggleSelect(deal.dealId)}
-                      className="rounded border-slate-300"
+                      className="rounded border-neutral-300"
                     />
                   </td>
                   <td className="px-4 py-3">
@@ -98,7 +98,7 @@ export default function PipelineListView({
                       )}
                     </div>
                   </td>
-                  <td className="px-4 py-3"><Typography variant="bodySm" className="text-slate-600">{deal.companyName || '-'}</Typography></td>
+                  <td className="px-4 py-3"><Typography variant="bodySm" className="text-neutral-600">{deal.companyName || '-'}</Typography></td>
                   <td className="px-4 py-3"><Typography variant="bodySm" className="font-medium">{formatValue(deal.value)}</Typography></td>
                   <td className="px-4 py-3">
                     <span
@@ -109,10 +109,10 @@ export default function PipelineListView({
                     </span>
                   </td>
                   <td className="hidden px-4 py-3 lg:table-cell">
-                    <Typography variant="bodySm" className="text-slate-500">{deal.daysInStage}d</Typography>
+                    <Typography variant="bodySm" className="text-neutral-500">{deal.daysInStage}d</Typography>
                   </td>
                   <td className="hidden px-4 py-3 xl:table-cell">
-                    <Typography variant="bodySm" className="text-slate-500">{new Date(deal.createdAt).toLocaleDateString()}</Typography>
+                    <Typography variant="bodySm" className="text-neutral-500">{new Date(deal.createdAt).toLocaleDateString()}</Typography>
                   </td>
                 </tr>
               );

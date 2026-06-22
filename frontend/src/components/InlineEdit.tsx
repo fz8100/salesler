@@ -66,12 +66,12 @@ export function InlineEditText({
         type="button"
         onClick={() => setEditing(true)}
         className={cn(
-          'cursor-text rounded px-1 -mx-1 transition-colors duration-200 hover:bg-slate-100 text-left',
+          'cursor-text rounded-full px-1 -mx-1 transition-colors duration-200 hover:bg-neutral-100 text-left',
           className,
         )}
         title="Click to edit"
       >
-        {value || <Typography variant="bodySm" className="text-slate-400">{placeholder ?? 'Click to edit'}</Typography>}
+        {value || <Typography variant="bodySm" className="text-neutral-400">{placeholder ?? 'Click to edit'}</Typography>}
       </button>
     );
   }
@@ -86,7 +86,7 @@ export function InlineEditText({
         onBlur={handleSave}
         onKeyDown={handleKeyDown}
         className={cn(
-          'rounded border-2 border-accent-300 bg-white px-2 py-0.5 text-sm outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500',
+          'rounded border-2 border-primary-300 bg-white px-2 py-0.5 text-sm outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500',
           inputClassName,
         )}
         placeholder={placeholder}
@@ -155,7 +155,7 @@ export function InlineEditNumber({
         type="button"
         onClick={() => setEditing(true)}
         className={cn(
-          'cursor-text rounded px-1 -mx-1 transition-colors duration-200 hover:bg-slate-100 text-left tabular-nums',
+          'cursor-text rounded-full px-1 -mx-1 transition-colors duration-200 hover:bg-neutral-100 text-left tabular-nums',
           className,
         )}
         title="Click to edit"
@@ -167,7 +167,7 @@ export function InlineEditNumber({
 
   return (
     <div className="flex items-center gap-1">
-      {prefix && <Typography variant="bodySm" className="text-slate-500">{prefix}</Typography>}
+      {prefix && <Typography variant="bodySm" className="text-neutral-500">{prefix}</Typography>}
       <input
         ref={inputRef}
         type="number"
@@ -175,7 +175,7 @@ export function InlineEditNumber({
         onChange={(e) => setDraft(e.target.value)}
         onBlur={handleSave}
         onKeyDown={handleKeyDown}
-        className="w-28 rounded border-2 border-accent-300 bg-white px-2 py-0.5 text-sm tabular-nums outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
+        className="w-28 rounded border-2 border-primary-300 bg-white px-2 py-0.5 text-sm tabular-nums outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
       />
     </div>
   );
@@ -224,7 +224,7 @@ export function InlineEditSelect({
         type="button"
         onClick={() => setEditing(true)}
         className={cn(
-          'cursor-pointer rounded px-1 -mx-1 transition-colors duration-200 hover:bg-slate-100 text-left',
+          'cursor-pointer rounded-full px-1 -mx-1 transition-colors duration-200 hover:bg-neutral-100 text-left',
           className,
         )}
         title="Click to change"
@@ -240,7 +240,7 @@ export function InlineEditSelect({
       value={value}
       onChange={(e) => handleChange(e.target.value)}
       onBlur={() => setEditing(false)}
-      className="rounded border-2 border-accent-300 bg-white px-2 py-0.5 text-sm outline-none focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
+      className="rounded border-2 border-primary-300 bg-white px-2 py-0.5 text-sm outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
     >
       {options.map((opt) => (
         <option key={opt.value} value={opt.value}>

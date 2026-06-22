@@ -103,7 +103,7 @@ export default function SlackIntegration() {
               {SLACK_ICON}
               <div>
                 <Typography variant="h4">{t('upgradeTitle')}</Typography>
-                <Typography variant="bodySm" className="text-slate-500">{t('upgradeDescription')}</Typography>
+                <Typography variant="bodySm" className="text-neutral-500">{t('upgradeDescription')}</Typography>
               </div>
             </div>
             <div className="mt-4">
@@ -130,21 +130,21 @@ export default function SlackIntegration() {
             {SLACK_ICON}
             <div>
               <Typography variant="h4">{t('title')}</Typography>
-              <Typography variant="bodySm" className="text-slate-500">{t('description')}</Typography>
+              <Typography variant="bodySm" className="text-neutral-500">{t('description')}</Typography>
             </div>
           </div>
         </div>
 
         {loading && (
           <div className="mt-4 space-y-2">
-            <div className="h-4 w-48 animate-shimmer rounded-xl bg-slate-100" />
-            <div className="h-4 w-32 animate-shimmer rounded-xl bg-slate-100" />
+            <div className="h-4 w-48 animate-shimmer rounded-xl bg-neutral-100" />
+            <div className="h-4 w-32 animate-shimmer rounded-xl bg-neutral-100" />
           </div>
         )}
 
         {!loading && isConnected && status && (
           <div className="mt-4">
-            <div className="flex items-center justify-between rounded-xl border-2 border-slate-200 p-3">
+            <div className="flex items-center justify-between rounded-xl border-2 border-neutral-200 p-3">
               <div>
                 <div className="flex items-center gap-2">
                   <Badge
@@ -157,12 +157,12 @@ export default function SlackIntegration() {
                   <Typography variant="bodyMd" className="font-medium">{status.teamName}</Typography>
                 </div>
                 {status.channelsMonitored !== undefined && (
-                  <Typography variant="bodySm" className="mt-0.5 text-slate-500">
+                  <Typography variant="bodySm" className="mt-0.5 text-neutral-500">
                     {t('channelsMonitored', { count: status.channelsMonitored })}
                   </Typography>
                 )}
                 {status.lastSuccessAt && (
-                  <Typography variant="bodySm" className="mt-0.5 text-slate-500">
+                  <Typography variant="bodySm" className="mt-0.5 text-neutral-500">
                     {t('lastSync', { time: new Date(status.lastSuccessAt).toLocaleString() })}
                   </Typography>
                 )}
@@ -199,11 +199,11 @@ export default function SlackIntegration() {
 
             {showChannels && (
               <div className="mt-3 space-y-2">
-                <Typography variant="bodySm" className="text-slate-500">{t('channelsDescription')}</Typography>
-                <div className="rounded-xl border-2 border-slate-200 p-3">
+                <Typography variant="bodySm" className="text-neutral-500">{t('channelsDescription')}</Typography>
+                <div className="rounded-xl border-2 border-neutral-200 p-3">
                   <Typography variant="bodySm" className="mb-2 font-medium">{t('notificationChannel')}</Typography>
                   <select
-                    className="h-12 min-h-[48px] w-full rounded-lg border-2 border-slate-300 px-2 py-1.5 text-sm transition-all duration-200 hover:border-accent-400 focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:border-accent-500 focus-visible:outline-none"
+                    className="h-12 min-h-[48px] w-full rounded-lg border-2 border-neutral-300 px-2 py-1.5 text-sm transition-all duration-200 hover:border-primary-400 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:border-primary-500 focus-visible:outline-none"
                     value={status.notificationChannelId ?? ''}
                     onChange={(e) => handleNotificationChannel(e.target.value || null)}
                   >
@@ -212,14 +212,14 @@ export default function SlackIntegration() {
                       <option key={ch.channelId} value={ch.channelId}>#{ch.name}</option>
                     ))}
                   </select>
-                  <Typography variant="bodySm" className="mt-1 text-slate-400">{t('notificationChannelDescription')}</Typography>
+                  <Typography variant="bodySm" className="mt-1 text-neutral-400">{t('notificationChannelDescription')}</Typography>
                 </div>
                 {channels.length === 0 && (
-                  <Typography variant="bodySm" className="text-slate-400">{t('noChannels')}</Typography>
+                  <Typography variant="bodySm" className="text-neutral-400">{t('noChannels')}</Typography>
                 )}
                 <div className="max-h-64 space-y-1 overflow-y-auto">
                   {channels.map((ch) => (
-                    <div key={ch.channelId} className="flex items-center justify-between rounded-xl border-2 border-slate-100 px-3 py-2">
+                    <div key={ch.channelId} className="flex items-center justify-between rounded-xl border-2 border-neutral-100 px-3 py-2">
                       <div className="flex items-center gap-2">
                         <Typography variant="bodySm" className="font-medium">
                           {ch.type === 'channel' || ch.type === 'group' ? `#${ch.name}` : ch.name}
@@ -229,7 +229,7 @@ export default function SlackIntegration() {
                         )}
                       </div>
                       <div className="flex items-center gap-2">
-                        <Typography variant="bodySm" className="text-slate-400">{t('monitoring')}</Typography>
+                        <Typography variant="bodySm" className="text-neutral-400">{t('monitoring')}</Typography>
                         <ToggleSwitch
                           size="sm"
                           checked={ch.isMonitored}
@@ -258,10 +258,10 @@ export default function SlackIntegration() {
         )}
 
         {!loading && !isConnected && !isOwner && (
-          <Typography variant="bodySm" className="mt-3 text-slate-400">{t('ownerOnly')}</Typography>
+          <Typography variant="bodySm" className="mt-3 text-neutral-400">{t('ownerOnly')}</Typography>
         )}
 
-        <Typography variant="bodySm" className="mt-3 text-slate-400">{t('security')}</Typography>
+        <Typography variant="bodySm" className="mt-3 text-neutral-400">{t('security')}</Typography>
       </div>
       <UpgradeModal
         open={showUpgrade}
