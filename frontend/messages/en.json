@@ -535,6 +535,9 @@
       "words": "words",
       "aiAssist": "AI Assist",
       "aiLoading": "Generating...",
+      "aiUpgradeTitle": "AI-powered editing",
+      "aiUpgradeDescription": "Upgrade to Solo to use AI for refining sections, adjusting tone, and more.",
+      "aiUpgradeCta": "Upgrade plan",
       "aiPresets": {
         "shorter": "Make shorter",
         "formal": "Make more formal",
@@ -673,6 +676,8 @@
       "titleLabel": "Proposal title",
       "contactLabel": "Client contact",
       "contactPlaceholder": "Name or email",
+      "contactEmailLabel": "Client email",
+      "contactEmailPlaceholder": "client@example.com",
       "dealLabel": "Linked deal (optional)",
       "dealPlaceholder": "Deal name",
       "createButton": "Create Draft Proposal",

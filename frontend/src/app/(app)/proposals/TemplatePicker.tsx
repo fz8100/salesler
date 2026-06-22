@@ -225,6 +225,13 @@ export default function TemplatePicker({ open, onClose }: TemplatePickerProps) {
               onChange={(e) => setContactName(e.target.value)}
             />
             <Input
+              label={t('templatePicker.contactEmailLabel')}
+              placeholder={t('templatePicker.contactEmailPlaceholder')}
+              type="email"
+              value={contactEmail}
+              onChange={(e) => setContactEmail(e.target.value)}
+            />
+            <Input
               label={t('templatePicker.dealLabel')}
               placeholder={t('templatePicker.dealPlaceholder')}
               value={dealName}

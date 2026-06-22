@@ -60,6 +60,7 @@ export default function ProposalEditor({ proposalId }: { proposalId: string }) {
   const sectionsInitialized = useRef(false);
 
   const user = useAppSelector((s) => s.auth.user);
+  const isFreeTier = user?.tier === 'free';
   const realtimeChannel = user ? `workspace:${user.workspaceId}` : '';
 
   const [currentStatus, setCurrentStatus] = useState<ProposalDetail['status'] | null>(null);
@@ -341,16 +342,18 @@ export default function ProposalEditor({ proposalId }: { proposalId: string }) {
                 onBlur={handleTitleBlur}
                 onKeyDown={(e) => { if (e.key === 'Enter') titleInputRef.current?.blur(); }}
               />
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={handleSuggestTitle}
-                disabled={suggestingTitle}
-                className="flex-shrink-0 flex items-center gap-1 rounded-lg border-2 border-neutral-200 px-2 py-1 text-xs text-neutral-500 transition-all duration-200 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                {suggestingTitle ? '...' : 'Suggest'}
-              </button>
+              {!isFreeTier && (
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={handleSuggestTitle}
+                  disabled={suggestingTitle}
+                  className="flex-shrink-0 flex items-center gap-1 rounded-lg border-2 border-neutral-200 px-2 py-1 text-xs text-neutral-500 transition-all duration-200 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {suggestingTitle ? '...' : 'Suggest'}
+                </button>
+              )}
             </div>
           ) : (
             <button
@@ -428,12 +431,26 @@ export default function ProposalEditor({ proposalId }: { proposalId: string }) {
         </main>
 
         <aside className="hidden w-72 flex-shrink-0 overflow-y-auto border-l border-neutral-200 bg-white p-4 xl:flex xl:flex-col">
-          <AiAssistPanel
-            activeSection={isReadOnly ? null : activeSection}
-            onApply={handleAiEdit}
-            aiLoading={aiLoading}
-            t={t}
-          />
+          {isFreeTier ? (
+            <div className="flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-neutral-200 bg-neutral-50 p-6 text-center">
+              <Typography variant="bodySm" className="font-medium text-neutral-600">
+                {t('editor.aiUpgradeTitle')}
+              </Typography>
+              <Typography variant="bodyXs" className="text-neutral-400">
+                {t('editor.aiUpgradeDescription')}
+              </Typography>
+              <Button size="sm" variant="primary" onClick={() => router.push('/settings/billing')}>
+                {t('editor.aiUpgradeCta')}
+              </Button>
+            </div>
+          ) : (
+            <AiAssistPanel
+              activeSection={isReadOnly ? null : activeSection}
+              onApply={handleAiEdit}
+              aiLoading={aiLoading}
+              t={t}
+            />
+          )}
         </aside>
       </div>
 
