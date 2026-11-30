@@ -2,6 +2,8 @@
 
 Go to: https://github.com/fz8100/salesler/settings/secrets/actions
 
+> **Never put secret values in this file or anywhere in the repo.** This checklist lists secret *names* only; values live in GitHub Actions secrets and local, git-ignored `.env` files.
+
 Add ALL of the following as **Repository secrets**.
 
 ---
@@ -10,7 +12,7 @@ Add ALL of the following as **Repository secrets**.
 
 | Secret Name | Value |
 |-------------|-------|
-| `AWS_ACCESS_KEY_ID` | `REDACTED-AWS-ACCESS-KEY-ID` |
+| `AWS_ACCESS_KEY_ID` | (stored in GitHub secrets — never commit) |
 | `AWS_SECRET_ACCESS_KEY` | (see secure handoff below) |
 
 ---
@@ -31,7 +33,7 @@ Do NOT store in any file.
 
 | Secret Name | Value |
 |-------------|-------|
-| `MASTER_ENCRYPTION_KEY` | `REDACTED-MASTER-ENCRYPTION-KEY` |
+| `MASTER_ENCRYPTION_KEY` | (stored in GitHub secrets — never commit) |
 
 ---
 
@@ -39,9 +41,9 @@ Do NOT store in any file.
 
 | Secret Name | Value |
 |-------------|-------|
-| `VAPID_PUBLIC_KEY` | `BE7gTiu1pPcjcvNe2LPVUR4UO2NcWx_uOmNC48FuLw8rVZo54AsouwN0w6etVypvpjB6ZsKHRhXQPuggF81eu8g` |
+| `VAPID_PUBLIC_KEY` | (public key; see backend .env) |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Same as above (used by frontend) |
-| `VAPID_PRIVATE_KEY` | `REDACTED-VAPID-PRIVATE-KEY` |
+| `VAPID_PRIVATE_KEY` | (stored in GitHub secrets — never commit) |
 | `VAPID_SUBJECT` | `mailto:fz8100@gmail.com` |
 
 ---
@@ -70,4 +72,4 @@ Do NOT store in any file.
 - Domain: salesler.com (subdomains: app.salesler.com, api.salesler.com, ws.salesler.com)
 - AWS region: us-east-1
 - DDB table naming: salesler-main-dev / salesler-main-prod
-- AWS account: REDACTED-AWS-ACCOUNT-ID
+- AWS account: (see AWS console)

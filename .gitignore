@@ -54,3 +54,6 @@ coverage/
 
 # Chrome extension build
 chrome-extension/dist/
+
+# Local AI tool settings
+**/.claude/settings.local.json
